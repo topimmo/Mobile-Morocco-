@@ -12,9 +12,9 @@ import { NotificationsFeed } from './NotificationsFeed';
 import { PerformanceChart } from './PerformanceChart';
 import { AdsManager } from './AdsManager';
 
-function DashboardContent({ language, activeView }: { language: 'ar' | 'fr'; activeView: DashboardView }) {
-  // Ads Manager view (Admin only)
-  if (activeView === 'ads') {
+function DashboardContent({ language, activeView, accountType }: { language: 'ar' | 'fr'; activeView: DashboardView; accountType?: string }) {
+  // Advertising tools are only available to advertiser accounts.
+  if (activeView === 'ads' && accountType === 'advertiser') {
     return <AdsManager language={language} />;
   }
 
@@ -104,7 +104,7 @@ export default function VendorDashboard() {
         />
         
         <main className="p-4 md:p-6 lg:p-12 space-y-8 lg:space-y-12">
-          <DashboardContent language={language} activeView={activeView} />
+          <DashboardContent language={language} activeView={activeView} accountType={user.profile?.user_type || (user.profile?.role === 'merchant' ? 'seller' : user.profile?.role === 'agent' ? 'technician' : undefined)} />
         </main>
       </div>
     </div>
