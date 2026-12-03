@@ -1,4 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@/contexts/AuthContext';
+import { Loader as Loader2 } from 'lucide-react';
 import { Sidebar, DashboardView } from './Sidebar';
 import { TopNav } from './TopNav';
 import { StatsOverview } from './StatsOverview';
@@ -45,9 +48,44 @@ function DashboardContent({ language, activeView }: { language: 'ar' | 'fr'; act
 }
 
 export default function VendorDashboard() {
+  const { user, loading } = useAuth();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (loading) return;
+    if (!user) {
+      navigate('/login', { replace: true, state: { from: { pathname: '/dashboard' } } });
+      return;
+    }
+
+    const profile = user.profile;
+    if (profile?.role === 'admin' || profile?.is_admin) {
+      navigate('/admin', { replace: true });
+      return;
+    }
+
+    const allowedTypes = ['repair_shop', 'seller', 'technician', 'advertiser'];
+    const legacyProfessionalRole = profile?.role === 'merchant' || profile?.role === 'agent';
+    if (!allowedTypes.includes(profile?.user_type || '') && !legacyProfessionalRole) {
+      navigate('/', { replace: true });
+    }
+  }, [user, loading, navigate]);
+
   const [language, setLanguage] = useState<'ar' | 'fr'>('fr');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [activeView, setActiveView] = useState<DashboardView>('dashboard');
+
+  if (loading || !user) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
+
+  const allowedTypes = ['repair_shop', 'seller', 'technician', 'advertiser'];
+  const legacyProfessionalRole = user.profile?.role === 'merchant' || user.profile?.role === 'agent';
+  if (!allowedTypes.includes(user.profile?.user_type || '') && !legacyProfessionalRole) return null;
 
   return (
     <div className={`min-h-screen bg-background grid-pattern ${language === 'ar' ? 'rtl' : 'ltr'}`}>
