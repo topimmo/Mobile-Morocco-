@@ -4,9 +4,12 @@ import type { AuthUser } from '@/lib/supabase/auth';
 import { getSiteUrl } from '@/config/env';
 
 interface SignUpMetadata {
-  user_type?: string;
+  user_type?: 'repair_shop' | 'seller' | 'technician' | 'advertiser' | 'visitor';
   phone?: string;
   city?: string;
+  shop_name?: string;
+  whatsapp?: string;
+  description?: string;
 }
 
 interface AuthContextType {
@@ -188,10 +191,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       options: { 
         data: { 
           full_name: fullName,
-          user_type: metadata?.user_type || 'customer',
+          user_type: metadata?.user_type || 'visitor',
           phone: metadata?.phone,
-          city: metadata?.city
-        } 
+          city: metadata?.city,
+          shop_name: metadata?.shop_name,
+          whatsapp: metadata?.whatsapp,
+          description: metadata?.description
+        },
+        emailRedirectTo: `${getSiteUrl()}/login`
       },
     });
     if (error) throw error;
