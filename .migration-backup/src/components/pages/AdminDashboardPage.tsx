@@ -23,7 +23,7 @@ export function AdminDashboardPage() {
     if (!authLoading) {
       if (!user) {
         navigate('/login', { state: { from: { pathname: '/admin' } } });
-      } else if (user.profile?.role !== 'admin') {
+      } else if (user.profile?.role !== 'admin' && user.profile?.is_admin !== true) {
         navigate('/dashboard');
       }
     }
