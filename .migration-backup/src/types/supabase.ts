@@ -750,46 +750,70 @@ export type Database = {
       }
       profiles: {
         Row: {
-          avatar_url: string | null
-          city_id: string | null
-          created_at: string | null
+          id: string
           email: string | null
           full_name: string | null
-          id: string
-          is_active: boolean | null
-          is_verified: boolean | null
+          display_name: string | null
           phone: string | null
+          whatsapp: string | null
+          avatar_url: string | null
           role: string
+          user_type: string | null
+          city: string | null
+          city_id: string | null
+          shop_name: string | null
+          description: string | null
           store_id: string | null
-          updated_at: string | null
+          is_verified: boolean
+          is_active: boolean
+          is_admin: boolean
+          subscription_type: string | null
+          created_at: string
+          updated_at: string
         }
         Insert: {
-          avatar_url?: string | null
-          city_id?: string | null
-          created_at?: string | null
+          id: string
           email?: string | null
           full_name?: string | null
-          id: string
-          is_active?: boolean | null
-          is_verified?: boolean | null
+          display_name?: string | null
           phone?: string | null
+          whatsapp?: string | null
+          avatar_url?: string | null
           role?: string
+          user_type?: string | null
+          city?: string | null
+          city_id?: string | null
+          shop_name?: string | null
+          description?: string | null
           store_id?: string | null
-          updated_at?: string | null
+          is_verified?: boolean
+          is_active?: boolean
+          is_admin?: boolean
+          subscription_type?: string | null
+          created_at?: string
+          updated_at?: string
         }
         Update: {
-          avatar_url?: string | null
-          city_id?: string | null
-          created_at?: string | null
+          id?: string
           email?: string | null
           full_name?: string | null
-          id?: string
-          is_active?: boolean | null
-          is_verified?: boolean | null
+          display_name?: string | null
           phone?: string | null
+          whatsapp?: string | null
+          avatar_url?: string | null
           role?: string
+          user_type?: string | null
+          city?: string | null
+          city_id?: string | null
+          shop_name?: string | null
+          description?: string | null
           store_id?: string | null
-          updated_at?: string | null
+          is_verified?: boolean
+          is_active?: boolean
+          is_admin?: boolean
+          subscription_type?: string | null
+          created_at?: string
+          updated_at?: string
         }
         Relationships: [
           {
