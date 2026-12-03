@@ -62,18 +62,35 @@ begin
 end
 $function$;
 
--- Users may edit profile details, but cannot change their own role,
--- account type, or administrator status.
+-- Protect privilege-bearing columns in a trigger, not a self-referencing
+-- UPDATE policy. The latter can recurse through profiles RLS.
+create or replace function public.prevent_profile_privilege_changes()
+returns trigger
+language plpgsql
+set search_path = public, pg_temp
+as $function$
+begin
+  if auth.uid() is not null and auth.uid() = old.id then
+    if new.role is distinct from old.role
+       or new.user_type is distinct from old.user_type
+       or new.is_admin is distinct from old.is_admin then
+      raise exception 'Account type and permissions cannot be changed by the account owner'
+        using errcode = '42501';
+    end if;
+  end if;
+  return new;
+end
+$function$;
+
+drop trigger if exists protect_profile_privileges on public.profiles;
+create trigger protect_profile_privileges
+before update on public.profiles
+for each row execute function public.prevent_profile_privilege_changes();
+
 drop policy if exists profiles_update_own on public.profiles;
 create policy profiles_update_own
 on public.profiles
 for update
 to authenticated
 using (id = (select auth.uid()))
-with check (
-  id = (select auth.uid())
-  and role = (select p.role from public.profiles p where p.id = (select auth.uid()))
-  and user_type is not distinct from
-      (select p.user_type from public.profiles p where p.id = (select auth.uid()))
-  and is_admin = (select p.is_admin from public.profiles p where p.id = (select auth.uid()))
-);
+with check (id = (select auth.uid()));
