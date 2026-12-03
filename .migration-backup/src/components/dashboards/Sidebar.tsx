@@ -100,8 +100,8 @@ function SidebarContent({ language, collapsed = false, activeView = 'dashboard',
 export function Sidebar({ collapsed, onToggle, language, activeView = 'dashboard', onViewChange }: SidebarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { user } = useAuth();
-  const accountType = user?.profile?.user_type as UserType | undefined;
-  const allowedViews = accountType ? viewsByAccountType[accountType] : [];
+  const accountType = (user?.profile?.user_type || (user?.profile?.role === 'merchant' ? 'seller' : user?.profile?.role === 'agent' ? 'technician' : undefined)) as UserType | undefined;
+  const allowedViews = accountType ? (viewsByAccountType[accountType] || []) : [];
   const items = baseItems[language].filter((item) => allowedViews.includes(item.view));
   const displayName = user?.profile?.display_name || user?.profile?.full_name || user?.email || 'Mobile Maroc';
   const accountLabel = getAccountTypeLabel(accountType, language);
