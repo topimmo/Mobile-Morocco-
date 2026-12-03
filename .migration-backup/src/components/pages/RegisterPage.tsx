@@ -16,6 +16,7 @@ import {
 import { UserType, USER_TYPES, MOROCCAN_CITIES } from '@/types/user';
 import { supabase } from '@/lib/supabase/client';
 import { toast } from '@/components/ui/use-toast';
+import { getSiteUrl } from '@/config/env';
 
 const userTypeIcons: Record<UserType, React.ComponentType<{ className?: string }>> = {
   'repair_shop': Wrench,
@@ -168,6 +169,7 @@ export function RegisterPage() {
             whatsapp: formData.whatsapp || null,
             description: formData.description || null,
           },
+          emailRedirectTo: `${getSiteUrl()}/login`,
         },
       });
 
@@ -185,21 +187,24 @@ export function RegisterPage() {
         description: 'Bienvenue sur Mobile Maroc. Vous allez être redirigé...',
       });
 
-      // Navigate immediately to appropriate dashboard based on user type
+      // Supabase may require email confirmation. Do not send an unverified,
+      // unauthenticated user into a protected dashboard.
+      if (!authData.session) {
+        navigate('/login', { replace: true, state: { registeredEmail: formData.email } });
+        return;
+      }
+
+      // Route by the selected account type. Only existing dashboard routes are used.
       switch (userType) {
         case 'repair_shop':
         case 'seller':
-          navigate('/dashboard');
-          break;
         case 'technician':
-          navigate('/dashboard/technician');
-          break;
         case 'advertiser':
-          navigate('/dashboard/advertiser');
+          navigate('/dashboard', { replace: true });
           break;
         case 'visitor':
         default:
-          navigate('/');
+          navigate('/', { replace: true });
           break;
       }
 
