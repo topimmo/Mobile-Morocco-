@@ -59,7 +59,7 @@ export default function VendorDashboard() {
     }
 
     const profile = user.profile;
-    if (profile?.role === 'admin' || profile?.is_admin) {
+    if (profile?.role === 'admin' || profile?.is_admin === true) {
       navigate('/admin', { replace: true });
       return;
     }
