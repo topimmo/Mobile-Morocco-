@@ -46,12 +46,12 @@ export function LoginPage() {
       await signIn(formData.email, formData.password);
       const currentUser = await getCurrentUser();
       const profile = currentUser?.profile;
-      const accountType = profile?.user_type;
+      const accountType = profile?.user_type || (profile?.role === 'agent' ? 'technician' : profile?.role === 'merchant' ? 'seller' : 'visitor');
 
       // Never route a normal account into the administrator area.
       const defaultPath = profile?.role === 'admin' || profile?.is_admin
         ? '/admin'
-        : accountType === 'visitor'
+        : accountType === 'visitor' || !profile
           ? '/'
           : '/dashboard';
 
