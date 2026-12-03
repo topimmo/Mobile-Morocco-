@@ -2,6 +2,8 @@ import { LayoutDashboard, Package, Store, BarChart3, CreditCard, MessageSquare, 
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { useState } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
+import { USER_TYPES, type UserType } from '@/types/user';
 
 export type DashboardView = 'dashboard' | 'products' | 'store' | 'analytics' | 'subscription' | 'support' | 'ads';
 
@@ -13,7 +15,7 @@ interface SidebarProps {
   onViewChange?: (view: DashboardView) => void;
 }
 
-const menuItems = {
+const baseItems = {
   fr: [
     { icon: LayoutDashboard, label: 'Tableau de bord', view: 'dashboard' as DashboardView },
     { icon: Package, label: 'Produits', view: 'products' as DashboardView },
@@ -34,26 +36,39 @@ const menuItems = {
   ],
 };
 
-function SidebarContent({ language, collapsed = false, activeView = 'dashboard', onViewChange }: { language: 'ar' | 'fr'; collapsed?: boolean; activeView?: DashboardView; onViewChange?: (view: DashboardView) => void }) {
-  const items = menuItems[language];
+const viewsByAccountType: Record<UserType, DashboardView[]> = {
+  repair_shop: ['dashboard', 'products', 'store', 'analytics', 'subscription', 'support'],
+  seller: ['dashboard', 'products', 'store', 'analytics', 'subscription', 'support'],
+  technician: ['dashboard', 'analytics', 'subscription', 'support'],
+  advertiser: ['dashboard', 'ads', 'analytics', 'subscription', 'support'],
+  visitor: [],
+};
 
+function getAccountTypeLabel(type: string | null | undefined, language: 'ar' | 'fr') {
+  if (!type || !(type in USER_TYPES)) return language === 'ar' ? 'حساب مهني' : 'Compte professionnel';
+  return USER_TYPES[type as UserType].label[language];
+}
+
+function SidebarContent({ language, collapsed = false, activeView = 'dashboard', onViewChange, items, displayName, accountLabel }: {
+  language: 'ar' | 'fr';
+  collapsed?: boolean;
+  activeView?: DashboardView;
+  onViewChange?: (view: DashboardView) => void;
+  items: typeof baseItems.fr;
+  displayName: string;
+  accountLabel: string;
+}) {
   return (
     <div className="flex flex-col h-full p-6">
-      {/* Logo */}
       <div className="flex items-center justify-between mb-12">
-        {!collapsed && (
-          <h1 className="text-2xl font-grotesk font-bold text-primary">
-            Mobile Maroc
-          </h1>
-        )}
+        {!collapsed && <h1 className="text-2xl font-grotesk font-bold text-primary">Mobile Maroc</h1>}
       </div>
-
-      {/* Navigation */}
       <nav className="flex-1 space-y-2">
-        {items.map((item, index) => (
+        {items.map((item) => (
           <button
-            key={index}
+            key={item.view}
             onClick={() => onViewChange?.(item.view)}
+            aria-current={activeView === item.view ? 'page' : undefined}
             className={`w-full flex items-center gap-4 px-4 py-3 rounded-lg transition-all duration-200 ${
               activeView === item.view
                 ? 'bg-primary text-white shadow-lg shadow-primary/20'
@@ -61,29 +76,19 @@ function SidebarContent({ language, collapsed = false, activeView = 'dashboard',
             }`}
           >
             <item.icon className="h-5 w-5 flex-shrink-0" />
-            {!collapsed && (
-              <span className={`font-outfit text-sm ${language === 'ar' ? 'font-tajawal' : ''}`}>
-                {item.label}
-              </span>
-            )}
+            {!collapsed && <span className={`font-outfit text-sm ${language === 'ar' ? 'font-tajawal' : ''}`}>{item.label}</span>}
           </button>
         ))}
       </nav>
-
-      {/* User Section */}
       {!collapsed && (
         <div className="pt-6 border-t border-white/10">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center text-white font-grotesk font-bold">
-              AM
+            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center text-white font-bold">
+              {displayName.slice(0, 2).toUpperCase()}
             </div>
-            <div className="flex-1">
-              <p className={`text-sm font-medium ${language === 'ar' ? 'font-tajawal' : ''}`}>
-                {language === 'fr' ? 'Ahmed Mansouri' : 'أحمد المنصوري'}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {language === 'fr' ? 'Importateur' : 'مستورد'}
-              </p>
+            <div className="flex-1 min-w-0">
+              <p className={`text-sm font-medium truncate ${language === 'ar' ? 'font-tajawal' : ''}`}>{displayName}</p>
+              <p className="text-xs text-muted-foreground truncate">{accountLabel}</p>
             </div>
           </div>
         </div>
@@ -94,62 +99,47 @@ function SidebarContent({ language, collapsed = false, activeView = 'dashboard',
 
 export function Sidebar({ collapsed, onToggle, language, activeView = 'dashboard', onViewChange }: SidebarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { user } = useAuth();
+  const accountType = user?.profile?.user_type as UserType | undefined;
+  const allowedViews = accountType ? viewsByAccountType[accountType] : [];
+  const items = baseItems[language].filter((item) => allowedViews.includes(item.view));
+  const displayName = user?.profile?.display_name || user?.profile?.full_name || user?.email || 'Mobile Maroc';
+  const accountLabel = getAccountTypeLabel(accountType, language);
 
   const handleViewChange = (view: DashboardView) => {
+    if (!allowedViews.includes(view)) return;
     onViewChange?.(view);
     setMobileOpen(false);
   };
 
   return (
     <>
-      {/* Mobile Menu Button */}
       <div className="lg:hidden fixed top-4 left-4 z-50">
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
           <SheetTrigger asChild>
-            <Button
-              variant="outline"
-              size="icon"
-              className="glass-card border-white/10 hover:bg-white/10"
-            >
+            <Button variant="outline" size="icon" className="glass-card border-white/10 hover:bg-white/10">
               <Menu className="h-5 w-5" />
             </Button>
           </SheetTrigger>
           <SheetContent side={language === 'ar' ? 'right' : 'left'} className="glass-card border-white/10 p-0 w-[280px]">
-            <SidebarContent language={language} activeView={activeView} onViewChange={handleViewChange} />
+            <SidebarContent language={language} activeView={activeView} onViewChange={handleViewChange} items={items} displayName={displayName} accountLabel={accountLabel} />
           </SheetContent>
         </Sheet>
       </div>
-
-      {/* Desktop Sidebar */}
-      <aside 
-        className={`hidden lg:block fixed top-0 ${language === 'ar' ? 'right-0' : 'left-0'} h-screen glass-card border-r border-white/10 transition-all duration-300 z-50 ${
-          collapsed ? 'w-[72px]' : 'w-[280px]'
-        }`}
-      >
+      <aside className={`hidden lg:block fixed top-0 ${language === 'ar' ? 'right-0' : 'left-0'} h-screen glass-card border-r border-white/10 transition-all duration-300 z-50 ${collapsed ? 'w-[72px]' : 'w-[280px]'}`}>
         <div className="flex flex-col h-full p-6">
-          {/* Logo */}
           <div className="flex items-center justify-between mb-12">
-            {!collapsed && (
-              <h1 className="text-2xl font-grotesk font-bold text-primary">
-                Mobile Maroc
-              </h1>
-            )}
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={onToggle}
-              className="hover:bg-white/10"
-            >
+            {!collapsed && <h1 className="text-2xl font-grotesk font-bold text-primary">Mobile Maroc</h1>}
+            <Button variant="ghost" size="icon" onClick={onToggle} className="hover:bg-white/10" aria-label={language === 'ar' ? 'طي القائمة' : 'Réduire le menu'}>
               <ChevronLeft className={`h-5 w-5 transition-transform ${collapsed ? 'rotate-180' : ''} ${language === 'ar' ? 'rotate-180' : ''}`} />
             </Button>
           </div>
-
-          {/* Navigation */}
           <nav className="flex-1 space-y-2">
-            {menuItems[language].map((item, index) => (
+            {items.map((item) => (
               <button
-                key={index}
-                onClick={() => onViewChange?.(item.view)}
+                key={item.view}
+                onClick={() => handleViewChange(item.view)}
+                aria-current={activeView === item.view ? 'page' : undefined}
                 className={`w-full flex items-center gap-4 px-4 py-3 rounded-lg transition-all duration-200 ${
                   activeView === item.view
                     ? 'bg-primary text-white shadow-lg shadow-primary/20'
@@ -157,29 +147,17 @@ export function Sidebar({ collapsed, onToggle, language, activeView = 'dashboard
                 }`}
               >
                 <item.icon className="h-5 w-5 flex-shrink-0" />
-                {!collapsed && (
-                  <span className={`font-outfit text-sm ${language === 'ar' ? 'font-tajawal' : ''}`}>
-                    {item.label}
-                  </span>
-                )}
+                {!collapsed && <span className={`font-outfit text-sm ${language === 'ar' ? 'font-tajawal' : ''}`}>{item.label}</span>}
               </button>
             ))}
           </nav>
-
-          {/* User Section */}
           {!collapsed && (
             <div className="pt-6 border-t border-white/10">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center text-white font-grotesk font-bold">
-                  AM
-                </div>
-                <div className="flex-1">
-                  <p className={`text-sm font-medium ${language === 'ar' ? 'font-tajawal' : ''}`}>
-                    {language === 'fr' ? 'Ahmed Mansouri' : 'أحمد المنصوري'}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {language === 'fr' ? 'Importateur' : 'مستورد'}
-                  </p>
+                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center text-white font-bold">{displayName.slice(0, 2).toUpperCase()}</div>
+                <div className="flex-1 min-w-0">
+                  <p className={`text-sm font-medium truncate ${language === 'ar' ? 'font-tajawal' : ''}`}>{displayName}</p>
+                  <p className="text-xs text-muted-foreground truncate">{accountLabel}</p>
                 </div>
               </div>
             </div>
