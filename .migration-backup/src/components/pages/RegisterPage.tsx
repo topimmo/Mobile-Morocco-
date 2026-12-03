@@ -184,7 +184,9 @@ export function RegisterPage() {
       // Show success message
       toast({
         title: 'Compte créé avec succès!',
-        description: 'Bienvenue sur Mobile Maroc. Vous allez être redirigé...',
+        description: authData.session
+          ? 'Votre compte est prêt. Redirection...'
+          : 'Vérifiez votre boîte mail pour confirmer votre adresse avant de vous connecter.',
       });
 
       // Supabase may require email confirmation. Do not send an unverified,
