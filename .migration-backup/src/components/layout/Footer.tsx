@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ExternalLink, Globe, MessageSquare, CirclePlus as PlusCircle, TriangleAlert as AlertTriangle } from 'lucide-react';
+import { CirclePlus as PlusCircle, TriangleAlert as AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 const FOOTER_CATEGORIES = [
@@ -64,11 +64,7 @@ export function Footer() {
               <span className="font-grotesk text-lg font-bold tracking-tight text-white">Mobile<span className="text-[#E4774F]"> Morocco</span></span>
             </Link>
             <p className="text-sm text-white/65 mb-4 leading-relaxed">La plateforme marocaine dédiée aux annonces mobiles et technologiques.</p>
-            <div className="flex gap-3">
-              <a href="#" aria-label="Site web" className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-white/65 hover:text-[#E4774F] transition-colors"><Globe className="h-4 w-4" /></a>
-              <a href="#" aria-label="Communauté" className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-white/65 hover:text-[#E4774F] transition-colors"><MessageSquare className="h-4 w-4" /></a>
-              <a href="#" aria-label="Liens externes" className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-white/65 hover:text-[#E4774F] transition-colors"><ExternalLink className="h-4 w-4" /></a>
-            </div>
+
           </div>
 
           <div><h5 className="font-grotesk font-semibold text-white text-sm mb-4">Catégories</h5><ul className="space-y-2.5">{FOOTER_CATEGORIES.map((item) => <li key={item.path}><Link to={item.path} className="text-sm text-white/65 hover:text-[#E4774F] transition-colors">{item.label}</Link></li>)}</ul></div>
