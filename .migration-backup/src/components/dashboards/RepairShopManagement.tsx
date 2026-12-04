@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Plus, Store, MapPin, Phone, RefreshCw } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { getUserRepairShops, type RepairShopWithRelations } from '@/lib/supabase/repairShops';
+import { getUserRepairShops, updateRepairShop, type RepairShopWithRelations } from '@/lib/supabase/repairShops';
 import { CreateRepairShopForm } from '@/components/CreateRepairShopForm';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -16,6 +16,7 @@ export function RepairShopManagement({ language }: Props) {
   const [shops, setShops] = useState<RepairShopWithRelations[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   const loadShops = useCallback(async () => {
     if (!user?.id) return;
@@ -28,6 +29,18 @@ export function RepairShopManagement({ language }: Props) {
   useEffect(() => {
     void loadShops();
   }, [loadShops]);
+
+  const toggleVisibility = async (shop: RepairShopWithRelations) => {
+    const nextStatus = shop.status === 'hidden' ? 'pending' : 'hidden';
+    setUpdatingId(shop.id);
+    const result = await updateRepairShop(shop.id, { status: nextStatus });
+    setUpdatingId(null);
+    if (result.error || !result.data) {
+      console.error('Repair shop status update failed:', result.error);
+      return;
+    }
+    await loadShops();
+  };
 
   const statusLabel = (status: string) => {
     if (isArabic) {
@@ -81,6 +94,7 @@ export function RepairShopManagement({ language }: Props) {
               {(shop.address_ar || shop.address_fr) && <p className="text-sm text-muted-foreground flex items-center gap-2"><MapPin className="h-4 w-4" />{isArabic ? shop.address_ar : shop.address_fr}</p>}
               {shop.phone && <p className="text-sm text-muted-foreground flex items-center gap-2"><Phone className="h-4 w-4" />{shop.phone}</p>}
               {shop.specialties?.length ? <p className="text-xs text-muted-foreground">{shop.specialties.join(' · ')}</p> : null}
+              <Button size="sm" variant="outline" disabled={updatingId === shop.id} onClick={() => void toggleVisibility(shop)}>{updatingId === shop.id ? (isArabic ? 'جارٍ التحديث...' : 'Mise à jour...') : shop.status === 'hidden' ? (isArabic ? 'إعادة للمراجعة' : 'Remettre en ligne') : (isArabic ? 'إخفاء المحل' : 'Masquer l’atelier')}</Button>
             </article>
           ))}
         </div>
