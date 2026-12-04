@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/use-toast';
 import { SellerStoreManagement } from './SellerStoreManagement';
+import { CitySelector, NeighborhoodAutocomplete } from '@/components/search';
 
 interface Props { language: 'ar' | 'fr' }
 type ServiceRow = { id: string; service_name_ar: string; service_name_fr: string; description_ar: string | null; description_fr: string | null; price: number | null; price_on_request: boolean | null; status: string | null };
@@ -16,7 +17,9 @@ type ServiceRow = { id: string; service_name_ar: string; service_name_fr: string
 export function TechnicianServicesManagement({ language }: Props) {
   const { user } = useAuth();
   const ar = language === 'ar';
-  const [store, setStore] = useState<{ id: string } | null>(null);
+  const [store, setStore] = useState<{ id: string; city_id?: string | null; neighborhood_id?: string | null } | null>(null);
+  const [cityId, setCityId] = useState('');
+  const [neighborhoodId, setNeighborhoodId] = useState('');
   const [services, setServices] = useState<ServiceRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
@@ -54,7 +57,7 @@ export function TechnicianServicesManagement({ language }: Props) {
     setSaving(true);
     const slugBase = (form.nameFr || form.nameAr).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 45) || 'service';
     const { error } = await supabase.from('repair_services').insert({
-      store_id: store.id, service_name_ar: form.nameAr.trim(), service_name_fr: form.nameFr.trim(),
+      store_id: store.id, city_id: cityId || null, neighborhood_id: neighborhoodId || null, service_name_ar: form.nameAr.trim(), service_name_fr: form.nameFr.trim(),
       description_ar: form.descriptionAr.trim() || null, description_fr: form.descriptionFr.trim() || null,
       price, price_on_request: price === null,
       slug: `${slugBase}-${Date.now().toString(36)}`, status: 'pending',
@@ -90,6 +93,8 @@ export function TechnicianServicesManagement({ language }: Props) {
       <div className="flex items-center justify-between gap-3"><div><h2 className={`text-xl font-semibold ${ar ? 'font-tajawal' : ''}`}>{ar ? 'خدمات الإصلاح الخاصة بي' : 'Mes services de réparation'}</h2><p className="text-sm text-muted-foreground">{ar ? 'أضف خدماتك وتابع حالة مراجعتها قبل النشر.' : 'Ajoutez vos prestations et suivez leur validation avant publication.'}</p></div><div className="flex gap-2"><Button variant="outline" size="icon" onClick={() => void load()} disabled={loading}><RefreshCw className="h-4 w-4" /></Button><Button onClick={() => setAdding(v => !v)}><Plus className="h-4 w-4 mr-2" />{ar ? 'إضافة خدمة' : 'Ajouter un service'}</Button></div></div>
       {adding && <form onSubmit={submit} className="glass-card rounded-xl p-5 space-y-4">
         <div className="grid md:grid-cols-2 gap-4">
+          <div className="space-y-2"><Label>{ar ? 'المدينة' : 'Ville'}</Label><CitySelector value={cityId || undefined} onChange={(value) => { setCityId(value); setNeighborhoodId(''); }} language={ar ? 'ar' : 'fr'} /></div>
+          <div className="space-y-2"><Label>{ar ? 'الحي' : 'Quartier'}</Label>{cityId ? <NeighborhoodAutocomplete cityId={cityId} value={neighborhoodId || undefined} onChange={(value) => setNeighborhoodId(value)} language={ar ? 'ar' : 'fr'} userId={user?.id} /> : <p className="text-xs text-muted-foreground">{ar ? 'اختر المدينة أولاً' : 'Choisissez d’abord une ville'}</p>}</div>
           <div className="space-y-2"><Label>{ar ? 'اسم الخدمة بالعربية *' : 'Nom du service (arabe) *'}</Label><Input required value={form.nameAr} onChange={e => setForm(v => ({ ...v, nameAr: e.target.value }))} dir="rtl" /></div>
           <div className="space-y-2"><Label>{ar ? 'اسم الخدمة بالفرنسية *' : 'Nom du service (français) *'}</Label><Input required value={form.nameFr} onChange={e => setForm(v => ({ ...v, nameFr: e.target.value }))} /></div>
           <div className="space-y-2"><Label>{ar ? 'الوصف بالعربية' : 'Description (arabe)'}</Label><Textarea value={form.descriptionAr} onChange={e => setForm(v => ({ ...v, descriptionAr: e.target.value }))} dir="rtl" /></div>
