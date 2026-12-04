@@ -22,26 +22,36 @@ function resolveDashboardView(search: string): DashboardView {
 function DashboardContent({ language, activeView, accountType }: { language: 'ar' | 'fr'; activeView: DashboardView; accountType?: string }) {
   const isArabic = language === 'ar';
   const [productsRefresh, setProductsRefresh] = useState(0);
+  const allowedViews: Record<string, DashboardView[]> = {
+    repair_shop: ['dashboard', 'products', 'subscription', 'support'],
+    seller: ['dashboard', 'products', 'store', 'subscription', 'support'],
+    technician: ['dashboard', 'subscription', 'support'],
+    advertiser: ['dashboard', 'ads', 'subscription', 'support'],
+    visitor: ['dashboard', 'support'],
+    user: ['dashboard', 'support'],
+  };
+  // A manually edited URL must never render an empty or unauthorized dashboard section.
+  const view = allowedViews[accountType || '']?.includes(activeView) ? activeView : 'dashboard';
 
   // Each navigation item must render its own section, not the dashboard overview.
-  if (activeView === 'ads') {
+  if (view === 'ads') {
     return accountType === 'advertiser'
       ? <AdsManager language={language} />
       : null;
   }
 
-  if (activeView === 'products') {
+  if (view === 'products') {
     if (accountType === 'repair_shop') return <RepairShopManagement language={language} />;
     return accountType === 'seller' ? <><CreateItemForm language={language} onCreated={() => setProductsRefresh(value => value + 1)} /><RecentProducts language={language} refreshKey={productsRefresh} /></> : null;
   }
 
-  if (activeView === 'store') {
+  if (view === 'store') {
     if (accountType === 'repair_shop') return <RepairShopManagement language={language} />;
     return accountType === 'seller' ? <SellerStoreManagement language={language} /> : null;
   }
 
-  if (activeView === 'subscription') return <SubscriptionWidget language={language} />;
-  if (activeView === 'support') return <NotificationsFeed language={language} />;
+  if (view === 'subscription') return <SubscriptionWidget language={language} />;
+  if (view === 'support') return <NotificationsFeed language={language} />;
 
   // Visitor accounts get a simple personal hub with safe browsing shortcuts.
   if (accountType === 'visitor' || accountType === 'user') {
