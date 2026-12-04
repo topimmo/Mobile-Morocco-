@@ -1,23 +1,23 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Search, ChevronRight, MapPin, RefreshCw } from 'lucide-react';
+import { Search, ChevronRight, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { CitySelector, NeighborhoodAutocomplete } from '@/components/search';
 import { PublicLayout } from '@/components/layout';
 import { StoreCard, type StoreCardData } from '@/components/cards';
 import { EmptyState } from '@/components/shared';
 import { supabase } from '@/lib/supabase/client';
 
-const cities = ['Toutes les villes', 'Casablanca', 'Rabat', 'Marrakech', 'Fès', 'Tanger', 'Agadir', 'Meknès', 'Oujda'];
 const stagger = { hidden: { opacity: 0 }, visible: { opacity: 1, transition: { staggerChildren: 0.05 } } };
 const fadeUp = { hidden: { opacity: 0, y: 15 }, visible: { opacity: 1, y: 0, transition: { duration: 0.3 } } };
 
 export function StoresPage() {
   const [stores, setStores] = useState<StoreCardData[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCity, setSelectedCity] = useState('Toutes les villes');
+  const [selectedCityId, setSelectedCityId] = useState('');
+  const [selectedNeighborhoodId, setSelectedNeighborhoodId] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
 
@@ -26,8 +26,11 @@ export function StoresPage() {
     const load = async () => {
       setLoading(true);
       setLoadError(false);
+      let storeQuery = supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,status,rating_avg,rating_count,city_id,neighborhood_id,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,sort_order)').eq('status', 'approved');
+      if (selectedCityId) storeQuery = storeQuery.eq('city_id', selectedCityId);
+      if (selectedNeighborhoodId) storeQuery = storeQuery.eq('neighborhood_id', selectedNeighborhoodId);
       const [storeResult, itemResult] = await Promise.all([
-        supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,status,rating_avg,rating_count,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,sort_order)').eq('status', 'approved').order('created_at', { ascending: false }).limit(100),
+        storeQuery.order('created_at', { ascending: false }).limit(100),
         supabase.from('items').select('store_id').eq('status', 'approved').limit(5000),
       ]);
       if (!active) return;
@@ -60,12 +63,11 @@ export function StoresPage() {
     };
     void load();
     return () => { active = false; };
-  }, []);
+  }, [selectedCityId, selectedNeighborhoodId]);
 
   const filteredStores = useMemo(() => stores.filter(store =>
-    (!searchTerm.trim() || store.name.toLowerCase().includes(searchTerm.trim().toLowerCase())) &&
-    (selectedCity === 'Toutes les villes' || store.location.toLowerCase().includes(selectedCity.toLowerCase()))
-  ), [stores, searchTerm, selectedCity]);
+    (!searchTerm.trim() || store.name.toLowerCase().includes(searchTerm.trim().toLowerCase()))
+  ), [stores, searchTerm]);
 
   return (
     <PublicLayout>
@@ -79,7 +81,8 @@ export function StoresPage() {
           <div><h1 className="text-2xl md:text-3xl font-grotesk font-bold text-[#17212B]">Toutes les boutiques</h1><p className="text-sm text-[#687482] mt-1">{loading ? 'Chargement...' : `${stores.length} boutiques approuvées`}</p></div>
           <div className="flex gap-2 w-full md:w-auto">
             <div className="relative flex-1 md:w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#687482]" /><Input value={searchTerm} onChange={event => setSearchTerm(event.target.value)} placeholder="Rechercher une boutique..." className="pl-10 h-10 bg-white border-[#E7E2D9] text-sm" /></div>
-            <Select value={selectedCity} onValueChange={setSelectedCity}><SelectTrigger className="w-[160px] bg-white border-[#E7E2D9] h-10 text-xs"><MapPin className="h-3.5 w-3.5 mr-1.5 text-[#687482]" /><SelectValue /></SelectTrigger><SelectContent>{cities.map(city => <SelectItem key={city} value={city}>{city}</SelectItem>)}</SelectContent></Select>
+            <div className="w-full md:w-56"><CitySelector value={selectedCityId || undefined} onChange={(value) => { setSelectedCityId(value); setSelectedNeighborhoodId(''); }} language="fr" /></div>
+            {selectedCityId && <div className="w-full md:w-56"><NeighborhoodAutocomplete cityId={selectedCityId} value={selectedNeighborhoodId || undefined} onChange={setSelectedNeighborhoodId} language="fr" /></div>}
           </div>
         </div>
       </section>
