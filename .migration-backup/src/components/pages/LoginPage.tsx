@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { getCurrentUser } from '@/lib/supabase/auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -24,8 +25,9 @@ export function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
 
-  // Get redirect path from location state or default to dashboard
-  const from = (location.state as any)?.from?.pathname || '/dashboard';
+  // A protected route may request a redirect after successful authentication.
+  const requestedPath = (location.state as any)?.from?.pathname as string | undefined;
+  const registeredEmail = (location.state as any)?.registeredEmail as string | undefined;
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({
@@ -42,8 +44,23 @@ export function LoginPage() {
 
     try {
       await signIn(formData.email, formData.password);
-      // Redirect to the page they tried to visit or dashboard
-      navigate(from, { replace: true });
+      const currentUser = await getCurrentUser();
+      const profile = currentUser?.profile;
+      const accountType = profile?.user_type || (profile?.role === 'agent' ? 'technician' : profile?.role === 'merchant' ? 'seller' : 'visitor');
+
+      // Never route a normal account into the administrator area.
+      const defaultPath = profile?.role === 'admin' || profile?.is_admin
+        ? '/admin'
+        : accountType === 'visitor' || !profile
+          ? '/'
+          : '/dashboard';
+
+      const safeRequestedPath =
+        requestedPath && requestedPath !== '/dashboard' && requestedPath !== '/admin'
+          ? requestedPath
+          : undefined;
+
+      navigate(safeRequestedPath || defaultPath, { replace: true });
     } catch (err: any) {
       // Log error for debugging (in production, use proper error tracking like Sentry)
       if (import.meta.env.DEV) {
@@ -98,7 +115,7 @@ export function LoginPage() {
                         name="email"
                         type="email"
                         placeholder="votre@email.com"
-                        value={formData.email}
+                        value={formData.email || registeredEmail || ''}
                         onChange={handleChange}
                         className="pl-10"
                         required

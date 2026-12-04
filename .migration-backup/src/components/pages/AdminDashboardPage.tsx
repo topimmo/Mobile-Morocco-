@@ -23,7 +23,7 @@ export function AdminDashboardPage() {
     if (!authLoading) {
       if (!user) {
         navigate('/login', { state: { from: { pathname: '/admin' } } });
-      } else if (user.profile?.role !== 'admin') {
+      } else if (user.profile?.role !== 'admin' && user.profile?.is_admin !== true) {
         navigate('/dashboard');
       }
     }
@@ -36,7 +36,7 @@ export function AdminDashboardPage() {
   };
 
   useEffect(() => {
-    if (user?.profile?.role === 'admin') {
+    if (user?.profile?.role === 'admin' || user?.profile?.is_admin === true) {
       fetchNeighborhoods();
     }
   }, [user]);
@@ -49,7 +49,7 @@ export function AdminDashboardPage() {
     );
   }
 
-  if (!user || user.profile?.role !== 'admin') {
+  if (!user || (user.profile?.role !== 'admin' && user.profile?.is_admin !== true)) {
     return null;
   }
 
