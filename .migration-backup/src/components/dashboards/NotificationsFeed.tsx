@@ -28,7 +28,22 @@ export function NotificationsFeed({ language }: NotificationsFeedProps) {
     setLoading(false);
   }, [user?.id]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void load();
+    if (!user?.id) return;
+    const channel = supabase.channel(`notifications-${user.id}`)
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'notifications',
+        filter: `user_id=eq.${user.id}`,
+      }, (payload) => {
+        const incoming = payload.new as NotificationRow;
+        setItems(current => [incoming, ...current.filter(item => item.id !== incoming.id)].slice(0, 30));
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [load, user?.id]);
 
   const markRead = async (id: string) => {
     const { error: updateError } = await supabase.from('notifications').update({ is_read: true }).eq('id', id).eq('user_id', user?.id || '');
