@@ -26,7 +26,7 @@ export function StoresPage() {
     const load = async () => {
       setLoading(true);
       setLoadError(false);
-      let storeQuery = supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,status,rating_avg,rating_count,city_id,neighborhood_id,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,sort_order)').eq('status', 'approved');
+      let storeQuery = supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,status,rating_avg,rating_count,city_id,neighborhood_id,neighborhood_custom,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,sort_order)').eq('status', 'approved');
       if (selectedCityId) storeQuery = storeQuery.eq('city_id', selectedCityId);
       if (selectedNeighborhoodId) storeQuery = storeQuery.eq('neighborhood_id', selectedNeighborhoodId);
       const [storeResult, itemResult] = await Promise.all([
@@ -51,7 +51,7 @@ export function StoresPage() {
           name: store.name_fr || store.name_ar,
           logo: images[0]?.image_url || '/brand-mark.svg',
           type: store.store_type === 'individual' ? 'Particulier' : 'Magasin professionnel',
-          location: store.city?.name_fr || store.neighborhood?.name || store.address_fr || 'Maroc',
+          location: [store.city?.name_fr, store.neighborhood?.name || store.neighborhood_custom].filter(Boolean).join(' · ') || store.address_fr || 'Maroc',
           rating: store.rating_avg || 0,
           reviews: store.rating_count || 0,
           listings: counts.get(store.id) || 0,
