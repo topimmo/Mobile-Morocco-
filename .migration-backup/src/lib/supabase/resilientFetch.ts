@@ -3,6 +3,10 @@
  * Retries only idempotent GET requests after transient network/server failures.
  * Writes are never retried automatically to avoid duplicate mutations.
  */
+function createRequestCorrelationId(): string {
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
+}
+
 export function createResilientFetch(
   baseFetch: typeof fetch = fetch,
   maxRetries = 2,
@@ -12,7 +16,7 @@ export function createResilientFetch(
     const method = (init?.method || request?.method || 'GET').toUpperCase();
     const headers = new Headers(request?.headers);
     new Headers(init?.headers).forEach((value, key) => headers.set(key, value));
-    headers.set('x-correlation-id', generateCorrelationId());
+    headers.set('x-correlation-id', createRequestCorrelationId());
 
     const canRetry = method === 'GET' && !init?.signal?.aborted && !request?.signal.aborted;
     let attempt = 0;
