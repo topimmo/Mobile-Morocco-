@@ -44,6 +44,20 @@ export function AdminModerationQueue({ language = 'fr' }: Props) {
   useEffect(() => { void load(); }, [load]);
 
   const setStatus = async (table: 'items' | 'stores' | 'repair_services' | 'repair_shops', id: string, status: 'approved' | 'rejected') => {
+    if (status === 'approved' && (table === 'items' || table === 'repair_services')) {
+      const parentResult = table === 'items'
+        ? await supabase.from('items').select('store_id').eq('id', id).maybeSingle()
+        : await supabase.from('repair_services').select('store_id').eq('id', id).maybeSingle();
+      if (parentResult.error || !parentResult.data?.store_id) {
+        toast({ title: ar ? 'تعذر التحقق من المتجر المرتبط' : 'Impossible de vérifier le magasin associé', variant: 'destructive' });
+        return;
+      }
+      const storeResult = await supabase.from('stores').select('status').eq('id', parentResult.data.store_id).maybeSingle();
+      if (storeResult.error || storeResult.data?.status !== 'approved') {
+        toast({ title: ar ? 'يجب الموافقة على المتجر أولاً' : 'Le magasin doit être approuvé avant son produit ou service', variant: 'destructive' });
+        return;
+      }
+    }
     setActionId(id);
     let error: { message: string } | null = null;
     let updated = false;
