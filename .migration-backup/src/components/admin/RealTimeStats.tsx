@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type FC } from 'react';
 import { Activity, Megaphone, Package, RefreshCw, Store, Users, Wrench } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -18,7 +18,7 @@ interface Stats {
 
 const emptyStats: Stats = { users: 0, products: 0, stores: 0, services: 0, ads: 0, pendingProducts: 0, pendingStores: 0, pendingServices: 0 };
 
-const RealTimeStats: React.FC = () => {
+const RealTimeStats: FC = () => {
   const [stats, setStats] = useState<Stats>(emptyStats);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
