@@ -50,7 +50,7 @@ export function CreateItemForm({ language, onCreated }: Props) {
       return;
     }
     setSaving(true);
-    const base = (form.title_fr || form.title_ar).toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'article';
+    const base = (form.title_fr || form.title_ar).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'article';
     const slug = `${base}-${Date.now().toString(36)}`;
     try {
       const item = await createItem({
