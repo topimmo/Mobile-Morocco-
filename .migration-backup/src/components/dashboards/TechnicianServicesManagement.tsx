@@ -52,7 +52,7 @@ export function TechnicianServicesManagement({ language }: Props) {
       return;
     }
     setSaving(true);
-    const slugBase = (form.nameFr || form.nameAr).toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 45) || 'service';
+    const slugBase = (form.nameFr || form.nameAr).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 45) || 'service';
     const { error } = await supabase.from('repair_services').insert({
       store_id: store.id, service_name_ar: form.nameAr.trim(), service_name_fr: form.nameFr.trim(),
       description_ar: form.descriptionAr.trim() || null, description_fr: form.descriptionFr.trim() || null,
