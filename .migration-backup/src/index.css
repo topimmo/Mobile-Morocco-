@@ -192,6 +192,10 @@
   .public-site [class*="bg-white/"] { background-color: #FFFFFF !important; }
   .public-site [class*="text-[#64748B]"],
   .public-site [class*="text-[#A0AEC0]"] { color: #687482 !important; }
+  .auth-page [class*="bg-white/"] { background-color: #FFFFFF !important; }
+  .auth-page [class*="border-white/"] { border-color: #E7E2D9 !important; }
+  .auth-page .text-white { color: #17212B !important; }
+  .auth-page .text-yellow-200 { color: #85551A !important; }
   .auth-page .glass-card { border-radius: 18px; }
   .auth-page [data-slot="card"] {
     border-color: #E7E2D9;
