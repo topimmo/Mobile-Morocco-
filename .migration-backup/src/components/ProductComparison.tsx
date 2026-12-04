@@ -49,8 +49,7 @@ const ProductComparison = () => {
               Aucun {deviceLabel.slice(0, -1)} à comparer
             </h3>
             <p className="text-gray-500 mb-6">
-              Add téléphones to comparison by clicking the comparison icon on
-              product cards.
+              Ajoutez jusqu’à trois appareils depuis les cartes de la catégorie correspondante.
             </p>
             <Button 
               onClick={() => navigate(isComputerComparison ? "/computers" : "/phones")}
