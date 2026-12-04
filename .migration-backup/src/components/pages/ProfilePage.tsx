@@ -15,7 +15,7 @@ import { User, Mail, Phone, MapPin, Shield, Loader as Loader2, Camera } from 'lu
 import { supabase } from '@/lib/supabase/client';
 
 export function ProfilePage() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, signOut } = useAuth();
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -253,9 +253,13 @@ export function ProfilePage() {
                       <p className="text-sm text-muted-foreground mb-4">
                         Vous êtes actuellement connecté sur cet appareil
                       </p>
-                      <Button variant="outline" onClick={() => {
-                        // Sign out will be handled by auth context
-                        navigate('/login');
+                      <Button variant="outline" onClick={async () => {
+                        try {
+                          await signOut();
+                          navigate('/login', { replace: true });
+                        } catch (err: any) {
+                          setMessage({ type: 'error', text: err.message || 'Erreur lors de la déconnexion' });
+                        }
                       }}>
                         Se déconnecter
                       </Button>
