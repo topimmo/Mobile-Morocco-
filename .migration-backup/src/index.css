@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@300;400;500;600&family=Tajawal:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Tajawal:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -41,33 +41,33 @@
   }
 
   .dark {
-    --background: 218 23% 7%;
-    --foreground: 0 0% 100%;
+    --background: 40 27% 96%;
+    --foreground: 213 25% 14%;
 
-    --card: 0 0% 100% / 0.05;
-    --card-foreground: 0 0% 100%;
+    --card: 0 0% 100%;
+    --card-foreground: 213 25% 14%;
 
-    --popover: 218 23% 10%;
-    --popover-foreground: 0 0% 100%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 213 25% 14%;
 
-    --primary: 27 85% 52%;
+    --primary: 17 68% 50%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 217 33% 17%;
-    --secondary-foreground: 0 0% 100%;
+    --secondary: 38 18% 92%;
+    --secondary-foreground: 213 25% 14%;
 
-    --muted: 217 33% 17%;
-    --muted-foreground: 218 11% 65%;
+    --muted: 38 18% 92%;
+    --muted-foreground: 211 13% 43%;
 
-    --accent: 189 100% 50%;
+    --accent: 151 48% 28%;
     --accent-foreground: 0 0% 100%;
 
     --destructive: 6 78% 57%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 0 0% 100%;
-    --input: 0 0% 100%;
-    --ring: 189 100% 50%;
+    --border: 38 18% 88%;
+    --input: 38 18% 88%;
+    --ring: 17 68% 50%;
   }
 }
 
@@ -135,4 +135,18 @@
   .custom-scrollbar::-webkit-scrollbar-thumb:hover {
     background: rgba(255, 255, 255, 0.2);
   }
+}
+ 
+@layer utilities {
+  .public-site .text-white { color: #17212B !important; }
+  .public-site header .text-white,
+  .public-site footer .text-white,
+  .public-site button.text-white,
+  .public-site a.text-white { color: #FFFFFF !important; }
+  .public-site [class*="border-white/"] { border-color: #E7E2D9 !important; }
+  .public-site [class*="bg-white/"] { background-color: #FFFFFF !important; }
+  .public-site [class*="from-white/"] { --tw-gradient-from: #FFFFFF var(--tw-gradient-from-position) !important; --tw-gradient-to: rgb(255 255 255 / 0) var(--tw-gradient-to-position) !important; }
+  .public-site .text-\[\#A0AEC0\],
+  .public-site .text-\[\#64748B\] { color: #687482 !important; }
+  .public-site .glass-card { box-shadow: 0 12px 32px rgb(23 33 43 / 0.06); }
 }
