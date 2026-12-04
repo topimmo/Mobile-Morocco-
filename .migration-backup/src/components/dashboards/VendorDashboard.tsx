@@ -13,35 +13,92 @@ import { PerformanceChart } from './PerformanceChart';
 import { AdsManager } from './AdsManager';
 
 function DashboardContent({ language, activeView, accountType }: { language: 'ar' | 'fr'; activeView: DashboardView; accountType?: string }) {
-  // Advertising tools are only available to advertiser accounts.
-  if (activeView === 'ads' && accountType === 'advertiser') {
-    return <AdsManager language={language} />;
+  const isArabic = language === 'ar';
+  const canManageProducts = accountType === 'repair_shop' || accountType === 'seller';
+
+  // Each navigation item must render its own section, not the dashboard overview.
+  if (activeView === 'ads') {
+    return accountType === 'advertiser'
+      ? <AdsManager language={language} />
+      : null;
   }
 
-  // Default dashboard view - NO ADS displayed here (vendor dashboard stays clean)
+  if (activeView === 'products') {
+    return canManageProducts ? <RecentProducts language={language} /> : null;
+  }
+
+  if (activeView === 'store') {
+    if (!canManageProducts) return null;
+    return (
+      <section className="glass-card rounded-xl p-6">
+        <h2 className={`text-xl font-semibold mb-2 ${isArabic ? 'font-tajawal text-right' : ''}`}>
+          {isArabic ? 'ملف المتجر' : 'Profil du magasin'}
+        </h2>
+        <p className={`text-sm text-muted-foreground ${isArabic ? 'font-tajawal text-right' : ''}`}>
+          {isArabic
+            ? 'إدارة معلومات نشاطك التجاري وبيانات المتجر.'
+            : 'Consultez et gérez les informations de votre activité et de votre magasin.'}
+        </p>
+      </section>
+    );
+  }
+
+  if (activeView === 'analytics') return <PerformanceChart language={language} />;
+  if (activeView === 'subscription') return <SubscriptionWidget language={language} />;
+  if (activeView === 'support') return <NotificationsFeed language={language} />;
+
+  // Main overview is shared only by professional accounts that manage products.
+  if (accountType === 'technician') {
+    return (
+      <>
+        <section className="glass-card rounded-xl p-6">
+          <h2 className={`text-xl font-semibold mb-2 ${isArabic ? 'font-tajawal text-right' : ''}`}>
+            {isArabic ? 'مساحة عمل التقني' : 'Espace de travail du technicien'}
+          </h2>
+          <p className={`text-sm text-muted-foreground ${isArabic ? 'font-tajawal text-right' : ''}`}>
+            {isArabic
+              ? 'تابع نشاطك وإشعاراتك من لوحة التقني.'
+              : 'Suivez votre activité et vos notifications depuis votre espace technicien.'}
+          </p>
+        </section>
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          <PerformanceChart language={language} />
+          <NotificationsFeed language={language} />
+        </div>
+      </>
+    );
+  }
+
+  if (accountType === 'advertiser') {
+    return (
+      <>
+        <section className="glass-card rounded-xl p-6">
+          <h2 className={`text-xl font-semibold mb-2 ${isArabic ? 'font-tajawal text-right' : ''}`}>
+            {isArabic ? 'مساحة المعلن' : 'Espace annonceur'}
+          </h2>
+          <p className={`text-sm text-muted-foreground ${isArabic ? 'font-tajawal text-right' : ''}`}>
+            {isArabic
+              ? 'تابع أداء حملاتك الإعلانية وأدر إعلاناتك من قسم الإعلانات.'
+              : 'Suivez les performances de vos campagnes et gérez vos annonces dans la section Publicités.'}
+          </p>
+        </section>
+        <PerformanceChart language={language} />
+        <NotificationsFeed language={language} />
+      </>
+    );
+  }
+
   return (
     <>
-      {/* Stats Overview */}
       <StatsOverview language={language} />
-      
-      {/* Quick Actions */}
       <QuickActions language={language} />
-      
-      {/* Main Content Grid */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        {/* Recent Products - Takes 2 columns */}
-        <div className="xl:col-span-2">
-          <RecentProducts language={language} />
-        </div>
-        
-        {/* Right Sidebar */}
+        <div className="xl:col-span-2"><RecentProducts language={language} /></div>
         <div className="space-y-6">
           <SubscriptionWidget language={language} />
           <NotificationsFeed language={language} />
         </div>
       </div>
-      
-      {/* Performance Chart */}
       <PerformanceChart language={language} />
     </>
   );
