@@ -40,7 +40,7 @@ export function SearchResultsPage() {
     const load = async () => {
       setLoading(true);
       setLoadError(false);
-      const safeQuery = query.trim().replace(/[,%()]/g, ' ').replace(/\s+/g, ' ');
+      const safeQuery = query.trim().replace(/[^a-zA-Z0-9\u0600-\u06FF\s-]/g, ' ').replace(/\s+/g, ' ').slice(0, 80);
       let itemQuery = supabase.from('items').select('id,title_ar,title_fr,price,condition,created_at,view_count,neighborhood_custom,images:item_images(image_url),store:stores(name_ar,name_fr,store_type),city:cities(name_fr),neighborhood:neighborhoods(name_fr)').eq('status', 'approved');
       let serviceQuery = supabase.from('repair_services').select('id,service_name_ar,service_name_fr,description_ar,description_fr,price,price_on_request,phone,whatsapp,store:stores(name_ar,name_fr,phone,whatsapp),city:cities(name_fr),neighborhood:neighborhoods(name_fr)').eq('status', 'approved');
       if (safeQuery) {
