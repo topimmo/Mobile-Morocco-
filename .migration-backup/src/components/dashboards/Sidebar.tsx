@@ -1,4 +1,4 @@
-import { LayoutDashboard, Package, Store, BarChart3, CreditCard, MessageSquare, ChevronLeft, Menu, Megaphone } from 'lucide-react';
+import { LayoutDashboard, Package, Store, CreditCard, MessageSquare, ChevronLeft, Menu, Megaphone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { useState } from 'react';
