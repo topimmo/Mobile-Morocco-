@@ -1,173 +1,84 @@
-import { MoveVertical as MoreVertical, CreditCard as Edit, Trash2, Copy } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { RefreshCw, Package } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
+import { getStoreByUserId } from '@/lib/supabase/stores';
+import { supabase } from '@/lib/supabase/client';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
-interface RecentProductsProps {
-  language: 'ar' | 'fr';
-}
-
-const products = [
-  {
-    id: 1,
-    image: 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=100&q=80',
-    title: { fr: 'iPhone 15 Pro Max 256GB', ar: 'آيفون 15 برو ماكس 256 جيجا' },
-    price: '12,500 MAD',
-    status: 'approved',
-    views: 1247,
-  },
-  {
-    id: 2,
-    image: 'https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?w=100&q=80',
-    title: { fr: 'Samsung Galaxy S24 Ultra', ar: 'سامسونج جالاكسي S24 الترا' },
-    price: '11,200 MAD',
-    status: 'pending',
-    views: 892,
-  },
-  {
-    id: 3,
-    image: 'https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=100&q=80',
-    title: { fr: 'AirPods Pro 2ème génération', ar: 'إيربودز برو الجيل الثاني' },
-    price: '2,800 MAD',
-    status: 'approved',
-    views: 2341,
-  },
-  {
-    id: 4,
-    image: 'https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=100&q=80',
-    title: { fr: 'Apple Watch Series 9', ar: 'أبل واتش سيريس 9' },
-    price: '4,500 MAD',
-    status: 'rejected',
-    views: 456,
-  },
-  {
-    id: 5,
-    image: 'https://images.unsplash.com/photo-1572569511254-d8f925fe2cbb?w=100&q=80',
-    title: { fr: 'iPad Air M2 11 pouces', ar: 'آيباد إير M2 11 بوصة' },
-    price: '6,800 MAD',
-    status: 'approved',
-    views: 1876,
-  },
-];
-
-const statusConfig = {
-  approved: {
-    fr: 'Approuvé',
-    ar: 'موافق عليه',
-    className: 'bg-success/20 text-success border-success/30',
-  },
-  pending: {
-    fr: 'En attente',
-    ar: 'قيد الانتظار',
-    className: 'bg-warning/20 text-warning border-warning/30',
-  },
-  rejected: {
-    fr: 'Rejeté',
-    ar: 'مرفوض',
-    className: 'bg-destructive/20 text-destructive border-destructive/30',
-  },
+interface RecentProductsProps { language: 'ar' | 'fr' }
+type ProductRow = {
+  id: string; title_ar: string | null; title_fr: string | null; price: number | null;
+  price_text: string | null; currency: string | null; status: string | null;
+  view_count: number | null; images?: { image_url: string }[] | null;
 };
 
 export function RecentProducts({ language }: RecentProductsProps) {
-  return (
-    <div className="glass-card rounded-xl p-6">
-      <div className="flex items-center justify-between mb-6">
-        <h3 className={`text-lg font-grotesk font-semibold ${language === 'ar' ? 'font-tajawal' : ''}`}>
-          {language === 'fr' ? 'Produits Récents' : 'المنتجات الأخيرة'}
-        </h3>
-        <Button variant="ghost" size="sm" className="text-accent hover:text-accent/80">
-          {language === 'fr' ? 'Voir tout' : 'عرض الكل'}
-        </Button>
-      </div>
+  const { user } = useAuth();
+  const ar = language === 'ar';
+  const [items, setItems] = useState<ProductRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [hasStore, setHasStore] = useState(true);
 
-      <div className="overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow className="border-white/10 hover:bg-transparent">
-              <TableHead className={`text-muted-foreground uppercase text-xs tracking-wider ${language === 'ar' ? 'text-right' : ''}`}>
-                {language === 'fr' ? 'Produit' : 'المنتج'}
-              </TableHead>
-              <TableHead className={`text-muted-foreground uppercase text-xs tracking-wider ${language === 'ar' ? 'text-right' : ''}`}>
-                {language === 'fr' ? 'Prix' : 'السعر'}
-              </TableHead>
-              <TableHead className={`text-muted-foreground uppercase text-xs tracking-wider ${language === 'ar' ? 'text-right' : ''}`}>
-                {language === 'fr' ? 'Statut' : 'الحالة'}
-              </TableHead>
-              <TableHead className={`text-muted-foreground uppercase text-xs tracking-wider ${language === 'ar' ? 'text-right' : ''}`}>
-                {language === 'fr' ? 'Vues' : 'المشاهدات'}
-              </TableHead>
-              <TableHead className={`text-muted-foreground uppercase text-xs tracking-wider ${language === 'ar' ? 'text-right' : ''}`}>
-                {language === 'fr' ? 'Actions' : 'الإجراءات'}
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {products.map((product) => (
-              <TableRow key={product.id} className="border-white/10 hover:bg-white/5 transition-colors">
-                <TableCell>
-                  <div className="flex items-center gap-3">
-                    <img
-                      src={product.image}
-                      alt={product.title[language]}
-                      className="w-12 h-12 rounded-lg object-cover"
-                    />
-                    <span className={`font-medium ${language === 'ar' ? 'font-tajawal' : ''}`}>
-                      {product.title[language]}
-                    </span>
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <span className="font-mono-jet font-semibold">{product.price}</span>
-                </TableCell>
-                <TableCell>
-                  <Badge variant="outline" className={statusConfig[product.status as keyof typeof statusConfig].className}>
-                    {statusConfig[product.status as keyof typeof statusConfig][language]}
-                  </Badge>
-                </TableCell>
-                <TableCell>
-                  <span className="font-mono-jet">{product.views.toLocaleString()}</span>
-                </TableCell>
-                <TableCell>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="hover:bg-white/10">
-                        <MoreVertical className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="glass-card border-white/10">
-                      <DropdownMenuItem className="gap-2">
-                        <Edit className="h-4 w-4" />
-                        {language === 'fr' ? 'Modifier' : 'تعديل'}
-                      </DropdownMenuItem>
-                      <DropdownMenuItem className="gap-2">
-                        <Copy className="h-4 w-4" />
-                        {language === 'fr' ? 'Dupliquer' : 'نسخ'}
-                      </DropdownMenuItem>
-                      <DropdownMenuItem className="gap-2 text-destructive">
-                        <Trash2 className="h-4 w-4" />
-                        {language === 'fr' ? 'Supprimer' : 'حذف'}
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+  const load = useCallback(async () => {
+    if (!user?.id) { setItems([]); setLoading(false); return; }
+    setLoading(true);
+    try {
+      const store = await getStoreByUserId(user.id);
+      if (!store) { setHasStore(false); setItems([]); return; }
+      setHasStore(true);
+      const { data, error } = await supabase.from('items')
+        .select('id,title_ar,title_fr,price,price_text,currency,status,view_count,images:item_images(image_url)')
+        .eq('store_id', store.id)
+        .order('created_at', { ascending: false })
+        .limit(20);
+      if (error) throw error;
+      setItems((data || []) as ProductRow[]);
+    } catch (error) {
+      console.error('Unable to load seller products:', error);
+      setItems([]);
+    } finally { setLoading(false); }
+  }, [user?.id]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const statusLabel = (status: string | null) => {
+    if (status === 'approved') return ar ? 'مقبول' : 'Approuvé';
+    if (status === 'rejected') return ar ? 'مرفوض' : 'Refusé';
+    if (status === 'hidden') return ar ? 'مخفي' : 'Masqué';
+    return ar ? 'قيد المراجعة' : 'En attente';
+  };
+
+  return (
+    <section className="glass-card rounded-xl p-5 space-y-5">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h2 className={`text-lg font-semibold ${ar ? 'font-tajawal' : ''}`}>{ar ? 'منتجات متجري' : 'Produits de mon magasin'}</h2>
+          <p className="text-sm text-muted-foreground">{ar ? 'المنتجات المسجلة فعلياً في حسابك.' : 'Articles réellement enregistrés dans votre compte.'}</p>
+        </div>
+        <Button variant="outline" size="icon" onClick={() => void load()} disabled={loading} aria-label={ar ? 'تحديث' : 'Actualiser'}><RefreshCw className="h-4 w-4" /></Button>
       </div>
-    </div>
+      {loading ? <p className="py-8 text-center text-muted-foreground">{ar ? 'جارٍ تحميل المنتجات...' : 'Chargement des produits...'}</p>
+      : !hasStore ? <div className="py-8 text-center text-muted-foreground"><Package className="h-9 w-9 mx-auto mb-2" /><p>{ar ? 'أنشئ ملف متجرك أولاً من قسم ملف المتجر.' : 'Créez d’abord votre profil magasin dans la section correspondante.'}</p></div>
+      : items.length === 0 ? <div className="py-8 text-center text-muted-foreground"><Package className="h-9 w-9 mx-auto mb-2" /><p>{ar ? 'لا توجد منتجات مسجلة في متجرك حالياً.' : 'Aucun produit enregistré dans votre magasin pour le moment.'}</p></div>
+      : <div className="overflow-x-auto"><Table>
+          <TableHeader><TableRow>
+            <TableHead>{ar ? 'المنتج' : 'Produit'}</TableHead><TableHead>{ar ? 'السعر' : 'Prix'}</TableHead>
+            <TableHead>{ar ? 'الحالة' : 'Statut'}</TableHead><TableHead>{ar ? 'المشاهدات' : 'Vues'}</TableHead>
+          </TableRow></TableHeader>
+          <TableBody>{items.map(item => (
+            <TableRow key={item.id}>
+              <TableCell><div className="flex items-center gap-3 min-w-[190px]">
+                {item.images?.[0]?.image_url ? <img src={item.images[0].image_url} alt="" className="w-11 h-11 rounded-md object-cover" /> : <div className="w-11 h-11 rounded-md bg-muted flex items-center justify-center"><Package className="h-5 w-5 text-muted-foreground" /></div>}
+                <span className={ar ? 'font-tajawal' : ''}>{(ar ? item.title_ar : item.title_fr) || item.title_ar || item.title_fr || (ar ? 'منتج بدون اسم' : 'Article sans titre')}</span>
+              </div></TableCell>
+              <TableCell className="whitespace-nowrap">{item.price_text || (item.price != null ? `${item.price.toLocaleString()} ${item.currency || 'MAD'}` : '—')}</TableCell>
+              <TableCell><Badge variant={item.status === 'approved' ? 'default' : 'secondary'}>{statusLabel(item.status)}</Badge></TableCell>
+              <TableCell>{(item.view_count || 0).toLocaleString()}</TableCell>
+            </TableRow>
+          ))}</TableBody>
+        </Table></div>}
+    </section>
   );
 }
