@@ -18,6 +18,7 @@ interface Product {
   isPremium?: boolean;
   isFeatured?: boolean;
   specs?: any;
+  deviceType?: 'phone' | 'computer';
 }
 
 interface ComparisonContextType {
@@ -51,9 +52,10 @@ export const ComparisonProvider = ({ children }: { children: ReactNode }) => {
 
   const addToComparison = useCallback((product: Product): boolean => {
     if (comparisonList.some(item => item.id === product.id)) return true;
+    if (comparisonList.length > 0 && (comparisonList[0].deviceType || 'phone') !== (product.deviceType || 'phone')) return false;
     if (comparisonList.length >= maxItems) return false;
     setComparisonList(prev => {
-      if (prev.some(item => item.id === product.id) || prev.length >= maxItems) return prev;
+      if (prev.some(item => item.id === product.id) || prev.length >= maxItems || (prev.length > 0 && (prev[0].deviceType || 'phone') !== (product.deviceType || 'phone'))) return prev;
       return [...prev, product];
     });
     trackComparisonAdded(product.id);
