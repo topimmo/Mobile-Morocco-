@@ -4,12 +4,10 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Loader as Loader2 } from 'lucide-react';
 import { Sidebar, DashboardView } from './Sidebar';
 import { TopNav } from './TopNav';
-import { StatsOverview } from './StatsOverview';
-import { QuickActions } from './QuickActions';
 import { RecentProducts } from './RecentProducts';
 import { SubscriptionWidget } from './SubscriptionWidget';
 import { NotificationsFeed } from './NotificationsFeed';
-import { PerformanceChart } from './PerformanceChart';
+import { TechnicianServicesManagement } from './TechnicianServicesManagement';
 import { AdsManager } from './AdsManager';
 import { RepairShopManagement } from './RepairShopManagement';
 import { SellerStoreManagement } from './SellerStoreManagement';
@@ -35,30 +33,13 @@ function DashboardContent({ language, activeView, accountType }: { language: 'ar
     return accountType === 'seller' ? <SellerStoreManagement language={language} /> : null;
   }
 
-  if (activeView === 'analytics') return <PerformanceChart language={language} />;
+  if (activeView === 'analytics') return <section className="glass-card rounded-xl p-6"><h2 className="text-xl font-semibold">{isArabic ? 'التحليلات' : 'Analytique'}</h2><p className="text-sm text-muted-foreground mt-2">{isArabic ? 'سيتم عرض الإحصائيات الموثوقة بعد ربط مؤشرات الحساب مباشرة ببيانات النشاط.' : 'Les statistiques seront affichées lorsque les indicateurs du compte seront reliés aux données réelles.'}</p></section>;
   if (activeView === 'subscription') return <SubscriptionWidget language={language} />;
   if (activeView === 'support') return <NotificationsFeed language={language} />;
 
   // Main overview is shared only by professional accounts that manage products.
   if (accountType === 'technician') {
-    return (
-      <>
-        <section className="glass-card rounded-xl p-6">
-          <h2 className={`text-xl font-semibold mb-2 ${isArabic ? 'font-tajawal text-right' : ''}`}>
-            {isArabic ? 'مساحة عمل التقني' : 'Espace de travail du technicien'}
-          </h2>
-          <p className={`text-sm text-muted-foreground ${isArabic ? 'font-tajawal text-right' : ''}`}>
-            {isArabic
-              ? 'تابع نشاطك وإشعاراتك من لوحة التقني.'
-              : 'Suivez votre activité et vos notifications depuis votre espace technicien.'}
-          </p>
-        </section>
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-          <PerformanceChart language={language} />
-          <NotificationsFeed language={language} />
-        </div>
-      </>
-    );
+    return <TechnicianServicesManagement language={language} />;
   }
 
   if (accountType === 'advertiser') {
@@ -74,7 +55,6 @@ function DashboardContent({ language, activeView, accountType }: { language: 'ar
               : 'Suivez les performances de vos campagnes et gérez vos annonces dans la section Publicités.'}
           </p>
         </section>
-        <PerformanceChart language={language} />
         <NotificationsFeed language={language} />
       </>
     );
@@ -94,16 +74,12 @@ function DashboardContent({ language, activeView, accountType }: { language: 'ar
 
   return (
     <>
-      <StatsOverview language={language} />
-      <QuickActions language={language} />
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <div className="xl:col-span-2"><RecentProducts language={language} /></div>
-        <div className="space-y-6">
-          <SubscriptionWidget language={language} />
-          <NotificationsFeed language={language} />
-        </div>
+      <SellerStoreManagement language={language} />
+      <RecentProducts language={language} />
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <SubscriptionWidget language={language} />
+        <NotificationsFeed language={language} />
       </div>
-      <PerformanceChart language={language} />
     </>
   );
 }
