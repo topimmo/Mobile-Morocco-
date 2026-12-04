@@ -58,6 +58,7 @@ export function HomePage() {
   const [topStores, setTopStores] = useState<StoreCardData[]>([]);
   const [categoryCounts, setCategoryCounts] = useState<Record<string, number>>({});
   const [catalogLoading, setCatalogLoading] = useState(true);
+  const [platformStats, setPlatformStats] = useState({ listings: 0, stores: 0, services: 0 });
 
   useEffect(() => {
     let active = true;
@@ -69,6 +70,9 @@ export function HomePage() {
         supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,status,rating_avg,rating_count,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,sort_order)').eq('status', 'approved').order('rating_avg', { ascending: false }).limit(4),
         supabase.from('items').select('store_id').eq('status', 'approved').limit(5000),
         ...categories.slice(0, 5).map(category => supabase.from('items').select('id', { count: 'exact', head: true }).eq('status', 'approved').eq('item_type', category.itemType)),
+        supabase.from('repair_services').select('id', { count: 'exact', head: true }).eq('status', 'approved'),
+        supabase.from('items').select('id', { count: 'exact', head: true }).eq('status', 'approved'),
+        supabase.from('stores').select('id', { count: 'exact', head: true }).eq('status', 'approved'),
         supabase.from('repair_services').select('id', { count: 'exact', head: true }).eq('status', 'approved'),
       ]);
       if (!active) return;
@@ -119,6 +123,11 @@ export function HomePage() {
       categories.slice(0, 5).forEach((category, index) => { counts[category.path] = countResults[index]?.count ?? 0; });
       counts['/repair/phones'] = countResults[5]?.count ?? 0;
       setCategoryCounts(counts);
+      setPlatformStats({
+        listings: countResults[6]?.count ?? 0,
+        stores: countResults[7]?.count ?? 0,
+        services: countResults[8]?.count ?? 0,
+      });
       setCatalogLoading(false);
     };
     void load();
@@ -155,18 +164,18 @@ export function HomePage() {
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-[#89929B]" />
                 <Input name="q" required placeholder="Marque, modèle ou référence…" className="h-12 border-0 bg-transparent pl-12 text-sm text-[#17212B] shadow-none placeholder:text-[#89929B] focus-visible:ring-0 md:h-14 md:text-base" />
               </div>
-              <Button className="h-12 rounded-xl bg-[#D65B2A] px-7 text-[#17212B] shadow-none hover:bg-[#B94A20] md:h-14">Rechercher</Button>
+              <Button className="h-12 rounded-xl bg-[#D65B2A] px-7 text-white shadow-none hover:bg-[#B94A20] md:h-14">Rechercher</Button>
             </form>
             <div className="mt-7 flex flex-wrap gap-x-7 gap-y-3 text-sm text-[#687482]">
-              <span className="flex items-center gap-2"><Package className="h-4 w-4 text-[#D65B2A]" /> <strong className="text-[#17212B]">5,200+</strong> annonces</span>
-              <span className="flex items-center gap-2"><Store className="h-4 w-4 text-[#D65B2A]" /> <strong className="text-[#17212B]">320+</strong> boutiques</span>
-              <span className="flex items-center gap-2"><Wrench className="h-4 w-4 text-[#D65B2A]" /> <strong className="text-[#17212B]">850+</strong> techniciens</span>
+              <span className="flex items-center gap-2"><Package className="h-4 w-4 text-[#D65B2A]" /> <strong className="text-[#17212B]">{platformStats.listings.toLocaleString('fr-MA')}</strong> annonces</span>
+              <span className="flex items-center gap-2"><Store className="h-4 w-4 text-[#D65B2A]" /> <strong className="text-[#17212B]">{platformStats.stores.toLocaleString('fr-MA')}</strong> boutiques</span>
+              <span className="flex items-center gap-2"><Wrench className="h-4 w-4 text-[#D65B2A]" /> <strong className="text-[#17212B]">{platformStats.services.toLocaleString('fr-MA')}</strong> services</span>
             </div>
           </motion.div>
           <div className="relative mx-auto w-full max-w-[540px]">
             <div className="rounded-[2rem] bg-[#172B3A] p-5 shadow-[0_28px_70px_rgba(23,43,58,0.2)] md:p-7">
-              <div className="mb-5 flex items-center justify-between text-xs font-semibold tracking-[0.16em] text-[#17212B]/65">
-                <span>À DÉCOUVRIR</span><span className="rounded-full border border-white/15 px-3 py-1 text-[#17212B]/80">MAROC</span>
+              <div className="mb-5 flex items-center justify-between text-xs font-semibold tracking-[0.16em] text-white/75">
+                <span>À DÉCOUVRIR</span><span className="rounded-full border border-white/20 px-3 py-1 text-white/85">MAROC</span>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex min-h-56 flex-col justify-between rounded-2xl bg-[#F4F0E8] p-5">
@@ -178,7 +187,7 @@ export function HomePage() {
                   <div><p className="text-xs text-[#64766C]">ORDINATEURS</p><p className="mt-1 text-lg font-bold text-[#17212B]">Le bon outil.</p></div>
                 </div>
               </div>
-              <div className="mt-3 flex items-center justify-between rounded-xl border border-[#E7E2D9] bg-white/[0.07] px-4 py-3 text-sm text-[#17212B]/90">
+              <div className="mt-3 flex items-center justify-between rounded-xl border border-[#E7E2D9] bg-[#F4F0E8] px-4 py-3 text-sm text-[#17212B]">
                 <span>Comparer jusqu’à 3 appareils</span><ArrowRight className="h-4 w-4 text-[#F28A58]" />
               </div>
             </div>
@@ -261,7 +270,7 @@ export function HomePage() {
             <div className="rounded-xl border border-[#E67E22]/20 bg-gradient-to-b from-[#E67E22]/10 to-transparent p-5">
               <h3 className="font-grotesk font-semibold text-[#17212B] text-sm mb-2">Vous vendez ?</h3>
               <p className="text-xs text-[#71808D] mb-4">Publiez votre annonce gratuitement et touchez des milliers d'acheteurs.</p>
-              <Link to="/post-ad"><Button className="w-full bg-[#E67E22] hover:bg-[#D35400] text-[#17212B] text-sm gap-1.5">Publier une Annonce <ArrowRight className="h-4 w-4" /></Button></Link>
+              <Link to="/post-ad"><Button className="w-full bg-[#D65B2A] hover:bg-[#B94A20] text-white text-sm gap-1.5">Publier une Annonce <ArrowRight className="h-4 w-4" /></Button></Link>
             </div>
           </div>
         </div>
