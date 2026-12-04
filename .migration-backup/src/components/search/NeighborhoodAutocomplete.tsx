@@ -80,7 +80,7 @@ export function NeighborhoodAutocomplete({
       setSelectedNeighborhood(null);
       setInputValue('');
     }
-  }, [value, neighborhoods]);
+  }, [value, neighborhoods, isRTL]);
 
   // Filter neighborhoods based on input
   const handleInputChange = useCallback(async (searchTerm: string) => {
@@ -130,6 +130,7 @@ export function NeighborhoodAutocomplete({
       // Update local list
       if (!neighborhoods.find((n) => n.id === newNeighborhood.id)) {
         setNeighborhoods((prev) => [...prev, newNeighborhood]);
+        setFilteredNeighborhoods((prev) => [...prev, newNeighborhood]);
       }
       handleSelect(newNeighborhood);
     }
