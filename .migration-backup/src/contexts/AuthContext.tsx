@@ -99,10 +99,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // sign-in on mobile browsers. New SIGNED_IN sessions are hydrated asynchronously.
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
-        console.log('🔐 Auth state changed:', event, {
-          hasSession: !!session,
-          userId: session?.user?.id,
-        });
+        if (import.meta.env.DEV) {
+          console.log('🔐 Auth state changed:', event, { hasSession: !!session });
+        }
 
         if (session?.user) {
           const sessionUser = session.user;
@@ -164,13 +163,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           
           // Refresh token if it expires in less than 5 minutes
           if (timeUntilExpiry < 300 && timeUntilExpiry > 0) {
-            console.log('🔄 Token expiring soon, refreshing session...');
+            if (import.meta.env.DEV) console.log('🔄 Token expiring soon, refreshing session...');
             const { error } = await supabase.auth.refreshSession();
             
             if (error) {
               console.error('❌ Failed to refresh session:', error);
             } else {
-              console.log('✅ Session refreshed successfully');
+              if (import.meta.env.DEV) console.log('✅ Session refreshed successfully');
             }
           }
         }
