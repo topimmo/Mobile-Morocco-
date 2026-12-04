@@ -11,7 +11,7 @@ import { supabase } from '@/lib/supabase/client';
 
 interface Props { language: 'ar' | 'fr'; accountKind?: 'seller' | 'technician' }
 type CityOption = { id: string; name_ar: string; name_fr: string };
-type NeighborhoodOption = { id: string; city_id: string; name_ar: string; name_fr: string };
+type NeighborhoodOption = { id: string; city_id: string; name_ar: string; name: string };
 
 export function SellerStoreManagement({ language, accountKind = 'seller' }: Props) {
   const { user } = useAuth();
@@ -54,7 +54,7 @@ export function SellerStoreManagement({ language, accountKind = 'seller' }: Prop
   useEffect(() => {
     if (!form.city_id) { setNeighborhoods([]); return; }
     let active = true;
-    void supabase.from('neighborhoods').select('id,city_id,name_ar,name_fr').eq('city_id', form.city_id).order('name_fr').then(({ data, error }) => {
+    void supabase.from('neighborhoods').select('id,city_id,name_ar,name').eq('city_id', form.city_id).order('name').then(({ data, error }) => {
       if (!active) return;
       if (error) console.error('Neighborhood list load failed:', error);
       setNeighborhoods((data || []) as NeighborhoodOption[]);
@@ -85,7 +85,7 @@ export function SellerStoreManagement({ language, accountKind = 'seller' }: Prop
         const updated = await updateStore(store.id, values);
         if (!updated) throw new Error('STORE_UPDATE_FAILED');
       } else {
-        const slug = `${(form.name_fr || form.name_ar).toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 45)}-${user.id.slice(0, 8)}`;
+        const slug = `${(form.name_fr || form.name_ar).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 45)}-${user.id.slice(0, 8)}`;
         const created = await createStore({ ...values, user_id: user.id, slug, store_type: isTechnician ? 'individual' : 'shop', status: 'pending' });
         if (!created) throw new Error('STORE_CREATE_FAILED');
       }
@@ -119,7 +119,7 @@ export function SellerStoreManagement({ language, accountKind = 'seller' }: Prop
           <div className="space-y-2"><Label>{ar ? 'العنوان بالعربية' : 'Adresse (arabe)'}</Label><Input value={form.address_ar} onChange={e => change('address_ar', e.target.value)} dir="rtl" /></div>
           <div className="space-y-2"><Label>{ar ? 'العنوان بالفرنسية' : 'Adresse (français)'}</Label><Input value={form.address_fr} onChange={e => change('address_fr', e.target.value)} /></div>
           <div className="space-y-2"><Label>{ar ? 'المدينة' : 'Ville'}</Label><select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={form.city_id} onChange={e => change('city_id', e.target.value)}><option value="">{ar ? 'اختر المدينة' : 'Choisir une ville'}</option>{cities.map(city => <option key={city.id} value={city.id}>{ar ? city.name_ar : city.name_fr}</option>)}</select></div>
-          <div className="space-y-2"><Label>{ar ? 'الحي (اختياري)' : 'Quartier (facultatif)'}</Label><select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={form.neighborhood_id} onChange={e => change('neighborhood_id', e.target.value)} disabled={!form.city_id}><option value="">{ar ? 'اختر الحي' : 'Choisir un quartier'}</option>{neighborhoods.map(neighborhood => <option key={neighborhood.id} value={neighborhood.id}>{ar ? neighborhood.name_ar : neighborhood.name_fr}</option>)}</select></div>
+          <div className="space-y-2"><Label>{ar ? 'الحي (اختياري)' : 'Quartier (facultatif)'}</Label><select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={form.neighborhood_id} onChange={e => change('neighborhood_id', e.target.value)} disabled={!form.city_id}><option value="">{ar ? 'اختر الحي' : 'Choisir un quartier'}</option>{neighborhoods.map(neighborhood => <option key={neighborhood.id} value={neighborhood.id}>{ar ? neighborhood.name_ar : neighborhood.name}</option>)}</select></div>
           <div className="space-y-2"><Label>{ar ? 'الهاتف' : 'Téléphone'}</Label><Input value={form.phone} onChange={e => change('phone', e.target.value)} /></div>
           <div className="space-y-2"><Label>WhatsApp</Label><Input value={form.whatsapp} onChange={e => change('whatsapp', e.target.value)} /></div>
           <div className="space-y-2"><Label>Email</Label><Input type="email" value={form.email} onChange={e => change('email', e.target.value)} /></div>
