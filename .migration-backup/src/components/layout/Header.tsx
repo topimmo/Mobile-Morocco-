@@ -48,7 +48,7 @@ export function Header() {
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2 flex-shrink-0">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-[#D65B2A] to-[#B94A20]">
-              <Smartphone className="h-5 w-5 text-[#17212B]" />
+              <Smartphone className="h-5 w-5 text-white" />
             </div>
             <span className="font-grotesk text-lg font-bold text-[#17212B] hidden sm:block">
               Mobile<span className="text-[#E67E22]">Maroc</span>
