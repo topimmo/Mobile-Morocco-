@@ -17,7 +17,6 @@ class SimpleCache {
 
   set<T>(key: string, data: T, ttlMs: number = this.defaultTTL): void {
     const now = Date.now();
-    // Reinsert to refresh LRU order when an existing key is updated.
     this.cache.delete(key);
     this.cache.set(key, { data, timestamp: now, expiresAt: now + Math.max(0, ttlMs) });
     this.evictOverflow();
@@ -30,15 +29,25 @@ class SimpleCache {
       this.cache.delete(key);
       return null;
     }
-    // Touch the entry so frequently used values are evicted last.
     this.cache.delete(key);
     this.cache.set(key, entry);
     return entry.data as T;
   }
 
+  private hasFreshEntry(key: string): boolean {
+    const entry = this.cache.get(key);
+    if (!entry) return false;
+    if (Date.now() >= entry.expiresAt) {
+      this.cache.delete(key);
+      return false;
+    }
+    this.cache.delete(key);
+    this.cache.set(key, entry);
+    return true;
+  }
+
   async getOrLoad<T>(key: string, loader: () => Promise<T>, ttlMs: number = this.defaultTTL): Promise<T> {
-    const cached = this.get<T>(key);
-    if (cached !== null) return cached;
+    if (this.hasFreshEntry(key)) return this.get<T>(key) as T;
 
     const pending = this.inFlight.get(key) as Promise<T> | undefined;
     if (pending) return pending;
@@ -56,7 +65,7 @@ class SimpleCache {
   }
 
   has(key: string): boolean {
-    return this.get(key) !== null;
+    return this.hasFreshEntry(key);
   }
 
   delete(key: string): void {
