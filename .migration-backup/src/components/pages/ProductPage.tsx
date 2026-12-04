@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { AlertTriangle, BarChart2, Calendar, ChevronRight, Eye, MapPin, MessageCircle, Phone, Share2, Star, Store } from 'lucide-react';
+import { AlertTriangle, BarChart2, Calendar, ChevronRight, Eye, Heart, MapPin, MessageCircle, Phone, Share2, Star, Store } from 'lucide-react';
 import { useComparison } from '@/contexts/ComparisonContext';
+import { useFavorites } from '@/contexts/FavoritesContext';
 import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -69,6 +70,7 @@ function mapListing(item: any): ListingCardData {
 export function ProductPage() {
   const { id } = useParams();
   const { addToComparison, isInComparison } = useComparison();
+  const { addToFavorites, removeFromFavorites, isFavorite } = useFavorites();
   const { toast } = useToast();
   const [listing, setListing] = useState<ProductDetail | null>(null);
   const [relatedListings, setRelatedListings] = useState<ListingCardData[]>([]);
@@ -179,6 +181,30 @@ export function ProductPage() {
     else if (!alreadyAdded) toast({ title: 'Ajouté à la comparaison', description: 'Ouvrez le comparateur pour voir les différences.' });
   };
 
+  const handleFavorite = () => {
+    if (!listing) return;
+    if (isFavorite(listing.id)) {
+      removeFromFavorites(listing.id);
+      toast({ title: 'Retiré des favoris' });
+      return;
+    }
+    addToFavorites({
+      id: listing.id,
+      title: listing.title,
+      price: listing.price ?? 0,
+      currency: listing.currency,
+      condition: listing.condition === 'new' ? 'new' : listing.condition === 'refurbished' ? 'refurbished' : 'used',
+      image: listing.images[0] || '/brand-mark.svg',
+      images: listing.images,
+      sellerName: listing.seller.name,
+      sellerRating: listing.seller.rating,
+      location: listing.location,
+      phoneNumber: listing.seller.phone || undefined,
+      showPhoneNumber: Boolean(listing.seller.phone),
+    });
+    toast({ title: 'Ajouté aux favoris' });
+  };
+
   const handleShare = async () => {
     if (!listing) return;
     try {
@@ -228,6 +254,7 @@ export function ProductPage() {
                 {whatsappNumber ? <a href={`https://wa.me/${whatsappNumber}`} onClick={() => { void supabase.rpc('increment_item_counter', { p_item_id: listing.id, p_counter_type: 'whatsapp' }); }} target="_blank" rel="noreferrer" className="flex items-center justify-center rounded-lg border border-green-700 text-green-700 h-12 font-medium"><MessageCircle className="h-5 w-5 mr-2" />WhatsApp</a> : <Button disabled variant="outline" className="w-full h-12"><MessageCircle className="h-5 w-5 mr-2" />WhatsApp non disponible</Button>}
               </div>
               <div className="flex gap-2 mt-4">
+                <Button onClick={handleFavorite} variant="outline" size="sm" className="flex-1"><Heart className={`h-4 w-4 mr-1 ${isFavorite(listing.id) ? 'fill-red-500 text-red-500' : ''}`} />{isFavorite(listing.id) ? 'En favoris' : 'Favoris'}</Button>
                 {(listing.itemType === 'phone' || listing.itemType === 'computer') && <Button onClick={handleCompare} variant="outline" size="sm" className="flex-1"><BarChart2 className="h-4 w-4 mr-1" />{isInComparison(listing.id) ? 'Dans la comparaison' : 'Comparer'}</Button>}
                 <Button onClick={() => void handleShare()} variant="outline" size="sm" className="flex-1"><Share2 className="h-4 w-4 mr-1" />Partager</Button>
               </div>
