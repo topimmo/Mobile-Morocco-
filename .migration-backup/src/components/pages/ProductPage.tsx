@@ -58,7 +58,7 @@ function mapListing(item: any): ListingCardData {
     price: item.price ?? 0,
     condition: mapCondition(item.condition),
     image: item.images?.[0]?.image_url || '/brand-mark.svg',
-    location: item.city?.name_fr || item.neighborhood?.name_fr || item.neighborhood_custom || 'Maroc',
+    location: item.city?.name_fr || item.neighborhood?.name || item.neighborhood_custom || 'Maroc',
     seller: item.store?.name_fr || item.store?.name_ar || 'Vendeur',
     sellerType: item.store?.store_type === 'individual' ? 'Particulier' : 'Fournisseur',
     views: item.view_count || 0,
@@ -87,7 +87,7 @@ export function ProductPage() {
         return;
       }
 
-      const select = 'id,item_type,title_ar,title_fr,price,currency,condition,description_ar,description_fr,brand,model,created_at,view_count,neighborhood_custom,phone,whatsapp,images:item_images(image_url,sort_order),store:stores(id,user_id,name_ar,name_fr,store_type,phone,whatsapp,address_ar,address_fr,status,rating_avg,rating_count,created_at),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name_fr)';
+      const select = 'id,item_type,title_ar,title_fr,price,currency,condition,description_ar,description_fr,brand,model,created_at,view_count,neighborhood_custom,phone,whatsapp,images:item_images(image_url,sort_order),store:stores(id,user_id,name_ar,name_fr,store_type,phone,whatsapp,address_ar,address_fr,status,rating_avg,rating_count,created_at),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)';
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
       const result = isUuid
         ? await supabase.from('items').select(select).eq('id', id).eq('status', 'approved').maybeSingle()
@@ -106,7 +106,7 @@ export function ProductPage() {
       const item = result.data;
       const store = item.store;
       void supabase.rpc('increment_item_counter', { p_item_id: item.id, p_counter_type: 'view' });
-      const location = item.city?.name_fr || item.neighborhood?.name_fr || item.neighborhood_custom || store?.address_fr || 'Maroc';
+      const location = item.city?.name_fr || item.neighborhood?.name || item.neighborhood_custom || store?.address_fr || 'Maroc';
       const images = [...(item.images || [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)).map(image => image.image_url);
       const specs = [
         ...(item.brand ? [{ label: 'Marque', value: item.brand }] : []),
@@ -144,7 +144,7 @@ export function ProductPage() {
       });
 
       const related = await supabase.from('items')
-        .select('id,title_ar,title_fr,price,condition,created_at,view_count,neighborhood_custom,images:item_images(image_url),store:stores(name_fr,name_ar,store_type),city:cities(name_fr),neighborhood:neighborhoods(name_fr)')
+        .select('id,title_ar,title_fr,price,condition,created_at,view_count,neighborhood_custom,images:item_images(image_url),store:stores(name_fr,name_ar,store_type),city:cities(name_fr),neighborhood:neighborhoods(name)')
         .eq('status', 'approved')
         .eq('item_type', item.item_type)
         .neq('id', item.id)
