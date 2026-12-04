@@ -78,7 +78,7 @@ export function CategoryPage() {
       setLoading(true);
       setLoadError(false);
       let query = supabase.from('items').select(
-        'id,item_type,title_ar,title_fr,price,price_text,currency,condition,brand,model,created_at,view_count,neighborhood_custom,images:item_images(image_url),store:stores(name_ar,name_fr,store_type),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name_fr)',
+        'id,item_type,title_ar,title_fr,price,price_text,currency,condition,brand,model,created_at,view_count,neighborhood_custom,images:item_images(image_url),store:stores(name_ar,name_fr,store_type),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)',
         { count: 'exact' }
       ).eq('status', 'approved');
       if (itemType) query = query.eq('item_type', itemType);
@@ -100,7 +100,7 @@ export function CategoryPage() {
             price: item.price ?? 0,
             condition: item.condition === 'new' ? 'Neuf' : item.condition === 'refurbished' ? 'Reconditionné' : 'Occasion',
             image: item.images?.[0]?.image_url || '/brand-mark.svg',
-            location: item.city?.name_fr || item.neighborhood?.name_fr || item.neighborhood_custom || 'Maroc',
+            location: item.city?.name_fr || item.neighborhood?.name || item.neighborhood_custom || 'Maroc',
             seller: item.store?.name_fr || item.store?.name_ar || 'Vendeur',
             sellerType: item.store?.store_type === 'individual' ? 'Particulier' : 'Fournisseur',
             views: item.view_count || 0,
