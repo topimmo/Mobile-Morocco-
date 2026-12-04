@@ -810,6 +810,7 @@ export type Database = {
           user_type?: string | null
           city?: string | null
           city_id?: string | null
+          neighborhood_id?: string | null
           shop_name?: string | null
           description?: string | null
           store_id?: string | null
