@@ -63,13 +63,16 @@ const AdList = ({ isRTL = false }: AdListProps) => {
   };
 
   const filtered = ads.filter(ad => ad.title.toLowerCase().includes(search.toLowerCase()) || ad.id.toLowerCase().includes(search.toLowerCase()));
-  const placement = (value: string) => ({
-    header: isRTL ? 'أعلى الصفحة' : 'En-tête',
-    home_middle: isRTL ? 'وسط الرئيسية' : 'Accueil - milieu',
-    footer: isRTL ? 'أسفل الصفحة' : 'Pied de page',
-    sidebar: isRTL ? 'الشريط الجانبي' : 'Barre latérale',
-    between_listings: isRTL ? 'بين الإعلانات' : 'Entre les annonces',
-  }[value] || value);
+  const placement = (value: string) => {
+    const labels: Record<string, string> = {
+      header: isRTL ? 'أعلى الصفحة' : 'En-tête',
+      home_middle: isRTL ? 'وسط الرئيسية' : 'Accueil - milieu',
+      footer: isRTL ? 'أسفل الصفحة' : 'Pied de page',
+      sidebar: isRTL ? 'الشريط الجانبي' : 'Barre latérale',
+      between_listings: isRTL ? 'بين الإعلانات' : 'Entre les annonces',
+    };
+    return labels[value] || value;
+  };
 
   return (
     <section className="space-y-4" dir={isRTL ? 'rtl' : 'ltr'}>
