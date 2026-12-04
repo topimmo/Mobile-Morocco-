@@ -10,6 +10,7 @@ import { ListingCard, type ListingCardData } from '@/components/cards';
 import { EmptyState } from '@/components/shared';
 import { AdBanner, SidebarAd, FooterAd } from '@/components/ads';
 import { supabase } from '@/lib/supabase/client';
+import { CitySelector, NeighborhoodAutocomplete } from '@/components/search';
 
 type ServiceResult = {
   id: string;
@@ -32,6 +33,8 @@ export function SearchResultsPage() {
   const [services, setServices] = useState<ServiceResult[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
+  const [cityId, setCityId] = useState('');
+  const [neighborhoodId, setNeighborhoodId] = useState('');
 
   useEffect(() => { setSearchQuery(query); }, [query]);
 
@@ -41,8 +44,10 @@ export function SearchResultsPage() {
       setLoading(true);
       setLoadError(false);
       const safeQuery = query.trim().replace(/[^a-zA-Z0-9\u0600-\u06FF\s-]/g, ' ').replace(/\s+/g, ' ').slice(0, 80);
-      let itemQuery = supabase.from('items').select('id,title_ar,title_fr,price,condition,created_at,view_count,neighborhood_custom,images:item_images(image_url),store:stores(name_ar,name_fr,store_type),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('status', 'approved');
-      let serviceQuery = supabase.from('repair_services').select('id,service_name_ar,service_name_fr,description_ar,description_fr,price,price_on_request,phone,whatsapp,store:stores(name_ar,name_fr,phone,whatsapp),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('status', 'approved');
+      let itemQuery = supabase.from('items').select('id,title_ar,title_fr,price,condition,created_at,view_count,city_id,neighborhood_id,neighborhood_custom,phone,images:item_images(image_url),store:stores(name_ar,name_fr,store_type,phone),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('status', 'approved');
+      let serviceQuery = supabase.from('repair_services').select('id,service_name_ar,service_name_fr,description_ar,description_fr,price,price_on_request,phone,whatsapp,city_id,neighborhood_id,store:stores(name_ar,name_fr,phone,whatsapp),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('status', 'approved');
+      if (cityId) { itemQuery = itemQuery.eq('city_id', cityId); serviceQuery = serviceQuery.eq('city_id', cityId); }
+      if (neighborhoodId) { itemQuery = itemQuery.eq('neighborhood_id', neighborhoodId); serviceQuery = serviceQuery.eq('neighborhood_id', neighborhoodId); }
       if (safeQuery) {
         const pattern = '%' + safeQuery + '%';
         itemQuery = itemQuery.or('title_fr.ilike.' + pattern + ',title_ar.ilike.' + pattern + ',description_fr.ilike.' + pattern + ',description_ar.ilike.' + pattern + ',brand.ilike.' + pattern + ',model.ilike.' + pattern);
@@ -66,6 +71,7 @@ export function SearchResultsPage() {
         location: item.city?.name_fr || item.neighborhood?.name || item.neighborhood_custom || 'Maroc',
         seller: item.store?.name_fr || item.store?.name_ar || 'Vendeur',
         sellerType: item.store?.store_type === 'individual' ? 'Particulier' : 'Fournisseur',
+        phone: item.phone || item.store?.phone || null,
         views: item.view_count || 0,
         postedDate: item.created_at ? new Date(item.created_at).toLocaleDateString('fr-MA') : undefined,
       })));
@@ -83,7 +89,7 @@ export function SearchResultsPage() {
     };
     void load();
     return () => { active = false; };
-  }, [query]);
+  }, [query, cityId, neighborhoodId]);
 
   const handleSearch = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -99,6 +105,10 @@ export function SearchResultsPage() {
           <Button type="submit" className="h-12 px-6 bg-[#D65B2A] hover:bg-[#B94A20] text-[#17212B]"><Search className="h-4 w-4 mr-2" />Rechercher</Button>
         </form>
         <div className="flex flex-wrap gap-2 mt-4"><span className="text-xs text-[#687482]">Suggestions:</span>{suggestedSearches.map(term => <button key={term} type="button" onClick={() => setSearchQuery(term)} className="px-3 py-1 text-xs rounded-full bg-white text-[#687482] hover:bg-[#F1EEE8] hover:text-[#17212B] transition-colors">{term}</button>)}</div>
+        <div className="mt-4 flex flex-col sm:flex-row gap-3">
+          <div className="w-full sm:w-64"><CitySelector value={cityId || undefined} onChange={(value) => { setCityId(value); setNeighborhoodId(''); }} language="fr" /></div>
+          {cityId && <div className="w-full sm:w-64"><NeighborhoodAutocomplete cityId={cityId} value={neighborhoodId || undefined} onChange={setNeighborhoodId} language="fr" /></div>}
+        </div>
       </div></section>
       <section className="container mx-auto px-4 py-4"><AdBanner placement="search" /></section>
       <section className="container mx-auto px-4 py-6">
