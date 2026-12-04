@@ -15,7 +15,7 @@ import { User, Mail, Phone, MapPin, Shield, Loader as Loader2, Camera, LayoutDas
 import { supabase } from '@/lib/supabase/client';
 
 export function ProfilePage() {
-  const { user, loading: authLoading, signOut } = useAuth();
+  const { user, loading: authLoading, signOut, refreshProfile } = useAuth();
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
@@ -66,6 +66,7 @@ export function ProfilePage() {
       const { data: publicData } = supabase.storage.from('item-images').getPublicUrl(path);
       const { error: profileError } = await supabase.from('profiles').update({ avatar_url: publicData.publicUrl }).eq('id', user.id);
       if (profileError) throw profileError;
+      await refreshProfile();
       setAvatarUrl(publicData.publicUrl);
       setMessage({ type: 'success', text: 'Photo de profil mise à jour.' });
     } catch (err) {
@@ -104,6 +105,7 @@ export function ProfilePage() {
         .eq('id', user.id);
 
       if (error) throw error;
+      await refreshProfile();
 
       setMessage({ type: 'success', text: 'Profil mis à jour avec succès!' });
     } catch (err: any) {
