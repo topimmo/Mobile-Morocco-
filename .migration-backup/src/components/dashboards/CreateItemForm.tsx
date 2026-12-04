@@ -55,6 +55,9 @@ export function CreateItemForm({ language, onCreated }: Props) {
     try {
       const item = await createItem({
         store_id: store.id,
+        city_id: store.city_id || null,
+        neighborhood_id: store.neighborhood_id || null,
+        neighborhood_custom: store.neighborhood_custom || null,
         item_type: form.item_type,
         condition: form.condition,
         title_ar: form.title_ar.trim(),
