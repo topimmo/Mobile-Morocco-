@@ -7,11 +7,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/use-toast';
-import { supabase } from '@/lib/supabase/client';
+import { CitySelector, NeighborhoodAutocomplete } from '@/components/search';
 
 interface Props { language: 'ar' | 'fr'; accountKind?: 'seller' | 'technician' }
-type CityOption = { id: string; name_ar: string; name_fr: string };
-type NeighborhoodOption = { id: string; city_id: string; name_ar: string; name: string };
 
 export function SellerStoreManagement({ language, accountKind = 'seller' }: Props) {
   const { user } = useAuth();
@@ -20,8 +18,6 @@ export function SellerStoreManagement({ language, accountKind = 'seller' }: Prop
   const [store, setStore] = useState<StoreWithRelations | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [cities, setCities] = useState<CityOption[]>([]);
-  const [neighborhoods, setNeighborhoods] = useState<NeighborhoodOption[]>([]);
   const [form, setForm] = useState({ name_ar: '', name_fr: '', description_ar: '', description_fr: '', address_ar: '', address_fr: '', city_id: '', neighborhood_id: '', phone: '', whatsapp: '', email: '', website: '' });
 
   const load = useCallback(async () => {
@@ -40,27 +36,6 @@ export function SellerStoreManagement({ language, accountKind = 'seller' }: Prop
   }, [user?.id]);
 
   useEffect(() => { void load(); }, [load]);
-
-  useEffect(() => {
-    let active = true;
-    void supabase.from('cities').select('id,name_ar,name_fr').order('name_fr').then(({ data, error }) => {
-      if (!active) return;
-      if (error) console.error('City list load failed:', error);
-      setCities((data || []) as CityOption[]);
-    });
-    return () => { active = false; };
-  }, []);
-
-  useEffect(() => {
-    if (!form.city_id) { setNeighborhoods([]); return; }
-    let active = true;
-    void supabase.from('neighborhoods').select('id,city_id,name_ar,name').eq('city_id', form.city_id).order('name').then(({ data, error }) => {
-      if (!active) return;
-      if (error) console.error('Neighborhood list load failed:', error);
-      setNeighborhoods((data || []) as NeighborhoodOption[]);
-    });
-    return () => { active = false; };
-  }, [form.city_id]);
 
   const change = (key: keyof typeof form, value: string) => setForm(current => ({ ...current, [key]: value, ...(key === 'city_id' ? { neighborhood_id: '' } : {}) }));
 
@@ -118,8 +93,8 @@ export function SellerStoreManagement({ language, accountKind = 'seller' }: Prop
           <div className="space-y-2"><Label>{ar ? 'الوصف بالفرنسية' : 'Description (français)'}</Label><Textarea value={form.description_fr} onChange={e => change('description_fr', e.target.value)} /></div>
           <div className="space-y-2"><Label>{ar ? 'العنوان بالعربية' : 'Adresse (arabe)'}</Label><Input value={form.address_ar} onChange={e => change('address_ar', e.target.value)} dir="rtl" /></div>
           <div className="space-y-2"><Label>{ar ? 'العنوان بالفرنسية' : 'Adresse (français)'}</Label><Input value={form.address_fr} onChange={e => change('address_fr', e.target.value)} /></div>
-          <div className="space-y-2"><Label>{ar ? 'المدينة' : 'Ville'}</Label><select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={form.city_id} onChange={e => change('city_id', e.target.value)}><option value="">{ar ? 'اختر المدينة' : 'Choisir une ville'}</option>{cities.map(city => <option key={city.id} value={city.id}>{ar ? city.name_ar : city.name_fr}</option>)}</select></div>
-          <div className="space-y-2"><Label>{ar ? 'الحي (اختياري)' : 'Quartier (facultatif)'}</Label><select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={form.neighborhood_id} onChange={e => change('neighborhood_id', e.target.value)} disabled={!form.city_id}><option value="">{ar ? 'اختر الحي' : 'Choisir un quartier'}</option>{neighborhoods.map(neighborhood => <option key={neighborhood.id} value={neighborhood.id}>{ar ? neighborhood.name_ar : neighborhood.name}</option>)}</select></div>
+          <div className="space-y-2"><Label>{ar ? 'المدينة' : 'Ville'}</Label><CitySelector value={form.city_id || undefined} onChange={(value) => change('city_id', value)} language={ar ? 'ar' : 'fr'} /></div>
+          <div className="space-y-2"><Label>{ar ? 'الحي (اختياري)' : 'Quartier (facultatif)'}</Label>{form.city_id ? <NeighborhoodAutocomplete cityId={form.city_id} value={form.neighborhood_id || undefined} onChange={(value) => change('neighborhood_id', value)} language={ar ? 'ar' : 'fr'} userId={user?.id} /> : <p className="text-xs text-muted-foreground">{ar ? 'اختر المدينة أولاً' : 'Choisissez d’abord une ville'}</p>}</div>
           <div className="space-y-2"><Label>{ar ? 'الهاتف' : 'Téléphone'}</Label><Input value={form.phone} onChange={e => change('phone', e.target.value)} /></div>
           <div className="space-y-2"><Label>WhatsApp</Label><Input value={form.whatsapp} onChange={e => change('whatsapp', e.target.value)} /></div>
           <div className="space-y-2"><Label>Email</Label><Input type="email" value={form.email} onChange={e => change('email', e.target.value)} /></div>
