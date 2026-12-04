@@ -178,12 +178,11 @@
     backdrop-filter: none;
   }
   .public-site .text-white, .auth-page .text-white { color: #17212B !important; }
-  .public-site .bg-\\[\\#172B3A\\] .text-white,
-  .public-site .bg-black\\/70 .text-white,
-  .public-site .bg-black\\/20 .text-white,
-  .public-site .bg-\\[\\#D65B2A\\].text-white,
-  .public-site .bg-\\[\\#D65B2A\\] .text-white,
-  .public-site .bg-green-600 .text-white,
+  .public-site [class~="bg-[#172B3A]"] .text-white,
+  .public-site [class~="bg-black/70"] .text-white,
+  .public-site [class~="bg-black/20"] .text-white,
+  .public-site [class~="bg-[#D65B2A]"] .text-white,
+  .public-site [class~="bg-green-600"] .text-white,
   .public-site button.text-white,
   .public-site a.text-white,
   .public-site header .text-white,
