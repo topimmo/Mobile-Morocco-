@@ -202,11 +202,9 @@ export function RegisterPage() {
         case 'seller':
         case 'technician':
         case 'advertiser':
-          navigate('/dashboard', { replace: true });
-          break;
         case 'visitor':
         default:
-          navigate('/', { replace: true });
+          navigate('/dashboard', { replace: true });
           break;
       }
 
