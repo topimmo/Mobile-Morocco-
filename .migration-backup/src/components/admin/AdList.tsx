@@ -1,238 +1,98 @@
-import React, { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Search, Plus } from "lucide-react";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import AddAdForm, { AdFormData } from "./AddAdForm";
+import { useCallback, useEffect, useState } from 'react';
+import { RefreshCw, Megaphone, Power } from 'lucide-react';
+import { supabase } from '@/lib/supabase/client';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { toast } from '@/components/ui/use-toast';
 
-interface Ad {
+interface AdRow {
   id: string;
   title: string;
-  type: string;
-  location: string;
-  duration: string;
-  status: "active" | "pending" | "expired" | "rejected";
-  impressions?: number;
-  clicks?: number;
-  startDate?: string;
-  endDate?: string;
+  image_url: string;
+  link_url: string;
+  placement: string;
+  start_date: string;
+  end_date: string;
+  is_active: boolean;
+  impressions: number;
+  clicks: number;
 }
 
-interface AdListProps {
-  isRTL?: boolean;
-}
+interface AdListProps { isRTL?: boolean }
 
-const AdList: React.FC<AdListProps> = ({ isRTL = false }) => {
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
+const AdList = ({ isRTL = false }: AdListProps) => {
+  const [ads, setAds] = useState<AdRow[]>([]);
+  const [search, setSearch] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [savingId, setSavingId] = useState<string | null>(null);
 
-  // Mock data for ads
-  const [ads, setAds] = useState<Ad[]>([
-    {
-      id: "AD001",
-      title: "iPhone 13 Pro Max",
-      type: "Banner",
-      location: "Home Page",
-      duration: "30 days",
-      status: "active",
-      impressions: 1245,
-      clicks: 87,
-      startDate: "2023-06-01",
-      endDate: "2023-07-01",
-    },
-    {
-      id: "AD002",
-      title: "Samsung Galaxy S21",
-      type: "Sidebar",
-      location: "Category Page",
-      duration: "15 days",
-      status: "pending",
-      impressions: 0,
-      clicks: 0,
-      startDate: "2023-06-15",
-      endDate: "2023-06-30",
-    },
-    {
-      id: "AD003",
-      title: "AirPods Pro",
-      type: "Medium Rectangle",
-      location: "Product Page",
-      duration: "7 days",
-      status: "expired",
-      impressions: 876,
-      clicks: 32,
-      startDate: "2023-05-20",
-      endDate: "2023-05-27",
-    },
-  ]);
+  const load = useCallback(async () => {
+    setLoading(true);
+    const { data, error } = await supabase.from('ads')
+      .select('id,title,image_url,link_url,placement,start_date,end_date,is_active,impressions,clicks')
+      .order('created_at', { ascending: false })
+      .limit(200);
+    if (error) {
+      console.error('Admin ads load failed:', error);
+      toast({ title: isRTL ? 'تعذر تحميل الإعلانات' : 'Impossible de charger les publicités', variant: 'destructive' });
+      setAds([]);
+    } else setAds((data || []) as AdRow[]);
+    setLoading(false);
+  }, [isRTL]);
 
-  const handleAddAd = (adData: AdFormData) => {
-    const newAd: Ad = {
-      id: `AD${String(ads.length + 1).padStart(3, "0")}`,
-      title: adData.title,
-      type: adData.type,
-      location: adData.location,
-      duration: `${adData.duration} days`,
-      status: "pending",
-      startDate: new Date().toISOString().split("T")[0],
-      endDate: new Date(
-        Date.now() + parseInt(adData.duration) * 24 * 60 * 60 * 1000,
-      )
-        .toISOString()
-        .split("T")[0],
-      impressions: 0,
-      clicks: 0,
-    };
+  useEffect(() => { void load(); }, [load]);
 
-    setAds([...ads, newAd]);
-    setShowAddForm(false);
-  };
-
-  const getStatusClass = (status: Ad["status"]) => {
-    switch (status) {
-      case "active":
-        return "bg-green-100 text-green-800";
-      case "pending":
-        return "bg-yellow-100 text-yellow-800";
-      case "expired":
-        return "bg-red-100 text-red-800";
-      case "rejected":
-        return "bg-gray-100 text-gray-800";
-      default:
-        return "bg-gray-100 text-gray-800";
+  const toggle = async (ad: AdRow) => {
+    const next = !ad.is_active;
+    const now = Date.now();
+    if (next && (Date.parse(ad.start_date) > now || Date.parse(ad.end_date) < now)) {
+      toast({ title: isRTL ? 'تاريخ الإعلان غير صالح للتفعيل الآن' : 'Les dates de cette publicité ne permettent pas son activation', variant: 'destructive' });
+      return;
     }
-  };
-
-  const getStatusText = (status: Ad["status"]) => {
-    if (isRTL) {
-      switch (status) {
-        case "active":
-          return "نشط";
-        case "pending":
-          return "قيد المراجعة";
-        case "expired":
-          return "منتهي الصلاحية";
-        case "rejected":
-          return "مرفوض";
-        default:
-          return status;
-      }
-    } else {
-      switch (status) {
-        case "active":
-          return "Actif";
-        case "pending":
-          return "En révision";
-        case "expired":
-          return "Expiré";
-        case "rejected":
-          return "Rejeté";
-        default:
-          return status;
-      }
+    setSavingId(ad.id);
+    const { error } = await supabase.from('ads').update({ is_active: next }).eq('id', ad.id);
+    setSavingId(null);
+    if (error) {
+      console.error('Admin ad update failed:', error);
+      toast({ title: isRTL ? 'تعذر تحديث الإعلان' : 'Impossible de mettre à jour la publicité', variant: 'destructive' });
+      return;
     }
+    setAds(current => current.map(row => row.id === ad.id ? { ...row, is_active: next } : row));
+    toast({ title: next ? (isRTL ? 'تم تفعيل الإعلان' : 'Publicité activée') : (isRTL ? 'تم إيقاف الإعلان' : 'Publicité désactivée') });
   };
 
-  const filteredAds = ads.filter(
-    (ad) =>
-      ad.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      ad.id.toLowerCase().includes(searchQuery.toLowerCase()),
-  );
-
-  if (showAddForm) {
-    return (
-      <AddAdForm
-        onSubmit={handleAddAd}
-        onCancel={() => setShowAddForm(false)}
-        isRTL={isRTL}
-      />
-    );
-  }
+  const filtered = ads.filter(ad => ad.title.toLowerCase().includes(search.toLowerCase()) || ad.id.toLowerCase().includes(search.toLowerCase()));
+  const placement = (value: string) => ({
+    header: isRTL ? 'أعلى الصفحة' : 'En-tête',
+    home_middle: isRTL ? 'وسط الرئيسية' : 'Accueil - milieu',
+    footer: isRTL ? 'أسفل الصفحة' : 'Pied de page',
+    sidebar: isRTL ? 'الشريط الجانبي' : 'Barre latérale',
+    between_listings: isRTL ? 'بين الإعلانات' : 'Entre les annonces',
+  }[value] || value);
 
   return (
-    <Card>
-      <CardHeader className="pb-2">
-        <div className="flex justify-between items-center">
-          <CardTitle>
-            {isRTL ? "إدارة الإعلانات" : "Gestion des publicités"}
-          </CardTitle>
-          <div className="flex gap-2">
-            <div className="relative w-64">
-              <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder={isRTL ? "بحث..." : "Rechercher..."}
-                className="pl-8"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-            </div>
-            <Button
-              size="sm"
-              variant="default"
-              onClick={() => setShowAddForm(true)}
-            >
-              <Plus className="h-4 w-4 mr-2" />
-              {isRTL ? "إضافة إعلان" : "Ajouter une publicité"}
-            </Button>
+    <section className="space-y-4" dir={isRTL ? 'rtl' : 'ltr'}>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div><h2 className="text-lg font-semibold">{isRTL ? 'إدارة الإعلانات' : 'Gestion des publicités'}</h2><p className="text-sm text-muted-foreground">{isRTL ? 'بيانات الحملات المسجلة فعلياً في المنصة.' : 'Campagnes réellement enregistrées sur la plateforme.'}</p></div>
+        <div className="flex gap-2"><Input className="w-full sm:w-64" placeholder={isRTL ? 'بحث...' : 'Rechercher...'} value={search} onChange={event => setSearch(event.target.value)} /><Button variant="outline" size="icon" onClick={() => void load()} disabled={loading} aria-label={isRTL ? 'تحديث' : 'Actualiser'}><RefreshCw className="h-4 w-4" /></Button></div>
+      </div>
+      {loading ? <p className="py-10 text-center text-muted-foreground">{isRTL ? 'جارٍ تحميل الإعلانات...' : 'Chargement des publicités...'}</p>
+      : filtered.length === 0 ? <div className="glass-card rounded-xl p-8 text-center"><Megaphone className="h-8 w-8 mx-auto mb-2 text-muted-foreground" /><p className="text-sm text-muted-foreground">{isRTL ? 'لا توجد إعلانات مطابقة.' : 'Aucune publicité correspondante.'}</p></div>
+      : <div className="space-y-3">{filtered.map(ad => {
+        const expired = Date.parse(ad.end_date) < Date.now();
+        const active = ad.is_active && !expired;
+        return <article key={ad.id} className="glass-card rounded-xl p-4 flex flex-col sm:flex-row gap-4">
+          <img src={ad.image_url} alt="" className="w-full sm:w-28 h-24 rounded-lg object-cover bg-muted" />
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold break-words">{ad.title}</h3><Badge variant={active ? 'default' : 'secondary'}>{active ? (isRTL ? 'نشط' : 'Actif') : expired ? (isRTL ? 'منتهي' : 'Expiré') : (isRTL ? 'غير نشط' : 'Inactif')}</Badge></div>
+            <p className="text-xs text-muted-foreground">{placement(ad.placement)} · {new Date(ad.start_date).toLocaleDateString(isRTL ? 'ar-MA' : 'fr-MA')} – {new Date(ad.end_date).toLocaleDateString(isRTL ? 'ar-MA' : 'fr-MA')}</p>
+            <p className="text-sm text-muted-foreground">{isRTL ? 'المشاهدات' : 'Impressions'}: {ad.impressions.toLocaleString()} · {isRTL ? 'النقرات' : 'Clics'}: {ad.clicks.toLocaleString()}</p>
           </div>
-        </div>
-      </CardHeader>
-      <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{isRTL ? "المعرف" : "ID"}</TableHead>
-              <TableHead>{isRTL ? "العنوان" : "Titre"}</TableHead>
-              <TableHead>{isRTL ? "النوع" : "Type"}</TableHead>
-              <TableHead>{isRTL ? "الموقع" : "Emplacement"}</TableHead>
-              <TableHead>{isRTL ? "المدة" : "Durée"}</TableHead>
-              <TableHead>{isRTL ? "المشاهدات" : "Impressions"}</TableHead>
-              <TableHead>{isRTL ? "النقرات" : "Clics"}</TableHead>
-              <TableHead>{isRTL ? "الحالة" : "Statut"}</TableHead>
-              <TableHead>{isRTL ? "الإجراءات" : "Actions"}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filteredAds.map((ad) => (
-              <TableRow key={ad.id}>
-                <TableCell>{ad.id}</TableCell>
-                <TableCell>{ad.title}</TableCell>
-                <TableCell>{ad.type}</TableCell>
-                <TableCell>{ad.location}</TableCell>
-                <TableCell>{ad.duration}</TableCell>
-                <TableCell>{ad.impressions}</TableCell>
-                <TableCell>{ad.clicks}</TableCell>
-                <TableCell>
-                  <span
-                    className={`px-2 py-1 ${getStatusClass(ad.status)} rounded-full text-xs`}
-                  >
-                    {getStatusText(ad.status)}
-                  </span>
-                </TableCell>
-                <TableCell>
-                  <div className="flex gap-2">
-                    <Button size="sm" variant="outline">
-                      {isRTL ? "عرض" : "Voir"}
-                    </Button>
-                    <Button size="sm" variant="default">
-                      {isRTL ? "تعديل" : "Modifier"}
-                    </Button>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </CardContent>
-    </Card>
+          <Button type="button" size="sm" variant={ad.is_active ? 'outline' : 'default'} onClick={() => void toggle(ad)} disabled={savingId === ad.id || expired && !ad.is_active} className="shrink-0"><Power className="h-4 w-4 mr-2" />{savingId === ad.id ? (isRTL ? 'جارٍ الحفظ...' : 'Enregistrement...') : ad.is_active ? (isRTL ? 'إيقاف' : 'Désactiver') : (isRTL ? 'تفعيل' : 'Activer')}</Button>
+        </article>;
+      })}</div>}
+    </section>
   );
 };
 
