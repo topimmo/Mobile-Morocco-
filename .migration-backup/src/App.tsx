@@ -11,6 +11,7 @@ import {
   SiteMapPage, 
   StoresPage, 
   ServicesPage,
+  RepairShopsPage,
   LoginPage,
   ProfilePage,
   ForgotPasswordPage,
@@ -69,6 +70,7 @@ function App() {
                 <Route path="/stores" element={<StoresPage />} />
                 <Route path="/repair/phones" element={<ServicesPage />} />
                 <Route path="/services" element={<ServicesPage />} />
+                <Route path="/repair-shops" element={<RepairShopsPage />} />
                 <Route path="/computer-repair" element={<ServicesPage />} />
                 <Route path="/repair/computers" element={<ServicesPage />} />
                 <Route path="/seller/:id" element={<VendorProfilePage />} />
