@@ -51,10 +51,10 @@ const AdList = ({ isRTL = false }: AdListProps) => {
       return;
     }
     setSavingId(ad.id);
-    const { error } = await supabase.from('ads').update({ is_active: next }).eq('id', ad.id);
+    const { data, error } = await supabase.from('ads').update({ is_active: next }).eq('id', ad.id).select('id').maybeSingle();
     setSavingId(null);
-    if (error) {
-      console.error('Admin ad update failed:', error);
+    if (error || !data) {
+      console.error('Admin ad update failed:', error || 'No row updated');
       toast({ title: isRTL ? 'تعذر تحديث الإعلان' : 'Impossible de mettre à jour la publicité', variant: 'destructive' });
       return;
     }
