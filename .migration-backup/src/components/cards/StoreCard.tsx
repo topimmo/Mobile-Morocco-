@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 import { MapPin, Star, ChevronRight, Shield } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 
 export interface StoreCardData {
   id: number | string;
@@ -56,15 +55,7 @@ export function StoreCard({ store }: StoreCardProps) {
 
         <div className="flex items-center justify-between mt-4 pt-3 border-t border-[#E7E2D9]">
           <span className="text-xs text-[#687482]">{store.listings} annonces</span>
-          <Button
-            size="sm"
-            variant="ghost"
-            className="text-[#D65B2A] hover:bg-[#D65B2A]/10 text-xs h-7 px-2 gap-1"
-            onClick={(e) => e.preventDefault()}
-          >
-            Voir
-            <ChevronRight className="h-3 w-3" />
-          </Button>
+          <span className="inline-flex items-center gap-1 text-xs font-medium text-[#D65B2A]">Voir la boutique <ChevronRight className="h-3 w-3" /></span>
         </div>
       </div>
     </Link>
