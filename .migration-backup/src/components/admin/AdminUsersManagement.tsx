@@ -45,10 +45,10 @@ export function AdminUsersManagement({ language = 'fr' }: Props) {
 
   const updateUser = async (id: string, patch: Partial<Pick<UserRow, 'is_active' | 'is_verified'>>) => {
     setSavingId(id);
-    const { error } = await supabase.from('profiles').update(patch).eq('id', id);
+    const { data, error } = await supabase.from('profiles').update(patch).eq('id', id).select('id').maybeSingle();
     setSavingId(null);
-    if (error) {
-      console.error('Admin user update failed:', error);
+    if (error || !data) {
+      console.error('Admin user update failed:', error || 'No row updated');
       toast({ title: ar ? 'تعذر تحديث الحساب' : 'Impossible de mettre à jour le compte', variant: 'destructive' });
       return;
     }
