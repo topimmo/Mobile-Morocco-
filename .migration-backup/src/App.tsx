@@ -35,6 +35,8 @@ function App() {
                 <Route path="/admin" element={<AdminDashboardPage />} />
                 <Route path="/profile" element={<ProfilePage />} />
                 <Route path="/login" element={<LoginPage />} />
+                {/* Backward-compatible auth URLs used by navigation and email links */}
+                <Route path="/auth/login" element={<LoginPage />} />
                 <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                 <Route path="/compare" element={<ComparisonPage />} />
                 <Route path="/" element={<HomePage />} />
@@ -55,6 +57,7 @@ function App() {
                 <Route path="/seller/:id" element={<VendorProfilePage />} />
                 <Route path="/vendor/:id" element={<VendorProfilePage />} />
                 <Route path="/register" element={<RegisterPage />} />
+                <Route path="/auth/register" element={<RegisterPage />} />
               </Routes>
             </div>
           </Suspense>
