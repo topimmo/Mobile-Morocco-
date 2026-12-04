@@ -27,7 +27,7 @@ export function TopNav({ language, onLanguageChange }: TopNavProps) {
           <DropdownMenu>
             <DropdownMenuTrigger asChild><Button variant="ghost" className="gap-2 hover:bg-white/10"><span className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center text-white text-sm font-bold">{initials}</span><ChevronDown className="h-4 w-4" /></Button></DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="glass-card border-white/10">
-              <DropdownMenuItem disabled><UserRound className="h-4 w-4 mr-2" />{displayName}</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => navigate('/profile')}><UserRound className="h-4 w-4 mr-2" />{ar ? 'الملف الشخصي' : 'Mon profil'}</DropdownMenuItem>
               <DropdownMenuItem onClick={() => void handleSignOut()} className="text-destructive"><LogOut className="h-4 w-4 mr-2" />{ar ? 'تسجيل الخروج' : 'Déconnexion'}</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
