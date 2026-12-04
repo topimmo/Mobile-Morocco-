@@ -34,3 +34,9 @@ jobs:
 
       - name: Build production assets
         run: npm run build
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Run browser smoke and responsive tests
+        run: npm run test:e2e
