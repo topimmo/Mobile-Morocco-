@@ -117,7 +117,7 @@ export function Header() {
             </button>
 
             {/* Notifications */}
-            <button type="button" onClick={() => navigate(user ? '/dashboard' : '/login', user ? undefined : { state: { from: { pathname: '/dashboard' } } })} aria-label="Notifications" className="relative flex h-9 w-9 items-center justify-center rounded-lg text-[#A0AEC0] hover:text-white hover:bg-white/5 transition-colors">
+            <button type="button" onClick={() => navigate(user ? '/dashboard?view=support' : '/login', user ? undefined : { state: { from: { pathname: '/dashboard' } } })} aria-label="Notifications" className="relative flex h-9 w-9 items-center justify-center rounded-lg text-[#A0AEC0] hover:text-white hover:bg-white/5 transition-colors">
               <Bell className="h-5 w-5" />
               <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-[#E67E22]" />
             </button>
