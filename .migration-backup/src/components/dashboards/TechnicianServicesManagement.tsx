@@ -46,12 +46,17 @@ export function TechnicianServicesManagement({ language }: Props) {
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!store || !form.nameAr.trim() || !form.nameFr.trim()) return;
+    const price = form.price.trim() ? Number(form.price) : null;
+    if (price !== null && (!Number.isFinite(price) || price < 0)) {
+      toast({ title: ar ? 'أدخل سعراً صحيحاً أو اترك الحقل فارغاً.' : 'Saisissez un prix valide ou laissez le champ vide.', variant: 'destructive' });
+      return;
+    }
     setSaving(true);
-    const slugBase = (form.nameFr || form.nameAr).toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 45);
+    const slugBase = (form.nameFr || form.nameAr).toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 45) || 'service';
     const { error } = await supabase.from('repair_services').insert({
       store_id: store.id, service_name_ar: form.nameAr.trim(), service_name_fr: form.nameFr.trim(),
       description_ar: form.descriptionAr.trim() || null, description_fr: form.descriptionFr.trim() || null,
-      price: form.price.trim() ? Number(form.price) : null, price_on_request: !form.price.trim(),
+      price, price_on_request: price === null,
       slug: `${slugBase}-${Date.now().toString(36)}`, status: 'pending',
     });
     setSaving(false);
@@ -63,6 +68,17 @@ export function TechnicianServicesManagement({ language }: Props) {
     setForm({ nameAr: '', nameFr: '', descriptionAr: '', descriptionFr: '', price: '' });
     setAdding(false);
     toast({ title: ar ? 'تم إرسال الخدمة للمراجعة' : 'Service envoyé pour validation' });
+    await load();
+  };
+
+  const toggleVisibility = async (service: ServiceRow) => {
+    const nextStatus = service.status === 'hidden' ? 'pending' : 'hidden';
+    const { data, error } = await supabase.from('repair_services').update({ status: nextStatus }).eq('id', service.id).select('id').maybeSingle();
+    if (error || !data) {
+      toast({ title: ar ? 'تعذر تحديث الخدمة' : 'Impossible de modifier le service', variant: 'destructive' });
+      return;
+    }
+    toast({ title: nextStatus === 'hidden' ? (ar ? 'تم إخفاء الخدمة' : 'Service masqué') : (ar ? 'أُرسلت الخدمة للمراجعة' : 'Service renvoyé pour validation') });
     await load();
   };
 
@@ -83,7 +99,7 @@ export function TechnicianServicesManagement({ language }: Props) {
         <div className="flex gap-2"><Button type="submit" disabled={saving}>{saving ? (ar ? 'جارٍ الإرسال...' : 'Envoi...') : (ar ? 'إرسال للمراجعة' : 'Envoyer pour validation')}</Button><Button type="button" variant="outline" onClick={() => setAdding(false)}>{ar ? 'إلغاء' : 'Annuler'}</Button></div>
       </form>}
       {services.length === 0 ? <div className="glass-card rounded-xl p-10 text-center"><Wrench className="h-9 w-9 mx-auto mb-3 text-muted-foreground" /><p>{ar ? 'لم تضف أي خدمة بعد.' : 'Vous n’avez pas encore ajouté de service.'}</p></div>
-      : <div className="grid md:grid-cols-2 gap-4">{services.map(service => <article key={service.id} className="glass-card rounded-xl p-5 space-y-2"><div className="flex justify-between gap-3"><h3 className="font-semibold">{ar ? service.service_name_ar : service.service_name_fr}</h3><span className="text-xs rounded-full bg-muted px-2 py-1 whitespace-nowrap">{service.status === 'approved' ? (ar ? 'مقبول' : 'Approuvé') : service.status === 'rejected' ? (ar ? 'مرفوض' : 'Refusé') : (ar ? 'قيد المراجعة' : 'En attente')}</span></div><p className="text-sm text-muted-foreground">{(ar ? service.description_ar : service.description_fr) || (ar ? 'بدون وصف' : 'Sans description')}</p><p className="text-sm font-medium">{service.price_on_request || service.price == null ? (ar ? 'السعر عند الطلب' : 'Prix sur demande') : `${service.price} MAD`}</p></article>)}</div>}
+      : <div className="grid md:grid-cols-2 gap-4">{services.map(service => <article key={service.id} className="glass-card rounded-xl p-5 space-y-2"><div className="flex justify-between gap-3"><h3 className="font-semibold">{ar ? service.service_name_ar : service.service_name_fr}</h3><span className="text-xs rounded-full bg-muted px-2 py-1 whitespace-nowrap">{service.status === 'approved' ? (ar ? 'مقبول' : 'Approuvé') : service.status === 'rejected' ? (ar ? 'مرفوض' : 'Refusé') : (ar ? 'قيد المراجعة' : 'En attente')}</span></div><p className="text-sm text-muted-foreground">{(ar ? service.description_ar : service.description_fr) || (ar ? 'بدون وصف' : 'Sans description')}</p><p className="text-sm font-medium">{service.price_on_request || service.price == null ? (ar ? 'السعر عند الطلب' : 'Prix sur demande') : `${service.price} MAD`}</p><Button size="sm" variant="outline" onClick={() => void toggleVisibility(service)}>{service.status === 'hidden' ? (ar ? 'إعادة للمراجعة' : 'Remettre en ligne') : (ar ? 'إخفاء الخدمة' : 'Masquer le service')}</Button></article>)}</div>}
     </section>
   );
 }
