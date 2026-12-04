@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Search, X, MapPin } from 'lucide-react';
@@ -61,6 +61,7 @@ const suggestedSearches = ['iPhone 15 Pro', 'Samsung S24', 'Réparation écran',
 export function SearchResultsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [searchQuery, setSearchQuery] = useState(searchParams.get('q') || '');
+  useEffect(() => { setSearchQuery(searchParams.get('q') || ''); }, [searchParams]);
   const filteredResults = searchResults.filter((item) => {
     const query = searchQuery.trim().toLocaleLowerCase();
     return !query || [item.title, item.seller, item.location].some((value) => value.toLocaleLowerCase().includes(query));
