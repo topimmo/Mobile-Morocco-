@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/use-toast';
+import { CitySelector, NeighborhoodAutocomplete } from '@/components/search';
 
 interface Props { language: 'ar' | 'fr'; onCreated?: () => void }
 
@@ -23,6 +24,8 @@ export function CreateItemForm({ language, onCreated }: Props) {
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [imageFiles, setImageFiles] = useState<File[]>([]);
+  const [cityId, setCityId] = useState('');
+  const [neighborhoodId, setNeighborhoodId] = useState('');
   const [form, setForm] = useState({
     title_ar: '', title_fr: '', description_ar: '', description_fr: '',
     item_type: 'phone', condition: 'used', price: '', brand: '', model: '',
@@ -34,6 +37,8 @@ export function CreateItemForm({ language, onCreated }: Props) {
     setCheckingStore(true);
     const result = await getStoreByUserId(user.id);
     setStore(result);
+    setCityId(result?.city_id || '');
+    setNeighborhoodId(result?.neighborhood_id || '');
     setCheckingStore(false);
   }, [user?.id]);
 
@@ -55,8 +60,8 @@ export function CreateItemForm({ language, onCreated }: Props) {
     try {
       const item = await createItem({
         store_id: store.id,
-        city_id: store.city_id || null,
-        neighborhood_id: store.neighborhood_id || null,
+        city_id: cityId || null,
+        neighborhood_id: neighborhoodId || null,
         neighborhood_custom: store.neighborhood_custom || null,
         item_type: form.item_type,
         condition: form.condition,
@@ -125,6 +130,8 @@ export function CreateItemForm({ language, onCreated }: Props) {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2"><Label>{ar ? 'العنوان بالعربية *' : 'Titre en arabe *'}</Label><Input required value={form.title_ar} onChange={e => update('title_ar', e.target.value)} /></div>
           <div className="space-y-2"><Label>{ar ? 'العنوان بالفرنسية *' : 'Titre en français *'}</Label><Input required value={form.title_fr} onChange={e => update('title_fr', e.target.value)} /></div>
+          <div className="space-y-2"><Label>{ar ? 'المدينة' : 'Ville'}</Label><CitySelector value={cityId || undefined} onChange={(value) => { setCityId(value); setNeighborhoodId(''); }} language={ar ? 'ar' : 'fr'} /></div>
+          <div className="space-y-2"><Label>{ar ? 'الحي' : 'Quartier'}</Label>{cityId ? <NeighborhoodAutocomplete cityId={cityId} value={neighborhoodId || undefined} onChange={(value) => setNeighborhoodId(value)} language={ar ? 'ar' : 'fr'} userId={user?.id} /> : <p className="text-xs text-muted-foreground">{ar ? 'اختر المدينة أولاً' : 'Choisissez d’abord une ville'}</p>}</div>
           <div className="space-y-2"><Label>{ar ? 'نوع المنتج' : 'Type de produit'}</Label><select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={form.item_type} onChange={e => update('item_type', e.target.value)}><option value="phone">{ar ? 'هاتف' : 'Téléphone'}</option><option value="spare_part">{ar ? 'قطعة غيار' : 'Pièce détachée'}</option><option value="equipment">{ar ? 'معدات' : 'Équipement'}</option><option value="computer">{ar ? 'حاسوب' : 'Ordinateur'}</option><option value="computer_part">{ar ? 'قطعة حاسوب' : 'Pièce informatique'}</option><option value="donor_phone">{ar ? 'هاتف للتبرع' : 'Téléphone donateur'}</option></select></div>
           <div className="space-y-2"><Label>{ar ? 'الحالة' : 'État'}</Label><select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={form.condition} onChange={e => update('condition', e.target.value)}><option value="new">{ar ? 'جديد' : 'Neuf'}</option><option value="used">{ar ? 'مستعمل' : 'Occasion'}</option><option value="refurbished">{ar ? 'مجدد' : 'Reconditionné'}</option></select></div>
           <div className="space-y-2"><Label>{ar ? 'السعر بالدرهم' : 'Prix en MAD'}</Label><Input type="number" min="0" step="0.01" value={form.price} onChange={e => update('price', e.target.value)} /></div>
