@@ -77,7 +77,7 @@ export function ListingCard({ listing, variant = 'default', compareEnabled = fal
               alt={listing.title}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
             />
-            <Badge className="absolute top-2 left-2 bg-green-700 text-white text-[10px] px-1.5 py-0.5">
+            <Badge className="absolute top-2 left-2 bg-green-100 text-green-800 text-[10px] px-1.5 py-0.5">
               {listing.condition}
             </Badge>
           </div>
@@ -128,7 +128,7 @@ export function ListingCard({ listing, variant = 'default', compareEnabled = fal
             alt={listing.title}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
           />
-          <Badge className="absolute top-2.5 left-2.5 bg-green-700 text-white text-[10px] px-2 py-0.5">
+          <Badge className="absolute top-2.5 left-2.5 bg-green-100 text-green-800 text-[10px] px-2 py-0.5">
             {listing.condition}
           </Badge>
           <div className="absolute top-2.5 right-2.5 flex items-center gap-1 px-2 py-1 rounded-md bg-black/60 backdrop-blur-sm text-[10px] text-[#17212B]/80">
