@@ -127,7 +127,7 @@ export function ProfilePage() {
 
   const isAdmin = user.profile?.role === 'admin' || user.profile?.is_admin === true;
   const accountType = user.profile?.user_type || (user.profile?.role === 'merchant' ? 'seller' : user.profile?.role === 'agent' ? 'technician' : undefined);
-  const accountDashboardPath = isAdmin ? '/admin' : ['repair_shop', 'seller', 'technician', 'advertiser'].includes(accountType || '') ? '/dashboard' : null;
+  const accountDashboardPath = isAdmin ? '/admin' : '/dashboard';
 
   const initials = user.profile?.full_name
     ?.split(' ')
@@ -157,7 +157,7 @@ export function ProfilePage() {
               <div className="mb-6">
                 <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => navigate(accountDashboardPath)}>
                   <LayoutDashboard className="mr-2 h-4 w-4" />
-                  {isAdmin ? 'Accéder au panneau d’administration' : 'Accéder à mon tableau de bord'}
+                  {isAdmin ? 'Accéder au panneau d’administration' : accountType === 'visitor' ? 'Accéder à mon espace personnel' : 'Accéder à mon tableau de bord'}
                 </Button>
               </div>
             )}

@@ -39,7 +39,7 @@ const viewsByAccountType: Record<UserType, DashboardView[]> = {
   seller: ['dashboard', 'products', 'store', 'subscription', 'support'],
   technician: ['dashboard', 'subscription', 'support'],
   advertiser: ['dashboard', 'ads', 'subscription', 'support'],
-  visitor: [],
+  visitor: ['dashboard', 'support'],
 };
 
 function getAccountTypeLabel(type: string | null | undefined, language: 'ar' | 'fr') {
@@ -98,7 +98,7 @@ function SidebarContent({ language, collapsed = false, activeView = 'dashboard',
 export function Sidebar({ collapsed, onToggle, language, activeView = 'dashboard', onViewChange }: SidebarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { user } = useAuth();
-  const accountType = (user?.profile?.user_type || (user?.profile?.role === 'merchant' ? 'seller' : user?.profile?.role === 'agent' ? 'technician' : undefined)) as UserType | undefined;
+  const accountType = (user?.profile?.user_type || (user?.profile?.role === 'merchant' ? 'seller' : user?.profile?.role === 'agent' ? 'technician' : user?.profile?.role === 'user' ? 'visitor' : undefined)) as UserType | undefined;
   const allowedViews = accountType ? (viewsByAccountType[accountType] || []) : [];
   const items = baseItems[language]
     .filter((item) => allowedViews.includes(item.view))
