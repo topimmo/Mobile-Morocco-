@@ -1,8 +1,8 @@
 /**
- * Simple in-memory cache for API responses
- * Prevents unnecessary refetches when navigating back/forward
+ * Small per-tab cache for public/reference data.
+ * Includes request coalescing and bounded memory use. This is not a
+ * distributed cache and must never be used as an authorization boundary.
  */
-
 interface CacheEntry<T> {
   data: T;
   timestamp: number;
@@ -10,99 +10,85 @@ interface CacheEntry<T> {
 }
 
 class SimpleCache {
-  private cache = new Map<string, CacheEntry<any>>();
-  private defaultTTL = 5 * 60 * 1000; // 5 minutes default
+  private cache = new Map<string, CacheEntry<unknown>>();
+  private inFlight = new Map<string, Promise<unknown>>();
+  private defaultTTL = 5 * 60 * 1000;
+  private readonly maxEntries = 300;
 
-  /**
-   * Set a value in the cache
-   * @param key - Cache key
-   * @param data - Data to cache
-   * @param ttlMs - Time to live in milliseconds (default: 5 minutes)
-   */
   set<T>(key: string, data: T, ttlMs: number = this.defaultTTL): void {
     const now = Date.now();
-    this.cache.set(key, {
-      data,
-      timestamp: now,
-      expiresAt: now + ttlMs,
-    });
+    // Reinsert to refresh LRU order when an existing key is updated.
+    this.cache.delete(key);
+    this.cache.set(key, { data, timestamp: now, expiresAt: now + Math.max(0, ttlMs) });
+    this.evictOverflow();
   }
 
-  /**
-   * Get a value from the cache
-   * @param key - Cache key
-   * @returns Cached data or null if not found/expired
-   */
   get<T>(key: string): T | null {
     const entry = this.cache.get(key);
-    
-    if (!entry) {
-      return null;
-    }
-
-    // Check if expired
-    if (Date.now() > entry.expiresAt) {
+    if (!entry) return null;
+    if (Date.now() >= entry.expiresAt) {
       this.cache.delete(key);
       return null;
     }
-
+    // Touch the entry so frequently used values are evicted last.
+    this.cache.delete(key);
+    this.cache.set(key, entry);
     return entry.data as T;
   }
 
-  /**
-   * Check if a key exists and is not expired
-   */
-  has(key: string): boolean {
-    const entry = this.cache.get(key);
-    if (!entry) return false;
-    if (Date.now() > entry.expiresAt) {
-      this.cache.delete(key);
-      return false;
-    }
-    return true;
+  async getOrLoad<T>(key: string, loader: () => Promise<T>, ttlMs: number = this.defaultTTL): Promise<T> {
+    const cached = this.get<T>(key);
+    if (cached !== null) return cached;
+
+    const pending = this.inFlight.get(key) as Promise<T> | undefined;
+    if (pending) return pending;
+
+    const request = loader()
+      .then(data => {
+        this.set(key, data, ttlMs);
+        return data;
+      })
+      .finally(() => {
+        this.inFlight.delete(key);
+      });
+    this.inFlight.set(key, request);
+    return request;
   }
 
-  /**
-   * Remove a specific key from cache
-   */
+  has(key: string): boolean {
+    return this.get(key) !== null;
+  }
+
   delete(key: string): void {
     this.cache.delete(key);
   }
 
-  /**
-   * Clear all cached data
-   */
   clear(): void {
     this.cache.clear();
   }
 
-  /**
-   * Invalidate all keys matching a prefix
-   */
   invalidatePrefix(prefix: string): void {
     for (const key of this.cache.keys()) {
-      if (key.startsWith(prefix)) {
-        this.cache.delete(key);
-      }
+      if (key.startsWith(prefix)) this.cache.delete(key);
     }
   }
 
-  /**
-   * Clear expired entries
-   */
   cleanup(): void {
     const now = Date.now();
     for (const [key, entry] of this.cache.entries()) {
-      if (now > entry.expiresAt) {
-        this.cache.delete(key);
-      }
+      if (now >= entry.expiresAt) this.cache.delete(key);
     }
   }
 
-  /**
-   * Generate a cache key from filters and pagination
-   */
-  static generateKey(prefix: string, params: Record<string, any>): string {
+  private evictOverflow(): void {
+    while (this.cache.size > this.maxEntries) {
+      const oldestKey = this.cache.keys().next().value;
+      if (oldestKey === undefined) return;
+      this.cache.delete(oldestKey);
+    }
+  }
+
+  static generateKey(prefix: string, params: Record<string, unknown>): string {
     const sortedParams = Object.keys(params)
       .sort()
       .filter(key => params[key] !== undefined && params[key] !== null && params[key] !== '')
@@ -112,13 +98,9 @@ class SimpleCache {
   }
 }
 
-// Export singleton instance
 export const apiCache = new SimpleCache();
-
-// Export class for custom instances
 export { SimpleCache };
 
-// Cache keys for invalidation
 export const CACHE_KEYS = {
   HOMEPAGE_DATA: 'homepage',
   CATEGORIES: 'categories',
@@ -127,23 +109,18 @@ export const CACHE_KEYS = {
   FEATURED_LISTINGS: 'featured_listings',
 };
 
-// Helper to invalidate homepage cache (call when new listing is published)
 export function invalidateHomepageCache(): void {
   apiCache.invalidatePrefix(CACHE_KEYS.HOMEPAGE_DATA);
   apiCache.invalidatePrefix(CACHE_KEYS.FEATURED_LISTINGS);
   apiCache.invalidatePrefix(CACHE_KEYS.LISTINGS);
 }
 
-// Helper to invalidate specific caches
 export function invalidateListingsCache(): void {
   apiCache.invalidatePrefix(CACHE_KEYS.LISTINGS);
   apiCache.invalidatePrefix(CACHE_KEYS.FEATURED_LISTINGS);
   apiCache.invalidatePrefix(CACHE_KEYS.HOMEPAGE_DATA);
 }
 
-// Cleanup expired entries every 5 minutes
 if (typeof window !== 'undefined') {
-  setInterval(() => {
-    apiCache.cleanup();
-  }, 5 * 60 * 1000);
+  window.setInterval(() => apiCache.cleanup(), 5 * 60 * 1000);
 }
