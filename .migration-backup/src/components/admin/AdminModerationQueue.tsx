@@ -79,7 +79,7 @@ export function AdminModerationQueue({ language = 'fr' }: Props) {
 
   const renderRows = <T extends { id: string; status: string; created_at: string },>(
     rows: T[],
-    table: 'items' | 'stores' | 'repair_services',
+    table: 'items' | 'stores' | 'repair_services' | 'repair_shops',
     getTitle: (row: T) => string,
   ) => rows.length === 0
     ? <p className="py-5 text-center text-sm text-muted-foreground">{ar ? 'لا توجد عناصر قيد المراجعة.' : 'Aucun élément en attente.'}</p>
