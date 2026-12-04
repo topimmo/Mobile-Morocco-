@@ -87,10 +87,10 @@ const ProductComparison = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6">
-      <div className="max-w-7xl mx-auto">
-        <div className="flex items-center justify-between mb-8">
-          <div className="flex items-center gap-4">
+    <div className="min-h-screen w-full min-w-0 max-w-full overflow-x-hidden bg-gray-50 p-3 sm:p-6">
+      <div className="mx-auto w-full min-w-0 max-w-7xl">
+        <div className="mb-6 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-4">
             <Button
               variant="outline"
               onClick={() => navigate("/")}
@@ -199,7 +199,7 @@ const ProductComparison = () => {
                           </div>
                         )}
                         {product.specs?.model && (
-                          <div className="flex justify-between">
+                          <div className="flex flex-wrap justify-between gap-x-3">
                             <span className="text-gray-500">Modèle :</span>
                             <span>{product.specs.model}</span>
                           </div>
@@ -209,7 +209,7 @@ const ProductComparison = () => {
                         {product.specs?.display && (<div className="flex justify-between"><span className="text-gray-500">Écran :</span><span>{product.specs.display}</span></div>)}
                         {product.specs?.graphics && (<div className="flex justify-between"><span className="text-gray-500">Graphiques :</span><span>{product.specs.graphics}</span></div>)}
                         {product.specs?.storage && (
-                          <div className="flex justify-between">
+                          <div className="flex flex-wrap justify-between gap-x-3">
                             <span className="text-gray-500">Stockage :</span>
                             <span>{product.specs.storage}</span>
                           </div>
