@@ -20,7 +20,7 @@ export function TopNav({ language, onLanguageChange }: TopNavProps) {
 
   return (
     <header className="sticky top-0 z-40 glass-card border-b border-white/10 backdrop-blur-xl">
-      <div className="flex items-center justify-between px-6 py-4">
+      <div className={`flex items-center justify-between px-6 py-4 ${ar ? 'pr-16 lg:pr-6' : 'pl-16 lg:pl-6'}`}>
         <div><h2 className={`text-xl font-bold ${ar ? 'font-tajawal' : ''}`}>{displayName}</h2><p className="text-sm text-muted-foreground">{ar ? 'مرحباً بعودتك' : 'Bienvenue'}</p></div>
         <div className="flex items-center gap-3">
           <Button variant="outline" size="sm" onClick={() => onLanguageChange(ar ? 'fr' : 'ar')} aria-label={ar ? 'Changer la langue' : 'تغيير اللغة'}><span className="font-mono-jet text-xs font-semibold">{ar ? 'FR' : 'AR'}</span></Button>
