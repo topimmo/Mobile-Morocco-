@@ -16,6 +16,7 @@ export async function getNeighborhoodsByCity(cityId: string): Promise<Neighborho
     .from('neighborhoods')
     .select('*')
     .eq('city_id', cityId)
+    .eq('is_verified', true)
     .order('name');
 
   if (error) {
@@ -31,6 +32,7 @@ export async function searchNeighborhoods(cityId: string, searchTerm: string): P
     .from('neighborhoods')
     .select('*')
     .eq('city_id', cityId)
+    .eq('is_verified', true)
     .ilike('name', `%${searchTerm}%`)
     .order('name')
     .limit(20);
