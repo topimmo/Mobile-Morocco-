@@ -15,7 +15,7 @@ interface SignUpMetadata {
 interface AuthContextType {
   user: AuthUser | null;
   loading: boolean;
-  signIn: (email: string, password: string) => Promise<void>;
+  signIn: (email: string, password: string) => Promise<AuthUser>;
   signUp: (email: string, password: string, fullName?: string, metadata?: SignUpMetadata) => Promise<void>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
@@ -89,60 +89,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     checkSession();
 
     // Listen for auth changes
+    // IMPORTANT: Supabase auth callbacks run while its internal auth lock is held.
+    // Never await another Supabase request inside this callback: doing so can deadlock
+    // sign-in on mobile browsers. Profile loading is handled by checkSession/signIn.
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        // Log auth state changes for debugging
+      (event, session) => {
         console.log('🔐 Auth state changed:', event, {
           hasSession: !!session,
           userId: session?.user?.id,
         });
 
         if (session?.user) {
-          // Fetch profile with duplicate detection
-          const { data: profiles, error, count } = await supabase
-            .from('profiles')
-            .select('*', { count: 'exact' })
-            .eq('id', session.user.id)
-            .order('updated_at', { ascending: false })
-            .limit(2);
-
-          // Handle errors
-          if (error) {
-            console.error('🔴 AuthContext: Error fetching profile:', error);
-            setUser({
-              id: session.user.id,
-              email: session.user.email || null,
-              profile: null,
-            });
-          } else if (!profiles || profiles.length === 0) {
-            // No profile found (empty array, not an error)
-            console.warn('⚠️ AuthContext: No profile found for user:', session.user.id);
-            setUser({
-              id: session.user.id,
-              email: session.user.email || null,
-              profile: null,
-            });
-          } else if (count && count > 1) {
-            // Multiple profiles found - data integrity issue
-            console.error('🔴 AuthContext: DUPLICATE PROFILES for user:', session.user.id, {
-              totalCount: count,
-            });
-            console.warn('⚠️ AuthContext: Using most recent profile');
-            setUser({
-              id: session.user.id,
-              email: session.user.email || null,
-              profile: profiles[0],
-            });
-          } else {
-            setUser({
-              id: session.user.id,
-              email: session.user.email || null,
-              profile: profiles[0],
-            });
-          }
+          const sessionUser = session.user;
+          setUser((currentUser) => (
+            currentUser?.id === sessionUser.id
+              ? currentUser
+              : {
+                  id: sessionUser.id,
+                  email: sessionUser.email || null,
+                  profile: null,
+                }
+          ));
         } else {
           setUser(null);
         }
+        setLoading(false);
       }
     );
 
@@ -179,9 +150,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const signIn = useCallback(async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const signIn = useCallback(async (email: string, password: string): Promise<AuthUser> => {
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw error;
+    if (!data.user) throw new Error('La connexion a échoué. Veuillez réessayer.');
+
+    // Fetch the profile after signInWithPassword has released the Supabase auth lock.
+    // A bounded timeout prevents the form from remaining in a permanent loading state.
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const profileRequest = supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', data.user.id)
+        .order('updated_at', { ascending: false })
+        .limit(2);
+      const result = await Promise.race([
+        profileRequest,
+        new Promise<never>((_, reject) => {
+          timeoutId = setTimeout(
+            () => reject(new Error('Le chargement du profil prend trop de temps. Vérifiez votre connexion puis réessayez.')),
+            10000
+          );
+        }),
+      ]);
+      if (result.error) throw result.error;
+
+      const authenticatedUser: AuthUser = {
+        id: data.user.id,
+        email: data.user.email || null,
+        profile: result.data?.[0] ?? null,
+      };
+      setUser(authenticatedUser);
+      setLoading(false);
+      return authenticatedUser;
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId);
+    }
   }, []);
 
   const signUp = useCallback(async (email: string, password: string, fullName?: string, metadata?: SignUpMetadata) => {
