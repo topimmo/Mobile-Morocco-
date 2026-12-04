@@ -41,8 +41,8 @@ export function SearchResultsPage() {
       setLoading(true);
       setLoadError(false);
       const safeQuery = query.trim().replace(/[^a-zA-Z0-9\u0600-\u06FF\s-]/g, ' ').replace(/\s+/g, ' ').slice(0, 80);
-      let itemQuery = supabase.from('items').select('id,title_ar,title_fr,price,condition,created_at,view_count,neighborhood_custom,images:item_images(image_url),store:stores(name_ar,name_fr,store_type),city:cities(name_fr),neighborhood:neighborhoods(name_fr)').eq('status', 'approved');
-      let serviceQuery = supabase.from('repair_services').select('id,service_name_ar,service_name_fr,description_ar,description_fr,price,price_on_request,phone,whatsapp,store:stores(name_ar,name_fr,phone,whatsapp),city:cities(name_fr),neighborhood:neighborhoods(name_fr)').eq('status', 'approved');
+      let itemQuery = supabase.from('items').select('id,title_ar,title_fr,price,condition,created_at,view_count,neighborhood_custom,images:item_images(image_url),store:stores(name_ar,name_fr,store_type),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('status', 'approved');
+      let serviceQuery = supabase.from('repair_services').select('id,service_name_ar,service_name_fr,description_ar,description_fr,price,price_on_request,phone,whatsapp,store:stores(name_ar,name_fr,phone,whatsapp),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('status', 'approved');
       if (safeQuery) {
         const pattern = '%' + safeQuery + '%';
         itemQuery = itemQuery.or('title_fr.ilike.' + pattern + ',title_ar.ilike.' + pattern + ',description_fr.ilike.' + pattern + ',description_ar.ilike.' + pattern + ',brand.ilike.' + pattern + ',model.ilike.' + pattern);
@@ -63,7 +63,7 @@ export function SearchResultsPage() {
         price: item.price ?? 0,
         condition: item.condition === 'new' ? 'Neuf' : item.condition === 'refurbished' ? 'Reconditionné' : 'Occasion',
         image: item.images?.[0]?.image_url || '/brand-mark.svg',
-        location: item.city?.name_fr || item.neighborhood?.name_fr || item.neighborhood_custom || 'Maroc',
+        location: item.city?.name_fr || item.neighborhood?.name || item.neighborhood_custom || 'Maroc',
         seller: item.store?.name_fr || item.store?.name_ar || 'Vendeur',
         sellerType: item.store?.store_type === 'individual' ? 'Particulier' : 'Fournisseur',
         views: item.view_count || 0,
@@ -74,7 +74,7 @@ export function SearchResultsPage() {
         title: service.service_name_fr || service.service_name_ar,
         description: service.description_fr || service.description_ar || '',
         provider: service.store?.name_fr || service.store?.name_ar || 'Prestataire',
-        location: service.city?.name_fr || service.neighborhood?.name_fr || 'Maroc',
+        location: service.city?.name_fr || service.neighborhood?.name || 'Maroc',
         price: service.price_on_request || service.price == null ? 'Prix sur demande' : service.price.toLocaleString('fr-MA') + ' MAD',
         phone: service.phone || service.store?.phone || null,
         whatsapp: service.whatsapp || service.store?.whatsapp || null,
