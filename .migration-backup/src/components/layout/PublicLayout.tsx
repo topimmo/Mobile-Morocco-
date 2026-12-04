@@ -8,7 +8,7 @@ interface PublicLayoutProps {
 
 export function PublicLayout({ children, hideFooter = false }: PublicLayoutProps) {
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="public-site min-h-screen bg-background flex flex-col">
       <Header />
       <main className="flex-1">{children}</main>
       {!hideFooter && <Footer />}
