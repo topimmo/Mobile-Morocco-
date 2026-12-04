@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Phone, Mail, MapPin, ExternalLink, Globe, MessageSquare, CirclePlus as PlusCircle, TriangleAlert as AlertTriangle } from 'lucide-react';
+import { ExternalLink, Globe, MessageSquare, CirclePlus as PlusCircle, TriangleAlert as AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 const FOOTER_CATEGORIES = [
@@ -17,10 +17,10 @@ const FOOTER_SERVICES = [
   { label: 'Comparer', path: '/compare' },
 ];
 
-const FOOTER_LEGAL = [
-  { label: "Conditions d'utilisation", path: '#' },
-  { label: 'Politique de confidentialité', path: '#' },
-  { label: 'Mentions légales', path: '#' },
+const FOOTER_EXPLORE = [
+  { label: 'Comparer les appareils', path: '/compare' },
+  { label: 'Boutiques', path: '/stores' },
+  { label: 'Services de réparation', path: '/repair/phones' },
   { label: 'Plan du site', path: '/sitemap' },
 ];
 
@@ -73,11 +73,11 @@ export function Footer() {
 
           <div><h5 className="font-grotesk font-semibold text-white text-sm mb-4">Catégories</h5><ul className="space-y-2.5">{FOOTER_CATEGORIES.map((item) => <li key={item.path}><Link to={item.path} className="text-sm text-white/65 hover:text-[#E4774F] transition-colors">{item.label}</Link></li>)}</ul></div>
           <div><h5 className="font-grotesk font-semibold text-white text-sm mb-4">Services</h5><ul className="space-y-2.5">{FOOTER_SERVICES.map((item) => <li key={item.path}><Link to={item.path} className="text-sm text-white/65 hover:text-[#E4774F] transition-colors">{item.label}</Link></li>)}</ul></div>
-          <div><h5 className="font-grotesk font-semibold text-white text-sm mb-4">Légal</h5><ul className="space-y-2.5">{FOOTER_LEGAL.map((item) => <li key={item.label}><Link to={item.path} className="text-sm text-white/65 hover:text-[#E4774F] transition-colors">{item.label}</Link></li>)}</ul></div>
-          <div><h5 className="font-grotesk font-semibold text-white text-sm mb-4">Contact</h5><ul className="space-y-3">
-            <li className="flex items-center gap-2 text-sm text-white/65"><Phone className="h-4 w-4 text-[#E4774F]" />+212 6XX-XXXXXX</li>
-            <li className="flex items-center gap-2 text-sm text-white/65"><Mail className="h-4 w-4 text-[#E4774F]" />info@mobilemaroc.ma</li>
-            <li className="flex items-center gap-2 text-sm text-white/65"><MapPin className="h-4 w-4 text-[#E4774F]" />Casablanca, Maroc</li>
+          <div><h5 className="font-grotesk font-semibold text-white text-sm mb-4">Explorer</h5><ul className="space-y-2.5">{FOOTER_EXPLORE.map((item) => <li key={item.label}><Link to={item.path} className="text-sm text-white/65 hover:text-[#E4774F] transition-colors">{item.label}</Link></li>)}</ul></div>
+          <div><h5 className="font-grotesk font-semibold text-white text-sm mb-4">Votre espace</h5><ul className="space-y-2.5">
+            <li><Link to="/register" className="text-sm text-white/65 hover:text-[#E4774F] transition-colors">Créer un compte</Link></li>
+            <li><Link to="/login" className="text-sm text-white/65 hover:text-[#E4774F] transition-colors">Se connecter</Link></li>
+            <li><Link to="/dashboard" className="text-sm text-white/65 hover:text-[#E4774F] transition-colors">Espace vendeur</Link></li>
           </ul></div>
         </div>
       </div>
