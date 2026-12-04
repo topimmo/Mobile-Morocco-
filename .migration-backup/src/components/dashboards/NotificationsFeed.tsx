@@ -1,115 +1,56 @@
-import { CircleCheck as CheckCircle, MessageSquare, CircleAlert as AlertCircle, Clock } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { Bell, RefreshCw } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Button } from '@/components/ui/button';
+import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/lib/supabase/client';
 
-interface NotificationsFeedProps {
-  language: 'ar' | 'fr';
-}
-
-const notifications = {
-  fr: [
-    {
-      icon: CheckCircle,
-      title: 'Produit approuvé',
-      message: 'iPhone 15 Pro Max a été approuvé',
-      time: 'Il y a 2h',
-      type: 'success',
-    },
-    {
-      icon: MessageSquare,
-      title: 'Nouveau message',
-      message: 'Réponse du support reçue',
-      time: 'Il y a 5h',
-      type: 'info',
-    },
-    {
-      icon: AlertCircle,
-      title: 'Action requise',
-      message: 'Mettez à jour les informations de paiement',
-      time: 'Il y a 1j',
-      type: 'warning',
-    },
-    {
-      icon: Clock,
-      title: 'Rappel',
-      message: 'Abonnement expire dans 23 jours',
-      time: 'Il y a 2j',
-      type: 'info',
-    },
-  ],
-  ar: [
-    {
-      icon: CheckCircle,
-      title: 'تمت الموافقة على المنتج',
-      message: 'تمت الموافقة على آيفون 15 برو ماكس',
-      time: 'منذ ساعتين',
-      type: 'success',
-    },
-    {
-      icon: MessageSquare,
-      title: 'رسالة جديدة',
-      message: 'تم استلام رد الدعم',
-      time: 'منذ 5 ساعات',
-      type: 'info',
-    },
-    {
-      icon: AlertCircle,
-      title: 'مطلوب إجراء',
-      message: 'قم بتحديث معلومات الدفع',
-      time: 'منذ يوم',
-      type: 'warning',
-    },
-    {
-      icon: Clock,
-      title: 'تذكير',
-      message: 'ينتهي الاشتراك في 23 يومًا',
-      time: 'منذ يومين',
-      type: 'info',
-    },
-  ],
-};
-
-const typeColors = {
-  success: 'text-success',
-  info: 'text-accent',
-  warning: 'text-warning',
-};
+interface NotificationsFeedProps { language: 'ar' | 'fr' }
+type NotificationRow = { id: string; title: string; message: string; type: string; is_read: boolean; created_at: string };
 
 export function NotificationsFeed({ language }: NotificationsFeedProps) {
-  const items = notifications[language];
+  const { user } = useAuth();
+  const ar = language === 'ar';
+  const [items, setItems] = useState<NotificationRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  const load = useCallback(async () => {
+    if (!user?.id) { setItems([]); setLoading(false); return; }
+    setLoading(true); setError(false);
+    const { data, error: queryError } = await supabase.from('notifications')
+      .select('id,title,message,type,is_read,created_at')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false })
+      .limit(30);
+    if (queryError) { console.error('Notifications load failed:', queryError); setError(true); setItems([]); }
+    else setItems((data || []) as NotificationRow[]);
+    setLoading(false);
+  }, [user?.id]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const markRead = async (id: string) => {
+    const { error: updateError } = await supabase.from('notifications').update({ is_read: true }).eq('id', id).eq('user_id', user?.id || '');
+    if (!updateError) setItems(current => current.map(item => item.id === id ? { ...item, is_read: true } : item));
+  };
 
   return (
-    <div className="glass-card rounded-xl p-6">
-      <h3 className={`text-lg font-grotesk font-semibold mb-4 ${language === 'ar' ? 'font-tajawal text-right' : ''}`}>
-        {language === 'fr' ? 'Notifications' : 'الإشعارات'}
-      </h3>
-
-      <ScrollArea className="h-[300px] pr-4">
-        <div className="space-y-3">
-          {items.map((notification, index) => (
-            <div
-              key={index}
-              className="p-3 rounded-lg bg-white/5 hover:bg-white/10 cursor-pointer transition-all duration-200 border border-white/5"
-            >
-              <div className="flex items-start gap-3">
-                <div className={`p-2 rounded-lg bg-white/5 ${typeColors[notification.type as keyof typeof typeColors]}`}>
-                  <notification.icon className="h-4 w-4" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className={`text-sm font-medium mb-1 ${language === 'ar' ? 'font-tajawal text-right' : ''}`}>
-                    {notification.title}
-                  </p>
-                  <p className={`text-xs text-muted-foreground mb-2 ${language === 'ar' ? 'font-tajawal text-right' : ''}`}>
-                    {notification.message}
-                  </p>
-                  <p className="text-xs text-muted-foreground font-mono-jet">
-                    {notification.time}
-                  </p>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </ScrollArea>
-    </div>
+    <section className="glass-card rounded-xl p-6 space-y-4" dir={ar ? 'rtl' : 'ltr'}>
+      <div className="flex items-center justify-between gap-3">
+        <div><h3 className={`text-lg font-semibold ${ar ? 'font-tajawal' : ''}`}>{ar ? 'الإشعارات' : 'Notifications'}</h3><p className="text-sm text-muted-foreground">{ar ? 'آخر التحديثات المرتبطة بحسابك.' : 'Les dernières mises à jour liées à votre compte.'}</p></div>
+        <Button variant="outline" size="icon" onClick={() => void load()} disabled={loading} aria-label={ar ? 'تحديث' : 'Actualiser'}><RefreshCw className="h-4 w-4" /></Button>
+      </div>
+      {loading ? <p className="py-8 text-center text-muted-foreground">{ar ? 'جارٍ تحميل الإشعارات...' : 'Chargement des notifications...'}</p>
+      : error ? <p className="py-8 text-center text-destructive">{ar ? 'تعذر تحميل الإشعارات. حاول مجدداً.' : 'Impossible de charger les notifications. Réessayez.'}</p>
+      : items.length === 0 ? <div className="py-8 text-center text-muted-foreground"><Bell className="h-8 w-8 mx-auto mb-2" /><p>{ar ? 'لا توجد إشعارات حالياً.' : 'Aucune notification pour le moment.'}</p></div>
+      : <ScrollArea className="max-h-[360px]"><div className="space-y-2">{items.map(item => (
+        <button type="button" key={item.id} onClick={() => !item.is_read && void markRead(item.id)} className={`w-full text-start rounded-lg border p-3 transition-colors ${item.is_read ? 'border-white/5 bg-white/5' : 'border-primary/30 bg-primary/5'}`}>
+          <div className="flex items-start justify-between gap-3"><p className={`text-sm font-medium ${ar ? 'font-tajawal' : ''}`}>{item.title}</p>{!item.is_read && <span className="mt-1 h-2 w-2 rounded-full bg-primary shrink-0" />}</div>
+          <p className={`mt-1 text-sm text-muted-foreground ${ar ? 'font-tajawal' : ''}`}>{item.message}</p>
+          <time className="mt-2 block text-xs text-muted-foreground">{new Date(item.created_at).toLocaleString(ar ? 'ar-MA' : 'fr-FR')}</time>
+        </button>
+      ))}</div></ScrollArea>}
+    </section>
   );
 }
