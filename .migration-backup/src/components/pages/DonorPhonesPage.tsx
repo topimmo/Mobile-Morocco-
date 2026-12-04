@@ -97,6 +97,11 @@ export function DonorPhonesPage() {
       toast({ title: 'Informations incomplètes', description: 'Indiquez la marque, le modèle et ajoutez de 2 à 6 photos.', variant: 'destructive' });
       return;
     }
+    const invalidPhoto = photos.some(file => !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024);
+    if (invalidPhoto) {
+      toast({ title: 'Photo non valide', description: 'Formats acceptés : JPG, PNG ou WebP. Taille maximale : 5 Mo par photo.', variant: 'destructive' });
+      return;
+    }
     if (!Object.values(partStatuses).some(status => status !== 'unknown')) {
       toast({ title: 'Précisez au moins une pièce', description: 'Indiquez les pièces fonctionnelles ou partiellement endommagées.' , variant: 'destructive' });
       return;
