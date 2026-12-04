@@ -51,7 +51,7 @@ export function VendorProfilePage() {
       setLoading(true);
       setLoadError(false);
       if (!id) { setStore(null); setLoading(false); return; }
-      const select = 'id,name_ar,name_fr,description_ar,description_fr,store_type,phone,whatsapp,email,website,address_fr,status,rating_avg,rating_count,created_at,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,sort_order)';
+      const select = 'id,name_ar,name_fr,description_ar,description_fr,store_type,phone,whatsapp,email,website,address_fr,neighborhood_custom,status,rating_avg,rating_count,created_at,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,sort_order)';
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
       const result = isUuid
         ? await supabase.from('stores').select(select).eq('id', id).eq('status', 'approved').maybeSingle()
@@ -70,7 +70,7 @@ export function VendorProfilePage() {
       const data = result.data;
       void supabase.rpc('increment_store_counter', { p_store_id: data.id, p_counter_type: 'view' });
       const images = [...(data.images || [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
-      const location = [data.city?.name_fr, data.neighborhood?.name].filter(Boolean).join(' · ') || data.address_fr || 'Maroc';
+      const location = [data.city?.name_fr, data.neighborhood?.name || data.neighborhood_custom].filter(Boolean).join(' · ') || data.address_fr || 'Maroc';
       setStore({
         id: data.id,
         name: data.name_fr || data.name_ar,
