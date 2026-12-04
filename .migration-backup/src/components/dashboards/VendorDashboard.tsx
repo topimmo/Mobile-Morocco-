@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Loader as Loader2 } from 'lucide-react';
 import { Sidebar, DashboardView } from './Sidebar';
@@ -34,6 +34,42 @@ function DashboardContent({ language, activeView, accountType }: { language: 'ar
 
   if (activeView === 'subscription') return <SubscriptionWidget language={language} />;
   if (activeView === 'support') return <NotificationsFeed language={language} />;
+
+  // Visitor accounts get a simple personal hub with safe browsing shortcuts.
+  if (accountType === 'visitor' || accountType === 'user') {
+    return activeView === 'support'
+      ? <NotificationsFeed language={language} />
+      : (
+        <section className="glass-card rounded-xl p-6 space-y-5">
+          <div>
+            <h2 className={`text-xl font-semibold mb-2 ${isArabic ? 'font-tajawal text-right' : ''}`}>
+              {isArabic ? 'مساحتك الشخصية' : 'Mon espace personnel'}
+            </h2>
+            <p className={`text-sm text-muted-foreground ${isArabic ? 'font-tajawal text-right' : ''}`}>
+              {isArabic ? 'يمكنك متابعة حسابك واستكشاف إعلانات وخدمات Mobile Morocco.' : 'Gérez votre compte et explorez les annonces et services Mobile Morocco.'}
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Link to="/phones" className="rounded-lg border border-white/10 p-4 hover:border-primary/50 transition-colors">
+              <span className="font-medium">{isArabic ? 'استكشاف المنتجات' : 'Explorer les produits'}</span>
+              <p className="text-sm text-muted-foreground mt-1">{isArabic ? 'الهواتف والقطع والمعدات' : 'Téléphones, pièces et équipements'}</p>
+            </Link>
+            <Link to="/repair/phones" className="rounded-lg border border-white/10 p-4 hover:border-primary/50 transition-colors">
+              <span className="font-medium">{isArabic ? 'خدمات الإصلاح' : 'Services de réparation'}</span>
+              <p className="text-sm text-muted-foreground mt-1">{isArabic ? 'ابحث عن خدمات الصيانة' : 'Trouvez des services près de vous'}</p>
+            </Link>
+            <Link to="/stores" className="rounded-lg border border-white/10 p-4 hover:border-primary/50 transition-colors">
+              <span className="font-medium">{isArabic ? 'المتاجر' : 'Boutiques'}</span>
+              <p className="text-sm text-muted-foreground mt-1">{isArabic ? 'اكتشف البائعين والمتاجر' : 'Découvrez les vendeurs et magasins'}</p>
+            </Link>
+            <Link to="/profile" className="rounded-lg border border-white/10 p-4 hover:border-primary/50 transition-colors">
+              <span className="font-medium">{isArabic ? 'إعدادات حسابي' : 'Paramètres de mon compte'}</span>
+              <p className="text-sm text-muted-foreground mt-1">{isArabic ? 'تحديث معلوماتك وأمانك' : 'Modifiez vos informations et votre sécurité'}</p>
+            </Link>
+          </div>
+        </section>
+      );
+  }
 
   // Main overview is shared only by professional accounts that manage products.
   if (accountType === 'technician') {
@@ -105,7 +141,7 @@ export default function VendorDashboard() {
       return;
     }
 
-    const allowedTypes = ['repair_shop', 'seller', 'technician', 'advertiser'];
+    const allowedTypes = ['repair_shop', 'seller', 'technician', 'advertiser', 'visitor'];
     const legacyProfessionalRole = profile?.role === 'merchant' || profile?.role === 'agent';
     if (!allowedTypes.includes(profile?.user_type || '') && !legacyProfessionalRole) {
       navigate('/', { replace: true });
@@ -124,8 +160,8 @@ export default function VendorDashboard() {
     );
   }
 
-  const allowedTypes = ['repair_shop', 'seller', 'technician', 'advertiser'];
-  const legacyProfessionalRole = user.profile?.role === 'merchant' || user.profile?.role === 'agent';
+  const allowedTypes = ['repair_shop', 'seller', 'technician', 'advertiser', 'visitor'];
+  const legacyProfessionalRole = user.profile?.role === 'merchant' || user.profile?.role === 'agent' || user.profile?.role === 'user';
   if (!allowedTypes.includes(user.profile?.user_type || '') && !legacyProfessionalRole) return null;
 
   return (
@@ -145,7 +181,7 @@ export default function VendorDashboard() {
         />
         
         <main className="p-4 md:p-6 lg:p-12 space-y-8 lg:space-y-12">
-          <DashboardContent language={language} activeView={activeView} accountType={user.profile?.user_type || (user.profile?.role === 'merchant' ? 'seller' : user.profile?.role === 'agent' ? 'technician' : undefined)} />
+          <DashboardContent language={language} activeView={activeView} accountType={user.profile?.user_type || (user.profile?.role === 'merchant' ? 'seller' : user.profile?.role === 'agent' ? 'technician' : user.profile?.role === 'user' ? 'visitor' : undefined)} />
         </main>
       </div>
     </div>
