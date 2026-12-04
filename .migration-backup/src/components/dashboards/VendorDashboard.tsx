@@ -11,9 +11,11 @@ import { TechnicianServicesManagement } from './TechnicianServicesManagement';
 import { AdsManager } from './AdsManager';
 import { RepairShopManagement } from './RepairShopManagement';
 import { SellerStoreManagement } from './SellerStoreManagement';
+import { CreateItemForm } from './CreateItemForm';
 
 function DashboardContent({ language, activeView, accountType }: { language: 'ar' | 'fr'; activeView: DashboardView; accountType?: string }) {
   const isArabic = language === 'ar';
+  const [productsRefresh, setProductsRefresh] = useState(0);
 
   // Each navigation item must render its own section, not the dashboard overview.
   if (activeView === 'ads') {
@@ -24,7 +26,7 @@ function DashboardContent({ language, activeView, accountType }: { language: 'ar
 
   if (activeView === 'products') {
     if (accountType === 'repair_shop') return <RepairShopManagement language={language} />;
-    return accountType === 'seller' ? <RecentProducts language={language} /> : null;
+    return accountType === 'seller' ? <><CreateItemForm language={language} onCreated={() => setProductsRefresh(value => value + 1)} /><RecentProducts language={language} refreshKey={productsRefresh} /></> : null;
   }
 
   if (activeView === 'store') {
@@ -107,7 +109,8 @@ function DashboardContent({ language, activeView, accountType }: { language: 'ar
   return (
     <>
       <SellerStoreManagement language={language} />
-      <RecentProducts language={language} />
+      <CreateItemForm language={language} onCreated={() => setProductsRefresh(value => value + 1)} />
+      <RecentProducts language={language} refreshKey={productsRefresh} />
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <SubscriptionWidget language={language} />
         <NotificationsFeed language={language} />
