@@ -137,11 +137,6 @@ export default function VendorDashboard() {
       return;
     }
 
-    const allowedTypes = ['repair_shop', 'seller', 'technician', 'advertiser', 'visitor'];
-    const legacyProfessionalRole = profile?.role === 'merchant' || profile?.role === 'agent';
-    if (!allowedTypes.includes(profile?.user_type || '') && !legacyProfessionalRole) {
-      navigate('/', { replace: true });
-    }
   }, [user, loading, navigate]);
 
   const [language, setLanguage] = useState<'ar' | 'fr'>('fr');
