@@ -90,7 +90,7 @@ export function AdminDashboardPage() {
                   <CardTitle>{ar ? 'الإحصائيات الفعلية' : 'Statistiques réelles'}</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <RealTimeStats />
+                  <RealTimeStats language={panelLanguage} />
                 </CardContent>
               </Card>
             </TabsContent>
