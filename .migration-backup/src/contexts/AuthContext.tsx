@@ -19,6 +19,7 @@ interface AuthContextType {
   signUp: (email: string, password: string, fullName?: string, metadata?: SignUpMetadata) => Promise<void>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
+  refreshProfile: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -225,9 +226,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw error;
   }, []);
 
+  const refreshProfile = useCallback(async () => {
+    const userId = user?.id;
+    if (!userId) return;
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', userId)
+      .maybeSingle();
+    if (error) throw error;
+    setUser(current => current?.id === userId ? { ...current, profile: data } : current);
+  }, [user?.id]);
+
   const value = useMemo(
-    () => ({ user, loading, signIn, signUp, signOut, resetPassword }),
-    [user, loading, signIn, signUp, signOut, resetPassword]
+    () => ({ user, loading, signIn, signUp, signOut, resetPassword, refreshProfile }),
+    [user, loading, signIn, signUp, signOut, resetPassword, refreshProfile]
   );
 
   return (
