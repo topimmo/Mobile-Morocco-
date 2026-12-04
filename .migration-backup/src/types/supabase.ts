@@ -764,6 +764,7 @@ export type Database = {
           user_type: string | null
           city: string | null
           city_id: string | null
+          neighborhood_id: string | null
           shop_name: string | null
           description: string | null
           store_id: string | null
@@ -786,6 +787,7 @@ export type Database = {
           user_type?: string | null
           city?: string | null
           city_id?: string | null
+          neighborhood_id?: string | null
           shop_name?: string | null
           description?: string | null
           store_id?: string | null
@@ -824,6 +826,13 @@ export type Database = {
             columns: ["city_id"]
             isOneToOne: false
             referencedRelation: "cities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_neighborhood_id_fkey"
+            columns: ["neighborhood_id"]
+            isOneToOne: false
+            referencedRelation: "neighborhoods"
             referencedColumns: ["id"]
           },
           {
