@@ -334,7 +334,7 @@ const ProductComparison = () => {
                     </div>
                     <Button
                       type="button"
-                      onClick={() => navigate(isComputerComparison ? "/computers" : "/phones")}
+                      onClick={() => navigate(isComputerComparison ? "/computers?compareSelect=1" : "/phones?compareSelect=1")}
                       className="w-full sm:w-auto"
                     >
                       <Plus className="mr-2 h-4 w-4" />
