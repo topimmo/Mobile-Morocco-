@@ -150,3 +150,51 @@
   .public-site .text-\[\#64748B\] { color: #687482 !important; }
   .public-site .glass-card { box-shadow: 0 12px 32px rgb(23 33 43 / 0.06); }
 }
+
+ 
+/* Consistent editorial UI across catalogue, seller and account screens */
+@layer components {
+  .public-site, .auth-page {
+    color: #17212B;
+    background: #F7F5F0;
+    font-family: 'DM Sans', 'Tajawal', sans-serif;
+  }
+  .public-site h1, .public-site h2, .public-site h3,
+  .auth-page h1, .auth-page h2, .auth-page h3 {
+    color: #17212B;
+    letter-spacing: -0.025em;
+  }
+  .public-site input, .public-site select, .public-site textarea,
+  .auth-page input, .auth-page select, .auth-page textarea {
+    background: #FFFFFF;
+    border-color: #E7E2D9;
+    color: #17212B;
+  }
+  .public-site input::placeholder, .auth-page input::placeholder { color: #89929B; }
+  .public-site .glass-card, .auth-page .glass-card {
+    background: #FFFFFF;
+    border: 1px solid #E7E2D9;
+    box-shadow: 0 12px 32px rgb(23 33 43 / 0.055);
+    backdrop-filter: none;
+  }
+  .public-site .text-white, .auth-page .text-white { color: #17212B !important; }
+  .public-site .bg-\\[\\#172B3A\\] .text-white,
+  .public-site .bg-black\\/70 .text-white,
+  .public-site .bg-black\\/20 .text-white,
+  .public-site .bg-\\[\\#D65B2A\\].text-white,
+  .public-site .bg-\\[\\#D65B2A\\] .text-white,
+  .public-site .bg-green-600 .text-white,
+  .public-site button.text-white,
+  .public-site a.text-white,
+  .public-site header .text-white,
+  .public-site footer .text-white { color: #FFFFFF !important; }
+  .public-site [class*="border-white/"] { border-color: #E7E2D9 !important; }
+  .public-site [class*="bg-white/"] { background-color: #FFFFFF !important; }
+  .public-site [class*="text-[#64748B]"],
+  .public-site [class*="text-[#A0AEC0]"] { color: #687482 !important; }
+  .auth-page .glass-card { border-radius: 18px; }
+  .auth-page [data-slot="card"] {
+    border-color: #E7E2D9;
+    box-shadow: 0 18px 50px rgb(23 33 43 / 0.07);
+  }
+}
