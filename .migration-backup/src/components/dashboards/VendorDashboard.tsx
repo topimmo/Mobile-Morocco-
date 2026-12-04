@@ -14,7 +14,6 @@ import { SellerStoreManagement } from './SellerStoreManagement';
 
 function DashboardContent({ language, activeView, accountType }: { language: 'ar' | 'fr'; activeView: DashboardView; accountType?: string }) {
   const isArabic = language === 'ar';
-  const canManageProducts = accountType === 'repair_shop' || accountType === 'seller';
 
   // Each navigation item must render its own section, not the dashboard overview.
   if (activeView === 'ads') {
@@ -33,7 +32,6 @@ function DashboardContent({ language, activeView, accountType }: { language: 'ar
     return accountType === 'seller' ? <SellerStoreManagement language={language} /> : null;
   }
 
-  if (activeView === 'analytics') return <section className="glass-card rounded-xl p-6"><h2 className="text-xl font-semibold">{isArabic ? 'التحليلات' : 'Analytique'}</h2><p className="text-sm text-muted-foreground mt-2">{isArabic ? 'سيتم عرض الإحصائيات الموثوقة بعد ربط مؤشرات الحساب مباشرة ببيانات النشاط.' : 'Les statistiques seront affichées lorsque les indicateurs du compte seront reliés aux données réelles.'}</p></section>;
   if (activeView === 'subscription') return <SubscriptionWidget language={language} />;
   if (activeView === 'support') return <NotificationsFeed language={language} />;
 
