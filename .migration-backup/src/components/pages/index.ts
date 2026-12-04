@@ -12,3 +12,5 @@ export { ProfilePage } from './ProfilePage';
 export { ForgotPasswordPage } from './ForgotPasswordPage';
 export { AdminDashboardPage } from './AdminDashboardPage';
 export { ComparisonPage } from './ComparisonPage';
+
+export { ResetPasswordPage } from './ResetPasswordPage';
