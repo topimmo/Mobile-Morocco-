@@ -688,6 +688,7 @@ export type Database = {
           id: string
           is_verified: boolean | null
           name: string
+          name_ar: string
           slug: string
         }
         Insert: {
@@ -697,6 +698,7 @@ export type Database = {
           id?: string
           is_verified?: boolean | null
           name: string
+          name_ar: string
           slug: string
         }
         Update: {
@@ -706,6 +708,7 @@ export type Database = {
           id?: string
           is_verified?: boolean | null
           name?: string
+          name_ar?: string
           slug?: string
         }
         Relationships: [
@@ -1068,7 +1071,22 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "repair_shops_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: false
+            referencedRelation: "cities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_shops_neighborhood_id_fkey"
+            columns: ["neighborhood_id"]
+            isOneToOne: false
+            referencedRelation: "neighborhoods"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       shop_images: {
         Row: {
