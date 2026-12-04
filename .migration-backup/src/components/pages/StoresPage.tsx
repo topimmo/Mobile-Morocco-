@@ -79,7 +79,7 @@ export function StoresPage() {
       <section className="container mx-auto px-4 py-8">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
           <div><h1 className="text-2xl md:text-3xl font-grotesk font-bold text-[#17212B]">Toutes les boutiques</h1><p className="text-sm text-[#687482] mt-1">{loading ? 'Chargement...' : `${stores.length} boutiques approuvées`}</p></div>
-          <div className="flex gap-2 w-full md:w-auto">
+          <div className="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
             <div className="relative flex-1 md:w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#687482]" /><Input value={searchTerm} onChange={event => setSearchTerm(event.target.value)} placeholder="Rechercher une boutique..." className="pl-10 h-10 bg-white border-[#E7E2D9] text-sm" /></div>
             <div className="w-full md:w-56"><CitySelector value={selectedCityId || undefined} onChange={(value) => { setSelectedCityId(value); setSelectedNeighborhoodId(''); }} language="fr" /></div>
             {selectedCityId && <div className="w-full md:w-56"><NeighborhoodAutocomplete cityId={selectedCityId} value={selectedNeighborhoodId || undefined} onChange={setSelectedNeighborhoodId} language="fr" /></div>}
