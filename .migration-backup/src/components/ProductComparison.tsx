@@ -37,7 +37,7 @@ const ProductComparison = () => {
                 <ArrowLeft className="h-4 w-4" />
                 Retour
               </Button>
-              <h1 className="text-3xl font-bold">Comparaison des appareils</h1>
+              <h1 className="text-3xl font-bold">Comparaison des {deviceLabel}</h1>
             </div>
           </div>
 
@@ -46,17 +46,17 @@ const ProductComparison = () => {
               <Star className="h-12 w-12 text-gray-400" />
             </div>
             <h3 className="text-xl font-semibold mb-2 text-gray-900">
-              Aucun appareil à comparer
+              Aucun {deviceLabel.slice(0, -1)} à comparer
             </h3>
             <p className="text-gray-500 mb-6">
               Add téléphones to comparison by clicking the comparison icon on
               product cards.
             </p>
             <Button 
-              onClick={() => navigate("/phones")}
+              onClick={() => navigate(isComputerComparison ? "/computers" : "/phones")}
               className="bg-primary text-white hover:bg-primary/90"
             >
-              Parcourir les appareils
+              Parcourir les {deviceLabel}
             </Button>
           </div>
         </div>
@@ -336,7 +336,7 @@ const ProductComparison = () => {
                 </p>
               </div>
               <div>
-                <h4 className="font-semibold mb-1">État du téléphone</h4>
+                <h4 className="font-semibold mb-1">État de l’appareil</h4>
                 <p className="text-gray-600">
                   Consider the condition of each product when making your
                   decision.
