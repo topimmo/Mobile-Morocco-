@@ -62,10 +62,11 @@ export function HomePage() {
     let active = true;
     const load = async () => {
       setCatalogLoading(true);
-      const [itemsResult, servicesResult, storesResult, ...countResults] = await Promise.all([
+      const [itemsResult, servicesResult, storesResult, storeItemsResult, ...countResults] = await Promise.all([
         supabase.from('items').select('id,title_ar,title_fr,price,condition,created_at,view_count,neighborhood_custom,images:item_images(image_url),store:stores(name_fr,name_ar,store_type),city:cities(name_fr),neighborhood:neighborhoods(name_fr)').eq('status', 'approved').order('created_at', { ascending: false }).limit(6),
         supabase.from('repair_services').select('id,service_name_ar,service_name_fr,price,price_on_request,store:stores(name_fr,name_ar,status,rating_avg,rating_count),city:cities(name_fr),neighborhood:neighborhoods(name_fr)').eq('status', 'approved').order('created_at', { ascending: false }).limit(3),
         supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,status,rating_avg,rating_count,city:cities(name_fr),neighborhood:neighborhoods(name_fr),images:store_images(image_url,sort_order)').eq('status', 'approved').order('rating_avg', { ascending: false }).limit(4),
+        supabase.from('items').select('store_id').eq('status', 'approved').limit(5000),
         ...categories.slice(0, 5).map(category => supabase.from('items').select('id', { count: 'exact', head: true }).eq('status', 'approved').eq('item_type', category.itemType)),
         supabase.from('repair_services').select('id', { count: 'exact', head: true }).eq('status', 'approved'),
       ]);
@@ -96,6 +97,9 @@ export function HomePage() {
         price: service.price_on_request || service.price == null ? 'Prix sur demande' : `À partir de ${service.price.toLocaleString('fr-MA')} MAD`,
         image: '/brand-mark.svg',
       })));
+      const storeCounts = new Map<string, number>();
+      (storeItemsResult.data || []).forEach(row => storeCounts.set(row.store_id, (storeCounts.get(row.store_id) || 0) + 1));
+      if (storeItemsResult.error) console.error('Homepage store counts load failed:', storeItemsResult.error);
       setTopStores((storesResult.data || []).map(store => {
         const images = [...(store.images || [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
         return {
@@ -106,7 +110,7 @@ export function HomePage() {
           location: store.city?.name_fr || store.neighborhood?.name_fr || store.address_fr || 'Maroc',
           rating: store.rating_avg || 0,
           reviews: store.rating_count || 0,
-          listings: 0,
+          listings: storeCounts.get(store.id) || 0,
           verified: store.status === 'approved',
         };
       }));
@@ -244,12 +248,12 @@ export function HomePage() {
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
           <div className="lg:col-span-3">
-            <motion.div variants={stagger} initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-50px' }} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {featuredListings.length > 0 ? <motion.div variants={stagger} initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-50px' }} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <motion.div variants={fadeUp}><FeaturedListingCard listing={featuredListings[0]} /></motion.div>
               {featuredListings.slice(1).map((listing) => (
                 <motion.div key={listing.id} variants={fadeUp}><ListingCard listing={listing} /></motion.div>
               ))}
-            </motion.div>
+            </motion.div> : <p className="rounded-xl border border-dashed border-[#D9D3C9] p-8 text-center text-sm text-[#71808D]">{catalogLoading ? 'Chargement des annonces...' : 'Aucune annonce approuvée pour le moment.'}</p>}
           </div>
           <div className="space-y-6">
             <SidebarAd maxAds={2} />
@@ -274,7 +278,7 @@ export function HomePage() {
               <Link to="/repair/phones"><Button variant="ghost" className="text-[#E67E22] hover:bg-[#E67E22]/10 gap-1 text-sm">Tout voir <ChevronRight className="h-4 w-4" /></Button></Link>
             </div>
             <motion.div variants={stagger} initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-50px' }} className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {featuredServices.map((service) => (
+              {featuredServices.length > 0 ? featuredServices.map((service) => (
                 <motion.div key={service.id} variants={fadeUp}>
                   <div className="rounded-xl border border-[#E7E2D9] bg-white overflow-hidden group hover:border-[#E67E22]/40 transition-all duration-200">
                     <div className="relative h-40 overflow-hidden">
@@ -296,7 +300,7 @@ export function HomePage() {
                     </div>
                   </div>
                 </motion.div>
-              ))}
+              )) : <p className="col-span-full rounded-xl border border-dashed border-[#D9D3C9] p-6 text-center text-sm text-[#71808D]">{catalogLoading ? 'Chargement des services...' : 'Aucun service approuvé pour le moment.'}</p>}
             </motion.div>
           </div>
         </div>
@@ -312,9 +316,9 @@ export function HomePage() {
           <Link to="/stores"><Button variant="ghost" className="text-[#E67E22] hover:bg-[#E67E22]/10 gap-1 text-sm">Tout voir <ChevronRight className="h-4 w-4" /></Button></Link>
         </div>
         <motion.div variants={stagger} initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-50px' }} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {topStores.map((store) => (
+          {topStores.length > 0 ? topStores.map((store) => (
             <motion.div key={store.id} variants={fadeUp}><StoreCard store={store} /></motion.div>
-          ))}
+          )) : <p className="col-span-full rounded-xl border border-dashed border-[#D9D3C9] p-6 text-center text-sm text-[#71808D]">{catalogLoading ? 'Chargement des boutiques...' : 'Aucune boutique approuvée pour le moment.'}</p>}
         </motion.div>
       </section>
 
