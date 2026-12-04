@@ -21,6 +21,7 @@ export function AdminDashboardPage() {
   const { user, loading: authLoading } = useAuth();
   const { language } = useLanguage();
   const ar = language === 'ar';
+  const panelLanguage: 'ar' | 'fr' = ar ? 'ar' : 'fr';
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('stats');
   const [neighborhoods, setNeighborhoods] = useState<PendingNeighborhood[]>([]);
@@ -137,17 +138,17 @@ export function AdminDashboardPage() {
                   <CardTitle>{ar ? 'إدارة الاشتراكات' : 'Gestion des abonnements'}</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <SubscriptionList language={language} />
+                  <SubscriptionList language={panelLanguage} />
                 </CardContent>
               </Card>
             </TabsContent>
 
             <TabsContent value="moderation">
-              <AdminModerationQueue language={language} />
+              <AdminModerationQueue language={panelLanguage} />
             </TabsContent>
 
             <TabsContent value="users">
-              <AdminUsersManagement language={language} />
+              <AdminUsersManagement language={panelLanguage} />
             </TabsContent>
           </Tabs>
         </div>
