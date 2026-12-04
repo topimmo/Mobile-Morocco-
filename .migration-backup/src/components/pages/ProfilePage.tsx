@@ -13,6 +13,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { User, Mail, Phone, MapPin, Shield, Loader as Loader2, Camera, LayoutDashboard } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
+import { CitySelector, NeighborhoodAutocomplete } from '@/components/search';
 
 export function ProfilePage() {
   const { user, loading: authLoading, signOut, refreshProfile } = useAuth();
@@ -27,6 +28,7 @@ export function ProfilePage() {
     email: '',
     phone: '',
     city_id: '',
+    neighborhood_id: '',
   });
 
   useEffect(() => {
@@ -46,6 +48,7 @@ export function ProfilePage() {
         email: user.email || '',
         phone: user.profile.phone || '',
         city_id: user.profile.city_id || '',
+        neighborhood_id: user.profile.neighborhood_id || '',
       });
     }
   }, [user]);
@@ -100,6 +103,8 @@ export function ProfilePage() {
         .update({
           full_name: profileData.full_name,
           phone: profileData.phone,
+          city_id: profileData.city_id || null,
+          neighborhood_id: profileData.neighborhood_id || null,
           updated_at: new Date().toISOString(),
         })
         .eq('id', user.id);
@@ -244,6 +249,21 @@ export function ProfilePage() {
                             className="pl-10"
                             placeholder="+212 6XX XXX XXX"
                           />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label>Ville</Label>
+                          <CitySelector value={profileData.city_id || undefined} onChange={(cityId) => setProfileData(current => ({ ...current, city_id: cityId, neighborhood_id: '' }))} language="fr" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Quartier</Label>
+                          {profileData.city_id ? (
+                            <NeighborhoodAutocomplete cityId={profileData.city_id} value={profileData.neighborhood_id || undefined} onChange={(neighborhoodId) => setProfileData(current => ({ ...current, neighborhood_id: neighborhoodId }))} language="fr" userId={user.id} />
+                          ) : (
+                            <p className="text-sm text-muted-foreground">Choisissez d’abord une ville.</p>
+                          )}
                         </div>
                       </div>
 
