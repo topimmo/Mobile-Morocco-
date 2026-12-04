@@ -8,11 +8,12 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/use-toast';
 
-interface Props { language: 'ar' | 'fr' }
+interface Props { language: 'ar' | 'fr'; accountKind?: 'seller' | 'technician' }
 
-export function SellerStoreManagement({ language }: Props) {
+export function SellerStoreManagement({ language, accountKind = 'seller' }: Props) {
   const { user } = useAuth();
   const ar = language === 'ar';
+  const isTechnician = accountKind === 'technician';
   const [store, setStore] = useState<StoreWithRelations | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -57,7 +58,7 @@ export function SellerStoreManagement({ language }: Props) {
         if (!updated) throw new Error('STORE_UPDATE_FAILED');
       } else {
         const slug = `${(form.name_fr || form.name_ar).toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 45)}-${user.id.slice(0, 8)}`;
-        const created = await createStore({ ...values, user_id: user.id, slug, store_type: 'shop', status: 'pending' });
+        const created = await createStore({ ...values, user_id: user.id, slug, store_type: isTechnician ? 'individual' : 'shop', status: 'pending' });
         if (!created) throw new Error('STORE_CREATE_FAILED');
       }
       toast({ title: ar ? 'تم حفظ بيانات المتجر' : 'Profil du magasin enregistré' });
@@ -74,8 +75,8 @@ export function SellerStoreManagement({ language }: Props) {
     <section className="space-y-5">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className={`text-xl font-semibold ${ar ? 'font-tajawal' : ''}`}>{ar ? 'ملف المتجر' : 'Profil du magasin'}</h2>
-          <p className="text-sm text-muted-foreground mt-1">{ar ? 'حدّث معلومات نشاطك التجاري ووسائل التواصل.' : 'Mettez à jour les informations et les coordonnées de votre activité.'}</p>
+          <h2 className={`text-xl font-semibold ${ar ? 'font-tajawal' : ''}`}>{isTechnician ? (ar ? 'الملف المهني للتقني' : 'Profil professionnel du technicien') : (ar ? 'ملف المتجر' : 'Profil du magasin')}</h2>
+          <p className="text-sm text-muted-foreground mt-1">{isTechnician ? (ar ? 'أدخل معلوماتك المهنية حتى تتمكن من نشر خدمات الإصلاح.' : 'Renseignez votre profil pour pouvoir publier vos services de réparation.') : (ar ? 'حدّث معلومات نشاطك التجاري ووسائل التواصل.' : 'Mettez à jour les informations et les coordonnées de votre activité.')}</p>
         </div>
         <Button variant="outline" onClick={() => void load()} disabled={saving}><RefreshCw className="h-4 w-4" /></Button>
       </div>
