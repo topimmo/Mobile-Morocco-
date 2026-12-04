@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { MapPin, Eye, Phone, Star, Zap } from 'lucide-react';
+import { MapPin, Eye, Phone, Zap } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { ListingCardData } from './ListingCard';
@@ -42,10 +42,7 @@ export function FeaturedListingCard({ listing }: FeaturedListingCardProps) {
           <div className="flex items-center gap-2 mt-2 text-xs text-[#64748B]">
             <MapPin className="h-3 w-3" />
             {listing.location}
-            <span className="ml-auto flex items-center gap-1">
-              <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
-              <span className="text-yellow-400">{listing.seller}</span>
-            </span>
+            <span className="ml-auto truncate text-[#64748B]">Par {listing.seller}</span>
           </div>
 
           <div className="flex items-center justify-between mt-3 pt-3 border-t border-white/5">
