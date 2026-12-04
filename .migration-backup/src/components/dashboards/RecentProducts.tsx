@@ -7,14 +7,14 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
-interface RecentProductsProps { language: 'ar' | 'fr' }
+interface RecentProductsProps { language: 'ar' | 'fr'; refreshKey?: number }
 type ProductRow = {
   id: string; title_ar: string | null; title_fr: string | null; price: number | null;
   price_text: string | null; currency: string | null; status: string | null;
   view_count: number | null; images?: { image_url: string }[] | null;
 };
 
-export function RecentProducts({ language }: RecentProductsProps) {
+export function RecentProducts({ language, refreshKey = 0 }: RecentProductsProps) {
   const { user } = useAuth();
   const ar = language === 'ar';
   const [items, setItems] = useState<ProductRow[]>([]);
@@ -41,7 +41,7 @@ export function RecentProducts({ language }: RecentProductsProps) {
     } finally { setLoading(false); }
   }, [user?.id]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void load(); }, [load, refreshKey]);
 
   const statusLabel = (status: string | null) => {
     if (status === 'approved') return ar ? 'مقبول' : 'Approuvé';
