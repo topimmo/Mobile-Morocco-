@@ -115,7 +115,7 @@ export function ProfilePage() {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="auth-page min-h-screen bg-[#F7F5F0] flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
       </div>
     );
@@ -142,7 +142,7 @@ export function ProfilePage() {
         title="Mon Profil - Mobile Morocco"
         description="Gérez votre profil Mobile Morocco"
       />
-      <div className="min-h-screen bg-background">
+      <div className="auth-page min-h-screen bg-[#F7F5F0] text-[#17212B]">
         <Navigation />
         <div className="container mx-auto px-4 py-12">
           <div className="max-w-4xl mx-auto">
