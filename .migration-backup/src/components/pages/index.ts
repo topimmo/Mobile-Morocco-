@@ -14,3 +14,5 @@ export { AdminDashboardPage } from './AdminDashboardPage';
 export { ComparisonPage } from './ComparisonPage';
 
 export { ResetPasswordPage } from './ResetPasswordPage';
+
+export { DonorPhonesPage } from './DonorPhonesPage';
