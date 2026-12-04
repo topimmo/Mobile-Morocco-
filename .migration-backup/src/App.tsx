@@ -15,7 +15,8 @@ import {
   ProfilePage,
   ForgotPasswordPage,
   AdminDashboardPage,
-  ComparisonPage
+  ComparisonPage,
+  ResetPasswordPage
 } from "./components/pages";
 import { AdsProvider } from "./lib/ads-context";
 import { AuthProvider } from "./contexts/AuthContext";
@@ -43,6 +44,7 @@ function App() {
                 {/* Backward-compatible auth URLs used by navigation and email links */}
                 <Route path="/auth/login" element={<LoginPage />} />
                 <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
                 <Route path="/compare" element={<ComparisonPage />} />
                 <Route path="/" element={<HomePage />} />
                 <Route path="/home" element={<HomePage />} />
