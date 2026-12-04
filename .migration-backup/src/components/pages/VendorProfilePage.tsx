@@ -51,7 +51,7 @@ export function VendorProfilePage() {
       setLoading(true);
       setLoadError(false);
       if (!id) { setStore(null); setLoading(false); return; }
-      const select = 'id,name_ar,name_fr,description_ar,description_fr,store_type,phone,whatsapp,email,website,address_fr,status,rating_avg,rating_count,created_at,city:cities(name_fr),neighborhood:neighborhoods(name_fr),images:store_images(image_url,sort_order)';
+      const select = 'id,name_ar,name_fr,description_ar,description_fr,store_type,phone,whatsapp,email,website,address_fr,status,rating_avg,rating_count,created_at,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,sort_order)';
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
       const result = isUuid
         ? await supabase.from('stores').select(select).eq('id', id).eq('status', 'approved').maybeSingle()
@@ -70,7 +70,7 @@ export function VendorProfilePage() {
       const data = result.data;
       void supabase.rpc('increment_store_counter', { p_store_id: data.id, p_counter_type: 'view' });
       const images = [...(data.images || [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
-      const location = data.city?.name_fr || data.neighborhood?.name_fr || data.address_fr || 'Maroc';
+      const location = data.city?.name_fr || data.neighborhood?.name || data.address_fr || 'Maroc';
       setStore({
         id: data.id,
         name: data.name_fr || data.name_ar,
@@ -88,7 +88,7 @@ export function VendorProfilePage() {
       });
 
       const [itemResult, serviceResult] = await Promise.all([
-        supabase.from('items').select('id,title_ar,title_fr,price,condition,created_at,view_count,neighborhood_custom,images:item_images(image_url),city:cities(name_fr),neighborhood:neighborhoods(name_fr)').eq('store_id', data.id).eq('status', 'approved').order('created_at', { ascending: false }).limit(50),
+        supabase.from('items').select('id,title_ar,title_fr,price,condition,created_at,view_count,neighborhood_custom,images:item_images(image_url),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('store_id', data.id).eq('status', 'approved').order('created_at', { ascending: false }).limit(50),
         supabase.from('repair_services').select('id,service_name_ar,service_name_fr,description_ar,description_fr,price,price_on_request,estimated_duration').eq('store_id', data.id).eq('status', 'approved').order('created_at', { ascending: false }).limit(50),
       ]);
       if (!active) return;
@@ -100,7 +100,7 @@ export function VendorProfilePage() {
         price: item.price ?? 0,
         condition: conditionLabel(item.condition),
         image: item.images?.[0]?.image_url || '/brand-mark.svg',
-        location: item.city?.name_fr || item.neighborhood?.name_fr || item.neighborhood_custom || location,
+        location: item.city?.name_fr || item.neighborhood?.name || item.neighborhood_custom || location,
         seller: data.name_fr || data.name_ar,
         sellerType: data.store_type === 'individual' ? 'Particulier' : 'Fournisseur',
         views: item.view_count || 0,
