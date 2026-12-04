@@ -99,14 +99,14 @@ export function VendorProfilePage() {
   return (
     <PublicLayout>
       {/* Breadcrumb */}
-      <div className="border-b border-white/5">
+      <div className="border-b border-[#E7E2D9]">
         <div className="container mx-auto px-4 py-3">
-          <div className="flex items-center gap-2 text-xs text-[#64748B]">
-            <Link to="/" className="hover:text-[#E67E22] transition-colors">Accueil</Link>
+          <div className="flex items-center gap-2 text-xs text-[#687482]">
+            <Link to="/" className="hover:text-[#B95120] transition-colors">Accueil</Link>
             <ChevronRight className="h-3 w-3" />
-            <Link to="/stores" className="hover:text-[#E67E22] transition-colors">Boutiques</Link>
+            <Link to="/stores" className="hover:text-[#B95120] transition-colors">Boutiques</Link>
             <ChevronRight className="h-3 w-3" />
-            <span className="text-white">{seller.name}</span>
+            <span className="text-[#17212B]">{seller.name}</span>
           </div>
         </div>
       </div>
@@ -123,7 +123,7 @@ export function VendorProfilePage() {
 
       {/* Seller Info */}
       <div className="container mx-auto px-4 -mt-24 relative z-10">
-        <div className="glass-card rounded-xl p-6 border border-white/10">
+        <div className="glass-card rounded-xl p-6 border border-[#E7E2D9]">
           <div className="flex flex-col md:flex-row gap-6">
             {/* Logo */}
             <div className="w-32 h-32 rounded-xl overflow-hidden border-4 border-background shadow-xl">
@@ -188,7 +188,7 @@ export function VendorProfilePage() {
             {/* Stats */}
             <div className="grid grid-cols-2 gap-4 md:w-48">
               {seller.stats.map((stat, index) => (
-                <div key={index} className="text-center p-3 rounded-lg bg-white/5">
+                <div key={index} className="text-center p-3 rounded-lg bg-white">
                   <p className="text-2xl font-mono-jet font-bold text-primary">{stat.value}</p>
                   <p className="text-xs text-muted-foreground">{stat.label}</p>
                 </div>
@@ -209,7 +209,7 @@ export function VendorProfilePage() {
           {/* Main Content */}
           <div className="lg:col-span-3">
             <Tabs defaultValue="listings" className="w-full">
-              <TabsList className="glass-card border border-white/10 p-1 mb-6">
+              <TabsList className="glass-card border border-[#E7E2D9] p-1 mb-6">
                 <TabsTrigger value="listings">
                   <Package className="h-4 w-4 mr-2" />
                   Annonces ({seller.listings})
@@ -232,7 +232,7 @@ export function VendorProfilePage() {
                       initial={{ opacity: 0, y: 20 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: index * 0.1 }}
-                      className="glass-card rounded-xl border border-white/10 overflow-hidden group hover:border-primary/50 transition-all"
+                      className="glass-card rounded-xl border border-[#E7E2D9] overflow-hidden group hover:border-primary/50 transition-all"
                     >
                       <div className="aspect-square overflow-hidden relative">
                         <img 
@@ -240,7 +240,7 @@ export function VendorProfilePage() {
                           alt={listing.title}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
-                        <Badge className="absolute top-3 left-3 bg-green-500/80 text-white">
+                        <Badge className="absolute top-3 left-3 bg-green-500/80 text-[#17212B]">
                           {listing.condition}
                         </Badge>
                         <div className="absolute top-3 right-3 px-2 py-1 rounded bg-black/60 backdrop-blur-sm text-xs flex items-center gap-1">
@@ -266,7 +266,7 @@ export function VendorProfilePage() {
                 </div>
 
                 <div className="mt-8 text-center">
-                  <Button variant="outline" className="border-white/10">
+                  <Button variant="outline" className="border-[#E7E2D9]">
                     Voir toutes les annonces
                     <ChevronRight className="h-4 w-4 ml-2" />
                   </Button>
@@ -281,7 +281,7 @@ export function VendorProfilePage() {
                       initial={{ opacity: 0, y: 20 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: index * 0.1 }}
-                      className="glass-card rounded-xl border border-white/10 overflow-hidden group hover:border-primary/50 transition-all flex"
+                      className="glass-card rounded-xl border border-[#E7E2D9] overflow-hidden group hover:border-primary/50 transition-all flex"
                     >
                       <div className="w-32 overflow-hidden">
                         <img 
@@ -314,7 +314,7 @@ export function VendorProfilePage() {
               </TabsContent>
 
               <TabsContent value="reviews">
-                <div className="glass-card rounded-xl p-6 border border-white/10 text-center text-muted-foreground">
+                <div className="glass-card rounded-xl p-6 border border-[#E7E2D9] text-center text-muted-foreground">
                   <Star className="h-12 w-12 mx-auto mb-4 text-yellow-400" />
                   <p>Les avis des clients seront affichés ici</p>
                 </div>
@@ -325,7 +325,7 @@ export function VendorProfilePage() {
           {/* Sidebar */}
           <div className="space-y-6">
             {/* Contact Card */}
-            <div className="glass-card rounded-xl p-6 border border-white/10">
+            <div className="glass-card rounded-xl p-6 border border-[#E7E2D9]">
               <h3 className="font-grotesk font-semibold mb-4">Contact Rapide</h3>
               <div className="space-y-3">
                 <Button className="w-full bg-green-600 hover:bg-green-700">
