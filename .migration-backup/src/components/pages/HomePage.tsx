@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   Search, ChevronRight, Star, Phone, MapPin, Wrench, Store,
@@ -175,6 +175,14 @@ const fadeUp = {
 };
 
 export function HomePage() {
+  const navigate = useNavigate();
+  const handleSearch = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const query = String(formData.get('q') || '').trim();
+    if (query) navigate(`/search?q=${encodeURIComponent(query)}`);
+  };
+
   return (
     <PublicLayout>
       {/* TEMPORARY: remove this notice when the launch is ready */}
@@ -207,10 +215,10 @@ export function HomePage() {
             <p className="text-base md:text-lg text-[#A0AEC0] mb-8 max-w-xl mx-auto">
               Trouvez des smartphones, ordinateurs, pièces détachées et services de réparation. Contactez directement les vendeurs.
             </p>
-            <form className="flex gap-2 max-w-2xl mx-auto" onSubmit={(e) => e.preventDefault()}>
+            <form className="flex gap-2 max-w-2xl mx-auto" onSubmit={handleSearch}>
               <div className="relative flex-1">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-[#64748B]" />
-                <Input placeholder="Rechercher un produit, service ou boutique..." className="pl-12 h-12 md:h-14 bg-white/5 border-white/10 text-sm md:text-base placeholder:text-[#64748B]" />
+                <Input name="q" required placeholder="Rechercher un produit, service ou boutique..." className="pl-12 h-12 md:h-14 bg-white/5 border-white/10 text-sm md:text-base placeholder:text-[#64748B]" />
               </div>
               <Button className="h-12 md:h-14 px-6 md:px-8 bg-[#E67E22] hover:bg-[#D35400] text-white font-medium">Rechercher</Button>
             </form>
