@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { Search, ChevronRight, MapPin, Star, Shield, Wrench, Phone, MessageCircle, RefreshCw } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { CitySelector, NeighborhoodAutocomplete } from '@/components/search';
 import { PublicLayout } from '@/components/layout';
 import { EmptyState } from '@/components/shared';
 import { supabase } from '@/lib/supabase/client';
@@ -24,14 +24,14 @@ type ServiceCardData = {
   whatsapp: string | null;
 };
 
-const cities = ['Toutes les villes', 'Casablanca', 'Rabat', 'Marrakech', 'Fès', 'Tanger', 'Agadir', 'Meknès'];
 const stagger = { hidden: { opacity: 0 }, visible: { opacity: 1, transition: { staggerChildren: 0.05 } } };
 const fadeUp = { hidden: { opacity: 0, y: 15 }, visible: { opacity: 1, y: 0, transition: { duration: 0.3 } } };
 
 export function ServicesPage() {
   const [services, setServices] = useState<ServiceCardData[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCity, setSelectedCity] = useState('Toutes les villes');
+  const [selectedCityId, setSelectedCityId] = useState('');
+  const [selectedNeighborhoodId, setSelectedNeighborhoodId] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
 
@@ -40,11 +40,12 @@ export function ServicesPage() {
     const load = async () => {
       setLoading(true);
       setLoadError(false);
-      const { data, error } = await supabase.from('repair_services')
-        .select('id,service_name_ar,service_name_fr,description_ar,description_fr,price,price_on_request,estimated_duration,phone,whatsapp,city:cities(name_fr),neighborhood:neighborhoods(name),store:stores(id,name_ar,name_fr,phone,whatsapp,status,rating_avg,rating_count)')
-        .eq('status', 'approved')
-        .order('created_at', { ascending: false })
-        .limit(100);
+      let serviceQuery = supabase.from('repair_services')
+        .select('id,service_name_ar,service_name_fr,description_ar,description_fr,price,price_on_request,estimated_duration,phone,whatsapp,city_id,neighborhood_id,city:cities(name_fr),neighborhood:neighborhoods(name),store:stores(id,name_ar,name_fr,phone,whatsapp,status,rating_avg,rating_count)')
+        .eq('status', 'approved');
+      if (selectedCityId) serviceQuery = serviceQuery.eq('city_id', selectedCityId);
+      if (selectedNeighborhoodId) serviceQuery = serviceQuery.eq('neighborhood_id', selectedNeighborhoodId);
+      const { data, error } = await serviceQuery.order('created_at', { ascending: false }).limit(100);
       if (!active) return;
       if (error) {
         console.error('Public repair services load failed:', error);
@@ -70,12 +71,11 @@ export function ServicesPage() {
     };
     void load();
     return () => { active = false; };
-  }, []);
+  }, [selectedCityId, selectedNeighborhoodId]);
 
   const filteredServices = useMemo(() => services.filter(service =>
-    (!searchTerm.trim() || service.title.toLowerCase().includes(searchTerm.trim().toLowerCase()) || service.provider.toLowerCase().includes(searchTerm.trim().toLowerCase())) &&
-    (selectedCity === 'Toutes les villes' || service.location.toLowerCase().includes(selectedCity.toLowerCase()))
-  ), [services, searchTerm, selectedCity]);
+    (!searchTerm.trim() || service.title.toLowerCase().includes(searchTerm.trim().toLowerCase()) || service.provider.toLowerCase().includes(searchTerm.trim().toLowerCase()))
+  ), [services, searchTerm]);
 
   return (
     <PublicLayout>
@@ -83,7 +83,7 @@ export function ServicesPage() {
       <section className="container mx-auto px-4 py-8">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
           <div><h1 className="text-2xl md:text-3xl font-grotesk font-bold text-[#17212B]">Services de réparation</h1><p className="text-sm text-[#687482] mt-1">{loading ? 'Chargement...' : `${services.length} services approuvés`}</p><Link to="/repair-shops" className="inline-block mt-2 text-sm text-[#D65B2A] underline">Voir les ateliers de réparation</Link></div>
-          <div className="flex gap-2"><div className="relative flex-1 md:w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#687482]" /><Input value={searchTerm} onChange={event => setSearchTerm(event.target.value)} placeholder="Rechercher un service..." className="pl-10 h-10 bg-white border-[#E7E2D9] text-sm" /></div><Select value={selectedCity} onValueChange={setSelectedCity}><SelectTrigger className="w-[160px] bg-white border-[#E7E2D9] h-10 text-xs"><MapPin className="h-3.5 w-3.5 mr-1.5" /><SelectValue /></SelectTrigger><SelectContent>{cities.map(city => <SelectItem key={city} value={city}>{city}</SelectItem>)}</SelectContent></Select></div>
+          <div className="flex gap-2"><div className="relative flex-1 md:w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#687482]" /><Input value={searchTerm} onChange={event => setSearchTerm(event.target.value)} placeholder="Rechercher un service..." className="pl-10 h-10 bg-white border-[#E7E2D9] text-sm" /></div><div className="w-full md:w-56"><CitySelector value={selectedCityId || undefined} onChange={(value) => { setSelectedCityId(value); setSelectedNeighborhoodId(''); }} language="fr" /></div>{selectedCityId && <div className="w-full md:w-56"><NeighborhoodAutocomplete cityId={selectedCityId} value={selectedNeighborhoodId || undefined} onChange={setSelectedNeighborhoodId} language="fr" /></div>}</div>
         </div>
       </section>
       <section className="container mx-auto px-4 pb-12">
