@@ -22,7 +22,7 @@ interface Product {
 
 interface ComparisonContextType {
   comparisonList: Product[];
-  addToComparison: (product: Product) => void;
+  addToComparison: (product: Product) => boolean;
   removeFromComparison: (productId: string) => void;
   isInComparison: (productId: string) => boolean;
   clearComparison: () => void;
@@ -40,7 +40,8 @@ export const ComparisonProvider = ({ children }: { children: ReactNode }) => {
     const savedComparison = localStorage.getItem('mobilemorocco-comparison');
     if (savedComparison) {
       try {
-        setComparisonList(JSON.parse(savedComparison));
+        const parsed = JSON.parse(savedComparison);
+        setComparisonList(Array.isArray(parsed) ? parsed.slice(0, maxItems) : []);
       } catch (error) {
         console.error('Error loading comparison list from localStorage:', error);
       }
@@ -52,20 +53,17 @@ export const ComparisonProvider = ({ children }: { children: ReactNode }) => {
     localStorage.setItem('mobilemorocco-comparison', JSON.stringify(comparisonList));
   }, [comparisonList]);
 
-  const addToComparison = useCallback((product: Product) => {
+  const addToComparison = useCallback((product: Product): boolean => {
+    if (comparisonList.some(item => item.id === product.id)) return true;
+    if (comparisonList.length >= maxItems) return false;
+
     setComparisonList(prev => {
-      if (prev.some(item => item.id === product.id)) {
-        return prev; // Already in comparison
-      }
-      // Track comparison added
-      trackComparisonAdded(product.id);
-      if (prev.length >= maxItems) {
-        // Remove the first item and add the new one
-        return [...prev.slice(1), product];
-      }
+      if (prev.some(item => item.id === product.id) || prev.length >= maxItems) return prev;
       return [...prev, product];
     });
-  }, []);
+    trackComparisonAdded(product.id);
+    return true;
+  }, [comparisonList]);
 
   const removeFromComparison = useCallback((productId: string) => {
     setComparisonList(prev => prev.filter(item => item.id !== productId));
