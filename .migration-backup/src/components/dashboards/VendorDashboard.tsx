@@ -12,6 +12,7 @@ import { NotificationsFeed } from './NotificationsFeed';
 import { PerformanceChart } from './PerformanceChart';
 import { AdsManager } from './AdsManager';
 import { RepairShopManagement } from './RepairShopManagement';
+import { SellerStoreManagement } from './SellerStoreManagement';
 
 function DashboardContent({ language, activeView, accountType }: { language: 'ar' | 'fr'; activeView: DashboardView; accountType?: string }) {
   const isArabic = language === 'ar';
@@ -31,19 +32,7 @@ function DashboardContent({ language, activeView, accountType }: { language: 'ar
 
   if (activeView === 'store') {
     if (accountType === 'repair_shop') return <RepairShopManagement language={language} />;
-    if (accountType !== 'seller') return null;
-    return (
-      <section className="glass-card rounded-xl p-6">
-        <h2 className={`text-xl font-semibold mb-2 ${isArabic ? 'font-tajawal text-right' : ''}`}>
-          {isArabic ? 'ملف المتجر' : 'Profil du magasin'}
-        </h2>
-        <p className={`text-sm text-muted-foreground ${isArabic ? 'font-tajawal text-right' : ''}`}>
-          {isArabic
-            ? 'إدارة معلومات نشاطك التجاري وبيانات المتجر.'
-            : 'Consultez et gérez les informations de votre activité et de votre magasin.'}
-        </p>
-      </section>
-    );
+    return accountType === 'seller' ? <SellerStoreManagement language={language} /> : null;
   }
 
   if (activeView === 'analytics') return <PerformanceChart language={language} />;
