@@ -32,7 +32,7 @@ const ComparisonFloatingButton = () => {
             className="rounded-full shadow-lg hover:shadow-xl transition-shadow relative bg-sky-600 hover:bg-sky-700"
           >
             <BarChart2 className={`h-5 w-5 ${isRTL ? 'ml-2' : 'mr-2'}`} />
-            {isRTL ? 'مقارنة' : 'Comparer'}
+            {comparisonList[0]?.deviceType === 'computer' ? (isRTL ? 'مقارنة الحواسيب' : 'Comparer PC') : (isRTL ? 'مقارنة الهواتف' : 'Comparer')}
             <Badge
               variant="secondary"
               className={`${isRTL ? 'mr-2' : 'ml-2'} bg-white text-sky-600 hover:bg-white`}
@@ -45,7 +45,7 @@ const ComparisonFloatingButton = () => {
           <div className="p-4">
             <div className="flex items-center justify-between mb-4">
               <h3 className="font-semibold">
-                {isRTL ? 'مقارنة المنتجات' : 'Comparer les produits'}
+                {comparisonList[0]?.deviceType === 'computer' ? (isRTL ? 'مقارنة الحواسيب' : 'Comparer les ordinateurs') : (isRTL ? 'مقارنة الهواتف' : 'Comparer les téléphones')}
               </h3>
               <Button
                 variant="ghost"
@@ -71,7 +71,7 @@ const ComparisonFloatingButton = () => {
                     />
                   ) : (
                     <div className="w-12 h-12 bg-gray-100 rounded flex items-center justify-center">
-                      <Smartphone className="w-6 h-6 text-gray-400" />
+                      {product.deviceType === 'computer' ? <span className="text-xl">💻</span> : <Smartphone className="w-6 h-6 text-gray-400" />}
                     </div>
                   )}
                   <div className="flex-1 min-w-0">
