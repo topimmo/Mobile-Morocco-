@@ -295,7 +295,7 @@ export function HomePage() {
                       </div>
                       <div className="flex items-center justify-between mt-3 pt-3 border-t border-[#ECE8E0]">
                         <span className="font-mono-jet text-sm font-bold text-[#E67E22]">{service.price}</span>
-                        <Button size="sm" variant="ghost" className="text-[#E67E22] hover:bg-[#E67E22]/10 text-xs h-7"><MessageCircle className="h-3.5 w-3.5 mr-1" />Contact</Button>
+                        <Link to="/services"><Button size="sm" variant="ghost" className="text-[#E67E22] hover:bg-[#E67E22]/10 text-xs h-7"><MessageCircle className="h-3.5 w-3.5 mr-1" />Voir le service</Button></Link>
                       </div>
                     </div>
                   </div>
