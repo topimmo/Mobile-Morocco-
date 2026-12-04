@@ -1,165 +1,98 @@
-import React, { useEffect, useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import {
-  Users,
-  ShoppingBag,
-  TrendingUp,
-  Eye,
-  DollarSign,
-  Activity,
-} from "lucide-react";
+import { useCallback, useEffect, useState } from 'react';
+import { Activity, Megaphone, Package, RefreshCw, Store, Users, Wrench } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { supabase } from '@/lib/supabase/client';
 
 interface Stats {
-  totalUsers: number;
-  activeUsers: number;
-  totalProducts: number;
-  totalOrders: number;
-  revenue: number;
-  impressions: number;
-  conversionRate: number;
+  users: number;
+  products: number;
+  stores: number;
+  services: number;
+  ads: number;
+  pendingProducts: number;
+  pendingStores: number;
+  pendingServices: number;
 }
 
+const emptyStats: Stats = { users: 0, products: 0, stores: 0, services: 0, ads: 0, pendingProducts: 0, pendingStores: 0, pendingServices: 0 };
+
 const RealTimeStats: React.FC = () => {
-  const [stats, setStats] = useState<Stats>({
-    totalUsers: 10234,
-    activeUsers: 1456,
-    totalProducts: 5678,
-    totalOrders: 892,
-    revenue: 456789,
-    impressions: 125678,
-    conversionRate: 3.2,
-  });
+  const [stats, setStats] = useState<Stats>(emptyStats);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
 
-  const [isLive, setIsLive] = useState(true);
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(false);
+    const results = await Promise.all([
+      supabase.from('profiles').select('id', { count: 'exact', head: true }),
+      supabase.from('items').select('id', { count: 'exact', head: true }),
+      supabase.from('stores').select('id', { count: 'exact', head: true }),
+      supabase.from('repair_services').select('id', { count: 'exact', head: true }),
+      supabase.from('ads').select('id', { count: 'exact', head: true }),
+      supabase.from('items').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+      supabase.from('stores').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+      supabase.from('repair_services').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+    ]);
+    if (results.some(result => result.error)) {
+      console.error('Admin statistics load failed:', results.filter(result => result.error).map(result => result.error));
+      setError(true);
+    } else {
+      setStats({
+        users: results[0].count ?? 0,
+        products: results[1].count ?? 0,
+        stores: results[2].count ?? 0,
+        services: results[3].count ?? 0,
+        ads: results[4].count ?? 0,
+        pendingProducts: results[5].count ?? 0,
+        pendingStores: results[6].count ?? 0,
+        pendingServices: results[7].count ?? 0,
+      });
+      setUpdatedAt(new Date());
+    }
+    setLoading(false);
+  }, []);
 
-  useEffect(() => {
-    // Simulate real-time updates
-    const interval = setInterval(() => {
-      if (isLive) {
-        setStats((prev) => ({
-          ...prev,
-          activeUsers: prev.activeUsers + Math.floor(Math.random() * 10 - 5),
-          impressions: prev.impressions + Math.floor(Math.random() * 50),
-          totalOrders: prev.totalOrders + (Math.random() > 0.7 ? 1 : 0),
-        }));
-      }
-    }, 3000);
+  useEffect(() => { void load(); }, [load]);
 
-    return () => clearInterval(interval);
-  }, [isLive]);
-
-  const statCards = [
-    {
-      title: "Utilisateurs Totaux",
-      value: stats.totalUsers.toLocaleString(),
-      icon: Users,
-      color: "text-blue-600",
-      bgColor: "bg-blue-100",
-      change: "+12%",
-      changeType: "positive" as const,
-    },
-    {
-      title: "Utilisateurs Actifs",
-      value: stats.activeUsers.toLocaleString(),
-      icon: Activity,
-      color: "text-green-600",
-      bgColor: "bg-green-100",
-      change: "En direct",
-      changeType: "neutral" as const,
-    },
-    {
-      title: "Produits",
-      value: stats.totalProducts.toLocaleString(),
-      icon: ShoppingBag,
-      color: "text-purple-600",
-      bgColor: "bg-purple-100",
-      change: "+8%",
-      changeType: "positive" as const,
-    },
-    {
-      title: "Commandes",
-      value: stats.totalOrders.toLocaleString(),
-      icon: TrendingUp,
-      color: "text-orange-600",
-      bgColor: "bg-orange-100",
-      change: "+15%",
-      changeType: "positive" as const,
-    },
-    {
-      title: "Revenu (MAD)",
-      value: stats.revenue.toLocaleString(),
-      icon: DollarSign,
-      color: "text-emerald-600",
-      bgColor: "bg-emerald-100",
-      change: "+23%",
-      changeType: "positive" as const,
-    },
-    {
-      title: "Impressions",
-      value: stats.impressions.toLocaleString(),
-      icon: Eye,
-      color: "text-indigo-600",
-      bgColor: "bg-indigo-100",
-      change: `${stats.conversionRate}% CVR`,
-      changeType: "neutral" as const,
-    },
+  const cards = [
+    { title: 'Utilisateurs', value: stats.users, icon: Users },
+    { title: 'Produits', value: stats.products, icon: Package },
+    { title: 'Magasins', value: stats.stores, icon: Store },
+    { title: 'Services de réparation', value: stats.services, icon: Wrench },
+    { title: 'Publicités', value: stats.ads, icon: Megaphone },
+    { title: 'À modérer', value: stats.pendingProducts + stats.pendingStores + stats.pendingServices, icon: Activity },
   ];
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <h2 className="text-2xl font-bold">Statistiques en Temps Réel</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <div
-            className={`w-3 h-3 rounded-full ${isLive ? "bg-green-500 animate-pulse" : "bg-gray-400"}`}
-          />
-          <span className="text-sm text-gray-600">
-            {isLive ? "En direct" : "Pause"}
-          </span>
-          <button
-            onClick={() => setIsLive(!isLive)}
-            className="ml-2 px-3 py-1 text-sm bg-gray-200 hover:bg-gray-300 rounded"
-          >
-            {isLive ? "Pause" : "Reprendre"}
-          </button>
+          <Badge variant={error ? 'destructive' : 'secondary'}>{error ? 'Données indisponibles' : 'Données réelles'}</Badge>
+          {updatedAt && <span className="text-xs text-muted-foreground">Mis à jour à {updatedAt.toLocaleTimeString('fr-MA')}</span>}
         </div>
+        <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}><RefreshCw className="h-4 w-4 mr-2" />Actualiser</Button>
       </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {statCards.map((stat, index) => {
-          const Icon = stat.icon;
-          return (
-            <Card key={index} className="hover:shadow-lg transition-shadow">
-              <CardHeader className="pb-2">
-                <div className="flex justify-between items-start">
-                  <CardTitle className="text-sm font-medium text-gray-600">
-                    {stat.title}
-                  </CardTitle>
-                  <div className={`p-2 rounded-lg ${stat.bgColor}`}>
-                    <Icon className={`w-4 h-4 ${stat.color}`} />
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="flex items-baseline justify-between">
-                  <div className="text-2xl font-bold">{stat.value}</div>
-                  <Badge
-                    variant={
-                      stat.changeType === "positive"
-                        ? "default"
-                        : (stat.changeType as string) === "negative"
-                        ? "destructive"
-                        : "secondary"
-                    }
-                  >
-                    {stat.change}
-                  </Badge>
-                </div>
-              </CardContent>
-            </Card>
-          );
+      {error && <p role="alert" className="text-sm text-destructive">Certaines statistiques n’ont pas pu être chargées. Vérifiez les autorisations de la base de données puis réessayez.</p>}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {cards.map(card => {
+          const Icon = card.icon;
+          return <Card key={card.title}>
+            <CardHeader className="pb-2"><div className="flex items-center justify-between gap-3"><CardTitle className="text-sm font-medium text-muted-foreground">{card.title}</CardTitle><Icon className="h-4 w-4 text-muted-foreground" /></div></CardHeader>
+            <CardContent><p className="text-2xl font-bold tabular-nums">{loading ? '—' : card.value.toLocaleString('fr-MA')}</p></CardContent>
+          </Card>;
         })}
+      </div>
+      <div className="glass-card rounded-xl p-4">
+        <h3 className="font-semibold mb-2">Éléments en attente</h3>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 text-sm">
+          <p>Produits : <strong>{loading ? '—' : stats.pendingProducts}</strong></p>
+          <p>Magasins : <strong>{loading ? '—' : stats.pendingStores}</strong></p>
+          <p>Services : <strong>{loading ? '—' : stats.pendingServices}</strong></p>
+        </div>
       </div>
     </div>
   );
