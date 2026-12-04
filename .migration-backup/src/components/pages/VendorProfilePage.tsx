@@ -70,7 +70,7 @@ export function VendorProfilePage() {
       const data = result.data;
       void supabase.rpc('increment_store_counter', { p_store_id: data.id, p_counter_type: 'view' });
       const images = [...(data.images || [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
-      const location = data.city?.name_fr || data.neighborhood?.name || data.address_fr || 'Maroc';
+      const location = [data.city?.name_fr, data.neighborhood?.name].filter(Boolean).join(' · ') || data.address_fr || 'Maroc';
       setStore({
         id: data.id,
         name: data.name_fr || data.name_ar,
@@ -100,7 +100,7 @@ export function VendorProfilePage() {
         price: item.price ?? 0,
         condition: conditionLabel(item.condition),
         image: item.images?.[0]?.image_url || '/brand-mark.svg',
-        location: item.city?.name_fr || item.neighborhood?.name || item.neighborhood_custom || location,
+        location: [item.city?.name_fr, item.neighborhood?.name || item.neighborhood_custom].filter(Boolean).join(' · ') || location,
         seller: data.name_fr || data.name_ar,
         sellerType: data.store_type === 'individual' ? 'Particulier' : 'Fournisseur',
         views: item.view_count || 0,
