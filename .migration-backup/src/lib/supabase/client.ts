@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/supabase';
 import { env, isEnvValid } from '@/config/env';
 import { logger } from '@/lib/logger';
+import { createResilientFetch } from '@/lib/supabase/resilientFetch';
 
 // Use centralized env config for Supabase credentials
 const supabaseUrl = env.SUPABASE_URL;
@@ -29,10 +30,9 @@ export const supabase = createClient<Database>(
       detectSessionInUrl: true,
     },
     global: {
-      headers: {
-        // Add correlation ID to all requests for tracing
-        'x-correlation-id': generateCorrelationId(),
-      },
+      // Per-request correlation IDs and bounded retries for transient GET failures.
+      // Mutating requests are deliberately never retried automatically.
+      fetch: createResilientFetch(),
     },
   }
 );
