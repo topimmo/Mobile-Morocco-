@@ -9,14 +9,16 @@ interface Stats {
   users: number;
   products: number;
   stores: number;
+  repairShops: number;
   services: number;
   ads: number;
   pendingProducts: number;
   pendingStores: number;
+  pendingRepairShops: number;
   pendingServices: number;
 }
 
-const emptyStats: Stats = { users: 0, products: 0, stores: 0, services: 0, ads: 0, pendingProducts: 0, pendingStores: 0, pendingServices: 0 };
+const emptyStats: Stats = { users: 0, products: 0, stores: 0, repairShops: 0, services: 0, ads: 0, pendingProducts: 0, pendingStores: 0, pendingRepairShops: 0, pendingServices: 0 };
 
 const RealTimeStats: FC = () => {
   const [stats, setStats] = useState<Stats>(emptyStats);
@@ -31,10 +33,12 @@ const RealTimeStats: FC = () => {
       supabase.from('profiles').select('id', { count: 'exact', head: true }),
       supabase.from('items').select('id', { count: 'exact', head: true }),
       supabase.from('stores').select('id', { count: 'exact', head: true }),
+      supabase.from('repair_shops').select('id', { count: 'exact', head: true }),
       supabase.from('repair_services').select('id', { count: 'exact', head: true }),
       supabase.from('ads').select('id', { count: 'exact', head: true }),
       supabase.from('items').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
       supabase.from('stores').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+      supabase.from('repair_shops').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
       supabase.from('repair_services').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
     ]);
     if (results.some(result => result.error)) {
@@ -45,11 +49,13 @@ const RealTimeStats: FC = () => {
         users: results[0].count ?? 0,
         products: results[1].count ?? 0,
         stores: results[2].count ?? 0,
-        services: results[3].count ?? 0,
-        ads: results[4].count ?? 0,
-        pendingProducts: results[5].count ?? 0,
-        pendingStores: results[6].count ?? 0,
-        pendingServices: results[7].count ?? 0,
+        repairShops: results[3].count ?? 0,
+        services: results[4].count ?? 0,
+        ads: results[5].count ?? 0,
+        pendingProducts: results[6].count ?? 0,
+        pendingStores: results[7].count ?? 0,
+        pendingRepairShops: results[8].count ?? 0,
+        pendingServices: results[9].count ?? 0,
       });
       setUpdatedAt(new Date());
     }
@@ -62,9 +68,10 @@ const RealTimeStats: FC = () => {
     { title: 'Utilisateurs', value: stats.users, icon: Users },
     { title: 'Produits', value: stats.products, icon: Package },
     { title: 'Magasins', value: stats.stores, icon: Store },
+    { title: 'Ateliers de réparation', value: stats.repairShops, icon: Wrench },
     { title: 'Services de réparation', value: stats.services, icon: Wrench },
     { title: 'Publicités', value: stats.ads, icon: Megaphone },
-    { title: 'À modérer', value: stats.pendingProducts + stats.pendingStores + stats.pendingServices, icon: Activity },
+    { title: 'À modérer', value: stats.pendingProducts + stats.pendingStores + stats.pendingRepairShops + stats.pendingServices, icon: Activity },
   ];
 
   return (
@@ -91,6 +98,7 @@ const RealTimeStats: FC = () => {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 text-sm">
           <p>Produits : <strong>{loading ? '—' : stats.pendingProducts}</strong></p>
           <p>Magasins : <strong>{loading ? '—' : stats.pendingStores}</strong></p>
+          <p>Ateliers : <strong>{loading ? '—' : stats.pendingRepairShops}</strong></p>
           <p>Services : <strong>{loading ? '—' : stats.pendingServices}</strong></p>
         </div>
       </div>
