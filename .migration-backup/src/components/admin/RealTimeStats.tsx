@@ -20,7 +20,10 @@ interface Stats {
 
 const emptyStats: Stats = { users: 0, products: 0, stores: 0, repairShops: 0, services: 0, ads: 0, pendingProducts: 0, pendingStores: 0, pendingRepairShops: 0, pendingServices: 0 };
 
-const RealTimeStats: FC = () => {
+interface Props { language?: 'ar' | 'fr' }
+
+const RealTimeStats: FC<Props> = ({ language = 'fr' }) => {
+  const ar = language === 'ar';
   const [stats, setStats] = useState<Stats>(emptyStats);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -65,25 +68,25 @@ const RealTimeStats: FC = () => {
   useEffect(() => { void load(); }, [load]);
 
   const cards = [
-    { title: 'Utilisateurs', value: stats.users, icon: Users },
-    { title: 'Produits', value: stats.products, icon: Package },
-    { title: 'Magasins', value: stats.stores, icon: Store },
-    { title: 'Ateliers de réparation', value: stats.repairShops, icon: Wrench },
-    { title: 'Services de réparation', value: stats.services, icon: Wrench },
-    { title: 'Publicités', value: stats.ads, icon: Megaphone },
-    { title: 'À modérer', value: stats.pendingProducts + stats.pendingStores + stats.pendingRepairShops + stats.pendingServices, icon: Activity },
+    { title: ar ? 'المستخدمون' : 'Utilisateurs', value: stats.users, icon: Users },
+    { title: ar ? 'المنتجات' : 'Produits', value: stats.products, icon: Package },
+    { title: ar ? 'المتاجر' : 'Magasins', value: stats.stores, icon: Store },
+    { title: ar ? 'محلات الإصلاح' : 'Ateliers de réparation', value: stats.repairShops, icon: Wrench },
+    { title: ar ? 'خدمات الإصلاح' : 'Services de réparation', value: stats.services, icon: Wrench },
+    { title: ar ? 'الإعلانات' : 'Publicités', value: stats.ads, icon: Megaphone },
+    { title: ar ? 'بانتظار المراجعة' : 'À modérer', value: stats.pendingProducts + stats.pendingStores + stats.pendingRepairShops + stats.pendingServices, icon: Activity },
   ];
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Badge variant={error ? 'destructive' : 'secondary'}>{error ? 'Données indisponibles' : 'Données réelles'}</Badge>
-          {updatedAt && <span className="text-xs text-muted-foreground">Mis à jour à {updatedAt.toLocaleTimeString('fr-MA')}</span>}
+          <Badge variant={error ? 'destructive' : 'secondary'}>{error ? (ar ? 'البيانات غير متاحة' : 'Données indisponibles') : (ar ? 'بيانات فعلية' : 'Données réelles')}</Badge>
+          {updatedAt && <span className="text-xs text-muted-foreground">{ar ? 'آخر تحديث' : 'Mis à jour à'} {updatedAt.toLocaleTimeString(ar ? 'ar-MA' : 'fr-MA')}</span>}
         </div>
-        <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}><RefreshCw className="h-4 w-4 mr-2" />Actualiser</Button>
+        <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}><RefreshCw className="h-4 w-4 mr-2" />{ar ? 'تحديث' : 'Actualiser'}</Button>
       </div>
-      {error && <p role="alert" className="text-sm text-destructive">Certaines statistiques n’ont pas pu être chargées. Vérifiez les autorisations de la base de données puis réessayez.</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{ar ? 'تعذر تحميل بعض الإحصائيات. تحقق من صلاحيات قاعدة البيانات ثم أعد المحاولة.' : 'Certaines statistiques n’ont pas pu être chargées. Vérifiez les autorisations de la base de données puis réessayez.'}</p>}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {cards.map(card => {
           const Icon = card.icon;
@@ -94,12 +97,12 @@ const RealTimeStats: FC = () => {
         })}
       </div>
       <div className="glass-card rounded-xl p-4">
-        <h3 className="font-semibold mb-2">Éléments en attente</h3>
+        <h3 className="font-semibold mb-2">{ar ? 'العناصر قيد المراجعة' : 'Éléments en attente'}</h3>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 text-sm">
-          <p>Produits : <strong>{loading ? '—' : stats.pendingProducts}</strong></p>
-          <p>Magasins : <strong>{loading ? '—' : stats.pendingStores}</strong></p>
-          <p>Ateliers : <strong>{loading ? '—' : stats.pendingRepairShops}</strong></p>
-          <p>Services : <strong>{loading ? '—' : stats.pendingServices}</strong></p>
+          <p>{ar ? 'المنتجات' : 'Produits'} : <strong>{loading ? '—' : stats.pendingProducts}</strong></p>
+          <p>{ar ? 'المتاجر' : 'Magasins'} : <strong>{loading ? '—' : stats.pendingStores}</strong></p>
+          <p>{ar ? 'محلات الإصلاح' : 'Ateliers'} : <strong>{loading ? '—' : stats.pendingRepairShops}</strong></p>
+          <p>{ar ? 'الخدمات' : 'Services'} : <strong>{loading ? '—' : stats.pendingServices}</strong></p>
         </div>
       </div>
     </div>
