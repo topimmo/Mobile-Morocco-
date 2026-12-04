@@ -177,6 +177,18 @@ const fadeUp = {
 export function HomePage() {
   return (
     <PublicLayout>
+      {/* TEMPORARY: remove this notice when the launch is ready */}
+      <div
+        role="status"
+        dir="rtl"
+        className="border-b border-[#E67E22]/30 bg-[#E67E22]/10 px-4 py-3 text-center"
+      >
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm text-white sm:text-base">
+          <Clock className="h-4 w-4 shrink-0 text-[#E67E22]" aria-hidden="true" />
+          <strong className="font-tajawal font-bold text-[#F39C12]">قريباً!</strong>
+          <span className="font-tajawal">نعمل على تجهيز Mobile Morocco لإطلاقه بحلته الجديدة. الموقع قيد التطوير حالياً، ونشكركم على صبركم.</span>
+        </div>
+      </div>
       {/* Hero Section */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-[#E67E22]/10 via-transparent to-[#00D9FF]/5" />
