@@ -18,6 +18,7 @@ const FOOTER_SERVICES = [
 ];
 
 const FOOTER_EXPLORE = [
+  { label: 'Mes favoris', path: '/favorites' },
   { label: 'Comparer les appareils', path: '/compare' },
   { label: 'Boutiques', path: '/stores' },
   { label: 'Services de réparation', path: '/repair/phones' },
