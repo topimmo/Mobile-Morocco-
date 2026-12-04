@@ -75,32 +75,32 @@ export function SearchResultsPage() {
   return (
     <PublicLayout>
       {/* Search Header */}
-      <section className="border-b border-white/5">
+      <section className="border-b border-[#E7E2D9]">
         <div className="container mx-auto px-4 py-6">
           <form onSubmit={handleSearch} className="flex flex-col md:flex-row gap-3 items-center">
             <div className="relative flex-1 w-full">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-[#64748B]" />
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-[#687482]" />
               <Input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Rechercher un produit ou service..."
-                className="pl-12 h-12 bg-white/5 border-white/10 text-base"
+                className="pl-12 h-12 bg-white border-[#E7E2D9] text-base"
               />
               {searchQuery && (
-                <button onClick={() => setSearchQuery('')} className="absolute right-4 top-1/2 -translate-y-1/2 p-1 hover:bg-white/10 rounded-full">
-                  <X className="h-4 w-4 text-[#64748B]" />
+                <button onClick={() => setSearchQuery('')} className="absolute right-4 top-1/2 -translate-y-1/2 p-1 hover:bg-[#F1EEE8] rounded-full">
+                  <X className="h-4 w-4 text-[#687482]" />
                 </button>
               )}
             </div>
-            <Button type="submit" className="h-12 px-6 bg-[#E67E22] hover:bg-[#D35400] text-white">
+            <Button type="submit" className="h-12 px-6 bg-[#D65B2A] hover:bg-[#B94A20] text-[#17212B]">
               <Search className="h-4 w-4 mr-2" />
               Rechercher
             </Button>
           </form>
           <div className="flex flex-wrap gap-2 mt-4">
-            <span className="text-xs text-[#64748B]">Suggestions:</span>
+            <span className="text-xs text-[#687482]">Suggestions:</span>
             {suggestedSearches.map((s) => (
-              <button key={s} onClick={() => setSearchQuery(s)} className="px-3 py-1 text-xs rounded-full bg-white/5 text-[#A0AEC0] hover:bg-white/10 hover:text-white transition-colors">
+              <button key={s} onClick={() => setSearchQuery(s)} className="px-3 py-1 text-xs rounded-full bg-white text-[#687482] hover:bg-[#F1EEE8] hover:text-[#17212B] transition-colors">
                 {s}
               </button>
             ))}
@@ -118,10 +118,10 @@ export function SearchResultsPage() {
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
           <div className="lg:col-span-3">
             <div className="flex items-center justify-between mb-6">
-              <h2 className="text-lg font-grotesk font-semibold text-white">
-                Résultats pour "<span className="text-[#E67E22]">{searchQuery}</span>"
+              <h2 className="text-lg font-grotesk font-semibold text-[#17212B]">
+                Résultats pour "<span className="text-[#D65B2A]">{searchQuery}</span>"
               </h2>
-              <span className="text-xs text-[#64748B]">{filteredResults.length} annonces</span>
+              <span className="text-xs text-[#687482]">{filteredResults.length} annonces</span>
             </div>
 
             {filteredResults.length > 0 ? (
@@ -132,7 +132,7 @@ export function SearchResultsPage() {
                   ))}
                 </motion.div>
                 <div className="text-center mt-8">
-                  <p className="text-xs text-[#64748B]">Fin des résultats disponibles</p>
+                  <p className="text-xs text-[#687482]">Fin des résultats disponibles</p>
                 </div>
               </>
             ) : (
@@ -141,12 +141,12 @@ export function SearchResultsPage() {
           </div>
 
           <div className="space-y-6">
-            <div className="rounded-xl p-4 border border-white/10 bg-white/[0.03]">
-              <h3 className="font-grotesk font-semibold text-white text-sm mb-3">Recherches associées</h3>
+            <div className="rounded-xl p-4 border border-[#E7E2D9] bg-white">
+              <h3 className="font-grotesk font-semibold text-[#17212B] text-sm mb-3">Recherches associées</h3>
               <div className="space-y-1.5">
                 {['iPhone 15 Pro Max', 'iPhone 14', 'Réparation iPhone', 'Coque iPhone', 'Écran iPhone'].map((term) => (
-                  <button key={term} onClick={() => setSearchQuery(term)} className="flex items-center gap-2 w-full text-left px-3 py-2 text-xs rounded-lg text-[#A0AEC0] hover:bg-white/5 hover:text-white transition-colors">
-                    <Search className="h-3 w-3 text-[#64748B]" />
+                  <button key={term} onClick={() => setSearchQuery(term)} className="flex items-center gap-2 w-full text-left px-3 py-2 text-xs rounded-lg text-[#687482] hover:bg-white hover:text-[#17212B] transition-colors">
+                    <Search className="h-3 w-3 text-[#687482]" />
                     {term}
                   </button>
                 ))}
