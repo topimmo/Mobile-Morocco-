@@ -178,7 +178,8 @@
     backdrop-filter: none;
   }
   .public-site .text-white, .auth-page .text-white { color: #17212B !important; }
-  .public-site [class~="bg-[#172B3A]"] .text-white,
+  .public-site [class*="absolute bottom-3"] .text-white,
+  .public-site [class*="bg-[#172B3A]"] .text-white,
   .public-site [class~="bg-black/70"] .text-white,
   .public-site [class~="bg-black/20"] .text-white,
   .public-site [class~="bg-[#D65B2A]"] .text-white,
