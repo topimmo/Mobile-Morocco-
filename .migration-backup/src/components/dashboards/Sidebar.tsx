@@ -102,7 +102,14 @@ export function Sidebar({ collapsed, onToggle, language, activeView = 'dashboard
   const { user } = useAuth();
   const accountType = (user?.profile?.user_type || (user?.profile?.role === 'merchant' ? 'seller' : user?.profile?.role === 'agent' ? 'technician' : undefined)) as UserType | undefined;
   const allowedViews = accountType ? (viewsByAccountType[accountType] || []) : [];
-  const items = baseItems[language].filter((item) => allowedViews.includes(item.view));
+  const items = baseItems[language]
+    .filter((item) => allowedViews.includes(item.view))
+    .map((item) => {
+      if (accountType !== 'repair_shop') return item;
+      if (item.view === 'products') return { ...item, label: language === 'ar' ? 'محلات الإصلاح' : 'Ateliers de réparation' };
+      if (item.view === 'store') return { ...item, label: language === 'ar' ? 'ملف محل الإصلاح' : 'Profil de l’atelier' };
+      return item;
+    });
   const displayName = user?.profile?.display_name || user?.profile?.full_name || user?.email || 'Mobile Maroc';
   const accountLabel = getAccountTypeLabel(accountType, language);
 
