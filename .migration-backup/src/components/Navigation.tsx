@@ -5,7 +5,6 @@ import { Globe, LogOut, LayoutDashboard, LogIn, Menu, X, Home, ShoppingBag, Wren
 import { Link, useLocation } from 'react-router-dom';
 import { useState, memo } from 'react';
 import { cn } from '@/lib/utils';
-import { getRedirectPath } from '@/components/ProtectedRoute';
 import {
   Sheet,
   SheetContent,
@@ -66,6 +65,12 @@ function Navigation() {
   // Get user role
   const userRole = user?.profile?.role;
   const isAdmin = userRole === 'admin';
+  const accountType = user?.profile?.user_type;
+  const accountHome = isAdmin
+    ? '/admin'
+    : ['repair_shop', 'seller', 'technician', 'advertiser'].includes(accountType || '')
+      ? '/dashboard'
+      : '/profile';
 
   // Grouped navigation structure
   const productsMenu = [
@@ -246,7 +251,7 @@ function Navigation() {
             {/* Auth Links */}
             {user ? (
               <>
-                <Link to={getRedirectPath(userRole)}>
+                <Link to={accountHome}>
                   <Button 
                     variant={isAdmin ? "outline" : "ghost"} 
                     size="sm" 
@@ -262,6 +267,12 @@ function Navigation() {
                       <LayoutDashboard className={cn('h-4 w-4', isRTL ? 'ml-1.5' : 'mr-1.5')} />
                     )}
                     {isAdmin ? labels.admin : labels.dashboard}
+                  </Button>
+                </Link>
+                <Link to="/profile">
+                  <Button variant="ghost" size="sm" className="text-muted-foreground">
+                    <Users className={cn('h-4 w-4', isRTL ? 'ml-1.5' : 'mr-1.5')} />
+                    {isRTL ? 'ملفي الشخصي' : 'Mon profil'}
                   </Button>
                 </Link>
                 <Button
@@ -363,7 +374,7 @@ function Navigation() {
                   {user ? (
                     <>
                       <Link
-                        to={getRedirectPath(userRole)}
+                        to={accountHome}
                         onClick={() => setMobileMenuOpen(false)}
                         className={cn(
                           'px-3 py-2.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-2.5',
@@ -377,6 +388,14 @@ function Navigation() {
                           <LayoutDashboard className="h-4 w-4" />
                         )}
                         {isAdmin ? labels.admin : labels.dashboard}
+                      </Link>
+                      <Link
+                        to="/profile"
+                        onClick={() => setMobileMenuOpen(false)}
+                        className={cn('px-3 py-2.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-2.5 hover:bg-muted', isRTL && 'flex-row-reverse text-right')}
+                      >
+                        <Users className="h-4 w-4" />
+                        {isRTL ? 'ملفي الشخصي' : 'Mon profil'}
                       </Link>
                       <button
                         onClick={async () => {
