@@ -11,6 +11,7 @@ import { SubscriptionWidget } from './SubscriptionWidget';
 import { NotificationsFeed } from './NotificationsFeed';
 import { PerformanceChart } from './PerformanceChart';
 import { AdsManager } from './AdsManager';
+import { RepairShopManagement } from './RepairShopManagement';
 
 function DashboardContent({ language, activeView, accountType }: { language: 'ar' | 'fr'; activeView: DashboardView; accountType?: string }) {
   const isArabic = language === 'ar';
@@ -24,11 +25,13 @@ function DashboardContent({ language, activeView, accountType }: { language: 'ar
   }
 
   if (activeView === 'products') {
-    return canManageProducts ? <RecentProducts language={language} /> : null;
+    if (accountType === 'repair_shop') return <RepairShopManagement language={language} />;
+    return accountType === 'seller' ? <RecentProducts language={language} /> : null;
   }
 
   if (activeView === 'store') {
-    if (!canManageProducts) return null;
+    if (accountType === 'repair_shop') return <RepairShopManagement language={language} />;
+    if (accountType !== 'seller') return null;
     return (
       <section className="glass-card rounded-xl p-6">
         <h2 className={`text-xl font-semibold mb-2 ${isArabic ? 'font-tajawal text-right' : ''}`}>
@@ -84,6 +87,18 @@ function DashboardContent({ language, activeView, accountType }: { language: 'ar
         </section>
         <PerformanceChart language={language} />
         <NotificationsFeed language={language} />
+      </>
+    );
+  }
+
+  if (accountType === 'repair_shop') {
+    return (
+      <>
+        <RepairShopManagement language={language} />
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          <SubscriptionWidget language={language} />
+          <NotificationsFeed language={language} />
+        </div>
       </>
     );
   }
