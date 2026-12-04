@@ -21,26 +21,24 @@ const baseItems = {
     { icon: Package, label: 'Produits', view: 'products' as DashboardView },
     { icon: Megaphone, label: 'Publicités', view: 'ads' as DashboardView },
     { icon: Store, label: 'Profil du magasin', view: 'store' as DashboardView },
-    { icon: BarChart3, label: 'Analytique', view: 'analytics' as DashboardView },
-    { icon: CreditCard, label: 'Abonnement', view: 'subscription' as DashboardView },
-    { icon: MessageSquare, label: 'Support', view: 'support' as DashboardView },
+        { icon: CreditCard, label: 'Abonnement', view: 'subscription' as DashboardView },
+    { icon: MessageSquare, label: 'Notifications', view: 'support' as DashboardView },
   ],
   ar: [
     { icon: LayoutDashboard, label: 'لوحة القيادة', view: 'dashboard' as DashboardView },
     { icon: Package, label: 'المنتجات', view: 'products' as DashboardView },
     { icon: Megaphone, label: 'الإعلانات', view: 'ads' as DashboardView },
     { icon: Store, label: 'ملف المتجر', view: 'store' as DashboardView },
-    { icon: BarChart3, label: 'التحليلات', view: 'analytics' as DashboardView },
-    { icon: CreditCard, label: 'الاشتراك', view: 'subscription' as DashboardView },
-    { icon: MessageSquare, label: 'الدعم', view: 'support' as DashboardView },
+        { icon: CreditCard, label: 'الاشتراك', view: 'subscription' as DashboardView },
+    { icon: MessageSquare, label: 'الإشعارات', view: 'support' as DashboardView },
   ],
 };
 
 const viewsByAccountType: Record<UserType, DashboardView[]> = {
-  repair_shop: ['dashboard', 'products', 'store', 'analytics', 'subscription', 'support'],
-  seller: ['dashboard', 'products', 'store', 'analytics', 'subscription', 'support'],
-  technician: ['dashboard', 'analytics', 'subscription', 'support'],
-  advertiser: ['dashboard', 'ads', 'analytics', 'subscription', 'support'],
+  repair_shop: ['dashboard', 'products', 'subscription', 'support'],
+  seller: ['dashboard', 'products', 'store', 'subscription', 'support'],
+  technician: ['dashboard', 'subscription', 'support'],
+  advertiser: ['dashboard', 'ads', 'subscription', 'support'],
   visitor: [],
 };
 
@@ -107,7 +105,6 @@ export function Sidebar({ collapsed, onToggle, language, activeView = 'dashboard
     .map((item) => {
       if (accountType !== 'repair_shop') return item;
       if (item.view === 'products') return { ...item, label: language === 'ar' ? 'محلات الإصلاح' : 'Ateliers de réparation' };
-      if (item.view === 'store') return { ...item, label: language === 'ar' ? 'ملف محل الإصلاح' : 'Profil de l’atelier' };
       return item;
     });
   const displayName = user?.profile?.display_name || user?.profile?.full_name || user?.email || 'Mobile Maroc';
