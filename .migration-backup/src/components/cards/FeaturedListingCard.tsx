@@ -55,7 +55,9 @@ export function FeaturedListingCard({ listing }: FeaturedListingCardProps) {
             <Button
               size="sm"
               className="bg-[#E67E22] hover:bg-[#D35400] text-white text-xs h-8 gap-1"
-              onClick={(e) => e.preventDefault()}
+              disabled={!listing.phone}
+              title={listing.phone ? 'Appeler le vendeur' : 'Téléphone indisponible'}
+              onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (listing.phone) window.location.href = `tel:${listing.phone}`; }}
             >
               <Phone className="h-3.5 w-3.5" />
               Contacter
