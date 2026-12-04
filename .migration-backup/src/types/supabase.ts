@@ -688,7 +688,7 @@ export type Database = {
           id: string
           is_verified: boolean | null
           name: string
-          name_ar: string
+          name_ar: string | null
           slug: string
         }
         Insert: {
@@ -698,7 +698,7 @@ export type Database = {
           id?: string
           is_verified?: boolean | null
           name: string
-          name_ar: string
+          name_ar?: string | null
           slug: string
         }
         Update: {
@@ -708,7 +708,7 @@ export type Database = {
           id?: string
           is_verified?: boolean | null
           name?: string
-          name_ar?: string
+          name_ar?: string | null
           slug?: string
         }
         Relationships: [
