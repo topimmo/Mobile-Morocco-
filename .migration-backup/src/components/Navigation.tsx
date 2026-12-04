@@ -75,15 +75,15 @@ function Navigation() {
   // Grouped navigation structure
   const productsMenu = [
     { to: '/phones', label: isRTL ? 'الهواتف' : 'Téléphones', icon: Smartphone },
-    { to: '/spare-parts', label: isRTL ? 'قطع الغيار للهواتف' : 'Pièces Mobiles', icon: Settings },
+    { to: '/phone-parts', label: isRTL ? 'قطع الغيار للهواتف' : 'Pièces Mobiles', icon: Settings },
     { to: '/computers', label: isRTL ? 'الحواسيب' : 'Ordinateurs', icon: Laptop },
     { to: '/computer-parts', label: isRTL ? 'قطع الحاسوب' : 'Pièces PC', icon: Cpu },
     { to: '/equipment', label: isRTL ? 'المعدات' : 'Équipements', icon: Wrench },
   ];
 
   const servicesMenu = [
-    { to: '/services', label: isRTL ? 'إصلاح الهواتف' : 'Réparation Mobile', icon: Users },
-    { to: '/computer-repair', label: isRTL ? 'إصلاح الحواسيب' : 'Réparation PC', icon: Monitor },
+    { to: '/repair/phones', label: isRTL ? 'إصلاح الهواتف' : 'Réparation Mobile', icon: Users },
+    { to: '/repair/computers', label: isRTL ? 'إصلاح الحواسيب' : 'Réparation PC', icon: Monitor },
   ];
 
   // Primary navigation links (always visible)
@@ -295,7 +295,7 @@ function Navigation() {
                     {labels.login}
                   </Button>
                 </Link>
-                <Link to="/publish-phone">
+                <Link to="/dashboard">
                   <Button size="sm" className={cn('bg-primary hover:bg-primary/90 font-medium', isRTL && 'flex-row-reverse')}>
                     <Plus className={cn('h-4 w-4', isRTL ? 'ml-1.5' : 'mr-1.5')} />
                     {labels.publish}
