@@ -41,7 +41,7 @@ export function ServicesPage() {
       setLoading(true);
       setLoadError(false);
       const { data, error } = await supabase.from('repair_services')
-        .select('id,service_name_ar,service_name_fr,description_ar,description_fr,price,price_on_request,estimated_duration,phone,whatsapp,city:cities(name_fr),neighborhood:neighborhoods(name_fr),store:stores(id,name_ar,name_fr,phone,whatsapp,status,rating_avg,rating_count)')
+        .select('id,service_name_ar,service_name_fr,description_ar,description_fr,price,price_on_request,estimated_duration,phone,whatsapp,city:cities(name_fr),neighborhood:neighborhoods(name),store:stores(id,name_ar,name_fr,phone,whatsapp,status,rating_avg,rating_count)')
         .eq('status', 'approved')
         .order('created_at', { ascending: false })
         .limit(100);
@@ -56,7 +56,7 @@ export function ServicesPage() {
           title: service.service_name_fr || service.service_name_ar,
           description: service.description_fr || service.description_ar || '',
           provider: service.store?.name_fr || service.store?.name_ar || 'Prestataire',
-          location: service.city?.name_fr || service.neighborhood?.name_fr || 'Maroc',
+          location: service.city?.name_fr || service.neighborhood?.name || 'Maroc',
           rating: service.store?.rating_avg || 0,
           reviews: service.store?.rating_count || 0,
           price: service.price_on_request || service.price == null ? 'Prix sur demande' : `À partir de ${service.price.toLocaleString('fr-MA')} MAD`,
