@@ -120,8 +120,9 @@ export function ListingCard({ listing, variant = 'default', compareEnabled = fal
               </span>
               <div className="flex items-center gap-2">
                 {compareEnabled && <Button size="icon" variant="outline" aria-label="Comparer cet appareil" title="Ajouter à la comparaison" onClick={handleCompare} className="h-8 w-8 border-white/15 text-[#17212B]"><BarChart2 className="h-4 w-4" /></Button>}
-                <Button size="sm" variant="outline" className="border-[#E67E22]/30 text-[#D65B2A] hover:bg-[#D65B2A] hover:text-[#17212B] text-xs h-8">
-                  <Phone className="h-3 w-3 mr-1" />Contacter
+                <Button size="icon" variant="outline" aria-label={favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'} aria-pressed={favorite} onClick={handleFavorite} className="h-8 w-8 border-white/15 text-[#D65B2A]"><Heart className={`h-4 w-4 ${favorite ? 'fill-red-500 text-red-500' : ''}`} /></Button>
+                <Button type="button" size="sm" variant="outline" disabled={!listing.phone} title={listing.phone ? 'Appeler le vendeur' : 'Téléphone indisponible'} onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (listing.phone) window.location.href = `tel:${listing.phone}`; }} className="border-[#E67E22]/30 text-[#D65B2A] hover:bg-[#D65B2A] hover:text-white text-xs h-8">
+                  <Phone className="h-3 w-3 mr-1" />{listing.phone ? 'Appeler' : 'Indisponible'}
                 </Button>
               </div>
             </div>
