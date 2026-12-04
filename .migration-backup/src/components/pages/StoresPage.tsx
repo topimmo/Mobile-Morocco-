@@ -34,12 +34,12 @@ export function StoresPage() {
   return (
     <PublicLayout>
       {/* Breadcrumb */}
-      <div className="border-b border-white/5">
+      <div className="border-b border-[#E7E2D9]">
         <div className="container mx-auto px-4 py-3">
-          <div className="flex items-center gap-2 text-xs text-[#64748B]">
-            <Link to="/" className="hover:text-[#E67E22] transition-colors">Accueil</Link>
+          <div className="flex items-center gap-2 text-xs text-[#687482]">
+            <Link to="/" className="hover:text-[#B95120] transition-colors">Accueil</Link>
             <ChevronRight className="h-3 w-3" />
-            <span className="text-white">Boutiques</span>
+            <span className="text-[#17212B]">Boutiques</span>
           </div>
         </div>
       </div>
@@ -48,18 +48,18 @@ export function StoresPage() {
       <section className="container mx-auto px-4 py-8">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
           <div>
-            <h1 className="text-2xl md:text-3xl font-grotesk font-bold text-white">Toutes les Boutiques</h1>
-            <p className="text-sm text-[#64748B] mt-1">{stores.length} boutiques vérifiées sur la plateforme</p>
+            <h1 className="text-2xl md:text-3xl font-grotesk font-bold text-[#17212B]">Toutes les Boutiques</h1>
+            <p className="text-sm text-[#687482] mt-1">{stores.length} boutiques vérifiées sur la plateforme</p>
           </div>
 
           <div className="flex gap-2">
             <div className="relative flex-1 md:w-64">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#64748B]" />
-              <Input placeholder="Rechercher une boutique..." className="pl-10 h-10 bg-white/5 border-white/10 text-sm" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#687482]" />
+              <Input placeholder="Rechercher une boutique..." className="pl-10 h-10 bg-white border-[#E7E2D9] text-sm" />
             </div>
             <Select defaultValue="Toutes les villes">
-              <SelectTrigger className="w-[160px] bg-white/5 border-white/10 h-10 text-xs">
-                <MapPin className="h-3.5 w-3.5 mr-1.5 text-[#64748B]" />
+              <SelectTrigger className="w-[160px] bg-white border-[#E7E2D9] h-10 text-xs">
+                <MapPin className="h-3.5 w-3.5 mr-1.5 text-[#687482]" />
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
