@@ -13,6 +13,7 @@ import NeighborhoodList from '@/components/admin/NeighborhoodList';
 import InfluencerList from '@/components/admin/InfluencerList';
 import SubscriptionList from '@/components/admin/SubscriptionList';
 import { AdminModerationQueue } from '@/components/admin/AdminModerationQueue';
+import { AdminUsersManagement } from '@/components/admin/AdminUsersManagement';
 import { getPendingNeighborhoods, type PendingNeighborhood } from '@/lib/supabase/admin';
 
 export function AdminDashboardPage() {
@@ -71,13 +72,14 @@ export function AdminDashboardPage() {
           </div>
 
           <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-            <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-6">
+            <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-7">
               <TabsTrigger value="stats">Statistiques</TabsTrigger>
               <TabsTrigger value="ads">Publicités</TabsTrigger>
               <TabsTrigger value="neighborhoods">Quartiers</TabsTrigger>
               <TabsTrigger value="influencers">Influenceurs</TabsTrigger>
               <TabsTrigger value="subscriptions">Abonnements</TabsTrigger>
               <TabsTrigger value="moderation">Modération</TabsTrigger>
+              <TabsTrigger value="users">Utilisateurs</TabsTrigger>
             </TabsList>
 
             <TabsContent value="stats">
@@ -140,6 +142,10 @@ export function AdminDashboardPage() {
 
             <TabsContent value="moderation">
               <AdminModerationQueue />
+            </TabsContent>
+
+            <TabsContent value="users">
+              <AdminUsersManagement />
             </TabsContent>
           </Tabs>
         </div>
