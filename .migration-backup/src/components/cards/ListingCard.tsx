@@ -120,7 +120,7 @@ export function ListingCard({ listing, variant = 'default', compareEnabled = fal
   }
 
   return (
-    <Link to={`/listing/${listing.id}`} className="block">
+    <Link to={`/listing/${listing.id}`} className="block" onClick={handleSelectForComparison}>
       <div className="rounded-xl border border-white/10 bg-white/[0.03] overflow-hidden group hover:border-[#E67E22]/40 hover:bg-white/[0.05] transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:shadow-black/20">
         <div className="relative aspect-[4/3] overflow-hidden">
           <img
