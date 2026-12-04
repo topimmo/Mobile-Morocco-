@@ -26,8 +26,9 @@ const categories = [
 const communityCards = [
   { title: 'Vendeurs', description: 'Publiez vos produits et touchez des milliers d\'acheteurs.', icon: Store, color: 'bg-green-500/15 text-green-400', link: '/register' },
   { title: 'Techniciens', description: 'Proposez vos services de réparation et trouvez des clients.', icon: Wrench, color: 'bg-blue-500/15 text-blue-400', link: '/register' },
-  { title: 'Boutiques', description: 'Créez votre vitrine en ligne et fidélisez vos clients.', icon: Package, color: 'bg-purple-500/15 text-purple-400', link: '/stores' },
+  { title: 'Ateliers de réparation', description: 'Présentez votre atelier et accueillez de nouveaux clients.', icon: Wrench, color: 'bg-purple-500/15 text-purple-400', link: '/register' },
   { title: 'Annonceurs', description: 'Atteignez votre audience avec des publicités ciblées.', icon: Zap, color: 'bg-orange-500/15 text-orange-400', link: '/register' },
+  { title: 'Visiteurs', description: 'Explorez les annonces, comparez les appareils et contactez les vendeurs.', icon: Smartphone, color: 'bg-cyan-500/15 text-cyan-400', link: '/register' },
 ];
 
 type FeaturedService = {
