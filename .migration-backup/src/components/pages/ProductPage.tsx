@@ -1,90 +1,80 @@
-import { Link } from 'react-router-dom';
 import { useState } from 'react';
+import { Link, useParams, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Star, Phone, MessageCircle, Share2, MapPin, ChevronRight, Store, Eye, Calendar, TriangleAlert as AlertTriangle, Flag, Heart, Clock } from 'lucide-react';
+import { Search, ChevronRight, ChevronDown, SlidersHorizontal, Grid2x2 as Grid, List, MapPin, Filter, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { PublicLayout } from '@/components/layout';
 import { ListingCard } from '@/components/cards';
-import { AdBanner, SidebarAd } from '@/components/ads';
+import { EmptyState } from '@/components/shared';
+import { AdBanner, SidebarAd, FooterAd } from '@/components/ads';
 
-const listing = {
-  id: 1,
-  title: 'iPhone 15 Pro Max 256GB - Titanium Blue',
-  price: 14999,
-  condition: 'Neuf',
-  images: [
-    'https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=600&q=80',
-    'https://images.unsplash.com/photo-1695048133098-792f7c8e3b0c?w=600&q=80',
-    'https://images.unsplash.com/photo-1695048132832-b41495f4e8e5?w=600&q=80',
-  ],
-  views: 234,
-  postedDate: '15 Janvier 2024',
-  description: 'iPhone 15 Pro Max 256GB couleur Titanium Blue. Appareil neuf, sous emballage scellé avec garantie Apple. Importé directement des États-Unis. Facture disponible sur demande.',
-  specs: [
-    { label: 'Marque', value: 'Apple' },
-    { label: 'Modèle', value: 'iPhone 15 Pro Max' },
-    { label: 'Stockage', value: '256 GB' },
-    { label: 'Couleur', value: 'Titanium Blue' },
-    { label: 'État', value: 'Neuf sous emballage' },
-    { label: 'Garantie', value: 'Apple 1 an' },
-  ],
-  seller: {
-    name: 'TechImport Maroc',
-    type: 'Fournisseur',
-    location: 'Casablanca',
-    rating: 4.8,
-    reviews: 128,
-    memberSince: 'Janvier 2022',
-    responseTime: '< 1 heure',
-    verified: true,
-    phone: '+212 6XX-XXXXXX',
-    whatsapp: '+212 6XX-XXXXXX',
-  },
-};
-
-const relatedListings = [
-  {
-    id: 2,
-    title: 'iPhone 15 Pro 128GB',
-    price: 12999,
-    image: 'https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=300&q=80',
-    location: 'Rabat',
-    condition: 'Neuf',
-  },
-  {
-    id: 3,
-    title: 'Samsung Galaxy S24 Ultra',
-    price: 13499,
-    image: 'https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?w=300&q=80',
-    location: 'Casablanca',
-    condition: 'Neuf',
-  },
-  {
-    id: 4,
-    title: 'Google Pixel 8 Pro',
-    price: 10999,
-    image: 'https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=300&q=80',
-    location: 'Marrakech',
-    condition: 'Occasion',
-  },
+const listings = [
+  { id: 1, title: 'iPhone 15 Pro Max 256GB', price: 14999, condition: 'Neuf', image: 'https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=400&q=80', location: 'Casablanca', seller: 'TechImport Maroc', sellerType: 'Fournisseur', views: 234, postedDate: '2 jours' },
+  { id: 2, title: 'Samsung Galaxy S24 Ultra', price: 13499, condition: 'Neuf', image: 'https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?w=400&q=80', location: 'Rabat', seller: 'MobileShop', sellerType: 'Vendeur', views: 189, postedDate: '3 jours' },
+  { id: 3, title: 'Google Pixel 8 Pro', price: 10999, condition: 'Occasion', image: 'https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=400&q=80', location: 'Marrakech', seller: 'Ahmed', sellerType: 'Particulier', views: 156, postedDate: '5 jours' },
+  { id: 4, title: 'OnePlus 12', price: 8999, condition: 'Neuf', image: 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=400&q=80', location: 'Fès', seller: 'OnePlus Store', sellerType: 'Fournisseur', views: 98, postedDate: '1 semaine' },
+  { id: 5, title: 'Xiaomi 14 Pro', price: 7999, condition: 'Neuf', image: 'https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?w=400&q=80', location: 'Tanger', seller: 'Xiaomi Maroc', sellerType: 'Vendeur', views: 145, postedDate: '4 jours' },
+  { id: 6, title: 'Oppo Find X7 Ultra', price: 9499, condition: 'Occasion', image: 'https://images.unsplash.com/photo-1574944985070-8f3ebc6b79d2?w=400&q=80', location: 'Agadir', seller: 'Mohammed', sellerType: 'Particulier', views: 67, postedDate: '1 jour' },
 ];
 
-export function ProductPage() {
-  const [shareFeedback, setShareFeedback] = useState('');
-  const handleShare = async () => {
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: listing.title, url: window.location.href });
-      } else {
-        await navigator.clipboard.writeText(window.location.href);
-        setShareFeedback('Lien copié.');
-      }
-    } catch {
-      setShareFeedback('Le partage a été annulé ou n’est pas disponible sur cet appareil.');
-    }
+const CATEGORY_MAP: Record<string, { title: string; count: number }> = {
+  '/phones': { title: 'Smartphones', count: 1250 },
+  '/spare-parts': { title: 'Pièces Téléphones', count: 890 },
+  '/phone-parts': { title: 'Pièces Téléphones', count: 890 },
+  '/computers': { title: 'Ordinateurs', count: 680 },
+  '/computer-parts': { title: 'Pièces Ordinateurs', count: 420 },
+  '/equipment': { title: 'Équipements', count: 560 },
+  '/category': { title: 'Toutes les catégories', count: 3800 },
+};
+
+const cities = ['Toutes les villes', 'Casablanca', 'Rabat', 'Marrakech', 'Fès', 'Tanger', 'Agadir', 'Meknès', 'Oujda'];
+const conditions = ['Neuf', 'Occasion', 'Reconditionné'];
+const priceRanges = ['Moins de 3000 MAD', '3000 - 6000 MAD', '6000 - 10000 MAD', 'Plus de 10000 MAD'];
+
+const stagger = { hidden: { opacity: 0 }, visible: { opacity: 1, transition: { staggerChildren: 0.05 } } };
+const fadeUp = { hidden: { opacity: 0, y: 15 }, visible: { opacity: 1, y: 0, transition: { duration: 0.3 } } };
+
+export function CategoryPage() {
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [sortBy, setSortBy] = useState('recent');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedCity, setSelectedCity] = useState('Toutes les villes');
+  const [selectedConditions, setSelectedConditions] = useState<string[]>([]);
+  const [selectedPriceRanges, setSelectedPriceRanges] = useState<string[]>([]);
+  const filteredListings = listings
+    .filter((item) => !searchTerm.trim() || item.title.toLowerCase().includes(searchTerm.trim().toLowerCase()))
+    .filter((item) => selectedCity === 'Toutes les villes' || item.location === selectedCity)
+    .filter((item) => selectedConditions.length === 0 || selectedConditions.includes(item.condition))
+    .filter((item) => selectedPriceRanges.length === 0 || selectedPriceRanges.some((range) => {
+      if (range === 'Moins de 3000 MAD') return item.price < 3000;
+      if (range === '3000 - 6000 MAD') return item.price >= 3000 && item.price <= 6000;
+      if (range === '6000 - 10000 MAD') return item.price > 6000 && item.price <= 10000;
+      return item.price > 10000;
+    }))
+    .sort((a, b) => sortBy === 'price-asc' ? a.price - b.price : sortBy === 'price-desc' ? b.price - a.price : sortBy === 'views' ? b.views - a.views : 0);
+  const resetFilters = () => {
+    setSearchTerm('');
+    setSelectedCity('Toutes les villes');
+    setSelectedConditions([]);
+    setSelectedPriceRanges([]);
+    setSortBy('recent');
   };
+
+  const location = useLocation();
+  const { slug } = useParams();
+
+  const categoryInfo = CATEGORY_MAP[location.pathname] || CATEGORY_MAP['/category'];
+  const pageTitle = slug ? slug.charAt(0).toUpperCase() + slug.slice(1).replace(/-/g, ' ') : categoryInfo.title;
 
   return (
     <PublicLayout>
@@ -94,257 +84,140 @@ export function ProductPage() {
           <div className="flex items-center gap-2 text-xs text-[#64748B]">
             <Link to="/" className="hover:text-[#E67E22] transition-colors">Accueil</Link>
             <ChevronRight className="h-3 w-3" />
-            <Link to="/phones" className="hover:text-[#E67E22] transition-colors">Smartphones</Link>
-            <ChevronRight className="h-3 w-3" />
-            <span className="text-white truncate">{listing.title}</span>
+            <span className="text-white">{pageTitle}</span>
           </div>
         </div>
       </div>
 
-      {/* Listing Section */}
-      <section className="container mx-auto px-4 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Listing Images */}
-          <div className="lg:col-span-2">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="aspect-square rounded-xl overflow-hidden glass-card border border-white/10"
-              >
-                <img 
-                  src={listing.images[0]} 
-                  alt={listing.title}
-                  className="w-full h-full object-cover"
-                />
-              </motion.div>
-              <div className="grid grid-cols-2 gap-4">
-                {listing.images.slice(1).map((image, index) => (
-                  <motion.div
-                    key={index}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: (index + 1) * 0.1 }}
-                    className="aspect-square rounded-xl overflow-hidden glass-card border border-white/10"
-                  >
-                    <img 
-                      src={image} 
-                      alt={`${listing.title} ${index + 2}`}
-                      className="w-full h-full object-cover"
-                    />
-                  </motion.div>
-                ))}
-                
-                {/* Ad in gallery */}
-                <div className="aspect-square">
-                  <AdBanner placement="product" />
-                </div>
+      {/* Category Header */}
+      <section className="container mx-auto px-4 py-6">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <h1 className="text-2xl md:text-3xl font-grotesk font-bold text-white">{pageTitle}</h1>
+            <p className="text-sm text-[#64748B] mt-1">{categoryInfo.count.toLocaleString()} annonces disponibles</p>
+          </div>
+          <div className="flex gap-2 w-full md:w-auto">
+            <div className="relative flex-1 md:w-80">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#64748B]" />
+              <Input value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Rechercher dans cette catégorie..." className="pl-10 h-10 bg-white/5 border-white/10 text-sm" />
+            </div>
+            <Button variant="outline" className="lg:hidden border-white/10 text-[#A0AEC0] h-10" onClick={() => setFiltersOpen(!filtersOpen)}>
+              <Filter className="h-4 w-4 mr-1.5" />
+              Filtres
+            </Button>
+          </div>
+        </div>
+      </section>
+
+      {/* Ad Banner */}
+      <section className="container mx-auto px-4 pb-4">
+        <AdBanner placement="category" />
+      </section>
+
+      {/* Main Content */}
+      <section className="container mx-auto px-4 py-6">
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+          {/* Filters Sidebar */}
+          <div className={`space-y-4 ${filtersOpen ? 'block' : 'hidden lg:block'}`}>
+            <div className="flex items-center justify-between">
+              <h3 className="font-grotesk font-semibold text-white text-sm flex items-center gap-2">
+                <SlidersHorizontal className="h-4 w-4" />
+                Filtres
+              </h3>
+              <div className="flex items-center gap-2">
+                <Button type="button" variant="ghost" size="sm" onClick={resetFilters} className="text-[#E67E22] text-xs h-7 px-2">Réinitialiser</Button>
+                <Button variant="ghost" size="sm" className="lg:hidden text-[#64748B] h-7 px-2" onClick={() => setFiltersOpen(false)}>
+                  <X className="h-4 w-4" />
+                </Button>
               </div>
             </div>
-          </div>
 
-          {/* Listing Info */}
-          <div className="space-y-6">
-            <div>
-              <div className="flex items-center gap-2 mb-3">
-                <Badge className="bg-green-500/20 text-green-400 border-0">
-                  {listing.condition}
-                </Badge>
-                <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                  <Eye className="h-4 w-4" />
-                  {listing.views} vues
-                </div>
-              </div>
-              <h1 className="text-2xl font-grotesk font-bold mb-2">{listing.title}</h1>
-              <div className="flex items-center gap-2 text-muted-foreground text-sm">
-                <Calendar className="h-4 w-4" />
-                Publié le {listing.postedDate}
+            {/* City */}
+            <div className="rounded-xl p-4 border border-white/10 bg-white/[0.03]">
+              <h4 className="font-semibold text-white text-xs mb-3 flex items-center justify-between">
+                <span className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5" /> Ville</span>
+                <ChevronDown className="h-3.5 w-3.5 text-[#64748B]" />
+              </h4>
+              <Select value={selectedCity} onValueChange={setSelectedCity}>
+                <SelectTrigger className="bg-white/5 border-white/10 h-9 text-xs"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {cities.map((city) => (<SelectItem key={city} value={city}>{city}</SelectItem>))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Condition */}
+            <div className="rounded-xl p-4 border border-white/10 bg-white/[0.03]">
+              <h4 className="font-semibold text-white text-xs mb-3 flex items-center justify-between">État <ChevronDown className="h-3.5 w-3.5 text-[#64748B]" /></h4>
+              <div className="space-y-2.5">
+                {conditions.map((condition) => (
+                  <label key={condition} className="flex items-center gap-2.5 cursor-pointer group">
+                    <Checkbox className="h-4 w-4" checked={selectedConditions.includes(condition)} onCheckedChange={(checked) => setSelectedConditions((current) => checked ? [...current, condition] : current.filter((value) => value !== condition))} />
+                    <span className="text-xs text-[#A0AEC0] group-hover:text-white transition-colors">{condition}</span>
+                  </label>
+                ))}
               </div>
             </div>
 
             {/* Price */}
-            <div className="glass-card rounded-xl p-6 border border-white/10">
-              <p className="text-4xl font-mono-jet font-bold text-primary mb-4">
-                {listing.price.toLocaleString()} MAD
-              </p>
-              <p className="text-sm text-muted-foreground mb-4">
-                Prix indicatif - Négociez directement avec le vendeur
-              </p>
-
-              {/* Contact Buttons */}
-              <div className="space-y-3">
-                <Button disabled title="Coordonnées réelles du vendeur non disponibles" className="w-full h-12 bg-green-600/40 text-lg">
-                  <Phone className="h-5 w-5 mr-2" />
-                  Coordonnées du vendeur non disponibles
-                </Button>
-                <Button disabled title="Numéro WhatsApp réel non disponible" variant="outline" className="w-full h-12 border-green-600 text-green-400 hover:bg-green-600/20">
-                  <MessageCircle className="h-5 w-5 mr-2" />
-                  WhatsApp
-                </Button>
-              </div>
-
-              <div className="flex gap-2 mt-4">
-                <Button disabled title="La sauvegarde sera activée après connexion des annonces réelles" variant="outline" size="sm" className="flex-1 border-white/10">
-                  <Heart className="h-4 w-4 mr-1" />
-                  Sauvegarder
-                </Button>
-                <Button type="button" onClick={() => void handleShare()} variant="outline" size="sm" className="flex-1 border-white/10">
-                  <Share2 className="h-4 w-4 mr-1" />
-                  Partager
-                </Button>
-              </div>
-              {shareFeedback && <p role="status" className="mt-2 text-xs text-muted-foreground">{shareFeedback}</p>}
-            </div>
-
-            {/* Seller Info */}
-            <div className="glass-card rounded-xl p-4 border border-white/10">
-              <div className="flex items-center gap-4 mb-4">
-                <div className="w-14 h-14 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center">
-                  <Store className="h-7 w-7 text-white" />
-                </div>
-                <div className="flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold">{listing.seller.name}</span>
-                    {listing.seller.verified && (
-                      <Badge className="bg-accent/20 text-accent border-0 text-xs">Vérifié</Badge>
-                    )}
-                  </div>
-                  <Badge variant="outline" className="text-xs mt-1">
-                    {listing.seller.type}
-                  </Badge>
-                </div>
-              </div>
-
-              <div className="space-y-2 text-sm">
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <MapPin className="h-4 w-4" />
-                  {listing.seller.location}
-                </div>
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <Clock className="h-4 w-4" />
-                  Répond en {listing.seller.responseTime}
-                </div>
-                <div className="flex items-center gap-2">
-                  <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-                  <span className="font-medium">{listing.seller.rating}</span>
-                  <span className="text-muted-foreground">({listing.seller.reviews} avis)</span>
-                </div>
-                <div className="text-muted-foreground">
-                  Membre depuis {listing.seller.memberSince}
-                </div>
-              </div>
-
-              <Link to="/seller/1"><Button variant="outline" size="sm" className="w-full mt-4 border-white/10">
-                Voir le profil du vendeur
-              </Button></Link>
-            </div>
-
-            {/* Report Button */}
-            <Button disabled title="Signaler une annonce sera disponible avec les annonces réelles" variant="ghost" size="sm" className="w-full text-muted-foreground">
-              <Flag className="h-4 w-4 mr-2" />
-              Signaler cette annonce
-            </Button>
-
-            {/* Sidebar Ad */}
-            <SidebarAd maxAds={1} />
-          </div>
-        </div>
-      </section>
-
-      {/* Listing Details Tabs */}
-      <section className="container mx-auto px-4 py-8">
-        <Tabs defaultValue="description" className="w-full">
-          <TabsList className="glass-card border border-white/10 p-1">
-            <TabsTrigger value="description">Description</TabsTrigger>
-            <TabsTrigger value="specs">Caractéristiques</TabsTrigger>
-          </TabsList>
-          
-          <TabsContent value="description" className="mt-6">
-            <div className="glass-card rounded-xl p-6 border border-white/10">
-              <p className="text-muted-foreground leading-relaxed whitespace-pre-line">{listing.description}</p>
-            </div>
-          </TabsContent>
-          
-          <TabsContent value="specs" className="mt-6">
-            <div className="glass-card rounded-xl p-6 border border-white/10">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {listing.specs.map((spec, index) => (
-                  <div key={index} className="flex justify-between py-3 border-b border-white/10 last:border-0">
-                    <span className="text-muted-foreground">{spec.label}</span>
-                    <span className="font-medium">{spec.value}</span>
-                  </div>
+            <div className="rounded-xl p-4 border border-white/10 bg-white/[0.03]">
+              <h4 className="font-semibold text-white text-xs mb-3 flex items-center justify-between">Prix <ChevronDown className="h-3.5 w-3.5 text-[#64748B]" /></h4>
+              <div className="space-y-2.5">
+                {priceRanges.map((range) => (
+                  <label key={range} className="flex items-center gap-2.5 cursor-pointer group">
+                    <Checkbox className="h-4 w-4" checked={selectedPriceRanges.includes(range)} onCheckedChange={(checked) => setSelectedPriceRanges((current) => checked ? [...current, range] : current.filter((value) => value !== range))} />
+                    <span className="text-xs text-[#A0AEC0] group-hover:text-white transition-colors">{range}</span>
+                  </label>
                 ))}
               </div>
             </div>
-          </TabsContent>
-        </Tabs>
-      </section>
 
-      {/* Safety Notice */}
-      <section className="container mx-auto px-4 py-8">
-        <div className="glass-card rounded-xl p-6 border border-yellow-500/20 bg-yellow-500/5">
-          <div className="flex items-start gap-4">
-            <AlertTriangle className="h-6 w-6 text-yellow-400 flex-shrink-0 mt-1" />
-            <div>
-              <h4 className="font-semibold text-yellow-200 mb-2">Conseils de Sécurité</h4>
-              <ul className="text-sm text-muted-foreground space-y-1">
-                <li>• Rencontrez le vendeur dans un lieu public et sûr</li>
-                <li>• Vérifiez le produit avant tout échange d'argent</li>
-                <li>• Méfiez-vous des prix trop bas ou des offres trop belles</li>
-                <li>• Ne partagez jamais vos informations bancaires</li>
-                <li>• Mobile Maroc ne participe à aucune transaction</li>
-              </ul>
+            <SidebarAd maxAds={1} />
+          </div>
+
+          {/* Listings */}
+          <div className="lg:col-span-3">
+            {/* Sort & View */}
+            <div className="flex items-center justify-between gap-4 mb-5">
+              <Select value={sortBy} onValueChange={setSortBy}>
+                <SelectTrigger className="w-[180px] bg-white/5 border-white/10 h-9 text-xs"><SelectValue placeholder="Trier par" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="recent">Plus récentes</SelectItem>
+                  <SelectItem value="price-asc">Prix croissant</SelectItem>
+                  <SelectItem value="price-desc">Prix décroissant</SelectItem>
+                  <SelectItem value="views">Plus vues</SelectItem>
+                </SelectContent>
+              </Select>
+              <div className="flex items-center gap-1.5">
+                <Button variant={viewMode === 'grid' ? 'default' : 'outline'} size="icon" onClick={() => setViewMode('grid')} className={`h-8 w-8 ${viewMode === 'grid' ? 'bg-[#E67E22]' : 'border-white/10'}`}>
+                  <Grid className="h-3.5 w-3.5" />
+                </Button>
+                <Button variant={viewMode === 'list' ? 'default' : 'outline'} size="icon" onClick={() => setViewMode('list')} className={`h-8 w-8 ${viewMode === 'list' ? 'bg-[#E67E22]' : 'border-white/10'}`}>
+                  <List className="h-3.5 w-3.5" />
+                </Button>
+              </div>
             </div>
+
+            {filteredListings.length > 0 ? (
+              <>
+                <motion.div variants={stagger} initial="hidden" animate="visible" className={`grid gap-4 ${viewMode === 'grid' ? 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3' : 'grid-cols-1'}`}>
+                  {filteredListings.map((listing) => (
+                    <motion.div key={listing.id} variants={fadeUp}>
+                      <ListingCard listing={listing} variant={viewMode === 'list' ? 'list' : 'default'} compareEnabled={location.pathname === '/phones'} />
+                    </motion.div>
+                  ))}
+                </motion.div>
+
+                <p className="mt-6 text-center text-xs text-[#64748B]">{filteredListings.length} annonces affichées</p>
+              </>
+            ) : (
+              <EmptyState type="listings" />
+            )}
           </div>
         </div>
       </section>
 
-      {/* Related Listings */}
-      <section className="container mx-auto px-4 py-8">
-        <h2 className="text-2xl font-grotesk font-bold mb-6">Annonces Similaires</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {relatedListings.map((item, index) => (
-            <motion.div
-              key={item.id}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.1 }}
-              className="glass-card rounded-xl border border-white/10 overflow-hidden group hover:border-primary/50 transition-all"
-            >
-              <div className="aspect-square overflow-hidden relative">
-                <img 
-                  src={item.image} 
-                  alt={item.title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                />
-                <Badge className="absolute top-3 left-3 bg-green-500/80 text-white">
-                  {item.condition}
-                </Badge>
-              </div>
-              <div className="p-4">
-                <h3 className="font-semibold mb-2 group-hover:text-primary transition-colors line-clamp-2">
-                  {item.title}
-                </h3>
-                <div className="flex items-center gap-2 mb-2 text-sm text-muted-foreground">
-                  <MapPin className="h-4 w-4" />
-                  {item.location}
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-lg font-mono-jet font-bold text-primary">
-                    {item.price.toLocaleString()} MAD
-                  </span>
-                  <span className="text-xs text-muted-foreground">Contact indisponible</span>
-                </div>
-              </div>
-            </motion.div>
-          ))}
-        </div>
-      </section>
-
-      {/* Footer Ad */}
-      <section className="container mx-auto px-4 py-8">
-        <AdBanner placement="footer" />
-      </section>
+      <section className="container mx-auto px-4 py-6"><FooterAd /></section>
     </PublicLayout>
   );
 }
