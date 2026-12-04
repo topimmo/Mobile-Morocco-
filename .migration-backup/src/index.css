@@ -6,8 +6,8 @@
 
 @layer base {
   :root {
-    --background: 218 23% 7%;
-    --foreground: 0 0% 100%;
+    --background: 40 27% 96%;
+    --foreground: 213 25% 14%;
 
     --card: 0 0% 100%;
     --card-foreground: 222.2 84% 4.9%;
@@ -15,16 +15,16 @@
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
 
-    --primary: 27 85% 52%;
+    --primary: 17 68% 50%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 210 40% 96.1%;
     --secondary-foreground: 222.2 47.4% 11.2%;
 
-    --muted: 217 33% 17%;
-    --muted-foreground: 215 16% 47%;
+    --muted: 38 18% 92%;
+    --muted-foreground: 211 13% 43%;
 
-    --accent: 189 100% 50%;
+    --accent: 151 48% 28%;
     --accent-foreground: 0 0% 100%;
 
     --destructive: 6 78% 57%;
@@ -33,9 +33,9 @@
     --success: 145 63% 49%;
     --warning: 36 100% 50%;
 
-    --border: 0 0% 100%;
-    --input: 0 0% 100%;
-    --ring: 189 100% 50%;
+    --border: 38 18% 88%;
+    --input: 38 18% 88%;
+    --ring: 17 68% 50%;
 
     --radius: 0.75rem;
   }
@@ -89,7 +89,7 @@
 
 @layer utilities {
   .font-grotesk {
-    font-family: 'Space Grotesk', sans-serif;
+    font-family: 'Manrope', sans-serif;
   }
   
   .font-mono-jet {
@@ -97,7 +97,7 @@
   }
   
   .font-outfit {
-    font-family: 'Outfit', sans-serif;
+    font-family: 'DM Sans', sans-serif;
   }
   
   .font-tajawal {
@@ -105,9 +105,9 @@
   }
   
   .glass-card {
-    background: rgba(255, 255, 255, 0.05);
+    background: #FFFFFF;
     backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid #E7E2D9;
   }
   
   .grid-pattern {
@@ -129,7 +129,7 @@
     background: transparent;
   }
   .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.1);
+    background: #D8D2C8;
     border-radius: 2px;
   }
   .custom-scrollbar::-webkit-scrollbar-thumb:hover {
