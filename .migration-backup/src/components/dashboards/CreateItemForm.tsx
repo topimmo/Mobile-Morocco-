@@ -4,7 +4,7 @@ import { PackagePlus, Plus, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { getStoreByUserId, createItem } from '@/lib/supabase/stores';
 import { supabase } from '@/lib/supabase/client';
-import { uploadImages } from '@/lib/supabase/storage';
+import { uploadImages, deleteImages } from '@/lib/supabase/storage';
 import type { StoreWithRelations } from '@/lib/supabase/stores';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -91,7 +91,8 @@ export function CreateItemForm({ language, onCreated }: Props) {
           );
           if (imageError) {
             console.error('Product image records could not be saved:', imageError);
-            imageWarning = ar ? 'تعذر ربط بعض الصور بالمنتج.' : 'Certaines photos n’ont pas pu être associées au produit.';
+            await deleteImages(urls);
+            imageWarning = ar ? 'تعذر ربط الصور بالمنتج، وتمت محاولة حذف الملفات غير المرتبطة.' : 'Les photos n’ont pas pu être associées au produit ; leur suppression a été tentée.';
           }
         }
         if (errors.length > 0) imageWarning = ar ? 'تعذر رفع بعض الصور.' : 'Certaines photos n’ont pas pu être téléversées.';
