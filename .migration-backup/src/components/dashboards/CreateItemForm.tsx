@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { PackagePlus, Plus, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { getStoreByUserId, createItem } from '@/lib/supabase/stores';
@@ -13,6 +14,7 @@ interface Props { language: 'ar' | 'fr'; onCreated?: () => void }
 
 export function CreateItemForm({ language, onCreated }: Props) {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const ar = language === 'ar';
   const [store, setStore] = useState<StoreWithRelations | null>(null);
   const [checkingStore, setCheckingStore] = useState(true);
@@ -78,7 +80,7 @@ export function CreateItemForm({ language, onCreated }: Props) {
   };
 
   if (checkingStore) return <div className="glass-card rounded-xl p-4 text-sm text-muted-foreground">{ar ? 'جارٍ التحقق من المتجر...' : 'Vérification du magasin...'}</div>;
-  if (!store) return <div className="glass-card rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"><p className="text-sm text-muted-foreground">{ar ? 'أنشئ ملف متجرك أولاً قبل إضافة المنتجات.' : 'Créez d’abord votre profil magasin avant d’ajouter des produits.'}</p><Button type="button" variant="outline" onClick={() => window.history.replaceState(null, '', '/dashboard?view=store')}>{ar ? 'إعداد المتجر' : 'Configurer le magasin'}</Button></div>;
+  if (!store) return <div className="glass-card rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"><p className="text-sm text-muted-foreground">{ar ? 'أنشئ ملف متجرك أولاً قبل إضافة المنتجات.' : 'Créez d’abord votre profil magasin avant d’ajouter des produits.'}</p><Button type="button" variant="outline" onClick={() => navigate('/dashboard?view=store')}>{ar ? 'إعداد المتجر' : 'Configurer le magasin'}</Button></div>;
 
   return (
     <section className="space-y-4">
