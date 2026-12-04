@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Loader as Loader2 } from 'lucide-react';
 import { Sidebar, DashboardView } from './Sidebar';
@@ -85,6 +85,7 @@ function DashboardContent({ language, activeView, accountType }: { language: 'ar
 export default function VendorDashboard() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   useEffect(() => {
     if (loading) return;
@@ -113,7 +114,7 @@ export default function VendorDashboard() {
 
   const [language, setLanguage] = useState<'ar' | 'fr'>('fr');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [activeView, setActiveView] = useState<DashboardView>('dashboard');
+  const [activeView, setActiveView] = useState<DashboardView>(() => new URLSearchParams(location.search).get('view') === 'support' ? 'support' : 'dashboard');
 
   if (loading || !user) {
     return (

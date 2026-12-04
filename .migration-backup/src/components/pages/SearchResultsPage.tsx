@@ -1,7 +1,7 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Search, X, Filter, MapPin } from 'lucide-react';
+import { Search, X, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PublicLayout } from '@/components/layout';
@@ -59,14 +59,25 @@ const searchResults = [
 const suggestedSearches = ['iPhone 15 Pro', 'Samsung S24', 'Réparation écran', 'Chargeur rapide', 'Coque protection'];
 
 export function SearchResultsPage() {
-  const [searchQuery, setSearchQuery] = useState('iPhone 15');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchQuery, setSearchQuery] = useState(searchParams.get('q') || '');
+  useEffect(() => { setSearchQuery(searchParams.get('q') || ''); }, [searchParams]);
+  const filteredResults = searchResults.filter((item) => {
+    const query = searchQuery.trim().toLocaleLowerCase();
+    return !query || [item.title, item.seller, item.location].some((value) => value.toLocaleLowerCase().includes(query));
+  });
+  const handleSearch = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const query = searchQuery.trim();
+    setSearchParams(query ? { q: query } : {});
+  };
 
   return (
     <PublicLayout>
       {/* Search Header */}
       <section className="border-b border-white/5">
         <div className="container mx-auto px-4 py-6">
-          <div className="flex flex-col md:flex-row gap-3 items-center">
+          <form onSubmit={handleSearch} className="flex flex-col md:flex-row gap-3 items-center">
             <div className="relative flex-1 w-full">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-[#64748B]" />
               <Input
@@ -81,11 +92,11 @@ export function SearchResultsPage() {
                 </button>
               )}
             </div>
-            <Button className="h-12 px-6 bg-[#E67E22] hover:bg-[#D35400] text-white">
-              <Filter className="h-4 w-4 mr-2" />
-              Filtres
+            <Button type="submit" className="h-12 px-6 bg-[#E67E22] hover:bg-[#D35400] text-white">
+              <Search className="h-4 w-4 mr-2" />
+              Rechercher
             </Button>
-          </div>
+          </form>
           <div className="flex flex-wrap gap-2 mt-4">
             <span className="text-xs text-[#64748B]">Suggestions:</span>
             {suggestedSearches.map((s) => (
@@ -110,18 +121,18 @@ export function SearchResultsPage() {
               <h2 className="text-lg font-grotesk font-semibold text-white">
                 Résultats pour "<span className="text-[#E67E22]">{searchQuery}</span>"
               </h2>
-              <span className="text-xs text-[#64748B]">{searchResults.length} annonces</span>
+              <span className="text-xs text-[#64748B]">{filteredResults.length} annonces</span>
             </div>
 
-            {searchResults.length > 0 ? (
+            {filteredResults.length > 0 ? (
               <>
                 <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {searchResults.map((listing) => (
+                  {filteredResults.map((listing) => (
                     <ListingCard key={listing.id} listing={listing} />
                   ))}
                 </motion.div>
                 <div className="text-center mt-8">
-                  <Button variant="outline" className="border-white/10 text-[#A0AEC0] px-8">Charger plus</Button>
+                  <p className="text-xs text-[#64748B]">Fin des résultats disponibles</p>
                 </div>
               </>
             ) : (

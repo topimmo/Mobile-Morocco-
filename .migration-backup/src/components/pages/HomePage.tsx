@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   Search, ChevronRight, Star, Phone, MapPin, Wrench, Store,
@@ -175,8 +175,28 @@ const fadeUp = {
 };
 
 export function HomePage() {
+  const navigate = useNavigate();
+  const handleSearch = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const query = String(formData.get('q') || '').trim();
+    if (query) navigate(`/search?q=${encodeURIComponent(query)}`);
+  };
+
   return (
     <PublicLayout>
+      {/* TEMPORARY: remove this notice when the launch is ready */}
+      <div
+        role="status"
+        dir="rtl"
+        className="border-b border-[#E67E22]/30 bg-[#E67E22]/10 px-4 py-3 text-center"
+      >
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm text-white sm:text-base">
+          <Clock className="h-4 w-4 shrink-0 text-[#E67E22]" aria-hidden="true" />
+          <strong className="font-tajawal font-bold text-[#F39C12]">قريباً!</strong>
+          <span className="font-tajawal">نعمل على تجهيز Mobile Morocco لإطلاقه بحلته الجديدة. الموقع قيد التطوير حالياً، ونشكركم على صبركم.</span>
+        </div>
+      </div>
       {/* Hero Section */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-[#E67E22]/10 via-transparent to-[#00D9FF]/5" />
@@ -195,10 +215,10 @@ export function HomePage() {
             <p className="text-base md:text-lg text-[#A0AEC0] mb-8 max-w-xl mx-auto">
               Trouvez des smartphones, ordinateurs, pièces détachées et services de réparation. Contactez directement les vendeurs.
             </p>
-            <form className="flex gap-2 max-w-2xl mx-auto" onSubmit={(e) => e.preventDefault()}>
+            <form className="flex gap-2 max-w-2xl mx-auto" onSubmit={handleSearch}>
               <div className="relative flex-1">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-[#64748B]" />
-                <Input placeholder="Rechercher un produit, service ou boutique..." className="pl-12 h-12 md:h-14 bg-white/5 border-white/10 text-sm md:text-base placeholder:text-[#64748B]" />
+                <Input name="q" required placeholder="Rechercher un produit, service ou boutique..." className="pl-12 h-12 md:h-14 bg-white/5 border-white/10 text-sm md:text-base placeholder:text-[#64748B]" />
               </div>
               <Button className="h-12 md:h-14 px-6 md:px-8 bg-[#E67E22] hover:bg-[#D35400] text-white font-medium">Rechercher</Button>
             </form>

@@ -28,6 +28,7 @@ const listings = [
 
 const CATEGORY_MAP: Record<string, { title: string; count: number }> = {
   '/phones': { title: 'Smartphones', count: 1250 },
+  '/spare-parts': { title: 'Pièces Téléphones', count: 890 },
   '/phone-parts': { title: 'Pièces Téléphones', count: 890 },
   '/computers': { title: 'Ordinateurs', count: 680 },
   '/computer-parts': { title: 'Pièces Ordinateurs', count: 420 },
@@ -46,6 +47,29 @@ export function CategoryPage() {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [sortBy, setSortBy] = useState('recent');
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedCity, setSelectedCity] = useState('Toutes les villes');
+  const [selectedConditions, setSelectedConditions] = useState<string[]>([]);
+  const [selectedPriceRanges, setSelectedPriceRanges] = useState<string[]>([]);
+  const filteredListings = listings
+    .filter((item) => !searchTerm.trim() || item.title.toLowerCase().includes(searchTerm.trim().toLowerCase()))
+    .filter((item) => selectedCity === 'Toutes les villes' || item.location === selectedCity)
+    .filter((item) => selectedConditions.length === 0 || selectedConditions.includes(item.condition))
+    .filter((item) => selectedPriceRanges.length === 0 || selectedPriceRanges.some((range) => {
+      if (range === 'Moins de 3000 MAD') return item.price < 3000;
+      if (range === '3000 - 6000 MAD') return item.price >= 3000 && item.price <= 6000;
+      if (range === '6000 - 10000 MAD') return item.price > 6000 && item.price <= 10000;
+      return item.price > 10000;
+    }))
+    .sort((a, b) => sortBy === 'price-asc' ? a.price - b.price : sortBy === 'price-desc' ? b.price - a.price : sortBy === 'views' ? b.views - a.views : 0);
+  const resetFilters = () => {
+    setSearchTerm('');
+    setSelectedCity('Toutes les villes');
+    setSelectedConditions([]);
+    setSelectedPriceRanges([]);
+    setSortBy('recent');
+  };
+
   const location = useLocation();
   const { slug } = useParams();
 
@@ -75,7 +99,7 @@ export function CategoryPage() {
           <div className="flex gap-2 w-full md:w-auto">
             <div className="relative flex-1 md:w-80">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#64748B]" />
-              <Input placeholder="Rechercher dans cette catégorie..." className="pl-10 h-10 bg-white/5 border-white/10 text-sm" />
+              <Input value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Rechercher dans cette catégorie..." className="pl-10 h-10 bg-white/5 border-white/10 text-sm" />
             </div>
             <Button variant="outline" className="lg:hidden border-white/10 text-[#A0AEC0] h-10" onClick={() => setFiltersOpen(!filtersOpen)}>
               <Filter className="h-4 w-4 mr-1.5" />
@@ -101,7 +125,7 @@ export function CategoryPage() {
                 Filtres
               </h3>
               <div className="flex items-center gap-2">
-                <Button variant="ghost" size="sm" className="text-[#E67E22] text-xs h-7 px-2">Réinitialiser</Button>
+                <Button type="button" variant="ghost" size="sm" onClick={resetFilters} className="text-[#E67E22] text-xs h-7 px-2">Réinitialiser</Button>
                 <Button variant="ghost" size="sm" className="lg:hidden text-[#64748B] h-7 px-2" onClick={() => setFiltersOpen(false)}>
                   <X className="h-4 w-4" />
                 </Button>
@@ -114,7 +138,7 @@ export function CategoryPage() {
                 <span className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5" /> Ville</span>
                 <ChevronDown className="h-3.5 w-3.5 text-[#64748B]" />
               </h4>
-              <Select defaultValue="Toutes les villes">
+              <Select value={selectedCity} onValueChange={setSelectedCity}>
                 <SelectTrigger className="bg-white/5 border-white/10 h-9 text-xs"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {cities.map((city) => (<SelectItem key={city} value={city}>{city}</SelectItem>))}
@@ -128,7 +152,7 @@ export function CategoryPage() {
               <div className="space-y-2.5">
                 {conditions.map((condition) => (
                   <label key={condition} className="flex items-center gap-2.5 cursor-pointer group">
-                    <Checkbox className="h-4 w-4" />
+                    <Checkbox className="h-4 w-4" checked={selectedConditions.includes(condition)} onCheckedChange={(checked) => setSelectedConditions((current) => checked ? [...current, condition] : current.filter((value) => value !== condition))} />
                     <span className="text-xs text-[#A0AEC0] group-hover:text-white transition-colors">{condition}</span>
                   </label>
                 ))}
@@ -141,7 +165,7 @@ export function CategoryPage() {
               <div className="space-y-2.5">
                 {priceRanges.map((range) => (
                   <label key={range} className="flex items-center gap-2.5 cursor-pointer group">
-                    <Checkbox className="h-4 w-4" />
+                    <Checkbox className="h-4 w-4" checked={selectedPriceRanges.includes(range)} onCheckedChange={(checked) => setSelectedPriceRanges((current) => checked ? [...current, range] : current.filter((value) => value !== range))} />
                     <span className="text-xs text-[#A0AEC0] group-hover:text-white transition-colors">{range}</span>
                   </label>
                 ))}
@@ -174,24 +198,17 @@ export function CategoryPage() {
               </div>
             </div>
 
-            {listings.length > 0 ? (
+            {filteredListings.length > 0 ? (
               <>
                 <motion.div variants={stagger} initial="hidden" animate="visible" className={`grid gap-4 ${viewMode === 'grid' ? 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3' : 'grid-cols-1'}`}>
-                  {listings.map((listing) => (
+                  {filteredListings.map((listing) => (
                     <motion.div key={listing.id} variants={fadeUp}>
                       <ListingCard listing={listing} variant={viewMode === 'list' ? 'list' : 'default'} />
                     </motion.div>
                   ))}
                 </motion.div>
 
-                {/* Pagination */}
-                <div className="flex items-center justify-center gap-2 mt-8">
-                  <Button variant="outline" size="sm" className="border-white/10 text-xs">Précédent</Button>
-                  <Button size="sm" className="bg-[#E67E22] text-xs h-8 w-8 p-0">1</Button>
-                  <Button variant="outline" size="sm" className="border-white/10 text-xs h-8 w-8 p-0">2</Button>
-                  <Button variant="outline" size="sm" className="border-white/10 text-xs h-8 w-8 p-0">3</Button>
-                  <Button variant="outline" size="sm" className="border-white/10 text-xs">Suivant</Button>
-                </div>
+                <p className="mt-6 text-center text-xs text-[#64748B]">{filteredListings.length} annonces affichées</p>
               </>
             ) : (
               <EmptyState type="listings" />

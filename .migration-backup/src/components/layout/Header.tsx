@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { useAuth } from '@/contexts/AuthContext';
 import { Search, Menu, X, CirclePlus as PlusCircle, ChevronDown, Bell, User, Smartphone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -25,6 +26,8 @@ export function Header() {
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const navigate = useNavigate();
   const location = useLocation();
+  const { user } = useAuth();
+  const publishPath = user ? '/dashboard' : '/login';
 
   const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -114,21 +117,22 @@ export function Header() {
             </button>
 
             {/* Notifications */}
-            <button className="relative flex h-9 w-9 items-center justify-center rounded-lg text-[#A0AEC0] hover:text-white hover:bg-white/5 transition-colors">
+            <button type="button" onClick={() => navigate(user ? '/dashboard?view=support' : '/login', user ? undefined : { state: { from: { pathname: '/dashboard' } } })} aria-label="Notifications" className="relative flex h-9 w-9 items-center justify-center rounded-lg text-[#A0AEC0] hover:text-white hover:bg-white/5 transition-colors">
               <Bell className="h-5 w-5" />
               <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-[#E67E22]" />
             </button>
 
             {/* User */}
             <Link
-              to="/register"
+              to={user ? '/profile' : '/login'}
+              aria-label={user ? 'Mon profil' : 'Connexion'}
               className="hidden sm:flex h-9 w-9 items-center justify-center rounded-lg text-[#A0AEC0] hover:text-white hover:bg-white/5 transition-colors"
             >
               <User className="h-5 w-5" />
             </Link>
 
             {/* Post Ad CTA */}
-            <Link to="/post-ad">
+            <Link to={publishPath} state={user ? undefined : { from: { pathname: '/dashboard' } }}>
               <Button size="sm" className="bg-gradient-to-r from-[#E67E22] to-[#D35400] hover:from-[#D35400] hover:to-[#C0392B] text-white font-medium shadow-lg shadow-orange-500/20 gap-1.5">
                 <PlusCircle className="h-4 w-4" />
                 <span className="hidden sm:inline">Publier</span>
@@ -199,13 +203,13 @@ export function Header() {
             ))}
 
             <div className="pt-3 border-t border-white/10 mt-3 space-y-2">
-              <Link to="/register" onClick={() => setMobileMenuOpen(false)}>
+              <Link to={user ? '/profile' : '/login'} onClick={() => setMobileMenuOpen(false)}>
                 <Button variant="outline" className="w-full border-white/10 text-[#A0AEC0] hover:text-white">
                   <User className="h-4 w-4 mr-2" />
-                  S'inscrire / Connexion
+                  {user ? 'Mon profil' : 'S’inscrire / Connexion'}
                 </Button>
               </Link>
-              <Link to="/post-ad" onClick={() => setMobileMenuOpen(false)}>
+              <Link to={publishPath} state={user ? undefined : { from: { pathname: '/dashboard' } }} onClick={() => setMobileMenuOpen(false)}>
                 <Button className="w-full bg-gradient-to-r from-[#E67E22] to-[#D35400] text-white mt-2">
                   <PlusCircle className="h-4 w-4 mr-2" />
                   Publier une Annonce

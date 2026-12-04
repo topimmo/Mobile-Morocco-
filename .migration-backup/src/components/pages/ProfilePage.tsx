@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import Navigation from '@/components/Navigation';
@@ -15,9 +15,11 @@ import { User, Mail, Phone, MapPin, Shield, Loader as Loader2, Camera } from 'lu
 import { supabase } from '@/lib/supabase/client';
 
 export function ProfilePage() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, signOut } = useAuth();
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   
   const [profileData, setProfileData] = useState({
@@ -34,6 +36,10 @@ export function ProfilePage() {
   }, [user, authLoading, navigate]);
 
   useEffect(() => {
+    setAvatarUrl(user?.profile?.avatar_url || null);
+  }, [user?.profile?.avatar_url]);
+
+  useEffect(() => {
     if (user?.profile) {
       setProfileData({
         full_name: user.profile.full_name || '',
@@ -43,6 +49,32 @@ export function ProfilePage() {
       });
     }
   }, [user]);
+
+  const handleAvatarChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !user?.id) return;
+    setIsLoading(true);
+    setMessage(null);
+    try {
+      const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+      if (!allowedTypes.includes(file.type)) throw new Error('Choisissez une image JPG, PNG ou WebP.');
+      if (file.size > 5 * 1024 * 1024) throw new Error('La taille maximale de la photo est de 5 Mo.');
+      const extension = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+      const path = `${user.id}/avatars/${Date.now()}.${extension}`;
+      const { error: uploadError } = await supabase.storage.from('item-images').upload(path, file, { contentType: file.type, upsert: false });
+      if (uploadError) throw uploadError;
+      const { data: publicData } = supabase.storage.from('item-images').getPublicUrl(path);
+      const { error: profileError } = await supabase.from('profiles').update({ avatar_url: publicData.publicUrl }).eq('id', user.id);
+      if (profileError) throw profileError;
+      setAvatarUrl(publicData.publicUrl);
+      setMessage({ type: 'success', text: 'Photo de profil mise à jour.' });
+    } catch (err) {
+      setMessage({ type: 'error', text: err instanceof Error ? err.message : 'Impossible de mettre à jour la photo.' });
+    } finally {
+      setIsLoading(false);
+      event.target.value = '';
+    }
+  };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setProfileData({
@@ -140,12 +172,13 @@ export function ProfilePage() {
 
                     <div className="flex items-center space-x-4">
                       <Avatar className="h-20 w-20">
-                        <AvatarImage src={user.profile?.avatar_url || undefined} />
+                        <AvatarImage src={avatarUrl || undefined} />
                         <AvatarFallback className="text-lg">{initials}</AvatarFallback>
                       </Avatar>
-                      <Button variant="outline" size="sm">
+                      <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleAvatarChange} />
+                      <Button type="button" variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} disabled={isLoading}>
                         <Camera className="mr-2 h-4 w-4" />
-                        Changer la photo
+                        {isLoading ? 'Mise à jour...' : 'Changer la photo'}
                       </Button>
                     </div>
 
@@ -253,9 +286,13 @@ export function ProfilePage() {
                       <p className="text-sm text-muted-foreground mb-4">
                         Vous êtes actuellement connecté sur cet appareil
                       </p>
-                      <Button variant="outline" onClick={() => {
-                        // Sign out will be handled by auth context
-                        navigate('/login');
+                      <Button variant="outline" onClick={async () => {
+                        try {
+                          await signOut();
+                          navigate('/login', { replace: true });
+                        } catch (err: any) {
+                          setMessage({ type: 'error', text: err.message || 'Erreur lors de la déconnexion' });
+                        }
                       }}>
                         Se déconnecter
                       </Button>

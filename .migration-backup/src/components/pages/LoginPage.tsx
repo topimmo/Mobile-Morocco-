@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { getCurrentUser } from '@/lib/supabase/auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -43,17 +42,18 @@ export function LoginPage() {
     setError('');
 
     try {
-      await signIn(formData.email, formData.password);
-      const currentUser = await getCurrentUser();
-      const profile = currentUser?.profile;
-      const accountType = profile?.user_type || (profile?.role === 'agent' ? 'technician' : profile?.role === 'merchant' ? 'seller' : 'visitor');
+      const currentUser = await signIn(formData.email, formData.password);
+      const profile = currentUser.profile;
+      const accountType = profile?.user_type
+        || (profile?.role === 'agent' ? 'technician' : profile?.role === 'merchant' ? 'seller' : profile?.role === 'user' ? 'visitor' : undefined);
 
-      // Never route a normal account into the administrator area.
+      // Send every account to its own area. Professional account types share
+      // the dashboard shell, which renders tools according to user_type.
       const defaultPath = profile?.role === 'admin' || profile?.is_admin
         ? '/admin'
-        : accountType === 'visitor' || !profile
-          ? '/'
-          : '/dashboard';
+        : accountType === 'repair_shop' || accountType === 'seller' || accountType === 'technician' || accountType === 'advertiser'
+          ? '/dashboard'
+          : '/profile';
 
       const safeRequestedPath =
         requestedPath && requestedPath !== '/dashboard' && requestedPath !== '/admin'
