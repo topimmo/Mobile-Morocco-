@@ -12,6 +12,7 @@ import {
   StoresPage, 
   ServicesPage,
   RepairShopsPage,
+  NotFoundPage,
   LoginPage,
   ProfilePage,
   ForgotPasswordPage,
@@ -77,6 +78,7 @@ function App() {
                 <Route path="/vendor/:id" element={<VendorProfilePage />} />
                 <Route path="/register" element={<RegisterPage />} />
                 <Route path="/auth/register" element={<RegisterPage />} />
+                <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </div>
           </Suspense>
