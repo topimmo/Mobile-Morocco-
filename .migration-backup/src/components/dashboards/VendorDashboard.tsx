@@ -117,7 +117,7 @@ function DashboardContent({ language, activeView, accountType }: { language: 'ar
 }
 
 export default function VendorDashboard() {
-  const { user, loading } = useAuth();
+  const { user, loading, signOut } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -125,11 +125,6 @@ export default function VendorDashboard() {
     if (loading) return;
     if (!user) {
       navigate('/login', { replace: true, state: { from: { pathname: '/dashboard' } } });
-      return;
-    }
-
-    if (!user.profile) {
-      navigate('/', { replace: true });
       return;
     }
 
@@ -158,9 +153,40 @@ export default function VendorDashboard() {
     );
   }
 
+  if (!user.profile) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <section className="glass-card w-full max-w-lg rounded-2xl p-6 sm:p-8 text-center space-y-4">
+          <h1 className="text-xl font-semibold">{language === 'ar' ? 'تعذر تحميل بيانات الحساب' : 'Profil du compte indisponible'}</h1>
+          <p className="text-sm text-muted-foreground">
+            {language === 'ar'
+              ? 'تم تسجيل دخولك، لكن لم نعثر على ملف الحساب المرتبط به. سجّل الخروج ثم حاول مجدداً، وإذا استمرت المشكلة تواصل مع الدعم.'
+              : 'Votre session est active, mais le profil associé est introuvable. Déconnectez-vous puis réessayez. Si le problème persiste, contactez le support.'}
+          </p>
+          <button
+            type="button"
+            className="inline-flex items-center justify-center rounded-lg bg-primary px-5 py-2.5 text-primary-foreground font-medium"
+            onClick={() => { void signOut().then(() => navigate('/login', { replace: true })).catch((error) => console.error('Sign out failed:', error)); }}
+          >
+            {language === 'ar' ? 'تسجيل الخروج' : 'Se déconnecter'}
+          </button>
+        </section>
+      </div>
+    );
+  }
+
   const allowedTypes = ['repair_shop', 'seller', 'technician', 'advertiser', 'visitor'];
-  const legacyProfessionalRole = user.profile?.role === 'merchant' || user.profile?.role === 'agent' || user.profile?.role === 'user';
-  if (!allowedTypes.includes(user.profile?.user_type || '') && !legacyProfessionalRole) return null;
+  const legacyProfessionalRole = user.profile.role === 'merchant' || user.profile.role === 'agent' || user.profile.role === 'user';
+  if (!allowedTypes.includes(user.profile.user_type || '') && !legacyProfessionalRole) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <section className="glass-card w-full max-w-lg rounded-2xl p-6 text-center space-y-3">
+          <h1 className="text-xl font-semibold">{language === 'ar' ? 'نوع الحساب غير معروف' : 'Type de compte non reconnu'}</h1>
+          <p className="text-sm text-muted-foreground">{language === 'ar' ? 'يرجى التواصل مع الدعم لمراجعة إعدادات الحساب.' : 'Contactez le support pour vérifier la configuration de votre compte.'}</p>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className={`min-h-screen bg-background grid-pattern ${language === 'ar' ? 'rtl' : 'ltr'}`}>
