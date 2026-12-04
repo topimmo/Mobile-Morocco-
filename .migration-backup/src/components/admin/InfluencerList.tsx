@@ -12,7 +12,6 @@ import {
 import { Badge } from "@/components/ui/badge";
 import {
   getAllInfluencers,
-  addSampleInfluencers,
   Influencer,
 } from "@/services/influencerService";
 import { useToast } from "@/components/ui/use-toast";
@@ -20,7 +19,6 @@ import { useToast } from "@/components/ui/use-toast";
 export default function InfluencerList() {
   const [influencers, setInfluencers] = useState<Influencer[]>([]);
   const [loading, setLoading] = useState(true);
-  const [addingInfluencers, setAddingInfluencers] = useState(false);
   const { toast } = useToast();
 
   const loadInfluencers = async () => {
@@ -44,27 +42,6 @@ export default function InfluencerList() {
     loadInfluencers();
   }, []);
 
-  const handleAddSampleInfluencers = async () => {
-    setAddingInfluencers(true);
-    try {
-      const count = await addSampleInfluencers();
-      toast({
-        title: "Success",
-        description: `Added ${count} influencers to the database`,
-      });
-      loadInfluencers();
-    } catch (error) {
-      console.error("Error adding sample influencers:", error);
-      toast({
-        title: "Error",
-        description: "Failed to add sample influencers",
-        variant: "destructive",
-      });
-    } finally {
-      setAddingInfluencers(false);
-    }
-  };
-
   const formatNumber = (num: number) => {
     if (num >= 1000000) {
       return (num / 1000000).toFixed(1) + "M";
@@ -78,20 +55,14 @@ export default function InfluencerList() {
     <div className="bg-white p-6 rounded-lg shadow-md">
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold">Influencer Management</h2>
-        <Button
-          onClick={handleAddSampleInfluencers}
-          disabled={addingInfluencers}
-        >
-          {addingInfluencers ? "Adding..." : "Add Sample Influencers"}
-        </Button>
+
       </div>
 
       {loading ? (
         <div className="text-center py-8">Loading influencers...</div>
       ) : influencers.length === 0 ? (
         <div className="text-center py-8">
-          <p className="mb-4">No influencers found in the database.</p>
-          <p>Click the button above to add sample influencers.</p>
+          <p>No influencers are registered in the database yet.</p>
         </div>
       ) : (
         <Table>
