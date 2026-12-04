@@ -226,7 +226,7 @@ export function RegisterPage() {
   const showShopName = userType === 'repair_shop' || userType === 'seller';
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="auth-page min-h-screen bg-[#F7F5F0] text-[#17212B]">
       {/* Legal Disclaimer Banner */}
       <div className="bg-yellow-500/10 border-b border-yellow-500/20">
         <div className="container mx-auto px-4 py-3">
