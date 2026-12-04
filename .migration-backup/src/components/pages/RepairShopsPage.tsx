@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Search, MapPin, Phone, MessageCircle, Wrench, RefreshCw, ChevronRight } from 'lucide-react';
 import { PublicLayout } from '@/components/layout';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { CitySelector, NeighborhoodAutocomplete } from '@/components/search';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/shared';
 import { supabase } from '@/lib/supabase/client';
@@ -22,7 +22,8 @@ type RepairShop = {
 export function RepairShopsPage() {
   const [shops, setShops] = useState<RepairShop[]>([]);
   const [search, setSearch] = useState('');
-  const [city, setCity] = useState('Toutes les villes');
+  const [cityId, setCityId] = useState('');
+  const [neighborhoodId, setNeighborhoodId] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
 
@@ -31,11 +32,12 @@ export function RepairShopsPage() {
     const load = async () => {
       setLoading(true);
       setLoadError(false);
-      const { data, error } = await supabase.from('repair_shops')
-        .select('id,name_ar,name_fr,description_ar,description_fr,address_ar,address_fr,phone,whatsapp,specialties,city:cities(name_fr),neighborhood:neighborhoods(name)')
-        .eq('status', 'approved')
-        .order('created_at', { ascending: false })
-        .limit(100);
+      let query = supabase.from('repair_shops')
+         .select('id,name_ar,name_fr,description_ar,description_fr,address_ar,address_fr,phone,whatsapp,specialties,city_id,neighborhood_id,city:cities(name_fr),neighborhood:neighborhoods(name)')
+        .eq('status', 'approved');
+      if (cityId) query = query.eq('city_id', cityId);
+      if (neighborhoodId) query = query.eq('neighborhood_id', neighborhoodId);
+      const { data, error } = await query.order('created_at', { ascending: false }).limit(100);
       if (!active) return;
       if (error) {
         console.error('Public repair shops load failed:', error);
@@ -57,19 +59,18 @@ export function RepairShopsPage() {
     };
     void load();
     return () => { active = false; };
-  }, []);
+  }, [cityId, neighborhoodId]);
 
   const filtered = useMemo(() => shops.filter(shop =>
-    (!search.trim() || [shop.name, shop.description, ...shop.specialties].some(value => value.toLowerCase().includes(search.trim().toLowerCase()))) &&
-    (city === 'Toutes les villes' || shop.location.toLowerCase().includes(city.toLowerCase()))
-  ), [shops, search, city]);
+    (!search.trim() || [shop.name, shop.description, ...shop.specialties].some(value => value.toLowerCase().includes(search.trim().toLowerCase())))
+  ), [shops, search]);
 
   const whatsappLink = (number: string) => number.replace(/\D/g, '').replace(/^0/, '212');
 
   return (
     <PublicLayout>
       <div className="border-b border-[#E7E2D9]"><div className="container mx-auto px-4 py-3 flex items-center gap-2 text-xs text-[#687482]"><Link to="/" className="hover:text-[#B95120]">Accueil</Link><ChevronRight className="h-3 w-3" /><span className="text-[#17212B]">Ateliers de réparation</span></div></div>
-      <section className="container mx-auto px-4 py-8"><div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4"><div><h1 className="text-2xl md:text-3xl font-grotesk font-bold text-[#17212B]">Ateliers de réparation</h1><p className="text-sm text-[#687482] mt-1">{loading ? 'Chargement...' : shops.length + ' ateliers approuvés'}</p></div><div className="flex gap-2"><div className="relative flex-1 md:w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#687482]" /><Input value={search} onChange={event => setSearch(event.target.value)} placeholder="Rechercher un atelier..." className="pl-10 h-10 bg-white border-[#E7E2D9]" /></div><Select value={city} onValueChange={setCity}><SelectTrigger className="w-[160px] bg-white border-[#E7E2D9]"><SelectValue /></SelectTrigger><SelectContent>{['Toutes les villes','Casablanca','Rabat','Marrakech','Fès','Tanger','Agadir','Meknès','Oujda'].map(value => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent></Select></div></div></section>
+      <section className="container mx-auto px-4 py-8"><div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4"><div><h1 className="text-2xl md:text-3xl font-grotesk font-bold text-[#17212B]">Ateliers de réparation</h1><p className="text-sm text-[#687482] mt-1">{loading ? 'Chargement...' : shops.length + ' ateliers approuvés'}</p></div><div className="flex gap-2"><div className="relative flex-1 md:w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#687482]" /><Input value={search} onChange={event => setSearch(event.target.value)} placeholder="Rechercher un atelier..." className="pl-10 h-10 bg-white border-[#E7E2D9]" /></div><div className="w-full md:w-56"><CitySelector value={cityId || undefined} onChange={(value) => { setCityId(value); setNeighborhoodId(''); }} language="fr" /></div>{cityId && <div className="w-full md:w-56"><NeighborhoodAutocomplete cityId={cityId} value={neighborhoodId || undefined} onChange={setNeighborhoodId} language="fr" /></div>}</div></div></section>
       <section className="container mx-auto px-4 pb-12">
         {loading ? <div className="py-12 text-center text-sm text-muted-foreground"><RefreshCw className="inline h-4 w-4 animate-spin mr-2" />Chargement des ateliers...</div>
         : loadError ? <p className="py-12 text-center text-sm text-red-600">Impossible de charger les ateliers. Veuillez réessayer.</p>
