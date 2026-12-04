@@ -38,12 +38,12 @@ export function ServicesPage() {
 
   return (
     <PublicLayout>
-      <div className="border-b border-white/5">
+      <div className="border-b border-[#E7E2D9]">
         <div className="container mx-auto px-4 py-3">
-          <div className="flex items-center gap-2 text-xs text-[#64748B]">
-            <Link to="/" className="hover:text-[#E67E22] transition-colors">Accueil</Link>
+          <div className="flex items-center gap-2 text-xs text-[#687482]">
+            <Link to="/" className="hover:text-[#B95120] transition-colors">Accueil</Link>
             <ChevronRight className="h-3 w-3" />
-            <span className="text-white">Services de Réparation</span>
+            <span className="text-[#17212B]">Services de Réparation</span>
           </div>
         </div>
       </div>
@@ -51,17 +51,17 @@ export function ServicesPage() {
       <section className="container mx-auto px-4 py-8">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
           <div>
-            <h1 className="text-2xl md:text-3xl font-grotesk font-bold text-white">Services de Réparation</h1>
-            <p className="text-sm text-[#64748B] mt-1">Trouvez un technicien certifié près de chez vous</p>
+            <h1 className="text-2xl md:text-3xl font-grotesk font-bold text-[#17212B]">Services de Réparation</h1>
+            <p className="text-sm text-[#687482] mt-1">Trouvez un technicien certifié près de chez vous</p>
           </div>
           <div className="flex gap-2">
             <div className="relative flex-1 md:w-64">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#64748B]" />
-              <Input value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Rechercher un service..." className="pl-10 h-10 bg-white/5 border-white/10 text-sm" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#687482]" />
+              <Input value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Rechercher un service..." className="pl-10 h-10 bg-white border-[#E7E2D9] text-sm" />
             </div>
             <Select value={selectedCity} onValueChange={setSelectedCity}>
-              <SelectTrigger className="w-[160px] bg-white/5 border-white/10 h-10 text-xs">
-                <MapPin className="h-3.5 w-3.5 mr-1.5 text-[#64748B]" />
+              <SelectTrigger className="w-[160px] bg-white border-[#E7E2D9] h-10 text-xs">
+                <MapPin className="h-3.5 w-3.5 mr-1.5 text-[#687482]" />
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -77,12 +77,12 @@ export function ServicesPage() {
           <motion.div variants={stagger} initial="hidden" animate="visible" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredServices.map((service) => (
               <motion.div key={service.id} variants={fadeUp}>
-                <div className="rounded-xl border border-white/10 bg-white/[0.03] overflow-hidden group hover:border-[#E67E22]/40 transition-all duration-200">
+                <div className="rounded-xl border border-[#E7E2D9] bg-white overflow-hidden group hover:border-[#D65B2A]/40 transition-all duration-200">
                   <div className="relative h-44 overflow-hidden">
                     <img src={service.image} alt={service.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-                    <div className="absolute bottom-3 left-3 right-3">
-                      <Badge className="bg-[#E67E22] text-white text-[10px] mb-2">
+                    <div className="absolute bottom-3 left-3 right-3 text-white">
+                      <Badge className="bg-[#D65B2A] text-white text-[10px] mb-2">
                         <Wrench className="h-3 w-3 mr-1" />
                         Service
                       </Badge>
@@ -90,17 +90,17 @@ export function ServicesPage() {
                     </div>
                   </div>
                   <div className="p-4">
-                    <div className="flex items-center gap-2 text-xs text-[#A0AEC0]">
-                      {service.verified && <Shield className="h-3.5 w-3.5 text-[#00D9FF]" />}
+                    <div className="flex items-center gap-2 text-xs text-[#687482]">
+                      {service.verified && <Shield className="h-3.5 w-3.5 text-[#174A3A]" />}
                       <span className="font-medium">{service.provider}</span>
                     </div>
-                    <div className="flex items-center gap-3 mt-2 text-xs text-[#64748B]">
+                    <div className="flex items-center gap-3 mt-2 text-xs text-[#687482]">
                       <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{service.location}</span>
                       <span className="flex items-center gap-1"><Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />{service.rating} ({service.reviews})</span>
                     </div>
-                    <div className="flex items-center justify-between mt-4 pt-3 border-t border-white/5">
-                      <span className="font-mono-jet text-sm font-bold text-[#E67E22]">{service.price}</span>
-                      <span className="text-xs text-[#64748B]">Coordonnées du prestataire non disponibles</span>
+                    <div className="flex items-center justify-between mt-4 pt-3 border-t border-[#E7E2D9]">
+                      <span className="font-mono-jet text-sm font-bold text-[#D65B2A]">{service.price}</span>
+                      <span className="text-xs text-[#687482]">Coordonnées du prestataire non disponibles</span>
                     </div>
                   </div>
                 </div>
