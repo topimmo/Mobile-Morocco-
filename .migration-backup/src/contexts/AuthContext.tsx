@@ -117,8 +117,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           ));
 
           // A sign-up can create an authenticated session without passing through
-          // AuthContext.signIn(). Hydrate that new session after the auth lock is released.
-          if (event === 'SIGNED_IN') {
+          // AuthContext.signIn(). Also recheck suspension when a token is refreshed.
+          if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
             setTimeout(() => {
               void (async () => {
                 try {
