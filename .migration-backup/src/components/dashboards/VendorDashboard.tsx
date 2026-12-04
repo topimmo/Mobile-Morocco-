@@ -37,9 +37,7 @@ function DashboardContent({ language, activeView, accountType }: { language: 'ar
 
   // Visitor accounts get a simple personal hub with safe browsing shortcuts.
   if (accountType === 'visitor' || accountType === 'user') {
-    return activeView === 'support'
-      ? <NotificationsFeed language={language} />
-      : (
+    return (
         <section className="glass-card rounded-xl p-6 space-y-5">
           <div>
             <h2 className={`text-xl font-semibold mb-2 ${isArabic ? 'font-tajawal text-right' : ''}`}>
@@ -68,7 +66,7 @@ function DashboardContent({ language, activeView, accountType }: { language: 'ar
             </Link>
           </div>
         </section>
-      );
+    );
   }
 
   // Main overview is shared only by professional accounts that manage products.

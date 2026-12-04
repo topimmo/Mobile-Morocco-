@@ -18,8 +18,9 @@ import ShareProduct from "./ShareProduct";
 import { useNavigate } from "react-router-dom";
 
 const ProductComparison = () => {
-  const { comparisonList, removeFromComparison, clearComparison } =
-    useComparison();
+  const { comparisonList, removeFromComparison, clearComparison } = useComparison();
+  const isComputerComparison = comparisonList.length > 0 && comparisonList[0].deviceType === 'computer';
+  const deviceLabel = isComputerComparison ? 'ordinateurs' : 'téléphones';
   const navigate = useNavigate();
 
   if (comparisonList.length === 0) {
@@ -36,7 +37,7 @@ const ProductComparison = () => {
                 <ArrowLeft className="h-4 w-4" />
                 Retour
               </Button>
-              <h1 className="text-3xl font-bold">Comparaison des téléphones</h1>
+              <h1 className="text-3xl font-bold">Comparaison des {deviceLabel}</h1>
             </div>
           </div>
 
@@ -45,17 +46,16 @@ const ProductComparison = () => {
               <Star className="h-12 w-12 text-gray-400" />
             </div>
             <h3 className="text-xl font-semibold mb-2 text-gray-900">
-              Aucun téléphone à comparer
+              Aucun {deviceLabel.slice(0, -1)} à comparer
             </h3>
             <p className="text-gray-500 mb-6">
-              Add téléphones to comparison by clicking the comparison icon on
-              product cards.
+              Ajoutez jusqu’à trois appareils depuis les cartes de la catégorie correspondante.
             </p>
             <Button 
-              onClick={() => navigate("/phones")}
+              onClick={() => navigate(isComputerComparison ? "/computers" : "/phones")}
               className="bg-primary text-white hover:bg-primary/90"
             >
-              Parcourir les téléphones
+              Parcourir les {deviceLabel}
             </Button>
           </div>
         </div>
@@ -188,24 +188,28 @@ const ProductComparison = () => {
                     {/* Caractéristiques */}
                     <div>
                       <h4 className="font-semibold text-sm mb-2">
-                        Specifications
+                        Caractéristiques
                       </h4>
                       <div className="space-y-1 text-sm">
                         {product.specs?.brand && (
                           <div className="flex justify-between">
-                            <span className="text-gray-500">Brand:</span>
+                            <span className="text-gray-500">Marque :</span>
                             <span>{product.specs.brand}</span>
                           </div>
                         )}
                         {product.specs?.model && (
                           <div className="flex justify-between">
-                            <span className="text-gray-500">Model:</span>
+                            <span className="text-gray-500">Modèle :</span>
                             <span>{product.specs.model}</span>
                           </div>
                         )}
+                        {product.specs?.processor && (<div className="flex justify-between"><span className="text-gray-500">Processeur :</span><span>{product.specs.processor}</span></div>)}
+                        {product.specs?.ram && (<div className="flex justify-between"><span className="text-gray-500">RAM :</span><span>{product.specs.ram}</span></div>)}
+                        {product.specs?.display && (<div className="flex justify-between"><span className="text-gray-500">Écran :</span><span>{product.specs.display}</span></div>)}
+                        {product.specs?.graphics && (<div className="flex justify-between"><span className="text-gray-500">Graphiques :</span><span>{product.specs.graphics}</span></div>)}
                         {product.specs?.storage && (
                           <div className="flex justify-between">
-                            <span className="text-gray-500">Storage:</span>
+                            <span className="text-gray-500">Stockage :</span>
                             <span>{product.specs.storage}</span>
                           </div>
                         )}
@@ -331,7 +335,7 @@ const ProductComparison = () => {
                 </p>
               </div>
               <div>
-                <h4 className="font-semibold mb-1">État du téléphone</h4>
+                <h4 className="font-semibold mb-1">État de l’appareil</h4>
                 <p className="text-gray-600">
                   Consider the condition of each product when making your
                   decision.

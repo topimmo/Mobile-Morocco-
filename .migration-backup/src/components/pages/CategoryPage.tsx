@@ -26,6 +26,8 @@ const listings = [
   { id: 6, title: 'Oppo Find X7 Ultra', price: 9499, condition: 'Occasion', image: 'https://images.unsplash.com/photo-1574944985070-8f3ebc6b79d2?w=400&q=80', location: 'Agadir', seller: 'Mohammed', sellerType: 'Particulier', views: 67, postedDate: '1 jour' },
 ];
 
+const computerListings = [{"id":"pc-101","title":"MacBook Pro 14 M3 Pro 18GB / 512GB","price":24999,"condition":"Neuf","image":"https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=500&q=80","location":"Casablanca","seller":"Apple Store Maroc","sellerType":"Fournisseur","views":312,"postedDate":"1 jour","specs":{"brand":"Apple","model":"MacBook Pro 14 M3 Pro","processor":"Apple M3 Pro","ram":"18 GB","storage":"512 GB SSD","display":"14.2 pouces","graphics":"GPU 18 cœurs"}},{"id":"pc-102","title":"Dell XPS 15 Core i7 16GB / 1TB SSD","price":18900,"condition":"Neuf","image":"https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?w=500&q=80","location":"Rabat","seller":"Digital House","sellerType":"Vendeur","views":241,"postedDate":"2 jours","specs":{"brand":"Dell","model":"XPS 15","processor":"Intel Core i7","ram":"16 GB","storage":"1 TB SSD","display":"15.6 pouces","graphics":"NVIDIA GeForce RTX"}},{"id":"pc-103","title":"Lenovo ThinkPad T14 Ryzen 7 16GB","price":11200,"condition":"Occasion","image":"https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=500&q=80","location":"Marrakech","seller":"Pro Laptop","sellerType":"Particulier","views":178,"postedDate":"4 jours","specs":{"brand":"Lenovo","model":"ThinkPad T14","processor":"AMD Ryzen 7","ram":"16 GB","storage":"512 GB SSD","display":"14 pouces","graphics":"AMD Radeon"}}];
+ 
 const CATEGORY_MAP: Record<string, { title: string; count: number }> = {
   '/phones': { title: 'Smartphones', count: 1250 },
   '/spare-parts': { title: 'Pièces Téléphones', count: 890 },
@@ -51,7 +53,10 @@ export function CategoryPage() {
   const [selectedCity, setSelectedCity] = useState('Toutes les villes');
   const [selectedConditions, setSelectedConditions] = useState<string[]>([]);
   const [selectedPriceRanges, setSelectedPriceRanges] = useState<string[]>([]);
-  const filteredListings = listings
+  const location = useLocation();
+  const isComputerCategory = location.pathname === '/computers';
+  const categoryListings = isComputerCategory ? computerListings : listings;
+  const filteredListings = categoryListings
     .filter((item) => !searchTerm.trim() || item.title.toLowerCase().includes(searchTerm.trim().toLowerCase()))
     .filter((item) => selectedCity === 'Toutes les villes' || item.location === selectedCity)
     .filter((item) => selectedConditions.length === 0 || selectedConditions.includes(item.condition))
@@ -70,7 +75,6 @@ export function CategoryPage() {
     setSortBy('recent');
   };
 
-  const location = useLocation();
   const { slug } = useParams();
 
   const categoryInfo = CATEGORY_MAP[location.pathname] || CATEGORY_MAP['/category'];
@@ -203,7 +207,7 @@ export function CategoryPage() {
                 <motion.div variants={stagger} initial="hidden" animate="visible" className={`grid gap-4 ${viewMode === 'grid' ? 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3' : 'grid-cols-1'}`}>
                   {filteredListings.map((listing) => (
                     <motion.div key={listing.id} variants={fadeUp}>
-                      <ListingCard listing={listing} variant={viewMode === 'list' ? 'list' : 'default'} compareEnabled={location.pathname === '/phones'} />
+                      <ListingCard listing={listing} variant={viewMode === 'list' ? 'list' : 'default'} compareEnabled={location.pathname === '/phones' || isComputerCategory} deviceType={isComputerCategory ? 'computer' : 'phone'} />
                     </motion.div>
                   ))}
                 </motion.div>
