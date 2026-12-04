@@ -19,7 +19,8 @@ import {
   AdminDashboardPage,
   ComparisonPage,
   ResetPasswordPage,
-  DonorPhonesPage
+  DonorPhonesPage,
+  FavoritesPage
 } from "./components/pages";
 import { AdsProvider } from "./lib/ads-context";
 import { AuthProvider } from "./contexts/AuthContext";
@@ -54,6 +55,7 @@ function App() {
                 <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                 <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
                 <Route path="/compare" element={<ComparisonPage />} />
+                <Route path="/favorites" element={<FavoritesPage />} />
                 <Route path="/" element={<HomePage />} />
                 <Route path="/home" element={<HomePage />} />
                 <Route path="/category" element={<CategoryPage />} />
