@@ -32,7 +32,7 @@ export function RepairShopsPage() {
       setLoading(true);
       setLoadError(false);
       const { data, error } = await supabase.from('repair_shops')
-        .select('id,name_ar,name_fr,description_ar,description_fr,address_ar,address_fr,phone,whatsapp,specialties,city:cities(name_fr),neighborhood:neighborhoods(name_fr)')
+        .select('id,name_ar,name_fr,description_ar,description_fr,address_ar,address_fr,phone,whatsapp,specialties,city:cities(name_fr),neighborhood:neighborhoods(name)')
         .eq('status', 'approved')
         .order('created_at', { ascending: false })
         .limit(100);
@@ -46,7 +46,7 @@ export function RepairShopsPage() {
           id: shop.id,
           name: shop.name_fr || shop.name_ar,
           description: shop.description_fr || shop.description_ar || '',
-          location: shop.city?.name_fr || shop.neighborhood?.name_fr || 'Maroc',
+          location: shop.city?.name_fr || shop.neighborhood?.name || 'Maroc',
           address: shop.address_fr || shop.address_ar || '',
           phone: shop.phone,
           whatsapp: shop.whatsapp,
