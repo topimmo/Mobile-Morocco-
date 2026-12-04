@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
-import { MapPin, Eye, Phone, Heart } from 'lucide-react';
+import { MapPin, Eye, Phone, Heart, BarChart2 } from 'lucide-react';
+import { useComparison } from '@/contexts/ComparisonContext';
+import { useToast } from '@/components/ui/use-toast';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
@@ -19,9 +21,34 @@ export interface ListingCardData {
 interface ListingCardProps {
   listing: ListingCardData;
   variant?: 'default' | 'compact' | 'list';
+  compareEnabled?: boolean;
 }
 
-export function ListingCard({ listing, variant = 'default' }: ListingCardProps) {
+export function ListingCard({ listing, variant = 'default', compareEnabled = false }: ListingCardProps) {
+  const { addToComparison, isInComparison } = useComparison();
+  const { toast } = useToast();
+  const compareProduct = {
+    id: String(listing.id),
+    title: listing.title,
+    price: listing.price,
+    currency: 'MAD',
+    condition: listing.condition === 'Neuf' ? 'new' as const : listing.condition === 'Reconditionné' ? 'refurbished' as const : 'used' as const,
+    image: listing.image,
+    sellerName: listing.seller,
+    sellerRating: 0,
+    location: listing.location,
+  };
+  const handleCompare = (event: React.MouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const alreadyAdded = isInComparison(compareProduct.id);
+    const added = addToComparison(compareProduct);
+    if (!added) {
+      toast({ title: 'Limite atteinte', description: 'Vous pouvez comparer jusqu’à 3 téléphones. Retirez-en un pour en ajouter un autre.', variant: 'destructive' });
+    } else if (!alreadyAdded) {
+      toast({ title: 'Ajouté à la comparaison', description: 'Ouvrez le comparateur pour voir les différences.' });
+    }
+  };
   if (variant === 'list') {
     return (
       <Link to={`/listing/${listing.id}`} className="block">
@@ -61,10 +88,12 @@ export function ListingCard({ listing, variant = 'default' }: ListingCardProps) 
               <span className="text-lg font-mono-jet font-bold text-[#E67E22]">
                 {listing.price.toLocaleString()} MAD
               </span>
-              <Button size="sm" variant="outline" className="border-[#E67E22]/30 text-[#E67E22] hover:bg-[#E67E22] hover:text-white text-xs h-8">
-                <Phone className="h-3 w-3 mr-1" />
-                Contacter
-              </Button>
+              <div className="flex items-center gap-2">
+                {compareEnabled && <Button size="icon" variant="outline" aria-label="Comparer ce téléphone" title="Ajouter à la comparaison" onClick={handleCompare} className="h-8 w-8 border-white/15 text-white"><BarChart2 className="h-4 w-4" /></Button>}
+                <Button size="sm" variant="outline" className="border-[#E67E22]/30 text-[#E67E22] hover:bg-[#E67E22] hover:text-white text-xs h-8">
+                  <Phone className="h-3 w-3 mr-1" />Contacter
+                </Button>
+              </div>
             </div>
           </div>
         </div>
@@ -88,10 +117,12 @@ export function ListingCard({ listing, variant = 'default' }: ListingCardProps) 
             <Eye className="h-3 w-3" />
             {listing.views}
           </div>
-          {/* Favorite button */}
-          <button className="absolute bottom-2.5 right-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-black/50 backdrop-blur-sm text-white/60 hover:text-red-400 hover:bg-black/70 transition-colors opacity-0 group-hover:opacity-100">
-            <Heart className="h-4 w-4" />
-          </button>
+          <div className="absolute bottom-2.5 right-2.5 flex items-center gap-2">
+            {compareEnabled && <button type="button" aria-label="Comparer ce téléphone" title="Ajouter à la comparaison" onClick={handleCompare} className="flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white hover:bg-sky-600 transition-colors"><BarChart2 className="h-4 w-4" /></button>}
+            <button type="button" aria-label="Favoris" className="flex h-8 w-8 items-center justify-center rounded-full bg-black/50 backdrop-blur-sm text-white/60 hover:text-red-400 hover:bg-black/70 transition-colors opacity-0 group-hover:opacity-100">
+              <Heart className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         <div className="p-3.5">
