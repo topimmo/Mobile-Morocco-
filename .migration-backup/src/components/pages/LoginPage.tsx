@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { getCurrentUser } from '@/lib/supabase/auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -43,9 +42,8 @@ export function LoginPage() {
     setError('');
 
     try {
-      await signIn(formData.email, formData.password);
-      const currentUser = await getCurrentUser();
-      const profile = currentUser?.profile;
+      const currentUser = await signIn(formData.email, formData.password);
+      const profile = currentUser.profile;
       const accountType = profile?.user_type || (profile?.role === 'agent' ? 'technician' : profile?.role === 'merchant' ? 'seller' : 'visitor');
 
       // Never route a normal account into the administrator area.
