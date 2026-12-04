@@ -17,6 +17,7 @@ import { ListingCard, type ListingCardData } from '@/components/cards';
 import { supabase } from '@/lib/supabase/client';
 import { EmptyState } from '@/components/shared';
 import { AdBanner, SidebarAd, FooterAd } from '@/components/ads';
+import { CitySelector, NeighborhoodAutocomplete } from '@/components/search';
 
 const CATEGORY_MAP: Record<string, { title: string }> = {
   '/phones': { title: 'Smartphones' },
@@ -46,7 +47,6 @@ const ITEM_TYPE_BY_ROUTE: Record<string, string> = {
 
 type CatalogCard = ListingCardData & { specs?: Record<string, string> };
 
-const cities = ['Toutes les villes', 'Casablanca', 'Rabat', 'Marrakech', 'Fès', 'Tanger', 'Agadir', 'Meknès', 'Oujda'];
 const conditions = ['Neuf', 'Occasion', 'Reconditionné'];
 const priceRanges = ['Moins de 3000 MAD', '3000 - 6000 MAD', '6000 - 10000 MAD', 'Plus de 10000 MAD'];
 
@@ -58,7 +58,8 @@ export function CategoryPage() {
   const [sortBy, setSortBy] = useState('recent');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCity, setSelectedCity] = useState('Toutes les villes');
+  const [selectedCityId, setSelectedCityId] = useState('');
+  const [selectedNeighborhoodId, setSelectedNeighborhoodId] = useState('');
   const [selectedConditions, setSelectedConditions] = useState<string[]>([]);
   const [selectedPriceRanges, setSelectedPriceRanges] = useState<string[]>([]);
   const [items, setItems] = useState<CatalogCard[]>([]);
@@ -78,10 +79,12 @@ export function CategoryPage() {
       setLoading(true);
       setLoadError(false);
       let query = supabase.from('items').select(
-        'id,item_type,title_ar,title_fr,price,price_text,currency,condition,brand,model,created_at,view_count,neighborhood_custom,images:item_images(image_url),store:stores(name_ar,name_fr,store_type),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)',
+        'id,item_type,title_ar,title_fr,price,price_text,currency,condition,brand,model,created_at,view_count,city_id,neighborhood_id,neighborhood_custom,phone,images:item_images(image_url),store:stores(name_ar,name_fr,store_type,phone),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)',
         { count: 'exact' }
       ).eq('status', 'approved');
       if (itemType) query = query.eq('item_type', itemType);
+      if (selectedCityId) query = query.eq('city_id', selectedCityId);
+      if (selectedNeighborhoodId) query = query.eq('neighborhood_id', selectedNeighborhoodId);
       const { data, error, count } = await query.order('created_at', { ascending: false }).limit(100);
       if (!active) return;
       if (error) {
@@ -103,6 +106,7 @@ export function CategoryPage() {
             location: item.city?.name_fr || item.neighborhood?.name || item.neighborhood_custom || 'Maroc',
             seller: item.store?.name_fr || item.store?.name_ar || 'Vendeur',
             sellerType: item.store?.store_type === 'individual' ? 'Particulier' : 'Fournisseur',
+            phone: item.phone || item.store?.phone || null,
             views: item.view_count || 0,
             postedDate: item.created_at ? new Date(item.created_at).toLocaleDateString('fr-MA') : undefined,
             specs,
@@ -115,11 +119,10 @@ export function CategoryPage() {
     };
     void loadItems();
     return () => { active = false; };
-  }, [itemType]);
+  }, [itemType, selectedCityId, selectedNeighborhoodId]);
 
   const filteredListings = items
     .filter(item => !searchTerm.trim() || item.title.toLowerCase().includes(searchTerm.trim().toLowerCase()))
-    .filter(item => selectedCity === 'Toutes les villes' || item.location.toLowerCase().includes(selectedCity.toLowerCase()))
     .filter(item => selectedConditions.length === 0 || selectedConditions.includes(item.condition))
     .filter(item => selectedPriceRanges.length === 0 || selectedPriceRanges.some(range => {
       if (range === 'Moins de 3000 MAD') return item.price < 3000;
@@ -130,7 +133,8 @@ export function CategoryPage() {
     .sort((a, b) => sortBy === 'price-asc' ? a.price - b.price : sortBy === 'price-desc' ? b.price - a.price : sortBy === 'views' ? b.views - a.views : 0);
   const resetFilters = () => {
     setSearchTerm('');
-    setSelectedCity('Toutes les villes');
+    setSelectedCityId('');
+    setSelectedNeighborhoodId('');
     setSelectedConditions([]);
     setSelectedPriceRanges([]);
     setSortBy('recent');
@@ -213,12 +217,8 @@ export function CategoryPage() {
                 <span className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5" /> Ville</span>
                 <ChevronDown className="h-3.5 w-3.5 text-[#687482]" />
               </h4>
-              <Select value={selectedCity} onValueChange={setSelectedCity}>
-                <SelectTrigger className="bg-white border-[#E7E2D9] h-9 text-xs"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {cities.map((city) => (<SelectItem key={city} value={city}>{city}</SelectItem>))}
-                </SelectContent>
-              </Select>
+              <CitySelector value={selectedCityId || undefined} onChange={(cityId) => { setSelectedCityId(cityId); setSelectedNeighborhoodId(''); }} language="fr" />
+              {selectedCityId && <div className="mt-3"><NeighborhoodAutocomplete cityId={selectedCityId} value={selectedNeighborhoodId || undefined} onChange={(neighborhoodId) => setSelectedNeighborhoodId(neighborhoodId)} language="fr" /></div>}
             </div>
 
             {/* Condition */}
