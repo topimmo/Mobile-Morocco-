@@ -49,11 +49,7 @@ export function LoginPage() {
 
       // Send every account to its own area. Professional account types share
       // the dashboard shell, which renders tools according to user_type.
-      const defaultPath = profile?.role === 'admin' || profile?.is_admin
-        ? '/admin'
-        : accountType === 'repair_shop' || accountType === 'seller' || accountType === 'technician' || accountType === 'advertiser'
-          ? '/dashboard'
-          : '/profile';
+      const defaultPath = profile?.role === 'admin' || profile?.is_admin ? '/admin' : '/dashboard';
 
       const safeRequestedPath =
         requestedPath && requestedPath !== '/dashboard' && requestedPath !== '/admin'
