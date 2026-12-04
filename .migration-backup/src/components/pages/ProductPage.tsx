@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Star, Phone, MessageCircle, Share2, MapPin, ChevronRight, Store, Eye, Calendar, TriangleAlert as AlertTriangle, Flag, Heart, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -71,6 +72,20 @@ const relatedListings = [
 ];
 
 export function ProductPage() {
+  const [shareFeedback, setShareFeedback] = useState('');
+  const handleShare = async () => {
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: listing.title, url: window.location.href });
+      } else {
+        await navigator.clipboard.writeText(window.location.href);
+        setShareFeedback('Lien copié.');
+      }
+    } catch {
+      setShareFeedback('Le partage a été annulé ou n’est pas disponible sur cet appareil.');
+    }
+  };
+
   return (
     <PublicLayout>
       {/* Breadcrumb */}
@@ -158,26 +173,27 @@ export function ProductPage() {
 
               {/* Contact Buttons */}
               <div className="space-y-3">
-                <Button className="w-full h-12 bg-green-600 hover:bg-green-700 text-lg">
+                <Button disabled title="Coordonnées réelles du vendeur non disponibles" className="w-full h-12 bg-green-600/40 text-lg">
                   <Phone className="h-5 w-5 mr-2" />
-                  Appeler: {listing.seller.phone}
+                  Coordonnées du vendeur non disponibles
                 </Button>
-                <Button variant="outline" className="w-full h-12 border-green-600 text-green-400 hover:bg-green-600/20">
+                <Button disabled title="Numéro WhatsApp réel non disponible" variant="outline" className="w-full h-12 border-green-600 text-green-400 hover:bg-green-600/20">
                   <MessageCircle className="h-5 w-5 mr-2" />
                   WhatsApp
                 </Button>
               </div>
 
               <div className="flex gap-2 mt-4">
-                <Button variant="outline" size="sm" className="flex-1 border-white/10">
+                <Button disabled title="La sauvegarde sera activée après connexion des annonces réelles" variant="outline" size="sm" className="flex-1 border-white/10">
                   <Heart className="h-4 w-4 mr-1" />
                   Sauvegarder
                 </Button>
-                <Button variant="outline" size="sm" className="flex-1 border-white/10">
+                <Button type="button" onClick={() => void handleShare()} variant="outline" size="sm" className="flex-1 border-white/10">
                   <Share2 className="h-4 w-4 mr-1" />
                   Partager
                 </Button>
               </div>
+              {shareFeedback && <p role="status" className="mt-2 text-xs text-muted-foreground">{shareFeedback}</p>}
             </div>
 
             {/* Seller Info */}
@@ -218,13 +234,13 @@ export function ProductPage() {
                 </div>
               </div>
 
-              <Button variant="outline" size="sm" className="w-full mt-4 border-white/10">
+              <Link to="/seller/1"><Button variant="outline" size="sm" className="w-full mt-4 border-white/10">
                 Voir le profil du vendeur
-              </Button>
+              </Button></Link>
             </div>
 
             {/* Report Button */}
-            <Button variant="ghost" size="sm" className="w-full text-muted-foreground">
+            <Button disabled title="Signaler une annonce sera disponible avec les annonces réelles" variant="ghost" size="sm" className="w-full text-muted-foreground">
               <Flag className="h-4 w-4 mr-2" />
               Signaler cette annonce
             </Button>
@@ -317,9 +333,7 @@ export function ProductPage() {
                   <span className="text-lg font-mono-jet font-bold text-primary">
                     {item.price.toLocaleString()} MAD
                   </span>
-                  <Button size="sm" variant="outline" className="border-primary text-primary">
-                    <Phone className="h-4 w-4" />
-                  </Button>
+                  <span className="text-xs text-muted-foreground">Contact indisponible</span>
                 </div>
               </div>
             </motion.div>
