@@ -15,7 +15,7 @@ export function FeaturedListingCard({ listing }: FeaturedListingCardProps) {
         {/* Featured Badge */}
         <div className="absolute top-0 left-0 right-0 z-10 bg-gradient-to-r from-[#E67E22] to-[#D35400] px-3 py-1.5 flex items-center gap-1.5">
           <Zap className="h-3 w-3 text-white" />
-          <span className="text-[10px] font-semibold text-white uppercase tracking-wider">En Vedette</span>
+          <span className="text-[10px] font-semibold text-white uppercase tracking-wider">Annonce récente</span>
         </div>
 
         <div className="relative aspect-[4/3] overflow-hidden mt-0">
