@@ -59,6 +59,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               email: authUser.email || null,
               profile: null,
             });
+          } else if (profiles[0]?.is_active === false) {
+            // Suspended accounts must not keep an authenticated application session.
+            await supabase.auth.signOut();
+            setUser(null);
           } else if (count && count > 1) {
             // Multiple profiles found - data integrity issue
             console.error('🔴 AuthContext: DUPLICATE PROFILES for user:', authUser.id, {
@@ -180,10 +184,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ]);
       if (result.error) throw result.error;
 
+      const profile = result.data?.[0] ?? null;
+      if (profile?.is_active === false) {
+        await supabase.auth.signOut();
+        setUser(null);
+        throw new Error('Ce compte a été suspendu. Contactez le support pour obtenir de l’aide.');
+      }
+
       const authenticatedUser: AuthUser = {
         id: data.user.id,
         email: data.user.email || null,
-        profile: result.data?.[0] ?? null,
+        profile,
       };
       setUser(authenticatedUser);
       setLoading(false);
