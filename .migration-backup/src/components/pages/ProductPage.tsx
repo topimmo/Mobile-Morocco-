@@ -117,14 +117,14 @@ export function ProductPage() {
   return (
     <PublicLayout>
       {/* Breadcrumb */}
-      <div className="border-b border-white/5">
+      <div className="border-b border-[#E7E2D9]">
         <div className="container mx-auto px-4 py-3">
-          <div className="flex items-center gap-2 text-xs text-[#64748B]">
-            <Link to="/" className="hover:text-[#E67E22] transition-colors">Accueil</Link>
+          <div className="flex items-center gap-2 text-xs text-[#687482]">
+            <Link to="/" className="hover:text-[#B95120] transition-colors">Accueil</Link>
             <ChevronRight className="h-3 w-3" />
-            <Link to="/phones" className="hover:text-[#E67E22] transition-colors">Smartphones</Link>
+            <Link to="/phones" className="hover:text-[#B95120] transition-colors">Smartphones</Link>
             <ChevronRight className="h-3 w-3" />
-            <span className="text-white truncate">{listing.title}</span>
+            <span className="text-[#17212B] truncate">{listing.title}</span>
           </div>
         </div>
       </div>
@@ -138,7 +138,7 @@ export function ProductPage() {
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="aspect-square rounded-xl overflow-hidden glass-card border border-white/10"
+                className="aspect-square rounded-xl overflow-hidden glass-card border border-[#E7E2D9]"
               >
                 <img 
                   src={listing.images[0]} 
@@ -153,7 +153,7 @@ export function ProductPage() {
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: (index + 1) * 0.1 }}
-                    className="aspect-square rounded-xl overflow-hidden glass-card border border-white/10"
+                    className="aspect-square rounded-xl overflow-hidden glass-card border border-[#E7E2D9]"
                   >
                     <img 
                       src={image} 
@@ -175,7 +175,7 @@ export function ProductPage() {
           <div className="space-y-6">
             <div>
               <div className="flex items-center gap-2 mb-3">
-                <Badge className="bg-green-500/20 text-green-400 border-0">
+                <Badge className="bg-green-500/20 text-green-700 border-0">
                   {listing.condition}
                 </Badge>
                 <div className="flex items-center gap-1 text-sm text-muted-foreground">
@@ -191,7 +191,7 @@ export function ProductPage() {
             </div>
 
             {/* Price */}
-            <div className="glass-card rounded-xl p-6 border border-white/10">
+            <div className="glass-card rounded-xl p-6 border border-[#E7E2D9]">
               <p className="text-4xl font-mono-jet font-bold text-primary mb-4">
                 {listing.price.toLocaleString()} MAD
               </p>
@@ -205,22 +205,22 @@ export function ProductPage() {
                   <Phone className="h-5 w-5 mr-2" />
                   Coordonnées du vendeur non disponibles
                 </Button>
-                <Button disabled title="Numéro WhatsApp réel non disponible" variant="outline" className="w-full h-12 border-green-600 text-green-400 hover:bg-green-600/20">
+                <Button disabled title="Numéro WhatsApp réel non disponible" variant="outline" className="w-full h-12 border-green-600 text-green-700 hover:bg-green-600/20">
                   <MessageCircle className="h-5 w-5 mr-2" />
                   WhatsApp
                 </Button>
               </div>
 
               <div className="flex gap-2 mt-4">
-                <Button type="button" onClick={handleCompare} variant="outline" size="sm" className="flex-1 border-white/10">
+                <Button type="button" onClick={handleCompare} variant="outline" size="sm" className="flex-1 border-[#E7E2D9]">
                   <BarChart2 className="h-4 w-4 mr-1" />
                   {isInComparison(String(listing.id)) ? 'Dans la comparaison' : 'Comparer'}
                 </Button>
-                <Button disabled title="La sauvegarde sera activée après connexion des annonces réelles" variant="outline" size="sm" className="flex-1 border-white/10">
+                <Button disabled title="La sauvegarde sera activée après connexion des annonces réelles" variant="outline" size="sm" className="flex-1 border-[#E7E2D9]">
                   <Heart className="h-4 w-4 mr-1" />
                   Sauvegarder
                 </Button>
-                <Button type="button" onClick={() => void handleShare()} variant="outline" size="sm" className="flex-1 border-white/10">
+                <Button type="button" onClick={() => void handleShare()} variant="outline" size="sm" className="flex-1 border-[#E7E2D9]">
                   <Share2 className="h-4 w-4 mr-1" />
                   Partager
                 </Button>
@@ -229,7 +229,7 @@ export function ProductPage() {
             </div>
 
             {/* Seller Info */}
-            <div className="glass-card rounded-xl p-4 border border-white/10">
+            <div className="glass-card rounded-xl p-4 border border-[#E7E2D9]">
               <div className="flex items-center gap-4 mb-4">
                 <div className="w-14 h-14 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center">
                   <Store className="h-7 w-7 text-white" />
@@ -266,7 +266,7 @@ export function ProductPage() {
                 </div>
               </div>
 
-              <Link to="/seller/1"><Button variant="outline" size="sm" className="w-full mt-4 border-white/10">
+              <Link to="/seller/1"><Button variant="outline" size="sm" className="w-full mt-4 border-[#E7E2D9]">
                 Voir le profil du vendeur
               </Button></Link>
             </div>
@@ -286,22 +286,22 @@ export function ProductPage() {
       {/* Listing Details Tabs */}
       <section className="container mx-auto px-4 py-8">
         <Tabs defaultValue="description" className="w-full">
-          <TabsList className="glass-card border border-white/10 p-1">
+          <TabsList className="glass-card border border-[#E7E2D9] p-1">
             <TabsTrigger value="description">Description</TabsTrigger>
             <TabsTrigger value="specs">Caractéristiques</TabsTrigger>
           </TabsList>
           
           <TabsContent value="description" className="mt-6">
-            <div className="glass-card rounded-xl p-6 border border-white/10">
+            <div className="glass-card rounded-xl p-6 border border-[#E7E2D9]">
               <p className="text-muted-foreground leading-relaxed whitespace-pre-line">{listing.description}</p>
             </div>
           </TabsContent>
           
           <TabsContent value="specs" className="mt-6">
-            <div className="glass-card rounded-xl p-6 border border-white/10">
+            <div className="glass-card rounded-xl p-6 border border-[#E7E2D9]">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {listing.specs.map((spec, index) => (
-                  <div key={index} className="flex justify-between py-3 border-b border-white/10 last:border-0">
+                  <div key={index} className="flex justify-between py-3 border-b border-[#E7E2D9] last:border-0">
                     <span className="text-muted-foreground">{spec.label}</span>
                     <span className="font-medium">{spec.value}</span>
                   </div>
@@ -341,7 +341,7 @@ export function ProductPage() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.1 }}
-              className="glass-card rounded-xl border border-white/10 overflow-hidden group hover:border-primary/50 transition-all"
+              className="glass-card rounded-xl border border-[#E7E2D9] overflow-hidden group hover:border-primary/50 transition-all"
             >
               <div className="aspect-square overflow-hidden relative">
                 <img 
