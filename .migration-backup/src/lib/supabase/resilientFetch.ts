@@ -1,5 +1,3 @@
-import type { Fetch } from '@supabase/supabase-js';
-
 /**
  * Resilient transport for Supabase reads.
  * Retries only idempotent GET requests after transient network/server failures.
@@ -8,7 +6,7 @@ import type { Fetch } from '@supabase/supabase-js';
 export function createResilientFetch(
   baseFetch: typeof fetch = fetch,
   maxRetries = 2,
-): Fetch {
+): typeof fetch {
   return async (input, init) => {
     const request = input instanceof Request ? input : undefined;
     const method = (init?.method || request?.method || 'GET').toUpperCase();
