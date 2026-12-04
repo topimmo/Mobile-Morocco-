@@ -39,7 +39,7 @@ const viewsByAccountType: Record<UserType, DashboardView[]> = {
   seller: ['dashboard', 'products', 'store', 'subscription', 'support'],
   technician: ['dashboard', 'subscription', 'support'],
   advertiser: ['dashboard', 'ads', 'subscription', 'support'],
-  visitor: [],
+  visitor: ['dashboard', 'support'],
 };
 
 function getAccountTypeLabel(type: string | null | undefined, language: 'ar' | 'fr') {
