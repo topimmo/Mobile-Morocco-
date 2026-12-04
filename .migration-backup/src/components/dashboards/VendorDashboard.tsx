@@ -13,6 +13,12 @@ import { RepairShopManagement } from './RepairShopManagement';
 import { SellerStoreManagement } from './SellerStoreManagement';
 import { CreateItemForm } from './CreateItemForm';
 
+function resolveDashboardView(search: string): DashboardView {
+  const candidate = new URLSearchParams(search).get('view');
+  const allowed: DashboardView[] = ['dashboard', 'products', 'store', 'ads', 'subscription', 'support'];
+  return candidate && allowed.includes(candidate as DashboardView) ? candidate as DashboardView : 'dashboard';
+}
+
 function DashboardContent({ language, activeView, accountType }: { language: 'ar' | 'fr'; activeView: DashboardView; accountType?: string }) {
   const isArabic = language === 'ar';
   const [productsRefresh, setProductsRefresh] = useState(0);
@@ -141,7 +147,16 @@ export default function VendorDashboard() {
 
   const [language, setLanguage] = useState<'ar' | 'fr'>('fr');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [activeView, setActiveView] = useState<DashboardView>(() => new URLSearchParams(location.search).get('view') === 'support' ? 'support' : 'dashboard');
+  const [activeView, setActiveView] = useState<DashboardView>(() => resolveDashboardView(location.search));
+
+  useEffect(() => {
+    setActiveView(resolveDashboardView(location.search));
+  }, [location.search]);
+
+  const handleViewChange = (view: DashboardView) => {
+    setActiveView(view);
+    navigate(view === 'dashboard' ? '/dashboard' : `/dashboard?view=${view}`, { replace: true });
+  };
 
   if (loading || !user) {
     return (
@@ -193,7 +208,7 @@ export default function VendorDashboard() {
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)}
         language={language}
         activeView={activeView}
-        onViewChange={setActiveView}
+        onViewChange={handleViewChange}
       />
       
       <div className={`transition-all duration-300 ${language === 'ar' ? 'lg:mr-[280px]' : 'lg:ml-[280px]'} ${sidebarCollapsed && language !== 'ar' ? 'lg:ml-[72px]' : ''} ${sidebarCollapsed && language === 'ar' ? 'lg:mr-[72px]' : ''}`}>
