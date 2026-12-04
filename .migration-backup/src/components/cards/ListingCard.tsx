@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { MapPin, Eye, Phone, Heart, BarChart2 } from 'lucide-react';
 import { useComparison } from '@/contexts/ComparisonContext';
 import { useToast } from '@/components/ui/use-toast';
@@ -23,10 +23,12 @@ interface ListingCardProps {
   variant?: 'default' | 'compact' | 'list';
   compareEnabled?: boolean;
   deviceType?: 'phone' | 'computer';
+  selectForComparison?: boolean;
 }
 
-export function ListingCard({ listing, variant = 'default', compareEnabled = false, deviceType = 'phone' }: ListingCardProps) {
+export function ListingCard({ listing, variant = 'default', compareEnabled = false, deviceType = 'phone', selectForComparison = false }: ListingCardProps) {
   const { addToComparison, isInComparison } = useComparison();
+  const navigate = useNavigate();
   const { toast } = useToast();
   const compareProduct = {
     id: String(listing.id),
@@ -41,6 +43,19 @@ export function ListingCard({ listing, variant = 'default', compareEnabled = fal
     deviceType,
     specs: (listing as ListingCardData & { specs?: Record<string, string> }).specs,
   };
+  const handleSelectForComparison = (event: React.MouseEvent) => {
+    if (!selectForComparison) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const alreadyAdded = isInComparison(compareProduct.id);
+    const added = addToComparison(compareProduct);
+    if (!added) {
+      toast({ title: 'تعذر إضافة الجهاز', description: 'تأكد من اختيار نفس نوع الأجهزة وأن عددها لا يتجاوز ثلاثة.', variant: 'destructive' });
+      return;
+    }
+    if (!alreadyAdded) toast({ title: 'تمت الإضافة للمقارنة', description: 'تمت إضافة الجهاز إلى القائمة.' });
+    navigate('/compare');
+  };
   const handleCompare = (event: React.MouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
@@ -54,7 +69,7 @@ export function ListingCard({ listing, variant = 'default', compareEnabled = fal
   };
   if (variant === 'list') {
     return (
-      <Link to={`/listing/${listing.id}`} className="block">
+      <Link to={`/listing/${listing.id}`} className="block" onClick={handleSelectForComparison}>
         <div className="flex rounded-xl border border-white/10 bg-white/[0.03] overflow-hidden group hover:border-[#E67E22]/40 hover:bg-white/[0.05] transition-all duration-200">
           <div className="relative w-36 sm:w-48 flex-shrink-0 overflow-hidden">
             <img
@@ -105,7 +120,7 @@ export function ListingCard({ listing, variant = 'default', compareEnabled = fal
   }
 
   return (
-    <Link to={`/listing/${listing.id}`} className="block">
+    <Link to={`/listing/${listing.id}`} className="block" onClick={handleSelectForComparison}>
       <div className="rounded-xl border border-white/10 bg-white/[0.03] overflow-hidden group hover:border-[#E67E22]/40 hover:bg-white/[0.05] transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:shadow-black/20">
         <div className="relative aspect-[4/3] overflow-hidden">
           <img

@@ -53,7 +53,7 @@ const ProductComparison = () => {
               Ajoutez jusqu’à trois appareils depuis les cartes de la catégorie correspondante.
             </p>
             <Button 
-              onClick={() => navigate(isComputerComparison ? "/computers" : "/phones")}
+              onClick={() => navigate(isComputerComparison ? "/computers?compareSelect=1" : "/phones?compareSelect=1")}
               className="bg-primary text-white hover:bg-primary/90"
             >
               Parcourir les {deviceLabel}

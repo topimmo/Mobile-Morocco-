@@ -55,6 +55,7 @@ export function CategoryPage() {
   const [selectedPriceRanges, setSelectedPriceRanges] = useState<string[]>([]);
   const location = useLocation();
   const isComputerCategory = location.pathname === '/computers';
+  const compareSelectMode = new URLSearchParams(location.search).get('compareSelect') === '1';
   const categoryListings = isComputerCategory ? computerListings : listings;
   const filteredListings = categoryListings
     .filter((item) => !searchTerm.trim() || item.title.toLowerCase().includes(searchTerm.trim().toLowerCase()))
@@ -219,7 +220,7 @@ export function CategoryPage() {
                 <motion.div variants={stagger} initial="hidden" animate="visible" className={`grid gap-4 ${viewMode === 'grid' ? 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3' : 'grid-cols-1'}`}>
                   {filteredListings.map((listing) => (
                     <motion.div key={listing.id} variants={fadeUp}>
-                      <ListingCard listing={listing} variant={viewMode === 'list' ? 'list' : 'default'} compareEnabled={location.pathname === '/phones' || isComputerCategory} deviceType={isComputerCategory ? 'computer' : 'phone'} />
+                      <ListingCard listing={listing} variant={viewMode === 'list' ? 'list' : 'default'} compareEnabled={location.pathname === '/phones' || isComputerCategory} deviceType={isComputerCategory ? 'computer' : 'phone'} selectForComparison={compareSelectMode} />
                     </motion.div>
                   ))}
                 </motion.div>
