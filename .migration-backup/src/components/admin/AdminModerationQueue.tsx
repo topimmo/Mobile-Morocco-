@@ -42,20 +42,24 @@ export function AdminModerationQueue({ language = 'fr' }: Props) {
   const setStatus = async (table: 'items' | 'stores' | 'repair_services', id: string, status: 'approved' | 'rejected') => {
     setActionId(id);
     let error: { message: string } | null = null;
+    let updated = false;
     if (table === 'items') {
       const result = await supabase.from('items').update({ status }).eq('id', id).select('id').maybeSingle();
       error = result.error;
+      updated = Boolean(result.data);
     } else if (table === 'stores') {
       const result = await supabase.from('stores').update({ status }).eq('id', id).select('id').maybeSingle();
       error = result.error;
+      updated = Boolean(result.data);
     } else {
       const result = await supabase.from('repair_services').update({ status }).eq('id', id).select('id').maybeSingle();
       error = result.error;
+      updated = Boolean(result.data);
     }
     setActionId(null);
-    if (error) {
+    if (error || !updated) {
       console.error('Moderation action failed:', error);
-      toast({ title: ar ? 'تعذر تنفيذ الإجراء' : 'Action impossible', description: error.message, variant: 'destructive' });
+      toast({ title: ar ? 'تعذر تنفيذ الإجراء' : 'Action impossible', description: error?.message || (ar ? 'لم يتم العثور على العنصر أو لا تملك الصلاحية.' : 'Élément introuvable ou autorisation insuffisante.'), variant: 'destructive' });
       return;
     }
     toast({ title: status === 'approved' ? (ar ? 'تمت الموافقة' : 'Élément approuvé') : (ar ? 'تم الرفض' : 'Élément refusé') });
