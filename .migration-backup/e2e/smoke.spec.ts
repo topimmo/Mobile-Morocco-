@@ -182,7 +182,7 @@ test.describe('API Integration Tests', () => {
 test.describe('Responsive public journeys', () => {
   test('Public pages fit a narrow mobile viewport without horizontal overflow', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
-    const routes = ['/', '/phones', '/computers', '/phone-parts', '/stores', '/repair/phones', '/compare', '/register', '/login'];
+    const routes = ['/', '/phones', '/computers', '/phone-parts', '/stores', '/repair/phones', '/repair-shops', '/services', '/compare', '/register', '/login'];
 
     for (const route of routes) {
       await page.goto(route);
