@@ -16,7 +16,10 @@ export function createResilientFetch(
     const method = (init?.method || request?.method || 'GET').toUpperCase();
     const headers = new Headers(request?.headers);
     new Headers(init?.headers).forEach((value, key) => headers.set(key, value));
-    headers.set('x-correlation-id', createRequestCorrelationId());
+    const correlationId = createRequestCorrelationId();
+    // x-client-info is an allowed Supabase gateway header; avoid custom headers
+    // that could trigger a failing browser CORS preflight.
+    headers.set('x-client-info', `${headers.get('x-client-info') || 'mobile-morocco'}; correlation-id/${correlationId}`);
 
     const canRetry = method === 'GET' && !init?.signal?.aborted && !request?.signal.aborted;
     let attempt = 0;
@@ -26,6 +29,7 @@ export function createResilientFetch(
         const response = await baseFetch(input, { ...init, headers });
         const transient = response.status === 502 || response.status === 503 || response.status === 504;
         if (!canRetry || !transient || attempt >= maxRetries) return response;
+        await response.body?.cancel();
       } catch (error) {
         if (!canRetry || attempt >= maxRetries || init?.signal?.aborted || request?.signal.aborted) {
           throw error;
