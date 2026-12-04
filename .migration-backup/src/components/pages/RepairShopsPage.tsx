@@ -48,7 +48,7 @@ export function RepairShopsPage() {
           id: shop.id,
           name: shop.name_fr || shop.name_ar,
           description: shop.description_fr || shop.description_ar || '',
-          location: shop.city?.name_fr || shop.neighborhood?.name || 'Maroc',
+          location: [shop.city?.name_fr, shop.neighborhood?.name].filter(Boolean).join(' · ') || 'Maroc',
           address: shop.address_fr || shop.address_ar || '',
           phone: shop.phone,
           whatsapp: shop.whatsapp,
