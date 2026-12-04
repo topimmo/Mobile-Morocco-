@@ -22,9 +22,10 @@ interface ListingCardProps {
   listing: ListingCardData;
   variant?: 'default' | 'compact' | 'list';
   compareEnabled?: boolean;
+  deviceType?: 'phone' | 'computer';
 }
 
-export function ListingCard({ listing, variant = 'default', compareEnabled = false }: ListingCardProps) {
+export function ListingCard({ listing, variant = 'default', compareEnabled = false, deviceType = 'phone' }: ListingCardProps) {
   const { addToComparison, isInComparison } = useComparison();
   const { toast } = useToast();
   const compareProduct = {
@@ -37,6 +38,8 @@ export function ListingCard({ listing, variant = 'default', compareEnabled = fal
     sellerName: listing.seller,
     sellerRating: 0,
     location: listing.location,
+    deviceType,
+    specs: (listing as ListingCardData & { specs?: Record<string, string> }).specs,
   };
   const handleCompare = (event: React.MouseEvent) => {
     event.preventDefault();
@@ -44,7 +47,7 @@ export function ListingCard({ listing, variant = 'default', compareEnabled = fal
     const alreadyAdded = isInComparison(compareProduct.id);
     const added = addToComparison(compareProduct);
     if (!added) {
-      toast({ title: 'Limite atteinte', description: 'Vous pouvez comparer jusqu’à 3 téléphones. Retirez-en un pour en ajouter un autre.', variant: 'destructive' });
+      toast({ title: 'Limite atteinte', description: 'Vous pouvez comparer jusqu’à 3 appareils du même type. Retirez-en un pour changer de catégorie.', variant: 'destructive' });
     } else if (!alreadyAdded) {
       toast({ title: 'Ajouté à la comparaison', description: 'Ouvrez le comparateur pour voir les différences.' });
     }
@@ -89,7 +92,7 @@ export function ListingCard({ listing, variant = 'default', compareEnabled = fal
                 {listing.price.toLocaleString()} MAD
               </span>
               <div className="flex items-center gap-2">
-                {compareEnabled && <Button size="icon" variant="outline" aria-label="Comparer ce téléphone" title="Ajouter à la comparaison" onClick={handleCompare} className="h-8 w-8 border-white/15 text-white"><BarChart2 className="h-4 w-4" /></Button>}
+                {compareEnabled && <Button size="icon" variant="outline" aria-label="Comparer cet appareil" title="Ajouter à la comparaison" onClick={handleCompare} className="h-8 w-8 border-white/15 text-white"><BarChart2 className="h-4 w-4" /></Button>}
                 <Button size="sm" variant="outline" className="border-[#E67E22]/30 text-[#E67E22] hover:bg-[#E67E22] hover:text-white text-xs h-8">
                   <Phone className="h-3 w-3 mr-1" />Contacter
                 </Button>
@@ -118,7 +121,7 @@ export function ListingCard({ listing, variant = 'default', compareEnabled = fal
             {listing.views}
           </div>
           <div className="absolute bottom-2.5 right-2.5 flex items-center gap-2">
-            {compareEnabled && <button type="button" aria-label="Comparer ce téléphone" title="Ajouter à la comparaison" onClick={handleCompare} className="flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white hover:bg-sky-600 transition-colors"><BarChart2 className="h-4 w-4" /></button>}
+            {compareEnabled && <button type="button" aria-label="Comparer cet appareil" title="Ajouter à la comparaison" onClick={handleCompare} className="flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white hover:bg-sky-600 transition-colors"><BarChart2 className="h-4 w-4" /></button>}
             <button type="button" aria-label="Favoris" className="flex h-8 w-8 items-center justify-center rounded-full bg-black/50 backdrop-blur-sm text-white/60 hover:text-red-400 hover:bg-black/70 transition-colors opacity-0 group-hover:opacity-100">
               <Heart className="h-4 w-4" />
             </button>
