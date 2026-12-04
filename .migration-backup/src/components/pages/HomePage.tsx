@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -9,161 +10,36 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { PublicLayout } from '@/components/layout';
-import { ListingCard, FeaturedListingCard, StoreCard } from '@/components/cards';
+import { ListingCard, FeaturedListingCard, StoreCard, type ListingCardData, type StoreCardData } from '@/components/cards';
+import { supabase } from '@/lib/supabase/client';
 import { AdBanner, SidebarAd, FooterAd } from '@/components/ads';
 
-const featuredListings = [
-  {
-    id: 1,
-    title: 'iPhone 15 Pro Max 256GB',
-    price: 14999,
-    condition: 'Neuf',
-    image: 'https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=400&q=80',
-    location: 'Casablanca',
-    seller: 'TechImport Maroc',
-    sellerType: 'Vendeur',
-    views: 234,
-  },
-  {
-    id: 2,
-    title: 'Samsung Galaxy S24 Ultra',
-    price: 13499,
-    condition: 'Neuf',
-    image: 'https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?w=400&q=80',
-    location: 'Rabat',
-    seller: 'MobileShop',
-    sellerType: 'Fournisseur',
-    views: 189,
-  },
-  {
-    id: 3,
-    title: 'Google Pixel 8 Pro',
-    price: 10999,
-    condition: 'Occasion',
-    image: 'https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=400&q=80',
-    location: 'Marrakech',
-    seller: 'Ahmed Electronics',
-    sellerType: 'Vendeur',
-    views: 156,
-  },
-  {
-    id: 4,
-    title: 'Écran iPhone 14 Pro - Pièce',
-    price: 1200,
-    condition: 'Neuf',
-    image: 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=400&q=80',
-    location: 'Fès',
-    seller: 'Pièces Mobile Pro',
-    sellerType: 'Fournisseur',
-    views: 98,
-  },
-  {
-    id: 5,
-    title: 'MacBook Pro M3 14"',
-    price: 22999,
-    condition: 'Neuf',
-    image: 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=400&q=80',
-    location: 'Casablanca',
-    seller: 'Apple Store MA',
-    sellerType: 'Fournisseur',
-    views: 312,
-  },
-  {
-    id: 6,
-    title: 'Batterie Samsung Galaxy S23',
-    price: 350,
-    condition: 'Neuf',
-    image: 'https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?w=400&q=80',
-    location: 'Tanger',
-    seller: 'PiècesMobile',
-    sellerType: 'Fournisseur',
-    views: 87,
-  },
-];
-
 const categories = [
-  { name: 'Smartphones', count: 1250, icon: Smartphone, path: '/phones', color: 'from-blue-500/20 to-blue-600/10' },
-  { name: 'Pièces Téléphones', count: 890, icon: Settings, path: '/phone-parts', color: 'from-purple-500/20 to-purple-600/10' },
-  { name: 'Ordinateurs', count: 680, icon: Monitor, path: '/computers', color: 'from-green-500/20 to-green-600/10' },
-  { name: 'Pièces Ordinateurs', count: 420, icon: Cpu, path: '/computer-parts', color: 'from-cyan-500/20 to-cyan-600/10' },
-  { name: 'Équipements', count: 560, icon: HardDrive, path: '/equipment', color: 'from-orange-500/20 to-orange-600/10' },
-  { name: 'Réparation', count: 340, icon: Wrench, path: '/repair/phones', color: 'from-red-500/20 to-red-600/10' },
+  { name: 'Smartphones', icon: Smartphone, path: '/phones', color: 'from-blue-500/20 to-blue-600/10', itemType: 'phone' },
+  { name: 'Pièces Téléphones', icon: Settings, path: '/phone-parts', color: 'from-purple-500/20 to-purple-600/10', itemType: 'spare_part' },
+  { name: 'Ordinateurs', icon: Monitor, path: '/computers', color: 'from-green-500/20 to-green-600/10', itemType: 'computer' },
+  { name: 'Pièces Ordinateurs', icon: Cpu, path: '/computer-parts', color: 'from-cyan-500/20 to-cyan-600/10', itemType: 'computer_part' },
+  { name: 'Équipements', icon: HardDrive, path: '/equipment', color: 'from-orange-500/20 to-orange-600/10', itemType: 'equipment' },
+  { name: 'Réparation', icon: Wrench, path: '/repair/phones', color: 'from-red-500/20 to-red-600/10', itemType: 'service' },
 ];
 
 const communityCards = [
-  {
-    title: 'Vendeurs',
-    description: 'Publiez vos produits et touchez des milliers d\'acheteurs.',
-    icon: Store,
-    color: 'bg-green-500/15 text-green-400',
-    count: '2,400+',
-    link: '/register',
-  },
-  {
-    title: 'Techniciens',
-    description: 'Proposez vos services de réparation et trouvez des clients.',
-    icon: Wrench,
-    color: 'bg-blue-500/15 text-blue-400',
-    count: '850+',
-    link: '/register',
-  },
-  {
-    title: 'Boutiques',
-    description: 'Créez votre vitrine en ligne et fidélisez vos clients.',
-    icon: Package,
-    color: 'bg-purple-500/15 text-purple-400',
-    count: '320+',
-    link: '/stores',
-  },
-  {
-    title: 'Annonceurs',
-    description: 'Atteignez votre audience avec des publicités ciblées.',
-    icon: Zap,
-    color: 'bg-orange-500/15 text-orange-400',
-    count: '150+',
-    link: '/register',
-  },
+  { title: 'Vendeurs', description: 'Publiez vos produits et touchez des milliers d\'acheteurs.', icon: Store, color: 'bg-green-500/15 text-green-400', link: '/register' },
+  { title: 'Techniciens', description: 'Proposez vos services de réparation et trouvez des clients.', icon: Wrench, color: 'bg-blue-500/15 text-blue-400', link: '/register' },
+  { title: 'Boutiques', description: 'Créez votre vitrine en ligne et fidélisez vos clients.', icon: Package, color: 'bg-purple-500/15 text-purple-400', link: '/stores' },
+  { title: 'Annonceurs', description: 'Atteignez votre audience avec des publicités ciblées.', icon: Zap, color: 'bg-orange-500/15 text-orange-400', link: '/register' },
 ];
 
-const featuredServices = [
-  {
-    id: 1,
-    title: 'Réparation Écran iPhone',
-    provider: 'TechRepair Casa',
-    location: 'Casablanca',
-    rating: 4.9,
-    reviews: 128,
-    price: 'À partir de 400 MAD',
-    image: 'https://images.unsplash.com/photo-1597740985671-2a8a3b80502e?w=400&q=80',
-  },
-  {
-    id: 2,
-    title: 'Déblocage Samsung',
-    provider: 'Mobile Expert',
-    location: 'Rabat',
-    rating: 4.7,
-    reviews: 89,
-    price: 'À partir de 200 MAD',
-    image: 'https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?w=400&q=80',
-  },
-  {
-    id: 3,
-    title: 'Réparation Carte Mère',
-    provider: 'ProTech Repair',
-    location: 'Tanger',
-    rating: 4.8,
-    reviews: 67,
-    price: 'À partir de 500 MAD',
-    image: 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=400&q=80',
-  },
-];
-
-const topStores = [
-  { id: 1, name: 'TechImport Maroc', logo: 'https://images.unsplash.com/photo-1560179707-f14e90ef3623?w=100&q=80', type: 'Fournisseur', location: 'Casablanca', rating: 4.8, reviews: 342, listings: 45, verified: true },
-  { id: 2, name: 'MobileShop Rabat', logo: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=100&q=80', type: 'Vendeur', location: 'Rabat', rating: 4.6, reviews: 189, listings: 32, verified: true },
-  { id: 3, name: 'TechRepair Casa', logo: 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=100&q=80', type: 'Réparateur', location: 'Casablanca', rating: 4.9, reviews: 245, listings: 12, verified: true },
-  { id: 4, name: 'Parts Express', logo: 'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=100&q=80', type: 'Fournisseur', location: 'Marrakech', rating: 4.5, reviews: 98, listings: 67, verified: false },
-];
+type FeaturedService = {
+  id: string;
+  title: string;
+  provider: string;
+  location: string;
+  rating: number;
+  reviews: number;
+  price: string;
+  image: string;
+};
 
 const stagger = {
   hidden: { opacity: 0 },
@@ -176,6 +52,74 @@ const fadeUp = {
 
 export function HomePage() {
   const navigate = useNavigate();
+  const [featuredListings, setFeaturedListings] = useState<ListingCardData[]>([]);
+  const [featuredServices, setFeaturedServices] = useState<FeaturedService[]>([]);
+  const [topStores, setTopStores] = useState<StoreCardData[]>([]);
+  const [categoryCounts, setCategoryCounts] = useState<Record<string, number>>({});
+  const [catalogLoading, setCatalogLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      setCatalogLoading(true);
+      const [itemsResult, servicesResult, storesResult, ...countResults] = await Promise.all([
+        supabase.from('items').select('id,title_ar,title_fr,price,condition,created_at,view_count,neighborhood_custom,images:item_images(image_url),store:stores(name_fr,name_ar,store_type),city:cities(name_fr),neighborhood:neighborhoods(name_fr)').eq('status', 'approved').order('created_at', { ascending: false }).limit(6),
+        supabase.from('repair_services').select('id,service_name_ar,service_name_fr,price,price_on_request,store:stores(name_fr,name_ar,status,rating_avg,rating_count),city:cities(name_fr),neighborhood:neighborhoods(name_fr)').eq('status', 'approved').order('created_at', { ascending: false }).limit(3),
+        supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,status,rating_avg,rating_count,city:cities(name_fr),neighborhood:neighborhoods(name_fr),images:store_images(image_url,sort_order)').eq('status', 'approved').order('rating_avg', { ascending: false }).limit(4),
+        ...categories.slice(0, 5).map(category => supabase.from('items').select('id', { count: 'exact', head: true }).eq('status', 'approved').eq('item_type', category.itemType)),
+        supabase.from('repair_services').select('id', { count: 'exact', head: true }).eq('status', 'approved'),
+      ]);
+      if (!active) return;
+      if (itemsResult.error) console.error('Homepage products load failed:', itemsResult.error);
+      if (servicesResult.error) console.error('Homepage services load failed:', servicesResult.error);
+      if (storesResult.error) console.error('Homepage stores load failed:', storesResult.error);
+
+      setFeaturedListings((itemsResult.data || []).map(item => ({
+        id: item.id,
+        title: item.title_fr || item.title_ar,
+        price: item.price ?? 0,
+        condition: item.condition === 'new' ? 'Neuf' : item.condition === 'refurbished' ? 'Reconditionné' : 'Occasion',
+        image: item.images?.[0]?.image_url || '/brand-mark.svg',
+        location: item.city?.name_fr || item.neighborhood?.name_fr || item.neighborhood_custom || 'Maroc',
+        seller: item.store?.name_fr || item.store?.name_ar || 'Vendeur',
+        sellerType: item.store?.store_type === 'individual' ? 'Particulier' : 'Fournisseur',
+        views: item.view_count || 0,
+        postedDate: item.created_at ? new Date(item.created_at).toLocaleDateString('fr-MA') : undefined,
+      })));
+      setFeaturedServices((servicesResult.data || []).map(service => ({
+        id: service.id,
+        title: service.service_name_fr || service.service_name_ar,
+        provider: service.store?.name_fr || service.store?.name_ar || 'Prestataire',
+        location: service.city?.name_fr || service.neighborhood?.name_fr || 'Maroc',
+        rating: service.store?.rating_avg || 0,
+        reviews: service.store?.rating_count || 0,
+        price: service.price_on_request || service.price == null ? 'Prix sur demande' : `À partir de ${service.price.toLocaleString('fr-MA')} MAD`,
+        image: '/brand-mark.svg',
+      })));
+      setTopStores((storesResult.data || []).map(store => {
+        const images = [...(store.images || [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+        return {
+          id: store.id,
+          name: store.name_fr || store.name_ar,
+          logo: images[0]?.image_url || '/brand-mark.svg',
+          type: store.store_type === 'individual' ? 'Particulier' : 'Fournisseur',
+          location: store.city?.name_fr || store.neighborhood?.name_fr || store.address_fr || 'Maroc',
+          rating: store.rating_avg || 0,
+          reviews: store.rating_count || 0,
+          listings: 0,
+          verified: store.status === 'approved',
+        };
+      }));
+      const counts: Record<string, number> = {};
+      categories.slice(0, 5).forEach((category, index) => { counts[category.path] = countResults[index]?.count ?? 0; });
+      counts['/repair/phones'] = countResults[5]?.count ?? 0;
+      setCategoryCounts(counts);
+      setCatalogLoading(false);
+    };
+    void load();
+    return () => { active = false; };
+  }, []);
+
   const handleSearch = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
@@ -259,7 +203,7 @@ export function HomePage() {
                     <category.icon className="h-5 w-5 md:h-6 md:w-6 text-[#17212B] group-hover:text-[#E67E22] transition-colors" />
                   </div>
                   <h3 className="font-grotesk font-semibold text-[#17212B] text-xs md:text-sm group-hover:text-[#E67E22] transition-colors">{category.name}</h3>
-                  <p className="font-mono-jet text-[10px] md:text-xs text-[#71808D] mt-1">{category.count.toLocaleString()} annonces</p>
+                  <p className="font-mono-jet text-[10px] md:text-xs text-[#71808D] mt-1">{(categoryCounts[category.path] || 0).toLocaleString('fr-MA')} annonces</p>
                 </div>
               </Link>
             </motion.div>
@@ -281,8 +225,7 @@ export function HomePage() {
                   <div className={`w-12 h-12 rounded-xl ${card.color} flex items-center justify-center mx-auto mb-4`}><card.icon className="h-6 w-6" /></div>
                   <h3 className="font-grotesk font-semibold text-[#17212B] text-sm group-hover:text-[#E67E22] transition-colors">{card.title}</h3>
                   <p className="text-xs text-[#71808D] mt-1.5 leading-relaxed">{card.description}</p>
-                  <p className="font-mono-jet text-lg font-bold text-[#E67E22] mt-3">{card.count}</p>
-                  <p className="text-[10px] text-[#71808D] uppercase tracking-wider">inscrits</p>
+                  <p className="font-mono-jet text-sm font-semibold text-[#E67E22] mt-3">Créer un compte</p>
                 </div>
               </Link>
             </motion.div>
