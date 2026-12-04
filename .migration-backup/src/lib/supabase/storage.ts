@@ -116,7 +116,8 @@ export async function uploadImage(
       };
     }
 
-    const fileExt = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+    const contentType = uploadFile.type || file.type;
+    const fileExt = contentType === 'image/png' ? 'png' : contentType === 'image/webp' ? 'webp' : 'jpg';
     const fileName = `${folder}/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
 
     const { data, error } = await supabase.storage
@@ -124,7 +125,7 @@ export async function uploadImage(
       .upload(fileName, uploadFile, {
         cacheControl: '31536000', // 1 year cache for immutable images
         upsert: false,
-        contentType: 'image/jpeg'
+        contentType
       });
 
     if (error) {
