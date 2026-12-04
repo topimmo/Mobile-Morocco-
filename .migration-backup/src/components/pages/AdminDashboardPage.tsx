@@ -12,12 +12,14 @@ import AdList from '@/components/admin/AdList';
 import NeighborhoodList from '@/components/admin/NeighborhoodList';
 import InfluencerList from '@/components/admin/InfluencerList';
 import SubscriptionList from '@/components/admin/SubscriptionList';
+import { AdminModerationQueue } from '@/components/admin/AdminModerationQueue';
+import { getPendingNeighborhoods, type PendingNeighborhood } from '@/lib/supabase/admin';
 
 export function AdminDashboardPage() {
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('stats');
-  const [neighborhoods, setNeighborhoods] = useState([]);
+  const [neighborhoods, setNeighborhoods] = useState<PendingNeighborhood[]>([]);
 
   useEffect(() => {
     if (!authLoading) {
@@ -30,9 +32,8 @@ export function AdminDashboardPage() {
   }, [user, authLoading, navigate]);
 
   const fetchNeighborhoods = async () => {
-    // This would typically fetch from Supabase
-    // For now, we'll use an empty array
-    setNeighborhoods([]);
+    const pending = await getPendingNeighborhoods();
+    setNeighborhoods(pending);
   };
 
   useEffect(() => {
@@ -70,12 +71,13 @@ export function AdminDashboardPage() {
           </div>
 
           <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-            <TabsList className="grid w-full grid-cols-5">
+            <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-6">
               <TabsTrigger value="stats">Statistiques</TabsTrigger>
               <TabsTrigger value="ads">Publicités</TabsTrigger>
               <TabsTrigger value="neighborhoods">Quartiers</TabsTrigger>
               <TabsTrigger value="influencers">Influenceurs</TabsTrigger>
               <TabsTrigger value="subscriptions">Abonnements</TabsTrigger>
+              <TabsTrigger value="moderation">Modération</TabsTrigger>
             </TabsList>
 
             <TabsContent value="stats">
@@ -134,6 +136,10 @@ export function AdminDashboardPage() {
                   <SubscriptionList />
                 </CardContent>
               </Card>
+            </TabsContent>
+
+            <TabsContent value="moderation">
+              <AdminModerationQueue />
             </TabsContent>
           </Tabs>
         </div>
