@@ -14,6 +14,7 @@ type UserRow = {
   user_type: string | null;
   is_active: boolean;
   is_verified: boolean;
+  is_admin: boolean;
   created_at: string;
 };
 
@@ -29,7 +30,7 @@ export function AdminUsersManagement({ language = 'fr' }: Props) {
   const load = useCallback(async () => {
     setLoading(true);
     const { data, error } = await supabase.from('profiles')
-      .select('id,email,full_name,role,user_type,is_active,is_verified,created_at')
+      .select('id,email,full_name,role,user_type,is_active,is_verified,is_admin,created_at')
       .order('created_at', { ascending: false })
       .limit(200);
     if (error) {
@@ -82,7 +83,7 @@ export function AdminUsersManagement({ language = 'fr' }: Props) {
           <div className="flex flex-wrap gap-2"><Badge variant={user.is_active ? 'default' : 'destructive'}>{user.is_active ? (ar ? 'نشط' : 'Actif') : (ar ? 'موقوف' : 'Suspendu')}</Badge><Badge variant={user.is_verified ? 'secondary' : 'outline'}>{user.is_verified ? (ar ? 'موثق' : 'Vérifié') : (ar ? 'غير موثق' : 'Non vérifié')}</Badge></div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" variant={user.is_active ? 'destructive' : 'default'} disabled={savingId === user.id || user.role === 'admin'} onClick={() => void updateUser(user.id, { is_active: !user.is_active })}>{user.is_active ? (ar ? 'إيقاف الحساب' : 'Suspendre') : (ar ? 'إعادة التفعيل' : 'Réactiver')}</Button>
+          <Button type="button" size="sm" variant={user.is_active ? 'destructive' : 'default'} disabled={savingId === user.id || user.role === 'admin' || user.is_admin} onClick={() => void updateUser(user.id, { is_active: !user.is_active })}>{user.is_active ? (ar ? 'إيقاف الحساب' : 'Suspendre') : (ar ? 'إعادة التفعيل' : 'Réactiver')}</Button>
           <Button type="button" size="sm" variant="outline" disabled={savingId === user.id} onClick={() => void updateUser(user.id, { is_verified: !user.is_verified })}>{user.is_verified ? <ShieldOff className="h-4 w-4 mr-1" /> : <ShieldCheck className="h-4 w-4 mr-1" />}{user.is_verified ? (ar ? 'إلغاء التوثيق' : 'Retirer la vérification') : (ar ? 'توثيق الحساب' : 'Vérifier le compte')}</Button>
         </div>
       </article>)}</div>}
