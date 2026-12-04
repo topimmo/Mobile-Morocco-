@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshCw, Package } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { getStoreByUserId } from '@/lib/supabase/stores';
+import { getStoreByUserId, updateItem } from '@/lib/supabase/stores';
 import { supabase } from '@/lib/supabase/client';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { toast } from '@/components/ui/use-toast';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 interface RecentProductsProps { language: 'ar' | 'fr'; refreshKey?: number }
@@ -20,6 +21,7 @@ export function RecentProducts({ language, refreshKey = 0 }: RecentProductsProps
   const [items, setItems] = useState<ProductRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [hasStore, setHasStore] = useState(true);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!user?.id) { setItems([]); setLoading(false); return; }
@@ -43,6 +45,19 @@ export function RecentProducts({ language, refreshKey = 0 }: RecentProductsProps
 
   useEffect(() => { void load(); }, [load, refreshKey]);
 
+  const toggleVisibility = async (item: ProductRow) => {
+    const nextStatus = item.status === 'hidden' ? 'pending' : 'hidden';
+    setUpdatingId(item.id);
+    const updated = await updateItem(item.id, { status: nextStatus });
+    setUpdatingId(null);
+    if (!updated) {
+      toast({ title: ar ? 'تعذر تحديث حالة المنتج' : 'Impossible de modifier le statut du produit', variant: 'destructive' });
+      return;
+    }
+    toast({ title: nextStatus === 'hidden' ? (ar ? 'تم إخفاء المنتج' : 'Produit masqué') : (ar ? 'أُرسل المنتج مجدداً للمراجعة' : 'Produit renvoyé pour validation') });
+    await load();
+  };
+
   const statusLabel = (status: string | null) => {
     if (status === 'approved') return ar ? 'مقبول' : 'Approuvé';
     if (status === 'rejected') return ar ? 'مرفوض' : 'Refusé';
@@ -65,7 +80,7 @@ export function RecentProducts({ language, refreshKey = 0 }: RecentProductsProps
       : <div className="overflow-x-auto"><Table>
           <TableHeader><TableRow>
             <TableHead>{ar ? 'المنتج' : 'Produit'}</TableHead><TableHead>{ar ? 'السعر' : 'Prix'}</TableHead>
-            <TableHead>{ar ? 'الحالة' : 'Statut'}</TableHead><TableHead>{ar ? 'المشاهدات' : 'Vues'}</TableHead>
+            <TableHead>{ar ? 'الحالة' : 'Statut'}</TableHead><TableHead>{ar ? 'المشاهدات' : 'Vues'}</TableHead><TableHead>{ar ? 'الإجراء' : 'Action'}</TableHead>
           </TableRow></TableHeader>
           <TableBody>{items.map(item => (
             <TableRow key={item.id}>
@@ -76,6 +91,7 @@ export function RecentProducts({ language, refreshKey = 0 }: RecentProductsProps
               <TableCell className="whitespace-nowrap">{item.price_text || (item.price != null ? `${item.price.toLocaleString()} ${item.currency || 'MAD'}` : '—')}</TableCell>
               <TableCell><Badge variant={item.status === 'approved' ? 'default' : 'secondary'}>{statusLabel(item.status)}</Badge></TableCell>
               <TableCell>{(item.view_count || 0).toLocaleString()}</TableCell>
+              <TableCell><Button size="sm" variant="outline" disabled={updatingId === item.id} onClick={() => void toggleVisibility(item)}>{updatingId === item.id ? (ar ? 'جارٍ التحديث...' : 'Mise à jour...') : item.status === 'hidden' ? (ar ? 'إعادة للمراجعة' : 'Remettre en ligne') : (ar ? 'إخفاء' : 'Masquer')}</Button></TableCell>
             </TableRow>
           ))}</TableBody>
         </Table></div>}
