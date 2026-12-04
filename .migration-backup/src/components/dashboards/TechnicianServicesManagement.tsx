@@ -67,7 +67,7 @@ export function TechnicianServicesManagement({ language }: Props) {
   };
 
   if (loading) return <p className="py-8 text-center text-muted-foreground">{ar ? 'جارٍ تحميل مساحة التقني...' : 'Chargement de votre espace...'}</p>;
-  if (!store) return <div className="space-y-4"><div><h2 className="text-xl font-semibold">{ar ? 'الملف المهني للتقني' : 'Profil professionnel du technicien'}</h2><p className="text-sm text-muted-foreground">{ar ? 'أنشئ ملفك المهني أولاً، ثم أضف خدمات الإصلاح.' : 'Créez votre profil professionnel avant d’ajouter vos services.'}</p></div><SellerStoreManagement language={language} accountKind="technician" /></div>;
+  if (!store) return <div className="space-y-4"><div><h2 className="text-xl font-semibold">{ar ? 'الملف المهني للتقني' : 'Profil professionnel du technicien'}</h2><p className="text-sm text-muted-foreground">{ar ? 'أنشئ ملفك المهني أولاً، ثم حدّث الصفحة الداخلية لبدء إضافة الخدمات.' : 'Créez votre profil, puis actualisez cet espace pour commencer à ajouter des services.'}</p></div><SellerStoreManagement language={language} accountKind="technician" /><Button variant="outline" onClick={() => void load()}>{ar ? 'تحديث بعد إنشاء الملف' : 'Actualiser après création du profil'}</Button></div>;
 
   return (
     <section className="space-y-5">
