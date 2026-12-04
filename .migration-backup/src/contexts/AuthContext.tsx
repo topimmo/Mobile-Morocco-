@@ -112,8 +112,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           ));
         } else {
           setUser(null);
+          setLoading(false);
         }
-        setLoading(false);
+        // Keep the initial auth check in control of the loading state.
+        // Publishing a session with profile=null here can redirect a valid user
+        // away from /dashboard before checkSession() has loaded their profile.
       }
     );
 
