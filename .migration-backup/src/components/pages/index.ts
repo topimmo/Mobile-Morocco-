@@ -16,3 +16,4 @@ export { ComparisonPage } from './ComparisonPage';
 export { ResetPasswordPage } from './ResetPasswordPage';
 
 export { DonorPhonesPage } from './DonorPhonesPage';
+export { RepairShopsPage } from './RepairShopsPage';
