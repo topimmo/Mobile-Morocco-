@@ -149,8 +149,6 @@ export function RegisterPage() {
     setIsLoading(true);
 
     try {
-      console.log('🔵 Step 1: Creating auth account with Supabase...');
-      
       // Create the auth account. The database trigger (handle_new_user) creates the
       // profiles row from this metadata, so the client must NOT insert into profiles
       // (the row already exists and the old columns no longer exist).
@@ -209,7 +207,7 @@ export function RegisterPage() {
       }
 
     } catch (error: unknown) {
-      console.error('❌ Registration failed:', error);
+      if (import.meta.env.DEV) console.error('❌ Registration failed:', error);
       
       // Display error to user
       const errorMessage = error instanceof Error ? error.message : 'Une erreur est survenue lors de l\'inscription. Veuillez réessayer.';
