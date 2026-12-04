@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { PackagePlus, Plus, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { getStoreByUserId, createItem } from '@/lib/supabase/stores';
+import { supabase } from '@/lib/supabase/client';
+import { uploadImages } from '@/lib/supabase/storage';
 import type { StoreWithRelations } from '@/lib/supabase/stores';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,6 +22,7 @@ export function CreateItemForm({ language, onCreated }: Props) {
   const [checkingStore, setCheckingStore] = useState(true);
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [imageFiles, setImageFiles] = useState<File[]>([]);
   const [form, setForm] = useState({
     title_ar: '', title_fr: '', description_ar: '', description_fr: '',
     item_type: 'phone', condition: 'used', price: '', brand: '', model: '',
@@ -69,8 +72,34 @@ export function CreateItemForm({ language, onCreated }: Props) {
         is_demo: false,
       });
       if (!item) throw new Error('ITEM_CREATE_FAILED');
-      toast({ title: ar ? 'تم إرسال المنتج للمراجعة' : 'Produit envoyé pour validation', description: ar ? 'سيظهر للزوار بعد موافقة الإدارة.' : 'Il sera visible après validation par l’administration.' });
+
+      let imageWarning = '';
+      if (imageFiles.length > 0) {
+        const { urls, errors } = await uploadImages(imageFiles, `items/${user.id}`, 6);
+        if (urls.length > 0) {
+          const { error: imageError } = await supabase.from('item_images').insert(
+            urls.map((image_url, index) => ({
+              item_id: item.id,
+              image_url,
+              alt_text_ar: form.title_ar.trim(),
+              alt_text_fr: form.title_fr.trim(),
+              sort_order: index,
+            }))
+          );
+          if (imageError) {
+            console.error('Product image records could not be saved:', imageError);
+            imageWarning = ar ? 'تعذر ربط بعض الصور بالمنتج.' : 'Certaines photos n’ont pas pu être associées au produit.';
+          }
+        }
+        if (errors.length > 0) imageWarning = ar ? 'تعذر رفع بعض الصور.' : 'Certaines photos n’ont pas pu être téléversées.';
+      }
+
+      toast({
+        title: ar ? 'تم إرسال المنتج للمراجعة' : 'Produit envoyé pour validation',
+        description: imageWarning || (ar ? 'سيظهر للزوار بعد موافقة الإدارة.' : 'Il sera visible après validation par l’administration.'),
+      });
       setForm({ title_ar: '', title_fr: '', description_ar: '', description_fr: '', item_type: 'phone', condition: 'used', price: '', brand: '', model: '', phone: '', whatsapp: '' });
+      setImageFiles([]);
       setOpen(false);
       onCreated?.();
     } catch (error) {
@@ -101,6 +130,7 @@ export function CreateItemForm({ language, onCreated }: Props) {
           <div className="space-y-2"><Label>WhatsApp</Label><Input value={form.whatsapp} onChange={e => update('whatsapp', e.target.value)} /></div>
           <div className="space-y-2"><Label>{ar ? 'الوصف بالعربية' : 'Description en arabe'}</Label><Textarea rows={3} value={form.description_ar} onChange={e => update('description_ar', e.target.value)} /></div>
           <div className="space-y-2"><Label>{ar ? 'الوصف بالفرنسية' : 'Description en français'}</Label><Textarea rows={3} value={form.description_fr} onChange={e => update('description_fr', e.target.value)} /></div>
+          <div className="space-y-2 md:col-span-2"><Label>{ar ? 'صور المنتج (حتى 6 صور)' : 'Photos du produit (6 maximum)'}</Label><Input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={event => setImageFiles(Array.from(event.target.files || []).slice(0, 6))} /><p className="text-xs text-muted-foreground">{ar ? `تم اختيار ${imageFiles.length} من 6 صور. الحد الأقصى للصورة 5 ميغابايت.` : `${imageFiles.length} photo(s) sélectionnée(s) sur 6. 5 Mo maximum par image.`}</p></div>
         </div>
         <div className="flex flex-wrap gap-2"><Button type="submit" disabled={saving}><PackagePlus className="h-4 w-4 mr-2" />{saving ? (ar ? 'جارٍ الإرسال...' : 'Envoi...') : (ar ? 'إرسال للمراجعة' : 'Soumettre pour validation')}</Button><Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={saving}><X className="h-4 w-4 mr-2" />{ar ? 'إلغاء' : 'Annuler'}</Button></div>
       </form>}
