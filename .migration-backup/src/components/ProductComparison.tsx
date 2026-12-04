@@ -13,6 +13,7 @@ import {
   ArrowLeft,
   Trash2,
   Share2,
+  Plus,
 } from "lucide-react";
 import ShareProduct from "./ShareProduct";
 import { useNavigate } from "react-router-dom";
@@ -25,10 +26,10 @@ const ProductComparison = () => {
 
   if (comparisonList.length === 0) {
     return (
-      <div className="min-h-screen bg-gray-50 p-6">
-        <div className="max-w-7xl mx-auto">
-          <div className="flex items-center justify-between mb-8">
-            <div className="flex items-center gap-4">
+      <div className="min-h-screen w-full min-w-0 max-w-full overflow-x-hidden bg-gray-50 p-3 sm:p-6">
+        <div className="mx-auto w-full min-w-0 max-w-7xl">
+          <div className="mb-6 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-4">
               <Button
                 variant="outline"
                 onClick={() => navigate("/")}
@@ -98,7 +99,7 @@ const ProductComparison = () => {
               <ArrowLeft className="h-4 w-4" />
               Back to Home
             </Button>
-            <h1 className="text-3xl font-bold">Product Comparison</h1>
+            <h1 className="text-xl font-bold sm:text-3xl">Comparaison des {deviceLabel}</h1>
             <Badge variant="secondary">
               {comparisonList.length} of 3 products
             </Badge>
@@ -113,11 +114,11 @@ const ProductComparison = () => {
           </Button>
         </div>
 
-        <div className="overflow-x-auto">
-          <div className="min-w-full">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="w-full min-w-0">
+          <div className="w-full min-w-0">
+            <div className="grid w-full min-w-0 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {comparisonList.map((product) => (
-                <Card key={product.id} className="relative">
+                <Card key={product.id} className="relative min-w-0 overflow-hidden">
                   <Button
                     variant="ghost"
                     size="icon"
@@ -148,7 +149,7 @@ const ProductComparison = () => {
                     <CardTitle className="text-lg line-clamp-2 mb-2">
                       {product.title}
                     </CardTitle>
-                    <div className="flex items-center justify-between mb-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                       <span className="text-2xl font-bold text-sky-600">
                         {product.price.toLocaleString()}{" "}
                         {product.currency || "MAD"}
@@ -192,7 +193,7 @@ const ProductComparison = () => {
                       </h4>
                       <div className="space-y-1 text-sm">
                         {product.specs?.brand && (
-                          <div className="flex justify-between">
+                          <div className="flex flex-wrap justify-between gap-x-3">
                             <span className="text-gray-500">Marque :</span>
                             <span>{product.specs.brand}</span>
                           </div>
@@ -315,6 +316,31 @@ const ProductComparison = () => {
                       )}
                     </div>
                   </CardContent>
+                </Card>
+              ))}
+              {Array.from({ length: Math.max(0, 3 - comparisonList.length) }).map((_, index) => (
+                <Card key={`empty-slot-${index}`} className="flex min-h-[280px] min-w-0 items-center justify-center border-2 border-dashed border-gray-300 bg-gray-50/70 p-5 text-center shadow-none">
+                  <div className="flex flex-col items-center gap-3">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-sky-50 text-sky-700">
+                      <Plus className="h-6 w-6" />
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-gray-900">
+                        Ajouter {isComputerComparison ? 'un ordinateur' : 'un téléphone'} {comparisonList.length + index + 1}
+                      </h3>
+                      <p className="mt-1 text-sm text-gray-500">
+                        Choisissez un appareil pour compléter la comparaison
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      onClick={() => navigate(isComputerComparison ? "/computers" : "/phones")}
+                      className="w-full sm:w-auto"
+                    >
+                      <Plus className="mr-2 h-4 w-4" />
+                      Ajouter {isComputerComparison ? 'un ordinateur' : 'un téléphone'}
+                    </Button>
+                  </div>
                 </Card>
               ))}
             </div>
