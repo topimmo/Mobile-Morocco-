@@ -96,7 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Listen for auth changes
     // IMPORTANT: Supabase auth callbacks run while its internal auth lock is held.
     // Never await another Supabase request inside this callback: doing so can deadlock
-    // sign-in on mobile browsers. Profile loading is handled by checkSession/signIn.
+    // sign-in on mobile browsers. New SIGNED_IN sessions are hydrated asynchronously.
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
         console.log('🔐 Auth state changed:', event, {
@@ -115,6 +115,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                   profile: null,
                 }
           ));
+
+          // A sign-up can create an authenticated session without passing through
+          // AuthContext.signIn(). Hydrate that new session after the auth lock is released.
+          if (event === 'SIGNED_IN') {
+            setTimeout(() => {
+              void (async () => {
+                try {
+                  const { data: profile, error } = await supabase
+                    .from('profiles')
+                    .select('*')
+                    .eq('id', sessionUser.id)
+                    .maybeSingle();
+                  if (error) throw error;
+                  if (profile?.is_active === false) {
+                    await supabase.auth.signOut();
+                    setUser(null);
+                    return;
+                  }
+                  setUser(currentUser => currentUser?.id === sessionUser.id
+                    ? { ...currentUser, profile }
+                    : currentUser);
+                } catch (error) {
+                  console.error('Unable to hydrate signed-in profile:', error);
+                }
+              })();
+            }, 0);
+          }
         } else {
           setUser(null);
           setLoading(false);
