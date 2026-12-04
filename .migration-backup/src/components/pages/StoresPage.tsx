@@ -27,7 +27,7 @@ export function StoresPage() {
       setLoading(true);
       setLoadError(false);
       const [storeResult, itemResult] = await Promise.all([
-        supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,status,rating_avg,rating_count,city:cities(name_fr),neighborhood:neighborhoods(name_fr),images:store_images(image_url,sort_order)').eq('status', 'approved').order('created_at', { ascending: false }).limit(100),
+        supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,status,rating_avg,rating_count,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,sort_order)').eq('status', 'approved').order('created_at', { ascending: false }).limit(100),
         supabase.from('items').select('store_id').eq('status', 'approved').limit(5000),
       ]);
       if (!active) return;
@@ -48,7 +48,7 @@ export function StoresPage() {
           name: store.name_fr || store.name_ar,
           logo: images[0]?.image_url || '/brand-mark.svg',
           type: store.store_type === 'individual' ? 'Particulier' : 'Magasin professionnel',
-          location: store.city?.name_fr || store.neighborhood?.name_fr || store.address_fr || 'Maroc',
+          location: store.city?.name_fr || store.neighborhood?.name || store.address_fr || 'Maroc',
           rating: store.rating_avg || 0,
           reviews: store.rating_count || 0,
           listings: counts.get(store.id) || 0,
