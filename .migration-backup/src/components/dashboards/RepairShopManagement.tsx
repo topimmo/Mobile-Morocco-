@@ -5,6 +5,7 @@ import { getUserRepairShops, updateRepairShop, type RepairShopWithRelations } fr
 import { CreateRepairShopForm } from '@/components/CreateRepairShopForm';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { toast } from '@/components/ui/use-toast';
 
 interface Props {
   language: 'ar' | 'fr';
@@ -37,8 +38,10 @@ export function RepairShopManagement({ language }: Props) {
     setUpdatingId(null);
     if (result.error || !result.data) {
       console.error('Repair shop status update failed:', result.error);
+      toast({ title: isArabic ? 'تعذر تحديث حالة المحل' : 'Impossible de modifier le statut de l’atelier', variant: 'destructive' });
       return;
     }
+    toast({ title: nextStatus === 'hidden' ? (isArabic ? 'تم إخفاء المحل' : 'Atelier masqué') : (isArabic ? 'أُرسل المحل للمراجعة' : 'Atelier renvoyé pour validation') });
     await loadShops();
   };
 
