@@ -5,6 +5,7 @@ export interface Neighborhood {
   id: string;
   city_id: string;
   name: string;
+  name_ar?: string | null;
   slug: string;
   is_verified: boolean;
   created_by: string | null;
