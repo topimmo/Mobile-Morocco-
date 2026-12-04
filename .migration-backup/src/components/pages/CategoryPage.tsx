@@ -203,7 +203,7 @@ export function CategoryPage() {
                 <motion.div variants={stagger} initial="hidden" animate="visible" className={`grid gap-4 ${viewMode === 'grid' ? 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3' : 'grid-cols-1'}`}>
                   {filteredListings.map((listing) => (
                     <motion.div key={listing.id} variants={fadeUp}>
-                      <ListingCard listing={listing} variant={viewMode === 'list' ? 'list' : 'default'} />
+                      <ListingCard listing={listing} variant={viewMode === 'list' ? 'list' : 'default'} compareEnabled={location.pathname === '/phones'} />
                     </motion.div>
                   ))}
                 </motion.div>

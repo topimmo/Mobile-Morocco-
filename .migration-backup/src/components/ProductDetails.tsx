@@ -17,6 +17,7 @@ import Navigation from './Navigation';
 import { useFavorites } from '../contexts/FavoritesContext';
 import { useComparison } from '../contexts/ComparisonContext';
 import { getProductById } from '../data/mockProducts';
+import { useToast } from './ui/use-toast';
 
 export default function ProductDetails() {
   const { id } = useParams<{ id: string }>();
@@ -25,6 +26,7 @@ export default function ProductDetails() {
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const { isFavorite, addToFavorites, removeFromFavorites } = useFavorites();
   const { addToComparison, isInComparison } = useComparison();
+  const { toast } = useToast();
 
   const product = id ? getProductById(id) : null;
 
@@ -75,7 +77,17 @@ export default function ProductDetails() {
   };
 
   const handleCompareClick = () => {
-    addToComparison(product);
+    const alreadyAdded = isInComparison(product.id);
+    const added = addToComparison(product);
+    if (!added) {
+      toast({
+        title: 'Limite atteinte',
+        description: 'Vous pouvez comparer jusqu’à 3 téléphones. Retirez-en un pour en ajouter un autre.',
+        variant: 'destructive',
+      });
+    } else if (!alreadyAdded) {
+      toast({ title: 'Ajouté à la comparaison', description: 'Ouvrez le comparateur pour voir les différences.' });
+    }
   };
 
   const getConditionColor = (condition: string) => {

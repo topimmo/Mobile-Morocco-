@@ -34,9 +34,9 @@ const ProductComparison = () => {
                 className="flex items-center gap-2"
               >
                 <ArrowLeft className="h-4 w-4" />
-                Back to Home
+                Retour
               </Button>
-              <h1 className="text-3xl font-bold">Product Comparison</h1>
+              <h1 className="text-3xl font-bold">Comparaison des téléphones</h1>
             </div>
           </div>
 
@@ -45,17 +45,17 @@ const ProductComparison = () => {
               <Star className="h-12 w-12 text-gray-400" />
             </div>
             <h3 className="text-xl font-semibold mb-2 text-gray-900">
-              No products to compare
+              Aucun téléphone à comparer
             </h3>
             <p className="text-gray-500 mb-6">
-              Add products to comparison by clicking the comparison icon on
+              Add téléphones to comparison by clicking the comparison icon on
               product cards.
             </p>
             <Button 
               onClick={() => navigate("/phones")}
               className="bg-primary text-white hover:bg-primary/90"
             >
-              Browse Phones
+              Parcourir les téléphones
             </Button>
           </div>
         </div>
@@ -109,13 +109,13 @@ const ProductComparison = () => {
             className="flex items-center gap-2"
           >
             <Trash2 className="h-4 w-4" />
-            Clear All
+            Tout effacer
           </Button>
         </div>
 
         <div className="overflow-x-auto">
           <div className="min-w-full">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {comparisonList.map((product) => (
                 <Card key={product.id} className="relative">
                   <Button
@@ -164,12 +164,12 @@ const ProductComparison = () => {
                   </CardHeader>
 
                   <CardContent className="space-y-4">
-                    {/* Seller Information */}
+                    {/* Informations du vendeur */}
                     <div>
-                      <h4 className="font-semibold text-sm mb-2">Seller</h4>
+                      <h4 className="font-semibold text-sm mb-2">Vendeur</h4>
                       <div className="flex items-center gap-2 mb-1">
-                        <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
-                        <span className="text-sm">{product.sellerRating}</span>
+                        {product.sellerRating > 0 && <Star className="h-4 w-4 fill-amber-400 text-amber-400" />}
+                        <span className="text-sm">{product.sellerRating > 0 ? product.sellerRating : 'Non évalué'}</span>
                         <span className="text-sm text-gray-500">•</span>
                         <span className="text-sm truncate">
                           {product.sellerName}
@@ -185,7 +185,7 @@ const ProductComparison = () => {
 
                     <Separator />
 
-                    {/* Specifications */}
+                    {/* Caractéristiques */}
                     <div>
                       <h4 className="font-semibold text-sm mb-2">
                         Specifications
@@ -325,20 +325,20 @@ const ProductComparison = () => {
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
               <div>
-                <h4 className="font-semibold mb-1">Price Comparison</h4>
+                <h4 className="font-semibold mb-1">Comparer les prix</h4>
                 <p className="text-gray-600">
                   Compare prices across different sellers to find the best deal.
                 </p>
               </div>
               <div>
-                <h4 className="font-semibold mb-1">Condition Matters</h4>
+                <h4 className="font-semibold mb-1">État du téléphone</h4>
                 <p className="text-gray-600">
                   Consider the condition of each product when making your
                   decision.
                 </p>
               </div>
               <div>
-                <h4 className="font-semibold mb-1">Seller Rating</h4>
+                <h4 className="font-semibold mb-1">Évaluation du vendeur</h4>
                 <p className="text-gray-600">
                   Higher-rated sellers typically provide better service and
                   reliability.

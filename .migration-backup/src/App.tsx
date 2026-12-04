@@ -22,12 +22,17 @@ import { AdsProvider } from "./lib/ads-context";
 import { AuthProvider } from "./contexts/AuthContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
 import { Toaster } from "./components/ui/toaster";
+import { ComparisonProvider } from "./contexts/ComparisonContext";
+import { FavoritesProvider } from "./contexts/FavoritesContext";
+import ComparisonFloatingButton from "./components/ComparisonFloatingButton";
 
 function App() {
   return (
     <LanguageProvider>
       <AuthProvider>
         <AdsProvider>
+          <FavoritesProvider>
+          <ComparisonProvider>
           <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-background"><p className="text-muted-foreground">Chargement...</p></div>}>
             <div className="dark">
               <Routes>
@@ -71,7 +76,10 @@ function App() {
               </Routes>
             </div>
           </Suspense>
+          <ComparisonFloatingButton />
           <Toaster />
+          </ComparisonProvider>
+          </FavoritesProvider>
         </AdsProvider>
       </AuthProvider>
     </LanguageProvider>

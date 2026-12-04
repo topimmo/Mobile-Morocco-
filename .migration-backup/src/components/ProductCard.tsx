@@ -140,9 +140,22 @@ const ProductCard = ({
     onFavoriteToggle(id);
   };
 
-  const handleCompareClick = () => {
-    addToComparison(productData);
-    onCompare(id);
+  const handleCompareClick = (event: React.MouseEvent) => {
+    event.stopPropagation();
+    const alreadyAdded = isInComparison(id);
+    const added = addToComparison(productData);
+    if (!added) {
+      toast({
+        title: "Limite atteinte",
+        description: "Vous pouvez comparer jusqu'à 3 téléphones. Retirez-en un pour en ajouter un autre.",
+        variant: "destructive",
+      });
+      return;
+    }
+    if (!alreadyAdded) {
+      toast({ title: "Ajouté à la comparaison", description: "Ouvrez le comparateur pour voir les différences." });
+      onCompare(id);
+    }
   };
 
   const handleContactSellerClick = () => {

@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom';
+import { useComparison } from '@/contexts/ComparisonContext';
+import { useToast } from '@/components/ui/use-toast';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Star, Phone, MessageCircle, Share2, MapPin, ChevronRight, Store, Eye, Calendar, TriangleAlert as AlertTriangle, Flag, Heart, Clock } from 'lucide-react';
+import { Star, Phone, MessageCircle, Share2, MapPin, ChevronRight, Store, Eye, Calendar, TriangleAlert as AlertTriangle, Flag, Heart, Clock, BarChart2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -73,6 +75,32 @@ const relatedListings = [
 
 export function ProductPage() {
   const [shareFeedback, setShareFeedback] = useState('');
+  const { addToComparison, isInComparison } = useComparison();
+  const { toast } = useToast();
+  const handleCompare = () => {
+    const alreadyAdded = isInComparison(String(listing.id));
+    const specs = Object.fromEntries(listing.specs.map((item) => [item.label, item.value]));
+    const added = addToComparison({
+      id: String(listing.id),
+      title: listing.title,
+      price: listing.price,
+      currency: 'MAD',
+      condition: 'new',
+      image: listing.images[0],
+      sellerName: listing.seller.name,
+      sellerRating: listing.seller.rating,
+      location: listing.seller.location,
+      specs: {
+        brand: specs['Marque'],
+        model: specs['Modèle'],
+        storage: specs['Stockage'],
+        color: specs['Couleur'],
+        warranty: specs['Garantie'],
+      },
+    });
+    if (!added) toast({ title: 'Limite atteinte', description: 'Vous pouvez comparer jusqu’à 3 téléphones. Retirez-en un pour en ajouter un autre.', variant: 'destructive' });
+    else if (!alreadyAdded) toast({ title: 'Ajouté à la comparaison', description: 'Ouvrez le comparateur pour voir les différences.' });
+  };
   const handleShare = async () => {
     try {
       if (navigator.share) {
@@ -184,6 +212,10 @@ export function ProductPage() {
               </div>
 
               <div className="flex gap-2 mt-4">
+                <Button type="button" onClick={handleCompare} variant="outline" size="sm" className="flex-1 border-white/10">
+                  <BarChart2 className="h-4 w-4 mr-1" />
+                  {isInComparison(String(listing.id)) ? 'Dans la comparaison' : 'Comparer'}
+                </Button>
                 <Button disabled title="La sauvegarde sera activée après connexion des annonces réelles" variant="outline" size="sm" className="flex-1 border-white/10">
                   <Heart className="h-4 w-4 mr-1" />
                   Sauvegarder
