@@ -196,3 +196,21 @@ test.describe('Responsive public journeys', () => {
     }
   });
 });
+
+test.describe('Account type registration journey', () => {
+  test('Registration exposes all five account types and only asks shop accounts for a shop name', async ({ page }) => {
+    await page.goto('/register');
+    await expect(page.getByRole('button', { name: /Atelier de Réparation/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Vendeur \/ Fournisseur/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Technicien \/ Artisan/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Annonceur/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Visiteur/ })).toBeVisible();
+
+    await page.getByRole('button', { name: /Vendeur \/ Fournisseur/ }).click();
+    await expect(page.locator('#shopName')).toBeVisible();
+
+    await page.goto('/register');
+    await page.getByRole('button', { name: /Visiteur/ }).click();
+    await expect(page.locator('#shopName')).toHaveCount(0);
+  });
+});
