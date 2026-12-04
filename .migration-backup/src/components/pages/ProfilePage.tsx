@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { User, Mail, Phone, MapPin, Shield, Loader as Loader2, Camera } from 'lucide-react';
+import { User, Mail, Phone, MapPin, Shield, Loader as Loader2, Camera, LayoutDashboard } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 
 export function ProfilePage() {
@@ -125,6 +125,10 @@ export function ProfilePage() {
     return null;
   }
 
+  const isAdmin = user.profile?.role === 'admin' || user.profile?.is_admin === true;
+  const accountType = user.profile?.user_type || (user.profile?.role === 'merchant' ? 'seller' : user.profile?.role === 'agent' ? 'technician' : undefined);
+  const accountDashboardPath = isAdmin ? '/admin' : ['repair_shop', 'seller', 'technician', 'advertiser'].includes(accountType || '') ? '/dashboard' : null;
+
   const initials = user.profile?.full_name
     ?.split(' ')
     .map(n => n[0])
@@ -148,6 +152,15 @@ export function ProfilePage() {
                 Gérez vos informations personnelles
               </p>
             </div>
+
+            {accountDashboardPath && (
+              <div className="mb-6">
+                <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => navigate(accountDashboardPath)}>
+                  <LayoutDashboard className="mr-2 h-4 w-4" />
+                  {isAdmin ? 'Accéder au panneau d’administration' : 'Accéder à mon tableau de bord'}
+                </Button>
+              </div>
+            )}
 
             <Tabs defaultValue="profile" className="space-y-6">
               <TabsList className="grid w-full grid-cols-2 lg:w-[400px]">
