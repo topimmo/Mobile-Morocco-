@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
+import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Search, ChevronRight, MapPin, Star, Shield, Wrench, MessageCircle, Phone } from 'lucide-react';
+import { Search, ChevronRight, MapPin, Star, Shield, Wrench } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -29,6 +30,13 @@ const stagger = { hidden: { opacity: 0 }, visible: { opacity: 1, transition: { s
 const fadeUp = { hidden: { opacity: 0, y: 15 }, visible: { opacity: 1, y: 0, transition: { duration: 0.3 } } };
 
 export function ServicesPage() {
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedCity, setSelectedCity] = useState('Toutes les villes');
+  const filteredServices = services.filter((service) =>
+    (!searchTerm.trim() || service.title.toLowerCase().includes(searchTerm.trim().toLowerCase()) || service.provider.toLowerCase().includes(searchTerm.trim().toLowerCase())) &&
+    (selectedCity === 'Toutes les villes' || service.location === selectedCity)
+  );
+
   return (
     <PublicLayout>
       <div className="border-b border-white/5">
@@ -50,9 +58,9 @@ export function ServicesPage() {
           <div className="flex gap-2">
             <div className="relative flex-1 md:w-64">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#64748B]" />
-              <Input placeholder="Rechercher un service..." className="pl-10 h-10 bg-white/5 border-white/10 text-sm" />
+              <Input value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Rechercher un service..." className="pl-10 h-10 bg-white/5 border-white/10 text-sm" />
             </div>
-            <Select defaultValue="Toutes les villes">
+            <Select value={selectedCity} onValueChange={setSelectedCity}>
               <SelectTrigger className="w-[160px] bg-white/5 border-white/10 h-10 text-xs">
                 <MapPin className="h-3.5 w-3.5 mr-1.5 text-[#64748B]" />
                 <SelectValue />
@@ -66,9 +74,9 @@ export function ServicesPage() {
       </section>
 
       <section className="container mx-auto px-4 pb-12">
-        {services.length > 0 ? (
+        {filteredServices.length > 0 ? (
           <motion.div variants={stagger} initial="hidden" animate="visible" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {services.map((service) => (
+            {filteredServices.map((service) => (
               <motion.div key={service.id} variants={fadeUp}>
                 <div className="rounded-xl border border-white/10 bg-white/[0.03] overflow-hidden group hover:border-[#E67E22]/40 transition-all duration-200">
                   <div className="relative h-44 overflow-hidden">
@@ -93,14 +101,7 @@ export function ServicesPage() {
                     </div>
                     <div className="flex items-center justify-between mt-4 pt-3 border-t border-white/5">
                       <span className="font-mono-jet text-sm font-bold text-[#E67E22]">{service.price}</span>
-                      <div className="flex gap-1.5">
-                        <Button size="sm" variant="ghost" className="text-green-400 hover:bg-green-500/10 h-8 px-2.5">
-                          <Phone className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button size="sm" variant="ghost" className="text-[#E67E22] hover:bg-[#E67E22]/10 h-8 px-2.5">
-                          <MessageCircle className="h-3.5 w-3.5" />
-                        </Button>
-                      </div>
+                      <span className="text-xs text-[#64748B]">Coordonnées du prestataire non disponibles</span>
                     </div>
                   </div>
                 </div>
