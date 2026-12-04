@@ -118,7 +118,7 @@ export function Sidebar({ collapsed, onToggle, language, activeView = 'dashboard
 
   return (
     <>
-      <div className="lg:hidden fixed top-4 left-4 z-50">
+      <div className={`lg:hidden fixed top-4 z-50 ${language === 'ar' ? 'right-4' : 'left-4'}`}>
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
           <SheetTrigger asChild>
             <Button variant="outline" size="icon" className="glass-card border-white/10 hover:bg-white/10">
