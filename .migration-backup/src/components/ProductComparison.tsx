@@ -168,8 +168,8 @@ const ProductComparison = () => {
                     <div>
                       <h4 className="font-semibold text-sm mb-2">Vendeur</h4>
                       <div className="flex items-center gap-2 mb-1">
-                        <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
-                        <span className="text-sm">{product.sellerRating}</span>
+                        {product.sellerRating > 0 && <Star className="h-4 w-4 fill-amber-400 text-amber-400" />}
+                        <span className="text-sm">{product.sellerRating > 0 ? product.sellerRating : 'Non évalué'}</span>
                         <span className="text-sm text-gray-500">•</span>
                         <span className="text-sm truncate">
                           {product.sellerName}
