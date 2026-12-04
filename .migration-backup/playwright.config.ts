@@ -45,8 +45,12 @@ export default defineConfig({
     {
       name: 'chromium-mobile',
       use: {
-        ...devices['Pixel 7'],
-        defaultBrowserType: 'chromium',
+        browserName: 'chromium',
+        viewport: { width: 412, height: 915 },
+        screen: { width: 412, height: 915 },
+        isMobile: true,
+        hasTouch: true,
+        deviceScaleFactor: 2.625,
       },
     },
   ],
