@@ -64,7 +64,7 @@ export function AdminModerationQueue({ language = 'fr' }: Props) {
     if (table === 'repair_services') setServices(current => current.filter(row => row.id !== id));
   };
 
-  const renderRows = <T extends { id: string; status: string; created_at: string }>(
+  const renderRows = <T extends { id: string; status: string; created_at: string },>(
     rows: T[],
     table: 'items' | 'stores' | 'repair_services',
     getTitle: (row: T) => string,
