@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { toast } from '@/components/ui/use-toast';
+import { getPendingRepairShops, approveRepairShop, rejectRepairShop, type PendingRepairShop } from '@/lib/supabase/admin';
 
 type PendingItem = { id: string; title_ar: string; title_fr: string; status: string; created_at: string };
 type PendingStore = { id: string; name_ar: string; name_fr: string; status: string; created_at: string };
@@ -15,16 +16,18 @@ export function AdminModerationQueue({ language = 'fr' }: Props) {
   const ar = language === 'ar';
   const [items, setItems] = useState<PendingItem[]>([]);
   const [stores, setStores] = useState<PendingStore[]>([]);
+  const [repairShops, setRepairShops] = useState<PendingRepairShop[]>([]);
   const [services, setServices] = useState<PendingService[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionId, setActionId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
-    const [itemsResult, storesResult, servicesResult] = await Promise.all([
+    const [itemsResult, storesResult, servicesResult, repairShopResult] = await Promise.all([
       supabase.from('items').select('id,title_ar,title_fr,status,created_at').eq('status', 'pending').order('created_at', { ascending: false }).limit(100),
       supabase.from('stores').select('id,name_ar,name_fr,status,created_at').eq('status', 'pending').order('created_at', { ascending: false }).limit(100),
       supabase.from('repair_services').select('id,service_name_ar,service_name_fr,status,created_at').eq('status', 'pending').order('created_at', { ascending: false }).limit(100),
+      getPendingRepairShops(100),
     ]);
     const firstError = itemsResult.error || storesResult.error || servicesResult.error;
     if (firstError) {
@@ -34,12 +37,13 @@ export function AdminModerationQueue({ language = 'fr' }: Props) {
     setItems(itemsResult.data || []);
     setStores(storesResult.data || []);
     setServices(servicesResult.data || []);
+    setRepairShops(repairShopResult || []);
     setLoading(false);
   }, [ar]);
 
   useEffect(() => { void load(); }, [load]);
 
-  const setStatus = async (table: 'items' | 'stores' | 'repair_services', id: string, status: 'approved' | 'rejected') => {
+  const setStatus = async (table: 'items' | 'stores' | 'repair_services' | 'repair_shops', id: string, status: 'approved' | 'rejected') => {
     setActionId(id);
     let error: { message: string } | null = null;
     let updated = false;
@@ -51,10 +55,14 @@ export function AdminModerationQueue({ language = 'fr' }: Props) {
       const result = await supabase.from('stores').update({ status }).eq('id', id).select('id').maybeSingle();
       error = result.error;
       updated = Boolean(result.data);
-    } else {
+    } else if (table === 'repair_services') {
       const result = await supabase.from('repair_services').update({ status }).eq('id', id).select('id').maybeSingle();
       error = result.error;
       updated = Boolean(result.data);
+    } else {
+      const result = status === 'approved' ? await approveRepairShop(id) : await rejectRepairShop(id);
+      error = result.success ? null : { message: result.error || 'Repair shop update failed' };
+      updated = result.success;
     }
     setActionId(null);
     if (error || !updated) {
@@ -66,6 +74,7 @@ export function AdminModerationQueue({ language = 'fr' }: Props) {
     if (table === 'items') setItems(current => current.filter(row => row.id !== id));
     if (table === 'stores') setStores(current => current.filter(row => row.id !== id));
     if (table === 'repair_services') setServices(current => current.filter(row => row.id !== id));
+    if (table === 'repair_shops') setRepairShops(current => current.filter(row => row.id !== id));
   };
 
   const renderRows = <T extends { id: string; status: string; created_at: string },>(
@@ -94,15 +103,17 @@ export function AdminModerationQueue({ language = 'fr' }: Props) {
         <Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className="h-4 w-4 mr-2" />{ar ? 'تحديث' : 'Actualiser'}</Button>
       </div>
       {loading ? <p className="py-10 text-center text-muted-foreground">{ar ? 'جارٍ تحميل الطلبات...' : 'Chargement des demandes...'}</p> : <>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
           <div className="glass-card rounded-xl p-4"><p className="text-sm text-muted-foreground">{ar ? 'المنتجات' : 'Produits'}</p><p className="text-2xl font-bold">{items.length}</p></div>
           <div className="glass-card rounded-xl p-4"><p className="text-sm text-muted-foreground">{ar ? 'المتاجر' : 'Magasins'}</p><p className="text-2xl font-bold">{stores.length}</p></div>
           <div className="glass-card rounded-xl p-4"><p className="text-sm text-muted-foreground">{ar ? 'خدمات الإصلاح' : 'Services'}</p><p className="text-2xl font-bold">{services.length}</p></div>
+          <div className="glass-card rounded-xl p-4"><p className="text-sm text-muted-foreground">{ar ? 'محلات الإصلاح' : 'Ateliers'}</p><p className="text-2xl font-bold">{repairShops.length}</p></div>
         </div>
         <div className="space-y-4">
           <div className="glass-card rounded-xl p-5 space-y-3"><h3 className="font-semibold flex items-center gap-2"><ShieldCheck className="h-4 w-4" />{ar ? 'المنتجات' : 'Produits'}</h3>{renderRows(items, 'items', row => ar ? row.title_ar : row.title_fr)}</div>
           <div className="glass-card rounded-xl p-5 space-y-3"><h3 className="font-semibold">{ar ? 'المتاجر' : 'Magasins'}</h3>{renderRows(stores, 'stores', row => ar ? row.name_ar : row.name_fr)}</div>
           <div className="glass-card rounded-xl p-5 space-y-3"><h3 className="font-semibold">{ar ? 'خدمات الإصلاح' : 'Services de réparation'}</h3>{renderRows(services, 'repair_services', row => ar ? row.service_name_ar : row.service_name_fr)}</div>
+          <div className="glass-card rounded-xl p-5 space-y-3"><h3 className="font-semibold">{ar ? 'محلات الإصلاح' : 'Ateliers de réparation'}</h3>{renderRows(repairShops, 'repair_shops', row => row.name)}</div>
         </div>
       </>}
     </section>
