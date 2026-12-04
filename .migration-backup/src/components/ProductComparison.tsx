@@ -164,9 +164,9 @@ const ProductComparison = () => {
                   </CardHeader>
 
                   <CardContent className="space-y-4">
-                    {/* Vendeur Information */}
+                    {/* Informations du vendeur */}
                     <div>
-                      <h4 className="font-semibold text-sm mb-2">Seller</h4>
+                      <h4 className="font-semibold text-sm mb-2">Vendeur</h4>
                       <div className="flex items-center gap-2 mb-1">
                         <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
                         <span className="text-sm">{product.sellerRating}</span>
