@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Search, ChevronRight, ChevronDown, SlidersHorizontal, Grid2x2 as Grid, List, MapPin, Filter, X } from 'lucide-react';
@@ -13,30 +13,38 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { PublicLayout } from '@/components/layout';
-import { ListingCard } from '@/components/cards';
+import { ListingCard, type ListingCardData } from '@/components/cards';
+import { supabase } from '@/lib/supabase/client';
 import { EmptyState } from '@/components/shared';
 import { AdBanner, SidebarAd, FooterAd } from '@/components/ads';
 
-const listings = [
-  { id: 1, title: 'iPhone 15 Pro Max 256GB', price: 14999, condition: 'Neuf', image: 'https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=400&q=80', location: 'Casablanca', seller: 'TechImport Maroc', sellerType: 'Fournisseur', views: 234, postedDate: '2 jours' },
-  { id: 2, title: 'Samsung Galaxy S24 Ultra', price: 13499, condition: 'Neuf', image: 'https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?w=400&q=80', location: 'Rabat', seller: 'MobileShop', sellerType: 'Vendeur', views: 189, postedDate: '3 jours' },
-  { id: 3, title: 'Google Pixel 8 Pro', price: 10999, condition: 'Occasion', image: 'https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=400&q=80', location: 'Marrakech', seller: 'Ahmed', sellerType: 'Particulier', views: 156, postedDate: '5 jours' },
-  { id: 4, title: 'OnePlus 12', price: 8999, condition: 'Neuf', image: 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=400&q=80', location: 'Fès', seller: 'OnePlus Store', sellerType: 'Fournisseur', views: 98, postedDate: '1 semaine' },
-  { id: 5, title: 'Xiaomi 14 Pro', price: 7999, condition: 'Neuf', image: 'https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?w=400&q=80', location: 'Tanger', seller: 'Xiaomi Maroc', sellerType: 'Vendeur', views: 145, postedDate: '4 jours' },
-  { id: 6, title: 'Oppo Find X7 Ultra', price: 9499, condition: 'Occasion', image: 'https://images.unsplash.com/photo-1574944985070-8f3ebc6b79d2?w=400&q=80', location: 'Agadir', seller: 'Mohammed', sellerType: 'Particulier', views: 67, postedDate: '1 jour' },
-];
-
-const computerListings = [{"id":"pc-101","title":"MacBook Pro 14 M3 Pro 18GB / 512GB","price":24999,"condition":"Neuf","image":"https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=500&q=80","location":"Casablanca","seller":"Apple Store Maroc","sellerType":"Fournisseur","views":312,"postedDate":"1 jour","specs":{"brand":"Apple","model":"MacBook Pro 14 M3 Pro","processor":"Apple M3 Pro","ram":"18 GB","storage":"512 GB SSD","display":"14.2 pouces","graphics":"GPU 18 cœurs"}},{"id":"pc-102","title":"Dell XPS 15 Core i7 16GB / 1TB SSD","price":18900,"condition":"Neuf","image":"https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?w=500&q=80","location":"Rabat","seller":"Digital House","sellerType":"Vendeur","views":241,"postedDate":"2 jours","specs":{"brand":"Dell","model":"XPS 15","processor":"Intel Core i7","ram":"16 GB","storage":"1 TB SSD","display":"15.6 pouces","graphics":"NVIDIA GeForce RTX"}},{"id":"pc-103","title":"Lenovo ThinkPad T14 Ryzen 7 16GB","price":11200,"condition":"Occasion","image":"https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=500&q=80","location":"Marrakech","seller":"Pro Laptop","sellerType":"Particulier","views":178,"postedDate":"4 jours","specs":{"brand":"Lenovo","model":"ThinkPad T14","processor":"AMD Ryzen 7","ram":"16 GB","storage":"512 GB SSD","display":"14 pouces","graphics":"AMD Radeon"}}];
- 
-const CATEGORY_MAP: Record<string, { title: string; count: number }> = {
-  '/phones': { title: 'Smartphones', count: 1250 },
-  '/spare-parts': { title: 'Pièces Téléphones', count: 890 },
-  '/phone-parts': { title: 'Pièces Téléphones', count: 890 },
-  '/computers': { title: 'Ordinateurs', count: 680 },
-  '/computer-parts': { title: 'Pièces Ordinateurs', count: 420 },
-  '/equipment': { title: 'Équipements', count: 560 },
-  '/category': { title: 'Toutes les catégories', count: 3800 },
+const CATEGORY_MAP: Record<string, { title: string }> = {
+  '/phones': { title: 'Smartphones' },
+  '/spare-parts': { title: 'Pièces Téléphones' },
+  '/phone-parts': { title: 'Pièces Téléphones' },
+  '/computers': { title: 'Ordinateurs' },
+  '/computer-parts': { title: 'Pièces Ordinateurs' },
+  '/equipment': { title: 'Équipements' },
+  '/category': { title: 'Toutes les catégories' },
 };
+
+const ITEM_TYPE_BY_ROUTE: Record<string, string> = {
+  '/phones': 'phone',
+  '/spare-parts': 'spare_part',
+  '/phone-parts': 'spare_part',
+  '/computers': 'computer',
+  '/computer-parts': 'computer_part',
+  '/equipment': 'equipment',
+  phones: 'phone',
+  smartphones: 'phone',
+  'spare-parts': 'spare_part',
+  'phone-parts': 'spare_part',
+  computers: 'computer',
+  'computer-parts': 'computer_part',
+  equipment: 'equipment',
+};
+
+type CatalogCard = ListingCardData & { specs?: Record<string, string> };
 
 const cities = ['Toutes les villes', 'Casablanca', 'Rabat', 'Marrakech', 'Fès', 'Tanger', 'Agadir', 'Meknès', 'Oujda'];
 const conditions = ['Neuf', 'Occasion', 'Reconditionné'];
@@ -53,15 +61,67 @@ export function CategoryPage() {
   const [selectedCity, setSelectedCity] = useState('Toutes les villes');
   const [selectedConditions, setSelectedConditions] = useState<string[]>([]);
   const [selectedPriceRanges, setSelectedPriceRanges] = useState<string[]>([]);
+  const [items, setItems] = useState<CatalogCard[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const location = useLocation();
-  const isComputerCategory = location.pathname === '/computers';
+  const { slug } = useParams();
+  const routeKey = slug?.toLowerCase() || location.pathname;
+  const itemType = ITEM_TYPE_BY_ROUTE[routeKey] || ITEM_TYPE_BY_ROUTE[location.pathname];
+  const isComputerCategory = location.pathname === '/computers' || location.pathname === '/computer-parts' || slug === 'computers' || slug === 'computer-parts';
   const compareSelectMode = new URLSearchParams(location.search).get('compareSelect') === '1';
-  const categoryListings = isComputerCategory ? computerListings : listings;
-  const filteredListings = categoryListings
-    .filter((item) => !searchTerm.trim() || item.title.toLowerCase().includes(searchTerm.trim().toLowerCase()))
-    .filter((item) => selectedCity === 'Toutes les villes' || item.location === selectedCity)
-    .filter((item) => selectedConditions.length === 0 || selectedConditions.includes(item.condition))
-    .filter((item) => selectedPriceRanges.length === 0 || selectedPriceRanges.some((range) => {
+
+  useEffect(() => {
+    let active = true;
+    const loadItems = async () => {
+      setLoading(true);
+      setLoadError(false);
+      let query = supabase.from('items').select(
+        'id,item_type,title_ar,title_fr,price,price_text,currency,condition,brand,model,created_at,view_count,neighborhood_custom,images:item_images(image_url),store:stores(name_ar,name_fr,store_type),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name_fr)',
+        { count: 'exact' }
+      ).eq('status', 'approved');
+      if (itemType) query = query.eq('item_type', itemType);
+      const { data, error, count } = await query.order('created_at', { ascending: false }).limit(100);
+      if (!active) return;
+      if (error) {
+        console.error('Public catalogue load failed:', error);
+        setItems([]);
+        setTotalCount(0);
+        setLoadError(true);
+      } else {
+        const mapped: CatalogCard[] = (data || []).map(item => {
+          const specs: Record<string, string> = {};
+          if (item.brand) specs.brand = item.brand;
+          if (item.model) specs.model = item.model;
+          return {
+            id: item.id,
+            title: item.title_fr || item.title_ar,
+            price: item.price ?? 0,
+            condition: item.condition === 'new' ? 'Neuf' : item.condition === 'refurbished' ? 'Reconditionné' : 'Occasion',
+            image: item.images?.[0]?.image_url || '/brand-mark.svg',
+            location: item.city?.name_fr || item.neighborhood?.name_fr || item.neighborhood_custom || 'Maroc',
+            seller: item.store?.name_fr || item.store?.name_ar || 'Vendeur',
+            sellerType: item.store?.store_type === 'individual' ? 'Particulier' : 'Fournisseur',
+            views: item.view_count || 0,
+            postedDate: item.created_at ? new Date(item.created_at).toLocaleDateString('fr-MA') : undefined,
+            specs,
+          };
+        });
+        setItems(mapped);
+        setTotalCount(count ?? mapped.length);
+      }
+      setLoading(false);
+    };
+    void loadItems();
+    return () => { active = false; };
+  }, [itemType]);
+
+  const filteredListings = items
+    .filter(item => !searchTerm.trim() || item.title.toLowerCase().includes(searchTerm.trim().toLowerCase()))
+    .filter(item => selectedCity === 'Toutes les villes' || item.location.toLowerCase().includes(selectedCity.toLowerCase()))
+    .filter(item => selectedConditions.length === 0 || selectedConditions.includes(item.condition))
+    .filter(item => selectedPriceRanges.length === 0 || selectedPriceRanges.some(range => {
       if (range === 'Moins de 3000 MAD') return item.price < 3000;
       if (range === '3000 - 6000 MAD') return item.price >= 3000 && item.price <= 6000;
       if (range === '6000 - 10000 MAD') return item.price > 6000 && item.price <= 10000;
@@ -76,9 +136,7 @@ export function CategoryPage() {
     setSortBy('recent');
   };
 
-  const { slug } = useParams();
-
-  const categoryInfo = CATEGORY_MAP[location.pathname] || CATEGORY_MAP['/category'];
+    const categoryInfo = CATEGORY_MAP[location.pathname] || CATEGORY_MAP['/category'];
   const pageTitle = slug ? slug.charAt(0).toUpperCase() + slug.slice(1).replace(/-/g, ' ') : categoryInfo.title;
 
   return (
@@ -99,7 +157,7 @@ export function CategoryPage() {
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
             <h1 className="text-2xl md:text-3xl font-grotesk font-bold text-[#17212B]">{pageTitle}</h1>
-            <p className="text-sm text-[#687482] mt-1">{categoryInfo.count.toLocaleString()} annonces disponibles</p>
+            <p className="text-sm text-[#687482] mt-1">{loading ? 'Chargement...' : totalCount.toLocaleString('fr-MA')} annonces disponibles</p>
           </div>
           <div className="flex gap-2 w-full md:w-auto">
             <div className="relative flex-1 md:w-80">
@@ -215,7 +273,7 @@ export function CategoryPage() {
               </div>
             </div>
 
-            {filteredListings.length > 0 ? (
+            {loading ? <p className="py-12 text-center text-sm text-[#687482]">Chargement des annonces...</p> : loadError ? <p className="py-12 text-center text-sm text-red-600">Impossible de charger les annonces. Veuillez réessayer.</p> : filteredListings.length > 0 ? (
               <>
                 <motion.div variants={stagger} initial="hidden" animate="visible" className={`grid gap-4 ${viewMode === 'grid' ? 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3' : 'grid-cols-1'}`}>
                   {filteredListings.map((listing) => (
