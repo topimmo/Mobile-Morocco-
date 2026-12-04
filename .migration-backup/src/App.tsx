@@ -32,6 +32,11 @@ function App() {
               <Routes>
                 <Route path="/sitemap" element={<SiteMapPage />} />
                 <Route path="/dashboard" element={<VendorDashboard />} />
+                {/* Legacy publish URLs now lead to the authenticated account workspace. */}
+                <Route path="/publish-phone" element={<VendorDashboard />} />
+                <Route path="/publish-computer" element={<VendorDashboard />} />
+                <Route path="/publish-computer-part" element={<VendorDashboard />} />
+                <Route path="/post-ad" element={<VendorDashboard />} />
                 <Route path="/admin" element={<AdminDashboardPage />} />
                 <Route path="/profile" element={<ProfilePage />} />
                 <Route path="/login" element={<LoginPage />} />
@@ -45,6 +50,7 @@ function App() {
                 <Route path="/category/:slug" element={<CategoryPage />} />
                 <Route path="/phones" element={<CategoryPage />} />
                 <Route path="/phone-parts" element={<CategoryPage />} />
+                <Route path="/spare-parts" element={<CategoryPage />} />
                 <Route path="/computers" element={<CategoryPage />} />
                 <Route path="/computer-parts" element={<CategoryPage />} />
                 <Route path="/equipment" element={<CategoryPage />} />
@@ -53,6 +59,8 @@ function App() {
                 <Route path="/search" element={<SearchResultsPage />} />
                 <Route path="/stores" element={<StoresPage />} />
                 <Route path="/repair/phones" element={<ServicesPage />} />
+                <Route path="/services" element={<ServicesPage />} />
+                <Route path="/computer-repair" element={<ServicesPage />} />
                 <Route path="/repair/computers" element={<ServicesPage />} />
                 <Route path="/seller/:id" element={<VendorProfilePage />} />
                 <Route path="/vendor/:id" element={<VendorProfilePage />} />
