@@ -114,23 +114,18 @@ test.describe('Production Smoke Tests', () => {
     expect(page.url()).toContain('/repair-shops');
   });
 
-  test('5. Auth-protected route redirects to login', async ({ page }) => {
-    // Try to access dashboard without being logged in
+  test('5. Dashboard redirects unauthenticated visitors to login', async ({ page }) => {
     await page.goto('/dashboard');
-    
-    await page.waitForLoadState('networkidle');
-    
-    // Should either redirect to login or show login prompt
-    // Wait for either login page URL or login form to appear
-    const currentUrl = page.url();
-    
-    // Check if redirected to login page or if on a page with login link
-    const hasLoginRoute = currentUrl.includes('/auth/login') || currentUrl.includes('/login');
-    const hasLoginLink = await page.locator('a[href*="login"], button:has-text("Login"), button:has-text("Sign In")').count() > 0;
-    const hasLoginContent = await page.locator('text=/login|sign in|connecter/i').count() > 0;
-    
-    // At least one of these should be true if auth protection is working
-    expect(hasLoginRoute || hasLoginLink || hasLoginContent).toBeTruthy();
+    await page.waitForURL('**/login', { timeout: 15000 });
+    expect(page.url()).toContain('/login');
+  });
+
+  test('Unauthenticated visitors cannot remain on profile or admin routes', async ({ page }) => {
+    for (const route of ['/profile', '/admin']) {
+      await page.goto(route);
+      await page.waitForURL('**/login', { timeout: 15000 });
+      expect(page.url()).toContain('/login');
+    }
   });
 
   test('6. Navigation links work (client-side routing)', async ({ page }) => {
@@ -166,7 +161,7 @@ test.describe('Production Smoke Tests', () => {
   });
 });
 
-test.describe('Public route coverage', () => {
+test.describe('Registered route coverage', () => {
   const publicRoutes = [
     '/', '/home', '/sitemap', '/category', '/categories', '/listings', '/phones', '/phone-parts',
     '/spare-parts', '/spare-parts/banque', '/computers', '/computer-parts',
