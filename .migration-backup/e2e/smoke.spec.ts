@@ -29,7 +29,10 @@ test.beforeEach(async ({ page }) => {
       if (
         !text.includes('favicon') &&
         !text.includes('chrome-extension') &&
-        !text.includes('net::ERR_BLOCKED_BY_CLIENT')
+        !text.includes('net::ERR_BLOCKED_BY_CLIENT') &&
+        // CI intentionally uses placeholder backend credentials; DNS failures
+        // from those unavailable external services are not frontend crashes.
+        !(process.env.CI && text.includes('net::ERR_NAME_NOT_RESOLVED'))
       ) {
         errors.push(text);
       }
