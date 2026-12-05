@@ -93,6 +93,29 @@ create index if not exists items_device_catalog_id_idx
 create index if not exists listings_device_catalog_id_idx
   on public.listings (device_catalog_id);
 
+-- Use a narrowly scoped helper because this repository does not define private.device_catalog_is_admin().
+-- The function reads only the caller's own profile and is not exposed through the public schema.
+create schema if not exists private;
+revoke all on schema private from public;
+grant usage on schema private to authenticated;
+
+create or replace function private.device_catalog_is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog, public
+as $function$
+  select coalesce((
+    select (p.is_admin is true or p.role = 'admin')
+    from public.profiles p
+    where p.id = (select auth.uid())
+  ), false);
+$function$;
+
+revoke all on function private.device_catalog_is_admin() from public;
+grant execute on function private.device_catalog_is_admin() to authenticated;
+
 alter table public.device_catalog enable row level security;
 alter table public.device_catalog_sources enable row level security;
 
@@ -108,8 +131,8 @@ create policy device_catalog_admin_all
   on public.device_catalog
   for all
   to authenticated
-  using (public.is_admin())
-  with check (public.is_admin());
+  using (private.device_catalog_is_admin())
+  with check (private.device_catalog_is_admin());
 
 drop policy if exists device_catalog_sources_public_read on public.device_catalog_sources;
 create policy device_catalog_sources_public_read
@@ -131,8 +154,8 @@ create policy device_catalog_sources_admin_all
   on public.device_catalog_sources
   for all
   to authenticated
-  using (public.is_admin())
-  with check (public.is_admin());
+  using (private.device_catalog_is_admin())
+  with check (private.device_catalog_is_admin());
 
 grant select on public.device_catalog, public.device_catalog_sources to anon, authenticated;
 grant insert, update, delete on public.device_catalog, public.device_catalog_sources to authenticated;
