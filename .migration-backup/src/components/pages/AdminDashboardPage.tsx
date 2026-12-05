@@ -11,7 +11,6 @@ import { Loader as Loader2 } from 'lucide-react';
 import RealTimeStats from '@/components/admin/RealTimeStats';
 import AdList from '@/components/admin/AdList';
 import NeighborhoodList from '@/components/admin/NeighborhoodList';
-import InfluencerList from '@/components/admin/InfluencerList';
 import SubscriptionList from '@/components/admin/SubscriptionList';
 import { AdminModerationQueue } from '@/components/admin/AdminModerationQueue';
 import { AdminUsersManagement } from '@/components/admin/AdminUsersManagement';
@@ -74,11 +73,10 @@ export function AdminDashboardPage() {
           </div>
 
           <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-            <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-7" dir={ar ? 'rtl' : 'ltr'}>
+            <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-6" dir={ar ? 'rtl' : 'ltr'}>
               <TabsTrigger value="stats">{ar ? 'الإحصائيات' : 'Statistiques'}</TabsTrigger>
               <TabsTrigger value="ads">{ar ? 'الإعلانات' : 'Publicités'}</TabsTrigger>
               <TabsTrigger value="neighborhoods">{ar ? 'الأحياء' : 'Quartiers'}</TabsTrigger>
-              <TabsTrigger value="influencers">{ar ? 'المؤثرون' : 'Influenceurs'}</TabsTrigger>
               <TabsTrigger value="subscriptions">{ar ? 'الاشتراكات' : 'Abonnements'}</TabsTrigger>
               <TabsTrigger value="moderation">{ar ? 'المراجعة' : 'Modération'}</TabsTrigger>
               <TabsTrigger value="users">{ar ? 'المستخدمون' : 'Utilisateurs'}</TabsTrigger>
@@ -117,17 +115,6 @@ export function AdminDashboardPage() {
                     onUpdate={fetchNeighborhoods}
                     language={language}
                   />
-                </CardContent>
-              </Card>
-            </TabsContent>
-
-            <TabsContent value="influencers">
-              <Card>
-                <CardHeader>
-                  <CardTitle>{ar ? 'إدارة المؤثرين' : 'Gestion des influenceurs'}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <InfluencerList />
                 </CardContent>
               </Card>
             </TabsContent>
