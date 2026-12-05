@@ -108,7 +108,7 @@ A temporary Vercel sandbox was used to validate a candidate hardening set. In th
 - Three invalid/unescaped footer utility selectors and an unnecessary escape in the slug character class were corrected in the candidate copy.
 
 Important release caveats:
-- The regenerated lockfile and dependency updates were not transferred to this branch. The checked-in lockfile still needs reconciliation before these dependency results can be reproduced from a clean checkout.
+- The regenerated lockfile has now been committed to this branch and reconciled against the checked-in package.json. All root dependency and devDependency specifications match exactly.
 - Full repository lint still has 9 errors and 272 warnings in the checked-out baseline; no blanket suppressions or mass auto-fixes were applied.
 - Browser E2E and the 1,000-user load test are not confirmed complete.
 - Production code, production database, and production deployment were not changed.
@@ -124,7 +124,7 @@ After the latest branch commit, the dependency repair was repeated from a fresh 
 
 Browser verification was attempted with the 106 desktop/mobile Playwright tests. The first attempt lacked the Chromium executable. Chromium downloaded successfully, but the browser could not start because the sandbox image lacks required Linux shared libraries (including NSS, ATK, X11, and GBM); installing system dependencies was unavailable because the image has no `apt-get`. Therefore **0/106 browser assertions are claimed as passed** in this pass; this is an environment blocker, not evidence that the app assertions passed or failed.
 
-The regenerated lockfile remains only in the temporary sandbox and is **not committed to this branch**. The branch's checked-in lockfile still requires transfer/reconciliation. No 1,000-user load test was run. No production code, database, DNS, or deployment was changed.
+The regenerated lockfile has since been transferred and committed to this branch. A fresh `npm ci --legacy-peer-deps` was repeated successfully against the sandbox candidate. No 1,000-user load test was run. No production code, database, DNS, or deployment was changed.
 
 
 ## Auth hydration implementation follow-up (2026-12-05)
@@ -135,3 +135,22 @@ Commit `952afda4373b631734f206c13a209a1d5fb77a1f` adds the initial-session timeo
 - `git diff --check` passed.
 - Targeted ESLint reported **0 errors and 1 existing Fast Refresh warning** in `AuthContext.tsx` (`react-refresh/only-export-components`); the command with `--max-warnings 0` therefore exits non-zero.
 - Browser E2E remains unverified: the sandbox cannot launch Chromium because required OS shared libraries are unavailable. Do not count the 106 attempted cases as passing.
+
+
+## Lockfile transfer and repository verification (2026-12-05)
+
+The supplied GitHub URL was used to retrieve the original tracked lockfile as the transfer baseline. The regenerated candidate lockfile from the isolated Vercel sandbox was reconstructed and committed to this branch:
+
+- Commit: `c8e9740ed8a6b289911ca5172fcf37c561597526`
+- File: `.migration-backup/package-lock.json`
+- New blob SHA: `92e57947b999b0d8f730de49a9f41ce05c79f4ac`
+- Lockfile version: 3; 591 package entries.
+- All dependency and devDependency specifications in `package.json` match the lockfile root metadata; no extra root devDependencies remain.
+
+A subsequent isolated sandbox verification completed successfully:
+- `npm ci --legacy-peer-deps --no-audit --no-fund`
+- `npm run typecheck`
+- `npm run build`
+- `npm audit --audit-level=low` — 0 vulnerabilities.
+
+The build emitted non-fatal Rollup annotation warnings from Zod v4. Browser E2E is still not verified because the sandbox lacks required Chromium system libraries. Full-repository ESLint and the 1,000-user load test are also outstanding. No production deployment, database change, DNS change, or PR merge was performed.
