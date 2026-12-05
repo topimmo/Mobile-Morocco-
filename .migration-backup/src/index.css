@@ -424,3 +424,38 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Unified account workspace surfaces */
+@layer components {
+  .dashboard-shell {
+    color: #17212B;
+    background:
+      radial-gradient(ellipse at 92% 0%, rgb(214 91 42 / 0.045), transparent 34%),
+      #F7F5F0;
+  }
+
+  .dashboard-shell .glass-card {
+    border: 1px solid #E7E2D9;
+    border-radius: 1rem;
+    background: rgb(255 255 255 / 0.96);
+    box-shadow: 0 8px 28px rgb(23 33 43 / 0.045);
+  }
+
+  .dashboard-shell main,
+  .dashboard-shell main > * {
+    min-width: 0;
+  }
+
+  .dashboard-shell button:focus-visible,
+  .dashboard-shell a:focus-visible {
+    outline: 2px solid #D65B2A;
+    outline-offset: 3px;
+  }
+
+  @media (max-width: 640px) {
+    .dashboard-shell main {
+      padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+    }
+  }
+}
