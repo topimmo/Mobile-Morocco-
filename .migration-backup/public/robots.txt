@@ -1,8 +1,8 @@
-# Mobile Morocco — canonical production domain
+# Mobile Morocco — public discovery and AI search access
+# Public pages are crawlable by default. Private account routes remain excluded.
+
 User-agent: *
 Allow: /
-
-# Private and account-only areas
 Disallow: /admin
 Disallow: /dashboard
 Disallow: /profile
@@ -12,8 +12,14 @@ Disallow: /auth/
 Disallow: /forgot-password
 Disallow: /favorites
 Disallow: /compare
-
-# Search and filtered result URLs are not landing pages
 Disallow: /search
+
+# Opt out of model-training crawlers while keeping search crawlers available.
+# OAI-SearchBot (ChatGPT Search) remains allowed through the wildcard rule.
+User-agent: GPTBot
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
 
 Sitemap: https://www.mobilemorocco.com/sitemap.xml
