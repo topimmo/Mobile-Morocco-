@@ -143,8 +143,6 @@
   .public-site footer .text-white,
   .public-site button.text-white,
   .public-site a.text-white { color: #FFFFFF !important; }
-  .public-site [class*="border-white/"] { border-color: #E7E2D9 !important; }
-  .public-site [class*="bg-white/"] { background-color: #FFFFFF !important; }
   .public-site [class*="from-white/"] { --tw-gradient-from: #FFFFFF var(--tw-gradient-from-position) !important; --tw-gradient-to: rgb(255 255 255 / 0) var(--tw-gradient-to-position) !important; }
   .public-site .text-\[\#A0AEC0\],
   .public-site .text-\[\#64748B\] { color: #687482 !important; }
@@ -188,8 +186,6 @@
   .public-site a.text-white,
   .public-site header .text-white,
   .public-site footer .text-white { color: #FFFFFF !important; }
-  .public-site [class*="border-white/"] { border-color: #E7E2D9 !important; }
-  .public-site [class*="bg-white/"] { background-color: #FFFFFF !important; }
   .public-site [class*="text-[#64748B]"],
   .public-site [class*="text-[#A0AEC0]"] { color: #687482 !important; }
   .auth-page [class*="bg-white/"] { background-color: #FFFFFF !important; }
@@ -346,3 +342,32 @@
     padding: .75rem;
   }
 }
+
+
+/* Keep translucent footer panels dark and preserve readable contrast */
+.public-site footer {
+  color: #FFFFFF;
+  background-color: #172B3A;
+}
+.public-site footer [class*="bg-white/"] {
+  background-color: rgb(255 255 255 / 0.04) !important;
+}
+.public-site footer [class*="border-white/"] {
+  border-color: rgb(255 255 255 / 0.10) !important;
+}
+.public-site footer h3,
+.public-site footer h4,
+.public-site footer h5,
+.public-site footer p,
+.public-site footer a,
+.public-site footer li,
+.public-site footer span {
+  color: inherit;
+}
+.public-site footer .text-white,
+.public-site footer [class*="text-white/"] {
+  color: rgb(255 255 255 / var(--tw-text-opacity, 1)) !important;
+}
+.public-site footer .text-[#F0C58F] { color: #F0C58F !important; }
+.public-site footer .text-[#E7A45B] { color: #E7A45B !important; }
+.public-site footer .text-[#E4774F] { color: #E4774F !important; }
