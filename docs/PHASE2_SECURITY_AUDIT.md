@@ -95,3 +95,18 @@ Source inspection does not prove that all five account types can complete signup
 ## Status
 
 Phase 2 security review is reconciled against the live database, but remediation and isolated verification are not complete. Production remains unchanged.
+
+
+## Dependency and source validation follow-up (2026-12-05)
+
+A temporary Vercel sandbox was used to validate a candidate hardening set. In that isolated copy:
+- The lockfile was regenerated to match package.json, and a subsequent `npm ci --legacy-peer-deps` completed.
+- `npm audit fix --legacy-peer-deps` reported zero vulnerabilities in the complete dependency tree after compatible updates.
+- `npm run typecheck`, `npm run build`, and targeted ESLint for `src/lib/utils.ts` passed.
+- Three invalid/unescaped footer utility selectors and an unnecessary escape in the slug character class were corrected in the candidate copy.
+
+Important release caveats:
+- The regenerated lockfile and dependency updates were not transferred to this branch. The checked-in lockfile still needs reconciliation before these dependency results can be reproduced from a clean checkout.
+- Full repository lint still has 9 errors and 272 warnings in the checked-out baseline; no blanket suppressions or mass auto-fixes were applied.
+- Browser E2E and the 1,000-user load test are not confirmed complete.
+- Production code, production database, and production deployment were not changed.
