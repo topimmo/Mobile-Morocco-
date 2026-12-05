@@ -8,7 +8,7 @@ This feature is a data-layer foundation only. It does not alter the website UI, 
 - `device_catalog_sources`: source URL, license and attribution provenance.
 - `items.device_catalog_id` and `listings.device_catalog_id`: nullable links, preserving all existing records.
 
-New imports are always `catalog_status=draft` and `verification_status=unverified`. Public read access is limited to records explicitly published and verified by an administrator. Sellers do not receive write policies for catalog specifications; seller prices, condition, photos and warranty remain in their existing listing records.
+New imports are always `catalog_status=draft` and `verification_status=unverified`. Public read access is limited to records explicitly published and verified by an administrator. Administrative RLS uses a private, caller-scoped helper that checks the caller's own `profiles.is_admin` / `profiles.role` values; it does not depend on an assumed `public.is_admin()` function. Sellers do not receive write policies for catalog specifications; seller prices, condition, photos and warranty remain in their existing listing records.
 
 ## 1. Apply only to a disposable/staging Supabase branch
 
@@ -39,7 +39,7 @@ node --test scripts/device-catalog-import.test.mjs
 node scripts/device-catalog-import.mjs --input scripts/device-catalog.sample.json
 ```
 
-The importer defaults to dry-run and validates the entire file before any write. It rejects duplicate provider/source IDs within a batch, invalid source URLs, missing license attribution and malformed specifications.
+The importer defaults to dry-run and validates the entire file before any write. It rejects duplicate provider/source IDs and duplicate normalized canonical device keys within a batch, invalid source URLs, missing license attribution and malformed specifications. Unicode letters and digits are preserved in normalized keys, including Arabic model/brand text. This batch check does not replace a database-wide deduplication review before a pilot.
 
 ## 4. Import only after staging validation
 
