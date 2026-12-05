@@ -55,6 +55,24 @@ The active UI defines five account types. The database uses the separate authori
 
 The legacy `.migration-backup/src/services/authService.ts` still contains registration paths that send role metadata and a fallback profile creation path that reads `user.user_metadata.role`. These paths need call-site verification and consolidation; the database must remain the authority and must never trust browser metadata for admin privileges.
 
+## Frontend account-flow review (2026-12-05)
+
+A source review of the active Vite route tree and account components found:
+
+- The active `/register` and `/auth/register` routes use `RegisterPage`; the active `/login` and `/auth/login` routes use `LoginPage`. The older `RegistrationForm` / `LoginForm` components and legacy registration helpers remain in the migration backup but are not mounted by the current `App.tsx` route tree.
+- The active registration page sends one of the five allowlisted `user_type` values and a convenience `role` value in auth metadata. The live database trigger must remain authoritative for `profiles.role`; browser-supplied role metadata must never grant admin privileges.
+- The active login page reads the profile returned by `AuthContext.signIn`. Admin routing is based on the database profile's `role` / `is_admin`; ordinary accounts share the dashboard shell.
+- The dashboard sidebar and content sections derive available views from `profiles.user_type`. The current mapping is: repair_shop (repair/products), seller (products/store), technician (services), advertiser (ads), visitor (personal browsing hub).
+- The profile editor updates personal fields only and displays the authorization role as read-only. Admin user management can change activation and verification flags but does not expose role or admin privilege editing.
+
+### Confirmed code-level hardening item
+
+`AuthContext.signIn()` bounds its profile fetch with a 10-second timeout, but the initial `checkSession()` path does not apply an equivalent timeout to either `getUser()` or the profile query. If a request stalls, the provider's initial `loading` state may remain true and account pages can remain on a spinner. Add a bounded timeout and explicit fallback/error state to the initial session hydration path, then verify refresh and slow-network behavior in browser E2E before release.
+
+### What this review does not prove
+
+Source inspection does not prove that all five account types can complete signup, email confirmation, login, dashboard navigation, profile edits, and logout in a real browser. No test users were created, no emails were sent, and no browser automation was run against the preview in this pass. These remain release gates.
+
 ## Environment and verification limits
 
 - Supabase production project reports `ACTIVE_HEALTHY`.
