@@ -42,7 +42,10 @@ jobs:
           cache-dependency-path: .migration-backup/package-lock.json
 
       - name: Install dependencies
-        run: npm ci
+        run: npm install
+
+      - name: Audit dependencies
+        run: npm audit --audit-level=low
 
       - name: Check TypeScript
         run: npm run typecheck
