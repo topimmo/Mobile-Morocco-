@@ -1,22 +1,19 @@
-# Mobile Maroc - robots.txt
+# Mobile Morocco — canonical production domain
 User-agent: *
 Allow: /
 
-# Disallow admin and auth pages
-Disallow: /admin/
-Disallow: /advertiser/
+# Private and account-only areas
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /profile
+Disallow: /login
+Disallow: /register
 Disallow: /auth/
+Disallow: /forgot-password
+Disallow: /favorites
+Disallow: /compare
 
-# Allow search engines to index all public pages
-Allow: /listings
-Allow: /listings/*
-Allow: /categories/*
-Allow: /cities/*
-Allow: /repair-shops
-Allow: /repair-shops/*
+# Search and filtered result URLs are not landing pages
+Disallow: /search
 
-# Sitemap location
-Sitemap: https://mobilemaroc.ma/sitemap.xml
-
-# Crawl-delay for politeness (optional)
-Crawl-delay: 1
+Sitemap: https://www.mobilemorocco.com/sitemap.xml

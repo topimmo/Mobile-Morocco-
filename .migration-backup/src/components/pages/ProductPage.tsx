@@ -11,6 +11,7 @@ import { PublicLayout } from '@/components/layout';
 import { ListingCard, type ListingCardData } from '@/components/cards';
 import { AdBanner, SidebarAd } from '@/components/ads';
 import { supabase } from '@/lib/supabase/client';
+import { SEO, generateProductSchema } from '@/components/SEO';
 
 type ProductDetail = {
   id: string;
@@ -225,6 +226,22 @@ export function ProductPage() {
 
   return (
     <PublicLayout>
+      <SEO
+        title={listing.title}
+        description={listing.description?.slice(0, 300) || listing.title + ' — annonce au Maroc sur Mobile Morocco.'}
+        canonical={'/listing/' + listing.id}
+        image={listing.images[0] || '/brand-mark.svg'}
+        type="product"
+        structuredData={listing.price != null ? generateProductSchema({
+          name: listing.title,
+          description: listing.description || listing.title,
+          image: listing.images[0] || 'https://www.mobilemorocco.com/brand-mark.svg',
+          price: listing.price,
+          currency: listing.currency || 'MAD',
+          condition: listing.condition === 'new' ? 'NewCondition' : listing.condition === 'refurbished' ? 'RefurbishedCondition' : 'UsedCondition',
+          seller: listing.seller.name,
+        }) : undefined}
+      />
       <div className="border-b border-[#E7E2D9]">
         <div className="container mx-auto px-4 py-3 flex items-center gap-2 text-xs text-[#687482]">
           <Link to="/" className="hover:text-[#B95120]">Accueil</Link><ChevronRight className="h-3 w-3" />

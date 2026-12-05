@@ -148,6 +148,7 @@ export function ProfilePage() {
       <SEO
         title="Mon Profil - Mobile Morocco"
         description="Gérez votre profil Mobile Morocco"
+        noindex
       />
       <div className="auth-page min-h-screen bg-[#F7F5F0] text-[#17212B]">
         <Navigation />

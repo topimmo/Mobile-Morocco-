@@ -63,6 +63,7 @@ export function AdminDashboardPage() {
       <SEO
         title="Admin Dashboard - Mobile Morocco"
         description="Panel d'administration Mobile Morocco"
+        noindex
       />
       <div className="min-h-screen bg-background">
         <Navigation />

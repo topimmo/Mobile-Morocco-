@@ -41,6 +41,7 @@ export function ForgotPasswordPage() {
       <SEO
         title="Mot de passe oublié - Mobile Morocco"
         description="Réinitialisez votre mot de passe Mobile Morocco"
+        noindex
       />
       <div className="auth-page min-h-screen bg-[#F7F5F0] text-[#17212B]">
         <Navigation />
