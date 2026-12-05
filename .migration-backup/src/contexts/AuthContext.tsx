@@ -22,6 +22,20 @@ interface AuthContextType {
   refreshProfile: () => Promise<void>;
 }
 
+const AUTH_HYDRATION_TIMEOUT_MS = 10000;
+
+function withAuthTimeout<T>(operation: PromiseLike<T>, message: string): Promise<T> {
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    Promise.resolve(operation),
+    new Promise<never>((_, reject) => {
+      timeoutId = setTimeout(() => reject(new Error(message)), AUTH_HYDRATION_TIMEOUT_MS);
+    }),
+  ]).finally(() => {
+    if (timeoutId) clearTimeout(timeoutId);
+  });
+}
+
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -31,16 +45,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // Check for existing session
     const checkSession = async () => {
+      let authenticatedUser: { id: string; email?: string | null } | null = null;
+
       try {
-        const { data: { user: authUser } } = await supabase.auth.getUser();
+        const { data: { user: authUser }, error: authError } = await withAuthTimeout(
+          supabase.auth.getUser(),
+          'La vérification de votre session prend trop de temps.'
+        );
+        if (authError) throw authError;
+
         if (authUser) {
-          // Fetch profile with duplicate detection
-          const { data: profiles, error, count } = await supabase
-            .from('profiles')
-            .select('*', { count: 'exact' })
-            .eq('id', authUser.id)
-            .order('updated_at', { ascending: false })
-            .limit(2);
+          authenticatedUser = { id: authUser.id, email: authUser.email };
+
+          // Fetch profile with duplicate detection. A slow profile query must not
+          // leave the whole application behind its initial loading screen.
+          const { data: profiles, error, count } = await withAuthTimeout(
+            supabase
+              .from('profiles')
+              .select('*', { count: 'exact' })
+              .eq('id', authUser.id)
+              .order('updated_at', { ascending: false })
+              .limit(2),
+            'Le chargement de votre profil prend trop de temps.'
+          );
 
           // Handle errors
           if (error) {
@@ -86,6 +113,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       } catch (error) {
         console.error('🔴 AuthContext: Error checking session:', error);
+        // Preserve the authenticated identity if only the profile request timed
+        // out. The missing profile grants no elevated privileges; a later
+        // refreshProfile() can hydrate it once the connection recovers.
+        if (authenticatedUser) {
+          setUser({
+            id: authenticatedUser.id,
+            email: authenticatedUser.email || null,
+            profile: null,
+          });
+        }
       } finally {
         setLoading(false);
       }
