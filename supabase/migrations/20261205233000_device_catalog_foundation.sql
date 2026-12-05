@@ -93,7 +93,7 @@ create index if not exists items_device_catalog_id_idx
 create index if not exists listings_device_catalog_id_idx
   on public.listings (device_catalog_id);
 
--- Use a narrowly scoped helper because this repository does not define private.device_catalog_is_admin().
+-- Use a narrowly scoped helper because this repository does not define public.is_admin().
 -- The function reads only the caller's own profile and is not exposed through the public schema.
 create schema if not exists private;
 revoke all on schema private from public;
