@@ -16,7 +16,7 @@ export function normalizeDeviceKey(device) {
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/[^\\p{L}\\p{N}]+/gu, " ")
     .trim()
     .replace(/\s+/g, " ");
 }
@@ -25,7 +25,8 @@ export function validateRecords(input) {
   const records = Array.isArray(input) ? input : input?.devices;
   if (!Array.isArray(records)) throw new Error('Input must be an array or an object with a "devices" array.');
 
-  const seen = new Set();
+  const seenSourceIds = new Set();
+  const seenCatalogKeys = new Set();
   return records.map((record, index) => {
     if (!record || typeof record !== "object" || Array.isArray(record)) {
       throw new Error(`Record ${index + 1}: expected an object.`);
@@ -56,15 +57,22 @@ export function validateRecords(input) {
       throw new Error(`Record ${index + 1}: source_url must use HTTP or HTTPS.`);
     }
     const providerKey = `${record.source_provider.trim().toLowerCase()}:${record.source_record_id.trim()}`;
-    if (seen.has(providerKey)) throw new Error(`Record ${index + 1}: duplicate provider/source_record_id in this file.`);
-    seen.add(providerKey);
+    if (seenSourceIds.has(providerKey)) throw new Error(`Record ${index + 1}: duplicate provider/source_record_id in this file.`);
+    seenSourceIds.add(providerKey);
+
+    const normalizedKey = normalizeDeviceKey(record);
+    if (!normalizedKey) throw new Error(`Record ${index + 1}: brand/model key is empty after normalization.`);
+    if (seenCatalogKeys.has(normalizedKey)) {
+      throw new Error(`Record ${index + 1}: duplicate canonical device key in this file; combine its source records instead of importing a second catalog device.`);
+    }
+    seenCatalogKeys.add(normalizedKey);
 
     return {
       device_type: record.device_type,
       brand: record.brand.trim(),
       model: record.model.trim(),
       variant: typeof record.variant === "string" ? record.variant.trim() : "",
-      normalized_key: normalizeDeviceKey(record),
+      normalized_key: normalizedKey,
       manufacturer_model_code: record.manufacturer_model_code?.trim() || null,
       specifications: record.specifications,
       primary_source_provider: record.source_provider.trim().toLowerCase(),
