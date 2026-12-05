@@ -94,14 +94,14 @@ test.describe('Production Smoke Tests', () => {
     expect(bodyText).toBeTruthy();
   });
 
-  test('3. SPA routing works - direct navigation to /listings', async ({ page }) => {
-    await page.goto('/listings');
+  test('3. SPA routing works - direct navigation to /computers', async ({ page }) => {
+    await page.goto('/computers');
     
     await page.waitForLoadState('networkidle');
     
     await expect(page.locator('nav').first()).toBeVisible({ timeout: 10000 });
     
-    expect(page.url()).toContain('/listings');
+    expect(page.url()).toContain('/computers');
   });
 
   test('4. SPA routing works - direct navigation to /repair-shops', async ({ page }) => {
@@ -164,6 +164,30 @@ test.describe('Production Smoke Tests', () => {
     // Navigation should still be visible (app didn't crash)
     await expect(page.locator('nav').first()).toBeVisible({ timeout: 10000 });
   });
+});
+
+test.describe('Public route coverage', () => {
+  const publicRoutes = [
+    '/', '/home', '/sitemap', '/category', '/phones', '/phone-parts',
+    '/spare-parts', '/spare-parts/banque', '/computers', '/computer-parts',
+    '/equipment', '/listing/phase1-smoke-id', '/product', '/search',
+    '/stores', '/repair/phones', '/services', '/repair-shops',
+    '/computer-repair', '/repair/computers', '/seller/phase1-smoke-id',
+    '/vendor/phase1-smoke-id', '/compare', '/favorites',
+    '/register', '/auth/register', '/login', '/auth/login', '/forgot-password',
+    '/auth/reset-password',
+  ];
+
+  for (const route of publicRoutes) {
+    test(`Direct route ${route} does not fall through to the 404 page`, async ({ page }) => {
+      await page.goto(route);
+      await page.waitForLoadState('domcontentloaded');
+      await expect(page.locator('body')).toBeVisible();
+      await expect(
+        page.getByRole('heading', { name: 'Cette page est introuvable' })
+      ).toHaveCount(0);
+    });
+  }
 });
 
 test.describe('API Integration Tests', () => {
