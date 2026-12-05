@@ -72,7 +72,7 @@ function Footer() {
                   </Link>
                 </li>
                 <li>
-                  <Link to="/listings" className="hover:text-primary transition text-sm block">
+                  <Link to="/category" className="hover:text-primary transition text-sm block">
                     {t('footer.listings')}
                   </Link>
                 </li>
@@ -92,7 +92,7 @@ function Footer() {
                   </Link>
                 </li>
                 <li>
-                  <Link to="/technicians" className="hover:text-primary transition text-sm block">
+                  <Link to="/repair-shops" className="hover:text-primary transition text-sm block">
                     {t('footer.technicians')}
                   </Link>
                 </li>
@@ -111,24 +111,14 @@ function Footer() {
             <nav>
               <ul className="space-y-2 mb-6">
                 <li>
-                  <Link to="/about" className="hover:text-primary transition text-sm block">
-                    {t('footer.about')}
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/faq" className="hover:text-primary transition text-sm block">
-                    {t('footer.faq')}
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/contact" className="hover:text-primary transition text-sm block">
+                  <Link to="/sitemap" className="hover:text-primary transition text-sm block">
                     {t('footer.contact')}
                   </Link>
                 </li>
                 <li>
-                  <Link to="/advertise" className="hover:text-primary transition text-sm block">
-                    {t('footer.advertise')}
-                  </Link>
+                  <a href="mailto:support@mobilemaroc.ma" className="hover:text-primary transition text-sm block">
+                    {t('footer.about')}
+                  </a>
                 </li>
               </ul>
             </nav>
@@ -173,13 +163,8 @@ function Footer() {
           <nav>
             <ul className={cn('flex gap-4 md:gap-6 flex-wrap', isRTL && 'justify-end md:justify-start')}>
               <li>
-                <Link to="/terms" className="hover:text-primary transition">
-                  {t('footer.terms')}
-                </Link>
-              </li>
-              <li>
-                <Link to="/privacy" className="hover:text-primary transition">
-                  {t('footer.privacy')}
+                <Link to="/sitemap" className="hover:text-primary transition">
+                  Plan du site
                 </Link>
               </li>
             </ul>
