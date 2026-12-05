@@ -13,6 +13,7 @@ import { PublicLayout } from '@/components/layout';
 import { ListingCard, FeaturedListingCard, StoreCard, type ListingCardData, type StoreCardData } from '@/components/cards';
 import { supabase } from '@/lib/supabase/client';
 import { AdBanner, SidebarAd, FooterAd } from '@/components/ads';
+import { SEO, generateWebsiteSchema } from '@/components/SEO';
 
 const categories = [
   { name: 'Smartphones', icon: Smartphone, path: '/phones', color: 'from-blue-500/20 to-blue-600/10', itemType: 'phone' },
@@ -144,6 +145,12 @@ export function HomePage() {
 
   return (
     <PublicLayout>
+      <SEO
+        title="Téléphones, smartphones et informatique au Maroc"
+        description="Achetez et vendez des smartphones, iPhone, Samsung, ordinateurs, accessoires et pièces détachées au Maroc. Comparez les annonces et trouvez des vendeurs et réparateurs près de chez vous."
+        canonical="/"
+        structuredData={generateWebsiteSchema()}
+      />
       {/* Brand-led marketplace introduction */}
       <section className="home-hero relative overflow-hidden bg-[#F7F5F0]">
         <div className="absolute -right-24 -top-28 h-96 w-96 rounded-full bg-[#E67E22]/[0.08] blur-3xl" />
