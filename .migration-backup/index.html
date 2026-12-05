@@ -24,13 +24,46 @@
     <meta name="twitter:title" content="Mobile Morocco — Annonces mobiles et tech au Maroc" />
     <meta name="twitter:description" content="La plateforme marocaine dédiée aux annonces mobiles et technologiques." />
     <meta name="theme-color" content="#172B3A" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://www.mobilemorocco.com/#organization",
+            "name": "Mobile Morocco",
+            "url": "https://www.mobilemorocco.com/",
+            "logo": "https://www.mobilemorocco.com/brand-mark.svg",
+            "description": "Marketplace marocain dédié aux téléphones, à l'informatique, aux accessoires, aux pièces détachées et aux services de réparation."
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://www.mobilemorocco.com/#website",
+            "url": "https://www.mobilemorocco.com/",
+            "name": "Mobile Morocco",
+            "description": "Achetez et vendez smartphones, ordinateurs, accessoires et pièces détachées au Maroc.",
+            "publisher": { "@id": "https://www.mobilemorocco.com/#organization" },
+            "inLanguage": ["fr-MA", "ar-MA"]
+          }
+        ]
+      }
+    </script>
     <meta name="msapplication-TileColor" content="#172B3A" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://images.unsplash.com" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <noscript>
+        <main>
+          <h1>Mobile Morocco — Marketplace des téléphones et de la tech au Maroc</h1>
+          <p>Achetez et vendez des smartphones, ordinateurs, accessoires et pièces détachées au Maroc. Découvrez les boutiques et les services de réparation proposés sur Mobile Morocco.</p>
+          <p>Les informations de disponibilité, de prix et de vendeur sont indiquées sur chaque annonce publique.</p>
+          <p>Activez JavaScript pour consulter les annonces, effectuer des recherches et contacter les vendeurs.</p>
+        </main>
+      </noscript>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
