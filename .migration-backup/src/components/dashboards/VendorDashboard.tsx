@@ -212,7 +212,7 @@ export default function VendorDashboard() {
   }
 
   return (
-    <div className={`min-h-screen bg-background grid-pattern ${language === 'ar' ? 'rtl' : 'ltr'}`}>
+    <div className={`dashboard-shell min-h-screen min-w-0 bg-[#F7F5F0] ${language === 'ar' ? 'rtl' : 'ltr'}`}>
       <Sidebar 
         collapsed={sidebarCollapsed} 
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)}
@@ -221,13 +221,13 @@ export default function VendorDashboard() {
         onViewChange={handleViewChange}
       />
       
-      <div className={`transition-all duration-300 ${language === 'ar' ? 'lg:mr-[280px]' : 'lg:ml-[280px]'} ${sidebarCollapsed && language !== 'ar' ? 'lg:ml-[72px]' : ''} ${sidebarCollapsed && language === 'ar' ? 'lg:mr-[72px]' : ''}`}>
+      <div className={`transition-all duration-300 ${language === 'ar' ? 'lg:mr-[280px]' : 'lg:ml-[280px]'} ${sidebarCollapsed && language !== 'ar' ? 'lg:ml-[76px]' : ''} ${sidebarCollapsed && language === 'ar' ? 'lg:mr-[76px]' : ''}`}>
         <TopNav 
           language={language} 
           onLanguageChange={setLanguage}
         />
         
-        <main className="p-4 md:p-6 lg:p-12 space-y-8 lg:space-y-12">
+        <main className="mx-auto w-full max-w-[1600px] space-y-6 p-4 sm:p-5 md:p-7 lg:space-y-8 lg:p-8 xl:p-10">
           <DashboardContent language={language} activeView={activeView} accountType={user.profile?.user_type || (user.profile?.role === 'merchant' ? 'seller' : user.profile?.role === 'agent' ? 'technician' : user.profile?.role === 'user' ? 'visitor' : undefined)} />
         </main>
       </div>
