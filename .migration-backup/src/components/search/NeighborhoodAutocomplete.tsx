@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import {
   getNeighborhoodsByCity,
+  getNeighborhoodById,
   searchNeighborhoods,
   addOrGetNeighborhood,
   Neighborhood,
@@ -70,17 +71,36 @@ export function NeighborhoodAutocomplete({
 
   // Find selected neighborhood when value changes
   useEffect(() => {
-    if (value && neighborhoods.length > 0) {
-      const neighborhood = neighborhoods.find((n) => n.id === value);
-      if (neighborhood) {
-        setSelectedNeighborhood(neighborhood);
-        setInputValue(getNeighborhoodLabel(neighborhood));
+    let active = true;
+    const syncSelectedNeighborhood = async () => {
+      if (!value) {
+        setSelectedNeighborhood(null);
+        setInputValue('');
+        return;
       }
-    } else if (!value) {
-      setSelectedNeighborhood(null);
-      setInputValue('');
-    }
-  }, [value, neighborhoods, isRTL]);
+
+      const localMatch = neighborhoods.find((neighborhood) => neighborhood.id === value);
+      if (localMatch) {
+        setSelectedNeighborhood(localMatch);
+        setInputValue(getNeighborhoodLabel(localMatch));
+        return;
+      }
+
+      // A user may have selected a newly submitted, still-unverified neighborhood.
+      // Keep it visible in their own form after reload even though public suggestions
+      // intentionally list only verified neighborhoods.
+      const savedNeighborhood = await getNeighborhoodById(value);
+      if (!active || !savedNeighborhood || savedNeighborhood.city_id !== cityId) return;
+      setSelectedNeighborhood(savedNeighborhood);
+      setInputValue(getNeighborhoodLabel(savedNeighborhood));
+      setNeighborhoods((current) => current.some((item) => item.id === savedNeighborhood.id)
+        ? current
+        : [...current, savedNeighborhood]);
+    };
+
+    void syncSelectedNeighborhood();
+    return () => { active = false; };
+  }, [value, neighborhoods, isRTL, cityId]);
 
   // Filter neighborhoods based on input
   const handleInputChange = useCallback(async (searchTerm: string) => {
