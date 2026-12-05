@@ -110,3 +110,16 @@ Important release caveats:
 - Full repository lint still has 9 errors and 272 warnings in the checked-out baseline; no blanket suppressions or mass auto-fixes were applied.
 - Browser E2E and the 1,000-user load test are not confirmed complete.
 - Production code, production database, and production deployment were not changed.
+
+
+## Latest verification pass (2026-12-05, isolated sandbox)
+
+After the latest branch commit, the dependency repair was repeated from a fresh checkout in a Vercel sandbox:
+- `npm install --package-lock-only --legacy-peer-deps --no-audit --no-fund` completed.
+- `npm audit fix --legacy-peer-deps --no-fund` completed and reported **0 vulnerabilities**.
+- `npm ci --legacy-peer-deps --no-audit --no-fund` completed successfully against the regenerated candidate lockfile.
+- `npm run typecheck`, `npm run build`, and `git diff --check` passed.
+
+Browser verification was attempted with the 106 desktop/mobile Playwright tests. The first attempt lacked the Chromium executable. Chromium downloaded successfully, but the browser could not start because the sandbox image lacks required Linux shared libraries (including NSS, ATK, X11, and GBM); installing system dependencies was unavailable because the image has no `apt-get`. Therefore **0/106 browser assertions are claimed as passed** in this pass; this is an environment blocker, not evidence that the app assertions passed or failed.
+
+The regenerated lockfile remains only in the temporary sandbox and is **not committed to this branch**. The branch's checked-in lockfile still requires transfer/reconciliation. No 1,000-user load test was run. No production code, database, DNS, or deployment was changed.
