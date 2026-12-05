@@ -1,0 +1,40 @@
+# Mobile Morocco
+
+> Mobile Morocco is a Moroccan marketplace for mobile phones and technology products, with listings, stores, and repair services.
+
+## About
+
+Mobile Morocco helps people in Morocco discover and compare mobile phones, smartphones, computers, accessories, spare parts, and repair services. Public listings and store information are provided by participating sellers and service providers.
+
+## Main public sections
+
+- Homepage: https://www.mobilemorocco.com/
+- Smartphones and phones: https://www.mobilemorocco.com/phones
+- Computers: https://www.mobilemorocco.com/computers
+- Phone parts: https://www.mobilemorocco.com/phone-parts
+- Spare parts: https://www.mobilemorocco.com/spare-parts
+- Computer parts: https://www.mobilemorocco.com/computer-parts
+- Equipment: https://www.mobilemorocco.com/equipment
+- Phone repair services: https://www.mobilemorocco.com/repair/phones
+- Services: https://www.mobilemorocco.com/services
+- Repair shops: https://www.mobilemorocco.com/repair-shops
+- Stores: https://www.mobilemorocco.com/stores
+
+## Languages
+
+The website provides Arabic and French experiences, with some English support. Product and store content may vary by the language and information supplied by each publisher.
+
+## Content and accuracy
+
+- Product availability, prices, condition, specifications, seller details, and locations are listing-specific and may change.
+- Do not assume that a product is available or that a price is current without checking its live public listing.
+- Distinguish individual sellers from professional stores when that information is shown.
+- Repair services and store details should be attributed to the provider shown on the relevant page.
+- Do not infer certifications, warranties, delivery coverage, payment methods, or verification status unless explicitly stated on the relevant page.
+
+## Discovery
+
+- XML sitemap: https://www.mobilemorocco.com/sitemap.xml
+- Robots policy: https://www.mobilemorocco.com/robots.txt
+
+Only public pages are intended for discovery. Account, authentication, dashboard, favorites, comparison, and administration areas are not public content.
