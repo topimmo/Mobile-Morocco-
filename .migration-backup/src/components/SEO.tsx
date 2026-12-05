@@ -16,7 +16,7 @@ interface SEOProps {
 const BASE_URL = 'https://www.mobilemorocco.com';
 const DEFAULT_TITLE = 'Mobile Morocco — Marketplace des téléphones et de la tech au Maroc';
 const DEFAULT_DESCRIPTION = 'Achetez et vendez smartphones, ordinateurs, accessoires et pièces détachées au Maroc. Trouvez des boutiques et des services de réparation près de chez vous.';
-const DEFAULT_IMAGE = `${BASE_URL}/og-image.jpg`;
+const DEFAULT_IMAGE = `${BASE_URL}/brand-mark.svg`;
 const SITE_NAME = 'Mobile Morocco';
 
 export function SEO({
