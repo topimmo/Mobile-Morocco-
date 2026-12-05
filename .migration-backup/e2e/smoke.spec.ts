@@ -133,18 +133,13 @@ test.describe('Production Smoke Tests', () => {
     
     await page.waitForLoadState('networkidle');
     
-    // Find and click a navigation link
-    const phonesLink = page.locator('a[href="/phones"]').first();
-    
-    if (await phonesLink.isVisible()) {
-      await phonesLink.click();
-      
-      // Wait for navigation
-      await page.waitForURL('**/phones');
-      
-      // Verify we navigated without full page reload
-      expect(page.url()).toContain('/phones');
-    }
+    // Open the Products dropdown, then follow its phone category link.
+    await page.getByRole('button', { name: /المنتجات|Produits/ }).click();
+    const phonesLink = page.locator('a[href="/phones"]').last();
+    await expect(phonesLink).toBeVisible();
+    await phonesLink.click();
+    await page.waitForURL('**/phones');
+    expect(page.url()).toContain('/phones');
   });
 
   test('7. 404 page works for unknown routes', async ({ page }) => {
@@ -152,11 +147,10 @@ test.describe('Production Smoke Tests', () => {
     
     await page.waitForLoadState('networkidle');
     
-    // Should show 404 content or redirect to home
-    const bodyText = await page.textContent('body');
-    expect(bodyText).toBeTruthy();
-    
-    // Navigation should still be visible (app didn't crash)
+    // The unknown path must render the actual not-found page, not just any app shell.
+    await expect(
+      page.getByRole('heading', { name: 'Cette page est introuvable' })
+    ).toBeVisible();
     await expect(page.locator('nav').first()).toBeVisible({ timeout: 10000 });
   });
 });
@@ -227,10 +221,15 @@ test.describe('Account type registration journey', () => {
     await expect(page.getByRole('button', { name: /Visiteur/ })).toBeVisible();
 
     await page.getByRole('button', { name: /Vendeur \/ Fournisseur/ }).click();
+    await expect(page.locator('#email')).toBeVisible();
+    await expect(page.locator('#shopName')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Suivant' }).click();
     await expect(page.locator('#shopName')).toBeVisible();
 
     await page.goto('/register');
     await page.getByRole('button', { name: /Visiteur/ }).click();
+    await expect(page.locator('#email')).toBeVisible();
+    await page.getByRole('button', { name: 'Suivant' }).click();
     await expect(page.locator('#shopName')).toHaveCount(0);
   });
 });
