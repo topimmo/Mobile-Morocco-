@@ -70,6 +70,7 @@ export function LoginPage() {
       <SEO
         title="Connexion - Mobile Morocco"
         description="Connectez-vous à votre compte Mobile Morocco"
+        noindex
       />
       <div className="auth-page min-h-screen bg-[#F7F5F0] text-[#17212B]">
         <Navigation />
