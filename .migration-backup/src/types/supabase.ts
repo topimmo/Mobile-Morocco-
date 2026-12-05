@@ -688,6 +688,7 @@ export type Database = {
           id: string
           is_verified: boolean | null
           name: string
+          name_ar: string | null
           slug: string
         }
         Insert: {
@@ -697,6 +698,7 @@ export type Database = {
           id?: string
           is_verified?: boolean | null
           name: string
+          name_ar?: string | null
           slug: string
         }
         Update: {
@@ -706,6 +708,7 @@ export type Database = {
           id?: string
           is_verified?: boolean | null
           name?: string
+          name_ar?: string | null
           slug?: string
         }
         Relationships: [
@@ -761,6 +764,7 @@ export type Database = {
           user_type: string | null
           city: string | null
           city_id: string | null
+          neighborhood_id: string | null
           shop_name: string | null
           description: string | null
           store_id: string | null
@@ -783,6 +787,7 @@ export type Database = {
           user_type?: string | null
           city?: string | null
           city_id?: string | null
+          neighborhood_id?: string | null
           shop_name?: string | null
           description?: string | null
           store_id?: string | null
@@ -805,6 +810,7 @@ export type Database = {
           user_type?: string | null
           city?: string | null
           city_id?: string | null
+          neighborhood_id?: string | null
           shop_name?: string | null
           description?: string | null
           store_id?: string | null
@@ -821,6 +827,13 @@ export type Database = {
             columns: ["city_id"]
             isOneToOne: false
             referencedRelation: "cities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_neighborhood_id_fkey"
+            columns: ["neighborhood_id"]
+            isOneToOne: false
+            referencedRelation: "neighborhoods"
             referencedColumns: ["id"]
           },
           {
@@ -1032,6 +1045,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "repair_shops_neighborhood_id_fkey"
+            columns: ["neighborhood_id"]
+            isOneToOne: false
+            referencedRelation: "neighborhoods"
+            referencedColumns: ["id"]
+          },
         ]
       }
       reviews: {
@@ -1068,7 +1088,22 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "repair_shops_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: false
+            referencedRelation: "cities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_shops_neighborhood_id_fkey"
+            columns: ["neighborhood_id"]
+            isOneToOne: false
+            referencedRelation: "neighborhoods"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       shop_images: {
         Row: {

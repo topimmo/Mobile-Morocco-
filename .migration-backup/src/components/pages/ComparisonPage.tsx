@@ -10,7 +10,7 @@ export function ComparisonPage() {
         title="Comparer les produits - Mobile Morocco"
         description="Comparez jusqu'à 3 produits côte à côte pour faire le meilleur choix"
       />
-      <div className="min-h-screen w-full min-w-0 max-w-full overflow-x-hidden bg-background">
+      <div className="public-site min-h-screen w-full min-w-0 max-w-full overflow-x-hidden bg-[#F7F5F0]">
         <Navigation />
         <main className="mx-auto w-full min-w-0 max-w-7xl px-3 py-5 sm:px-4 sm:py-8">
           <ProductComparison />

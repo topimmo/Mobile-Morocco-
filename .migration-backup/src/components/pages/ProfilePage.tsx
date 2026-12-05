@@ -13,9 +13,10 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { User, Mail, Phone, MapPin, Shield, Loader as Loader2, Camera, LayoutDashboard } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
+import { CitySelector, NeighborhoodAutocomplete } from '@/components/search';
 
 export function ProfilePage() {
-  const { user, loading: authLoading, signOut } = useAuth();
+  const { user, loading: authLoading, signOut, refreshProfile } = useAuth();
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
@@ -27,6 +28,7 @@ export function ProfilePage() {
     email: '',
     phone: '',
     city_id: '',
+    neighborhood_id: '',
   });
 
   useEffect(() => {
@@ -46,6 +48,7 @@ export function ProfilePage() {
         email: user.email || '',
         phone: user.profile.phone || '',
         city_id: user.profile.city_id || '',
+        neighborhood_id: user.profile.neighborhood_id || '',
       });
     }
   }, [user]);
@@ -66,6 +69,7 @@ export function ProfilePage() {
       const { data: publicData } = supabase.storage.from('item-images').getPublicUrl(path);
       const { error: profileError } = await supabase.from('profiles').update({ avatar_url: publicData.publicUrl }).eq('id', user.id);
       if (profileError) throw profileError;
+      await refreshProfile();
       setAvatarUrl(publicData.publicUrl);
       setMessage({ type: 'success', text: 'Photo de profil mise à jour.' });
     } catch (err) {
@@ -99,11 +103,14 @@ export function ProfilePage() {
         .update({
           full_name: profileData.full_name,
           phone: profileData.phone,
+          city_id: profileData.city_id || null,
+          neighborhood_id: profileData.neighborhood_id || null,
           updated_at: new Date().toISOString(),
         })
         .eq('id', user.id);
 
       if (error) throw error;
+      await refreshProfile();
 
       setMessage({ type: 'success', text: 'Profil mis à jour avec succès!' });
     } catch (err: any) {
@@ -115,7 +122,7 @@ export function ProfilePage() {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="auth-page min-h-screen bg-[#F7F5F0] flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
       </div>
     );
@@ -142,7 +149,7 @@ export function ProfilePage() {
         title="Mon Profil - Mobile Morocco"
         description="Gérez votre profil Mobile Morocco"
       />
-      <div className="min-h-screen bg-background">
+      <div className="auth-page min-h-screen bg-[#F7F5F0] text-[#17212B]">
         <Navigation />
         <div className="container mx-auto px-4 py-12">
           <div className="max-w-4xl mx-auto">
@@ -242,6 +249,21 @@ export function ProfilePage() {
                             className="pl-10"
                             placeholder="+212 6XX XXX XXX"
                           />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label>Ville</Label>
+                          <CitySelector value={profileData.city_id || undefined} onChange={(cityId) => setProfileData(current => ({ ...current, city_id: cityId, neighborhood_id: '' }))} language="fr" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Quartier</Label>
+                          {profileData.city_id ? (
+                            <NeighborhoodAutocomplete cityId={profileData.city_id} value={profileData.neighborhood_id || undefined} onChange={(neighborhoodId) => setProfileData(current => ({ ...current, neighborhood_id: neighborhoodId }))} language="fr" userId={user.id} />
+                          ) : (
+                            <p className="text-sm text-muted-foreground">Choisissez d’abord une ville.</p>
+                          )}
                         </div>
                       </div>
 

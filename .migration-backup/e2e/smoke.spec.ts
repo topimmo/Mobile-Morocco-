@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 /**
  * Production Smoke Tests
@@ -14,12 +14,13 @@ import { test, expect } from '@playwright/test';
  */
 
 // Collect console errors during tests
-const consoleErrors: string[] = [];
+const consoleErrors = new Map<Page, string[]>();
 
 test.beforeEach(async ({ page }) => {
-  // Clear errors before each test
-  consoleErrors.length = 0;
-  
+  // Keep errors isolated per page because the suite runs tests in parallel.
+  const errors: string[] = [];
+  consoleErrors.set(page, errors);
+
   // Listen for console errors
   page.on('console', (msg) => {
     if (msg.type() === 'error') {
@@ -30,29 +31,31 @@ test.beforeEach(async ({ page }) => {
         !text.includes('chrome-extension') &&
         !text.includes('net::ERR_BLOCKED_BY_CLIENT')
       ) {
-        consoleErrors.push(text);
+        errors.push(text);
       }
     }
   });
   
   // Listen for uncaught exceptions
   page.on('pageerror', (error) => {
-    consoleErrors.push(`Page Error: ${error.message}`);
+    errors.push(`Page Error: ${error.message}`);
   });
 });
 
-test.afterEach(async () => {
+test.afterEach(async ({ page }) => {
+  const errors = consoleErrors.get(page) || [];
   // Fail the test if there were console errors
-  if (consoleErrors.length > 0) {
-    console.error('Console errors detected:', consoleErrors);
+  if (errors.length > 0) {
+    console.error('Console errors detected:', errors);
     // Don't fail on API errors that might be due to test environment
-    const criticalErrors = consoleErrors.filter(
+    const criticalErrors = errors.filter(
       (e) => !e.includes('Supabase') && !e.includes('fetch')
     );
     if (criticalErrors.length > 0) {
       throw new Error(`Test failed due to console errors: ${criticalErrors.join(', ')}`);
     }
   }
+  consoleErrors.delete(page);
 });
 
 test.describe('Production Smoke Tests', () => {
@@ -173,5 +176,41 @@ test.describe('API Integration Tests', () => {
     // App should render even if data fetching fails
     await expect(page.locator('body')).toBeVisible();
     await expect(page.locator('nav').first()).toBeVisible({ timeout: 15000 });
+  });
+});
+
+test.describe('Responsive public journeys', () => {
+  test('Public pages fit a narrow mobile viewport without horizontal overflow', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    const routes = ['/', '/phones', '/computers', '/phone-parts', '/stores', '/repair/phones', '/repair-shops', '/services', '/compare', '/register', '/login'];
+
+    for (const route of routes) {
+      await page.goto(route);
+      await page.waitForLoadState('domcontentloaded');
+      await expect(page.locator('body')).toBeVisible();
+      const dimensions = await page.evaluate(() => ({
+        viewport: document.documentElement.clientWidth,
+        document: document.documentElement.scrollWidth,
+      }));
+      expect(dimensions.document, `Horizontal overflow on ${route}: ${JSON.stringify(dimensions)}`).toBeLessThanOrEqual(dimensions.viewport + 2);
+    }
+  });
+});
+
+test.describe('Account type registration journey', () => {
+  test('Registration exposes all five account types and only asks shop accounts for a shop name', async ({ page }) => {
+    await page.goto('/register');
+    await expect(page.getByRole('button', { name: /Atelier de Réparation/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Vendeur \/ Fournisseur/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Technicien \/ Artisan/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Annonceur/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Visiteur/ })).toBeVisible();
+
+    await page.getByRole('button', { name: /Vendeur \/ Fournisseur/ }).click();
+    await expect(page.locator('#shopName')).toBeVisible();
+
+    await page.goto('/register');
+    await page.getByRole('button', { name: /Visiteur/ }).click();
+    await expect(page.locator('#shopName')).toHaveCount(0);
   });
 });

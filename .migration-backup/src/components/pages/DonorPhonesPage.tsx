@@ -197,10 +197,10 @@ export function DonorPhonesPage() {
     <PublicLayout>
       <main className="container mx-auto px-4 py-8 space-y-6">
         <Link to="/spare-parts" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary"><ArrowLeft className="h-4 w-4" /> Pièces détachées</Link>
-        <header className="rounded-2xl border border-white/10 bg-gradient-to-br from-orange-500/10 to-slate-900 p-6 md:p-8">
+        <header className="rounded-2xl border border-[#E7E2D9] bg-gradient-to-br from-[#D65B2A]/[0.08] to-white p-6 md:p-8">
           <div className="flex items-center gap-3 mb-3"><Smartphone className="h-7 w-7 text-primary" /><span className="text-xs uppercase tracking-widest text-primary">Banque de Pièces</span></div>
-          <h1 className="text-2xl md:text-3xl font-bold text-white">Téléphones donneurs & pièces rares</h1>
-          <p className="mt-2 max-w-2xl text-sm text-slate-300">Trouvez un téléphone endommagé pour récupérer ses pièces, publiez les composants encore utilisables ou demandez une pièce précise.</p>
+          <h1 className="text-2xl md:text-3xl font-bold text-[#17212B]">Téléphones donneurs & pièces rares</h1>
+          <p className="mt-2 max-w-2xl text-sm text-[#687482]">Trouvez un téléphone endommagé pour récupérer ses pièces, publiez les composants encore utilisables ou demandez une pièce précise.</p>
           <div className="mt-5 flex flex-wrap gap-2">
             <Button onClick={() => setTab('browse')} variant={tab === 'browse' ? 'default' : 'outline'}>Voir les donneurs</Button>
             <Button onClick={() => setTab('donate')} variant={tab === 'donate' ? 'default' : 'outline'}><PackagePlus className="h-4 w-4 mr-2" /> Proposer un donneur</Button>
@@ -212,11 +212,11 @@ export function DonorPhonesPage() {
           <section className="space-y-4">
             <div className="flex items-center justify-between gap-3"><h2 className="text-xl font-semibold">Téléphones donneurs disponibles</h2><span className="text-xs text-muted-foreground">{listings.length} annonces</span></div>
             {loading ? <div className="py-16 text-center"><Loader2 className="h-7 w-7 animate-spin mx-auto" /></div> : listings.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-white/15 p-8 text-center"><Smartphone className="h-8 w-8 mx-auto text-muted-foreground mb-3" /><p className="font-medium">Aucun téléphone donneur approuvé pour le moment</p><p className="text-sm text-muted-foreground mt-1">Vous cherchez une pièce ? Déposez une demande pour prévenir les vendeurs compatibles.</p><Button className="mt-4" onClick={() => setTab('request')}>Demander une pièce</Button></div>
+              <div className="rounded-xl border border-dashed border-[#E7E2D9] p-8 text-center"><Smartphone className="h-8 w-8 mx-auto text-muted-foreground mb-3" /><p className="font-medium">Aucun téléphone donneur approuvé pour le moment</p><p className="text-sm text-muted-foreground mt-1">Vous cherchez une pièce ? Déposez une demande pour prévenir les vendeurs compatibles.</p><Button className="mt-4" onClick={() => setTab('request')}>Demander une pièce</Button></div>
             ) : (
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {listings.map(item => (
-                  <article key={item.id} className="overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]">
+                  <article key={item.id} className="overflow-hidden rounded-xl border border-[#E7E2D9] bg-white">
                     <div className="grid grid-cols-2 gap-1 aspect-[16/9] bg-black/20">
                       {(item.item_images || []).slice().sort((a,b) => a.sort_order - b.sort_order).slice(0,4).map((photo,index) => <img key={photo.image_url} src={photo.image_url} alt={item.title_fr} className="h-full w-full object-cover" />)}
                     </div>
@@ -234,7 +234,7 @@ export function DonorPhonesPage() {
         )}
 
         {tab === 'donate' && (
-          <section className="max-w-3xl rounded-xl border border-white/10 bg-white/[0.03] p-5 md:p-7">
+          <section className="max-w-3xl rounded-xl border border-[#E7E2D9] bg-white p-5 md:p-7">
             <h2 className="text-xl font-semibold mb-2">Publier un téléphone donneur</h2>
             <p className="text-sm text-muted-foreground mb-5">Les annonces sont vérifiées avant publication. Les photos sont nécessaires pour montrer l'état réel du téléphone.</p>
             {!user ? <div className="rounded-lg border border-dashed p-5 text-sm">Connectez-vous pour continuer. <Link className="text-primary underline" to="/login">Se connecter</Link></div> : !store || store.status !== 'approved' ? <div className="rounded-lg border border-dashed p-5 text-sm space-y-2"><p>Un profil de magasin approuvé est nécessaire pour proposer un téléphone donneur.</p><Link className="text-primary underline" to="/dashboard?view=store">Configurer mon magasin</Link></div> : (
@@ -245,7 +245,7 @@ export function DonorPhonesPage() {
                   <div className="space-y-2 sm:col-span-2"><Label>Description / défauts connus</Label><Textarea value={description} onChange={e => setDescription(e.target.value)} maxLength={500} placeholder="Écran cassé, téléphone ne démarre plus..." /></div>
                   <div className="space-y-2 sm:col-span-2"><Label>Téléphone de contact</Label><Input value={donorPhone} onChange={e => setDonorPhone(e.target.value)} placeholder={store.phone || '+212...'} /></div>
                 </div>
-                <div className="space-y-3"><Label>État des pièces récupérables *</Label><div className="grid gap-3 sm:grid-cols-2">{PARTS.map(([key, fr, ar]) => <div key={key} className="flex items-center justify-between gap-2 rounded-lg border border-white/10 p-3"><span className="text-sm">{fr}</span><select className="h-9 max-w-[180px] rounded-md border border-white/15 bg-background px-2 text-xs" value={partStatuses[key]} onChange={e => setPartStatuses(current => ({ ...current, [key]: e.target.value as PartStatus }))}><option value="unknown">Non vérifiée</option><option value="working">Fonctionnelle</option><option value="partial">Partiellement endommagée</option></select></div>)}</div></div>
+                <div className="space-y-3"><Label>État des pièces récupérables *</Label><div className="grid gap-3 sm:grid-cols-2">{PARTS.map(([key, fr, ar]) => <div key={key} className="flex items-center justify-between gap-2 rounded-lg border border-[#E7E2D9] p-3"><span className="text-sm">{fr}</span><select className="h-9 max-w-[180px] rounded-md border border-[#E7E2D9] bg-background px-2 text-xs" value={partStatuses[key]} onChange={e => setPartStatuses(current => ({ ...current, [key]: e.target.value as PartStatus }))}><option value="unknown">Non vérifiée</option><option value="working">Fonctionnelle</option><option value="partial">Partiellement endommagée</option></select></div>)}</div></div>
                 <div className="space-y-2"><Label className="flex items-center gap-2"><Camera className="h-4 w-4" /> Photos (2 à 6) *</Label><Input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e => setPhotos(Array.from(e.target.files || []).slice(0,6))} />{photos.length > 0 && <p className="text-xs text-muted-foreground">{photos.length} photo(s) sélectionnée(s)</p>}</div>
                 <Button type="submit" disabled={saving}>{saving ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Envoi...</> : <><PackagePlus className="h-4 w-4 mr-2" />Envoyer pour validation</>}</Button>
               </form>
@@ -254,7 +254,7 @@ export function DonorPhonesPage() {
         )}
 
         {tab === 'request' && (
-          <section className="max-w-2xl rounded-xl border border-white/10 bg-white/[0.03] p-5 md:p-7">
+          <section className="max-w-2xl rounded-xl border border-[#E7E2D9] bg-white p-5 md:p-7">
             <h2 className="text-xl font-semibold mb-2">Demander une pièce rare</h2>
             <p className="text-sm text-muted-foreground mb-5">Votre demande sera rapprochée automatiquement des téléphones donneurs du même modèle. Les vendeurs correspondants recevront une notification dans leur compte.</p>
             {!user ? <div className="rounded-lg border border-dashed p-5 text-sm">Connectez-vous pour envoyer une demande. <Link className="text-primary underline" to="/login">Se connecter</Link></div> : (
@@ -262,7 +262,7 @@ export function DonorPhonesPage() {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2"><Label>Marque</Label><Input value={requestBrand} onChange={e => setRequestBrand(e.target.value)} placeholder="Apple, Samsung..." /></div>
                   <div className="space-y-2"><Label>Modèle exact *</Label><Input required minLength={2} maxLength={80} value={requestModel} onChange={e => setRequestModel(e.target.value)} placeholder="Galaxy S21 Ultra..." /></div>
-                  <div className="space-y-2"><Label>Pièce recherchée *</Label><select className="h-10 w-full rounded-md border border-white/15 bg-background px-3 text-sm" value={requestPart} onChange={e => setRequestPart(e.target.value)}><option value="any">N'importe quelle pièce</option>{PARTS.map(([key, fr]) => <option key={key} value={key}>{fr}</option>)}</select></div>
+                  <div className="space-y-2"><Label>Pièce recherchée *</Label><select className="h-10 w-full rounded-md border border-[#E7E2D9] bg-background px-3 text-sm" value={requestPart} onChange={e => setRequestPart(e.target.value)}><option value="any">N'importe quelle pièce</option>{PARTS.map(([key, fr]) => <option key={key} value={key}>{fr}</option>)}</select></div>
                   <div className="space-y-2"><Label>Téléphone *</Label><Input required minLength={8} maxLength={30} value={requestPhone} onChange={e => setRequestPhone(e.target.value)} placeholder="+212..." /></div>
                 </div>
                 <div className="space-y-2"><Label>Précisions</Label><Textarea maxLength={300} value={requestNotes} onChange={e => setRequestNotes(e.target.value)} placeholder="Couleur, version, référence..." /></div>

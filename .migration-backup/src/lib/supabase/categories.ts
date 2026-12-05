@@ -16,35 +16,26 @@ export interface Category {
 const CATEGORIES_CACHE_TTL = 10 * 60 * 1000;
 
 export async function getCategories(): Promise<Category[]> {
-  // Check cache first
   const cacheKey = `${CACHE_KEYS.CATEGORIES}:all`;
-  const cached = apiCache.get<Category[]>(cacheKey);
-  if (cached) {
-    return cached;
-  }
+  return apiCache.getOrLoad(cacheKey, async () => {
+    try {
+      const { data, error } = await supabase
+        .from('categories')
+        .select('*')
+        .eq('is_active', true)
+        .order('sort_order');
 
-  try {
-    const { data, error } = await supabase
-      .from('categories')
-      .select('*')
-      .eq('is_active', true)
-      .order('sort_order');
+      if (error) {
+        console.error('Error fetching categories:', error);
+        return getDefaultCategories();
+      }
 
-    if (error) {
-      console.error('Error fetching categories:', error);
+      return data && data.length > 0 ? data : getDefaultCategories();
+    } catch (err) {
+      console.error('Error fetching categories:', err);
       return getDefaultCategories();
     }
-
-    const result = data && data.length > 0 ? data : getDefaultCategories();
-    
-    // Cache the result
-    apiCache.set(cacheKey, result, CATEGORIES_CACHE_TTL);
-    
-    return result;
-  } catch (err) {
-    console.error('Error fetching categories:', err);
-    return getDefaultCategories();
-  }
+  }, CATEGORIES_CACHE_TTL);
 }
 
 // Fallback categories when database is unavailable

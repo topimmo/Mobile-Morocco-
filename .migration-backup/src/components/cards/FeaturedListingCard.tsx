@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { MapPin, Eye, Phone, Star, Zap } from 'lucide-react';
+import { MapPin, Eye, Phone, Zap } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { ListingCardData } from './ListingCard';
@@ -15,7 +15,7 @@ export function FeaturedListingCard({ listing }: FeaturedListingCardProps) {
         {/* Featured Badge */}
         <div className="absolute top-0 left-0 right-0 z-10 bg-gradient-to-r from-[#E67E22] to-[#D35400] px-3 py-1.5 flex items-center gap-1.5">
           <Zap className="h-3 w-3 text-white" />
-          <span className="text-[10px] font-semibold text-white uppercase tracking-wider">En Vedette</span>
+          <span className="text-[10px] font-semibold text-white uppercase tracking-wider">Annonce récente</span>
         </div>
 
         <div className="relative aspect-[4/3] overflow-hidden mt-0">
@@ -42,10 +42,7 @@ export function FeaturedListingCard({ listing }: FeaturedListingCardProps) {
           <div className="flex items-center gap-2 mt-2 text-xs text-[#64748B]">
             <MapPin className="h-3 w-3" />
             {listing.location}
-            <span className="ml-auto flex items-center gap-1">
-              <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
-              <span className="text-yellow-400">{listing.seller}</span>
-            </span>
+            <span className="ml-auto truncate text-[#64748B]">Par {listing.seller}</span>
           </div>
 
           <div className="flex items-center justify-between mt-3 pt-3 border-t border-white/5">
@@ -55,7 +52,9 @@ export function FeaturedListingCard({ listing }: FeaturedListingCardProps) {
             <Button
               size="sm"
               className="bg-[#E67E22] hover:bg-[#D35400] text-white text-xs h-8 gap-1"
-              onClick={(e) => e.preventDefault()}
+              disabled={!listing.phone}
+              title={listing.phone ? 'Appeler le vendeur' : 'Téléphone indisponible'}
+              onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (listing.phone) window.location.href = `tel:${listing.phone}`; }}
             >
               <Phone className="h-3.5 w-3.5" />
               Contacter

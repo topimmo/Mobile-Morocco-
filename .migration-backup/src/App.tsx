@@ -11,13 +11,16 @@ import {
   SiteMapPage, 
   StoresPage, 
   ServicesPage,
+  RepairShopsPage,
+  NotFoundPage,
   LoginPage,
   ProfilePage,
   ForgotPasswordPage,
   AdminDashboardPage,
   ComparisonPage,
   ResetPasswordPage,
-  DonorPhonesPage
+  DonorPhonesPage,
+  FavoritesPage
 } from "./components/pages";
 import { AdsProvider } from "./lib/ads-context";
 import { AuthProvider } from "./contexts/AuthContext";
@@ -52,6 +55,7 @@ function App() {
                 <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                 <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
                 <Route path="/compare" element={<ComparisonPage />} />
+                <Route path="/favorites" element={<FavoritesPage />} />
                 <Route path="/" element={<HomePage />} />
                 <Route path="/home" element={<HomePage />} />
                 <Route path="/category" element={<CategoryPage />} />
@@ -69,12 +73,14 @@ function App() {
                 <Route path="/stores" element={<StoresPage />} />
                 <Route path="/repair/phones" element={<ServicesPage />} />
                 <Route path="/services" element={<ServicesPage />} />
+                <Route path="/repair-shops" element={<RepairShopsPage />} />
                 <Route path="/computer-repair" element={<ServicesPage />} />
                 <Route path="/repair/computers" element={<ServicesPage />} />
                 <Route path="/seller/:id" element={<VendorProfilePage />} />
                 <Route path="/vendor/:id" element={<VendorProfilePage />} />
                 <Route path="/register" element={<RegisterPage />} />
                 <Route path="/auth/register" element={<RegisterPage />} />
+                <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </div>
           </Suspense>

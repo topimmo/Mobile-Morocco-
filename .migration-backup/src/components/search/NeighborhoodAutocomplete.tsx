@@ -2,9 +2,9 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { MapPin, Plus, Check, Loader as Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
 import {
   getNeighborhoodsByCity,
+  getNeighborhoodById,
   searchNeighborhoods,
   addOrGetNeighborhood,
   Neighborhood,
@@ -47,6 +47,7 @@ export function NeighborhoodAutocomplete({
   const placeholderText = placeholder || (isRTL ? 'الحي / المنطقة...' : 'Quartier / Zone...');
   const addNewText = isRTL ? 'إضافة حي جديد:' : 'Ajouter un nouveau quartier:';
   const noResultsText = isRTL ? 'لم يتم العثور على أحياء' : 'Aucun quartier trouvé';
+  const getNeighborhoodLabel = (neighborhood: Neighborhood) => isRTL ? neighborhood.name_ar?.trim() || neighborhood.name : neighborhood.name;
 
   // Load neighborhoods when city changes
   useEffect(() => {
@@ -70,17 +71,36 @@ export function NeighborhoodAutocomplete({
 
   // Find selected neighborhood when value changes
   useEffect(() => {
-    if (value && neighborhoods.length > 0) {
-      const neighborhood = neighborhoods.find((n) => n.id === value);
-      if (neighborhood) {
-        setSelectedNeighborhood(neighborhood);
-        setInputValue(neighborhood.name);
+    let active = true;
+    const syncSelectedNeighborhood = async () => {
+      if (!value) {
+        setSelectedNeighborhood(null);
+        setInputValue('');
+        return;
       }
-    } else if (!value) {
-      setSelectedNeighborhood(null);
-      setInputValue('');
-    }
-  }, [value, neighborhoods]);
+
+      const localMatch = neighborhoods.find((neighborhood) => neighborhood.id === value);
+      if (localMatch) {
+        setSelectedNeighborhood(localMatch);
+        setInputValue(getNeighborhoodLabel(localMatch));
+        return;
+      }
+
+      // A user may have selected a newly submitted, still-unverified neighborhood.
+      // Keep it visible in their own form after reload even though public suggestions
+      // intentionally list only verified neighborhoods.
+      const savedNeighborhood = await getNeighborhoodById(value);
+      if (!active || !savedNeighborhood || savedNeighborhood.city_id !== cityId) return;
+      setSelectedNeighborhood(savedNeighborhood);
+      setInputValue(getNeighborhoodLabel(savedNeighborhood));
+      setNeighborhoods((current) => current.some((item) => item.id === savedNeighborhood.id)
+        ? current
+        : [...current, savedNeighborhood]);
+    };
+
+    void syncSelectedNeighborhood();
+    return () => { active = false; };
+  }, [value, neighborhoods, isRTL, cityId]);
 
   // Filter neighborhoods based on input
   const handleInputChange = useCallback(async (searchTerm: string) => {
@@ -95,7 +115,7 @@ export function NeighborhoodAutocomplete({
 
     // Local filter first
     const localFiltered = neighborhoods.filter((n) =>
-      n.name.toLowerCase().includes(searchTerm.toLowerCase())
+      n.name.toLowerCase().includes(searchTerm.toLowerCase()) || (n.name_ar || '').toLowerCase().includes(searchTerm.toLowerCase())
     );
     setFilteredNeighborhoods(localFiltered);
 
@@ -114,7 +134,7 @@ export function NeighborhoodAutocomplete({
 
   const handleSelect = (neighborhood: Neighborhood) => {
     setSelectedNeighborhood(neighborhood);
-    setInputValue(neighborhood.name);
+    setInputValue(getNeighborhoodLabel(neighborhood));
     onChange(neighborhood.id, neighborhood);
     setIsOpen(false);
   };
@@ -130,6 +150,7 @@ export function NeighborhoodAutocomplete({
       // Update local list
       if (!neighborhoods.find((n) => n.id === newNeighborhood.id)) {
         setNeighborhoods((prev) => [...prev, newNeighborhood]);
+        setFilteredNeighborhoods((prev) => [...prev, newNeighborhood]);
       }
       handleSelect(newNeighborhood);
     }
@@ -147,7 +168,7 @@ export function NeighborhoodAutocomplete({
   }, []);
 
   const showAddOption = inputValue.trim() && !filteredNeighborhoods.find(
-    (n) => n.name.toLowerCase() === inputValue.trim().toLowerCase()
+    (n) => n.name.toLowerCase() === inputValue.trim().toLowerCase() || (n.name_ar || '').toLowerCase() === inputValue.trim().toLowerCase()
   );
 
   return (
@@ -208,7 +229,7 @@ export function NeighborhoodAutocomplete({
                     'h-4 w-4',
                     selectedNeighborhood?.id === neighborhood.id ? 'opacity-100' : 'opacity-0'
                   )} />
-                  <span className="flex-1">{neighborhood.name}</span>
+                  <span className="flex-1">{getNeighborhoodLabel(neighborhood)}</span>
                   {!neighborhood.is_verified && (
                     <span className="text-xs text-muted-foreground">
                       {isRTL ? 'جديد' : 'nouveau'}

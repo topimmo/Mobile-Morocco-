@@ -5,6 +5,7 @@ export interface Neighborhood {
   id: string;
   city_id: string;
   name: string;
+  name_ar?: string | null;
   slug: string;
   is_verified: boolean;
   created_by: string | null;
@@ -16,6 +17,7 @@ export async function getNeighborhoodsByCity(cityId: string): Promise<Neighborho
     .from('neighborhoods')
     .select('*')
     .eq('city_id', cityId)
+    .eq('is_verified', true)
     .order('name');
 
   if (error) {
@@ -31,6 +33,7 @@ export async function searchNeighborhoods(cityId: string, searchTerm: string): P
     .from('neighborhoods')
     .select('*')
     .eq('city_id', cityId)
+    .eq('is_verified', true)
     .ilike('name', `%${searchTerm}%`)
     .order('name')
     .limit(20);

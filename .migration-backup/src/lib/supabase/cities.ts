@@ -1,4 +1,5 @@
 import { supabase } from './client';
+import { apiCache } from '@/lib/cache';
 
 export interface City {
   id: string;
@@ -11,43 +12,32 @@ export interface City {
   sort_order: number;
 }
 
-// Simple in-memory cache for cities (rarely changes)
-const citiesCache: { data: City[] | null; timestamp: number } = { data: null, timestamp: 0 };
-const CITIES_CACHE_TTL = 10 * 60 * 1000; // 10 minutes
+// City data changes infrequently; cache independently for each display language.
+const CITIES_CACHE_TTL = 10 * 60 * 1000;
 
 export async function getCities(language: 'ar' | 'fr' | 'en' = 'ar'): Promise<City[]> {
-  // Check cache first - cities rarely change
-  const now = Date.now();
-  if (citiesCache.data && (now - citiesCache.timestamp) < CITIES_CACHE_TTL) {
-    return citiesCache.data;
-  }
-  
-  try {
-    // Fall back to French for English
-    const orderColumn = language === 'ar' ? 'name_ar' : 'name_fr';
-    
-    const { data, error } = await supabase
-      .from('cities')
-      .select('*')
-      .eq('is_active', true)
-      .order(orderColumn);
+  const cacheKey = `cities:${language}`;
+  return apiCache.getOrLoad(cacheKey, async () => {
+    try {
+      // Fall back to French for English
+      const orderColumn = language === 'ar' ? 'name_ar' : 'name_fr';
+      const { data, error } = await supabase
+        .from('cities')
+        .select('*')
+        .eq('is_active', true)
+        .order(orderColumn);
 
-    if (error) {
-      console.error('Error fetching cities:', error);
+      if (error) {
+        console.error('Error fetching cities:', error);
+        return getDefaultCities();
+      }
+
+      return data && data.length > 0 ? data : getDefaultCities();
+    } catch (err) {
+      console.error('Error fetching cities:', err);
       return getDefaultCities();
     }
-
-    const result = data && data.length > 0 ? data : getDefaultCities();
-    
-    // Cache the result
-    citiesCache.data = result;
-    citiesCache.timestamp = now;
-    
-    return result;
-  } catch (err) {
-    console.error('Error fetching cities:', err);
-    return getDefaultCities();
-  }
+  }, CITIES_CACHE_TTL);
 }
 
 // Default cities when database is unavailable

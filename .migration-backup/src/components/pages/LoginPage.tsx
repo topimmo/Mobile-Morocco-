@@ -71,7 +71,7 @@ export function LoginPage() {
         title="Connexion - Mobile Morocco"
         description="Connectez-vous à votre compte Mobile Morocco"
       />
-      <div className="min-h-screen bg-background">
+      <div className="auth-page min-h-screen bg-[#F7F5F0] text-[#17212B]">
         <Navigation />
         <div className="container mx-auto px-4 py-12">
           <div className="max-w-md mx-auto">

@@ -1,212 +1,80 @@
-import React, { useState, useEffect } from "react";
-import { Search } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { useToast } from "@/components/ui/use-toast";
-import {
-  getAllSubscriptions,
-  Subscription,
-  renewSubscription,
-} from "@/services/subscriptionService";
-import { Language } from '@/contexts/LanguageContext';
+import { useCallback, useEffect, useState } from 'react';
+import { RefreshCw, Search } from 'lucide-react';
+import { supabase } from '@/lib/supabase/client';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { toast } from '@/components/ui/use-toast';
 
-interface SubscriptionListProps {
-  language?: Language;
-}
+type SubscriptionRow = {
+  id: string;
+  user_id: string;
+  plan_id: string;
+  plan_type: string;
+  status: string;
+  start_date: string;
+  end_date: string | null;
+  payment_method: string | null;
+};
 
-const SubscriptionList: React.FC<SubscriptionListProps> = ({ language = 'ar' }) => {
-  const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
-  const [searchTerm, setSearchTerm] = useState("");
+interface Props { language?: 'ar' | 'fr' }
+
+export default function SubscriptionList({ language = 'fr' }: Props) {
+  const ar = language === 'ar';
+  const [subscriptions, setSubscriptions] = useState<SubscriptionRow[]>([]);
+  const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
-  const [renewingId, setRenewingId] = useState<string | null>(null);
-  const { toast } = useToast();
 
-  const isRTL = language === "ar";
+  const load = useCallback(async () => {
+    setLoading(true);
+    const { data, error } = await supabase.from('subscriptions')
+      .select('id,user_id,plan_id,plan_type,status,start_date,end_date,payment_method')
+      .order('created_at', { ascending: false })
+      .limit(200);
+    if (error) {
+      console.error('Admin subscriptions load failed:', error);
+      toast({ title: ar ? 'تعذر تحميل الاشتراكات' : 'Impossible de charger les abonnements', variant: 'destructive' });
+      setSubscriptions([]);
+    } else setSubscriptions((data || []) as SubscriptionRow[]);
+    setLoading(false);
+  }, [ar]);
 
-  const fetchSubscriptions = async () => {
-    try {
-      setLoading(true);
-      const data = await getAllSubscriptions();
-      setSubscriptions(data);
-    } catch (error) {
-      console.error("Error fetching subscriptions:", error);
-      toast({
-        title: isRTL ? "خطأ" : "Erreur",
-        description: isRTL
-          ? "حدث خطأ أثناء جلب الاشتراكات"
-          : "Une erreur s'est produite lors de la récupération des abonnements",
-        variant: "destructive",
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
+  useEffect(() => { void load(); }, [load]);
 
-  useEffect(() => {
-    fetchSubscriptions();
-  }, []);
-
-  const handleRenewSubscription = async (id: string) => {
-    try {
-      setRenewingId(id);
-      // Default renewal period is 30 days
-      const renewalPeriod = 30;
-      await renewSubscription(id, renewalPeriod);
-
-      // Refresh the subscription list
-      await fetchSubscriptions();
-
-      toast({
-        title: isRTL ? "تم التجديد بنجاح" : "Renouvellement réussi",
-        description: isRTL
-          ? "تم تجديد الاشتراك بنجاح"
-          : "L'abonnement a été renouvelé avec succès",
-      });
-    } catch (error) {
-      console.error("Error renewing subscription:", error);
-      toast({
-        title: isRTL ? "خطأ" : "Erreur",
-        description: isRTL
-          ? "حدث خطأ أثناء تجديد الاشتراك"
-          : "Une erreur s'est produite lors du renouvellement de l'abonnement",
-        variant: "destructive",
-      });
-    } finally {
-      setRenewingId(null);
-    }
-  };
-
-  const filteredSubscriptions = subscriptions.filter((subscription) => {
-    if (!searchTerm) return true;
-
-    const searchTermLower = searchTerm.toLowerCase();
-    return (
-      subscription.id.toLowerCase().includes(searchTermLower) ||
-      subscription.userId.toLowerCase().includes(searchTermLower) ||
-      subscription.type.toLowerCase().includes(searchTermLower)
-    );
-  });
-
-  const formatDate = (date: Date) => {
-    return new Date(date).toISOString().split("T")[0];
-  };
-
-  const getStatusBadge = (subscription: Subscription) => {
-    const now = new Date();
-    const isActive = subscription.isActive && subscription.endDate > now;
-
-    if (isActive) {
-      return (
-        <span className="px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs">
-          {isRTL ? "نشط" : "Actif"}
-        </span>
-      );
-    } else {
-      return (
-        <span className="px-2 py-1 bg-red-100 text-red-800 rounded-full text-xs">
-          {isRTL ? "منتهي الصلاحية" : "Expiré"}
-        </span>
-      );
-    }
+  const filtered = subscriptions.filter(sub => [sub.id, sub.user_id, sub.plan_id, sub.plan_type, sub.status].some(value => (value || '').toLowerCase().includes(search.toLowerCase())));
+  const statusLabel = (status: string) => {
+    if (status === 'active') return ar ? 'نشط' : 'Actif';
+    if (status === 'pending') return ar ? 'قيد المراجعة' : 'En attente';
+    if (status === 'cancelled') return ar ? 'ملغى' : 'Annulé';
+    if (status === 'expired') return ar ? 'منتهي' : 'Expiré';
+    return status;
   };
 
   return (
-    <div>
-      <div className="flex justify-between items-center mb-4">
-        <h2 className="text-xl font-bold">
-          {isRTL ? "إدارة الاشتراكات" : "Gestion des abonnements"}
-        </h2>
-        <div className="relative w-64">
-          <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder={isRTL ? "بحث..." : "Rechercher..."}
-            className="pl-8"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
+    <section className="space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div><h2 className="text-lg font-semibold">{ar ? 'إدارة الاشتراكات' : 'Gestion des abonnements'}</h2><p className="text-sm text-muted-foreground">{ar ? 'عرض بيانات الاشتراكات المسجلة دون تفعيل مدفوعات أو تجديد غير مؤكد.' : 'Consultez les abonnements enregistrés sans activer de paiement ou renouvellement non confirmé.'}</p></div>
+        <div className="flex gap-2"><div className="relative flex-1 sm:w-64"><Search className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input className="pl-8" value={search} onChange={event => setSearch(event.target.value)} placeholder={ar ? 'بحث...' : 'Rechercher...'} /></div><Button variant="outline" size="icon" onClick={() => void load()} disabled={loading} aria-label={ar ? 'تحديث' : 'Actualiser'}><RefreshCw className="h-4 w-4" /></Button></div>
       </div>
-
-      {loading ? (
-        <div className="text-center py-4">
-          {isRTL ? "جاري التحميل..." : "Chargement..."}
-        </div>
-      ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{isRTL ? "المعرف" : "ID"}</TableHead>
-              <TableHead>{isRTL ? "المستخدم" : "Utilisateur"}</TableHead>
-              <TableHead>{isRTL ? "النوع" : "Type"}</TableHead>
-              <TableHead>{isRTL ? "تاريخ البدء" : "Date de début"}</TableHead>
-              <TableHead>{isRTL ? "تاريخ الانتهاء" : "Date de fin"}</TableHead>
-              <TableHead>{isRTL ? "الحالة" : "Statut"}</TableHead>
-              <TableHead>{isRTL ? "الإجراءات" : "Actions"}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filteredSubscriptions.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={7} className="text-center py-4">
-                  {isRTL
-                    ? "لا توجد اشتراكات متطابقة مع البحث"
-                    : "Aucun abonnement ne correspond à votre recherche"}
-                </TableCell>
-              </TableRow>
-            ) : (
-              filteredSubscriptions.map((subscription) => (
-                <TableRow key={subscription.id}>
-                  <TableCell>{subscription.id}</TableCell>
-                  <TableCell>{subscription.userId}</TableCell>
-                  <TableCell>
-                    {subscription.type === "premium"
-                      ? isRTL
-                        ? "مميز"
-                        : "Premium"
-                      : isRTL
-                        ? "مجاني"
-                        : "Gratuit"}
-                  </TableCell>
-                  <TableCell>{formatDate(subscription.startDate)}</TableCell>
-                  <TableCell>{formatDate(subscription.endDate)}</TableCell>
-                  <TableCell>{getStatusBadge(subscription)}</TableCell>
-                  <TableCell>
-                    <div className="flex gap-2">
-                      <Button size="sm" variant="outline">
-                        {isRTL ? "عرض" : "Voir"}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="default"
-                        onClick={() => handleRenewSubscription(subscription.id)}
-                        disabled={renewingId === subscription.id}
-                      >
-                        {renewingId === subscription.id
-                          ? isRTL
-                            ? "جاري التجديد..."
-                            : "Renouvellement..."
-                          : isRTL
-                            ? "تجديد"
-                            : "Renouveler"}
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      )}
-    </div>
+      {loading ? <p className="py-8 text-center text-muted-foreground">{ar ? 'جارٍ تحميل الاشتراكات...' : 'Chargement des abonnements...'}</p>
+      : filtered.length === 0 ? <div className="glass-card rounded-xl p-8 text-center text-sm text-muted-foreground">{ar ? 'لا توجد اشتراكات مطابقة.' : 'Aucun abonnement correspondant.'}</div>
+      : <div className="overflow-x-auto rounded-xl border"><Table>
+        <TableHeader><TableRow><TableHead>ID</TableHead><TableHead>{ar ? 'المستخدم' : 'Utilisateur'}</TableHead><TableHead>{ar ? 'الخطة' : 'Formule'}</TableHead><TableHead>{ar ? 'البداية' : 'Début'}</TableHead><TableHead>{ar ? 'النهاية' : 'Fin'}</TableHead><TableHead>{ar ? 'الحالة' : 'Statut'}</TableHead><TableHead>{ar ? 'طريقة الدفع' : 'Paiement'}</TableHead></TableRow></TableHeader>
+        <TableBody>{filtered.map(sub => {
+          const active = sub.status === 'active' && (!sub.end_date || new Date(sub.end_date) > new Date());
+          return <TableRow key={sub.id}>
+            <TableCell className="font-mono text-xs">{sub.id.slice(0, 8)}</TableCell>
+            <TableCell className="font-mono text-xs">{sub.user_id.slice(0, 8)}</TableCell>
+            <TableCell>{sub.plan_type || sub.plan_id}</TableCell>
+            <TableCell className="whitespace-nowrap">{new Date(sub.start_date).toLocaleDateString(ar ? 'ar-MA' : 'fr-MA')}</TableCell>
+            <TableCell className="whitespace-nowrap">{sub.end_date ? new Date(sub.end_date).toLocaleDateString(ar ? 'ar-MA' : 'fr-MA') : '—'}</TableCell>
+            <TableCell><Badge variant={active ? 'default' : 'secondary'}>{statusLabel(active ? 'active' : sub.status)}</Badge></TableCell>
+            <TableCell>{sub.payment_method || '—'}</TableCell>
+          </TableRow>;
+        })}</TableBody>
+      </Table></div>}
+      <p className="text-xs text-muted-foreground">{ar ? 'تعرض آخر 200 عملية اشتراك. لن يتم تجديد اشتراك دون تأكيد الدفع.' : 'Les 200 derniers abonnements sont affichés. Aucun renouvellement n’est effectué sans confirmation du paiement.'}</p>
+    </section>
   );
-};
-
-export default SubscriptionList;
+}

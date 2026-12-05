@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { useLanguage } from '@/contexts/LanguageContext';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
 import { SEO } from '@/components/SEO';
@@ -12,12 +13,18 @@ import AdList from '@/components/admin/AdList';
 import NeighborhoodList from '@/components/admin/NeighborhoodList';
 import InfluencerList from '@/components/admin/InfluencerList';
 import SubscriptionList from '@/components/admin/SubscriptionList';
+import { AdminModerationQueue } from '@/components/admin/AdminModerationQueue';
+import { AdminUsersManagement } from '@/components/admin/AdminUsersManagement';
+import { getPendingNeighborhoods, type PendingNeighborhood } from '@/lib/supabase/admin';
 
 export function AdminDashboardPage() {
   const { user, loading: authLoading } = useAuth();
+  const { language } = useLanguage();
+  const ar = language === 'ar';
+  const panelLanguage: 'ar' | 'fr' = ar ? 'ar' : 'fr';
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('stats');
-  const [neighborhoods, setNeighborhoods] = useState([]);
+  const [neighborhoods, setNeighborhoods] = useState<PendingNeighborhood[]>([]);
 
   useEffect(() => {
     if (!authLoading) {
@@ -30,9 +37,8 @@ export function AdminDashboardPage() {
   }, [user, authLoading, navigate]);
 
   const fetchNeighborhoods = async () => {
-    // This would typically fetch from Supabase
-    // For now, we'll use an empty array
-    setNeighborhoods([]);
+    const pending = await getPendingNeighborhoods();
+    setNeighborhoods(pending);
   };
 
   useEffect(() => {
@@ -63,28 +69,28 @@ export function AdminDashboardPage() {
         <Navigation />
         <div className="container mx-auto px-4 py-8">
           <div className="mb-8">
-            <h1 className="text-3xl font-bold">Tableau de bord Admin</h1>
-            <p className="text-muted-foreground mt-2">
-              Gérez votre plateforme Mobile Morocco
-            </p>
+            <h1 className="text-3xl font-bold">{ar ? 'لوحة تحكم الإدارة' : 'Tableau de bord Admin'}</h1>
+            <p className="text-muted-foreground mt-2">{ar ? 'أدر منصة Mobile Morocco' : 'Gérez votre plateforme Mobile Morocco'}</p>
           </div>
 
           <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-            <TabsList className="grid w-full grid-cols-5">
-              <TabsTrigger value="stats">Statistiques</TabsTrigger>
-              <TabsTrigger value="ads">Publicités</TabsTrigger>
-              <TabsTrigger value="neighborhoods">Quartiers</TabsTrigger>
-              <TabsTrigger value="influencers">Influenceurs</TabsTrigger>
-              <TabsTrigger value="subscriptions">Abonnements</TabsTrigger>
+            <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-7" dir={ar ? 'rtl' : 'ltr'}>
+              <TabsTrigger value="stats">{ar ? 'الإحصائيات' : 'Statistiques'}</TabsTrigger>
+              <TabsTrigger value="ads">{ar ? 'الإعلانات' : 'Publicités'}</TabsTrigger>
+              <TabsTrigger value="neighborhoods">{ar ? 'الأحياء' : 'Quartiers'}</TabsTrigger>
+              <TabsTrigger value="influencers">{ar ? 'المؤثرون' : 'Influenceurs'}</TabsTrigger>
+              <TabsTrigger value="subscriptions">{ar ? 'الاشتراكات' : 'Abonnements'}</TabsTrigger>
+              <TabsTrigger value="moderation">{ar ? 'المراجعة' : 'Modération'}</TabsTrigger>
+              <TabsTrigger value="users">{ar ? 'المستخدمون' : 'Utilisateurs'}</TabsTrigger>
             </TabsList>
 
             <TabsContent value="stats">
               <Card>
                 <CardHeader>
-                  <CardTitle>Statistiques en temps réel</CardTitle>
+                  <CardTitle>{ar ? 'الإحصائيات الفعلية' : 'Statistiques réelles'}</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <RealTimeStats />
+                  <RealTimeStats language={panelLanguage} />
                 </CardContent>
               </Card>
             </TabsContent>
@@ -92,10 +98,10 @@ export function AdminDashboardPage() {
             <TabsContent value="ads">
               <Card>
                 <CardHeader>
-                  <CardTitle>Gestion des publicités</CardTitle>
+                  <CardTitle>{ar ? 'إدارة الإعلانات' : 'Gestion des publicités'}</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <AdList />
+                  <AdList isRTL={ar} />
                 </CardContent>
               </Card>
             </TabsContent>
@@ -103,12 +109,13 @@ export function AdminDashboardPage() {
             <TabsContent value="neighborhoods">
               <Card>
                 <CardHeader>
-                  <CardTitle>Gestion des quartiers</CardTitle>
+                  <CardTitle>{ar ? 'إدارة الأحياء' : 'Gestion des quartiers'}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <NeighborhoodList 
                     neighborhoods={neighborhoods} 
                     onUpdate={fetchNeighborhoods}
+                    language={language}
                   />
                 </CardContent>
               </Card>
@@ -117,7 +124,7 @@ export function AdminDashboardPage() {
             <TabsContent value="influencers">
               <Card>
                 <CardHeader>
-                  <CardTitle>Gestion des influenceurs</CardTitle>
+                  <CardTitle>{ar ? 'إدارة المؤثرين' : 'Gestion des influenceurs'}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <InfluencerList />
@@ -128,12 +135,20 @@ export function AdminDashboardPage() {
             <TabsContent value="subscriptions">
               <Card>
                 <CardHeader>
-                  <CardTitle>Gestion des abonnements</CardTitle>
+                  <CardTitle>{ar ? 'إدارة الاشتراكات' : 'Gestion des abonnements'}</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <SubscriptionList />
+                  <SubscriptionList language={panelLanguage} />
                 </CardContent>
               </Card>
+            </TabsContent>
+
+            <TabsContent value="moderation">
+              <AdminModerationQueue language={panelLanguage} />
+            </TabsContent>
+
+            <TabsContent value="users">
+              <AdminUsersManagement language={panelLanguage} />
             </TabsContent>
           </Tabs>
         </div>

@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@300;400;500;600&family=Tajawal:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Tajawal:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,8 +6,8 @@
 
 @layer base {
   :root {
-    --background: 218 23% 7%;
-    --foreground: 0 0% 100%;
+    --background: 40 27% 96%;
+    --foreground: 213 25% 14%;
 
     --card: 0 0% 100%;
     --card-foreground: 222.2 84% 4.9%;
@@ -15,16 +15,16 @@
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
 
-    --primary: 27 85% 52%;
+    --primary: 17 68% 50%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 210 40% 96.1%;
     --secondary-foreground: 222.2 47.4% 11.2%;
 
-    --muted: 217 33% 17%;
-    --muted-foreground: 215 16% 47%;
+    --muted: 38 18% 92%;
+    --muted-foreground: 211 13% 43%;
 
-    --accent: 189 100% 50%;
+    --accent: 151 48% 28%;
     --accent-foreground: 0 0% 100%;
 
     --destructive: 6 78% 57%;
@@ -33,41 +33,41 @@
     --success: 145 63% 49%;
     --warning: 36 100% 50%;
 
-    --border: 0 0% 100%;
-    --input: 0 0% 100%;
-    --ring: 189 100% 50%;
+    --border: 38 18% 88%;
+    --input: 38 18% 88%;
+    --ring: 17 68% 50%;
 
     --radius: 0.75rem;
   }
 
   .dark {
-    --background: 218 23% 7%;
-    --foreground: 0 0% 100%;
+    --background: 40 27% 96%;
+    --foreground: 213 25% 14%;
 
-    --card: 0 0% 100% / 0.05;
-    --card-foreground: 0 0% 100%;
+    --card: 0 0% 100%;
+    --card-foreground: 213 25% 14%;
 
-    --popover: 218 23% 10%;
-    --popover-foreground: 0 0% 100%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 213 25% 14%;
 
-    --primary: 27 85% 52%;
+    --primary: 17 68% 50%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 217 33% 17%;
-    --secondary-foreground: 0 0% 100%;
+    --secondary: 38 18% 92%;
+    --secondary-foreground: 213 25% 14%;
 
-    --muted: 217 33% 17%;
-    --muted-foreground: 218 11% 65%;
+    --muted: 38 18% 92%;
+    --muted-foreground: 211 13% 43%;
 
-    --accent: 189 100% 50%;
+    --accent: 151 48% 28%;
     --accent-foreground: 0 0% 100%;
 
     --destructive: 6 78% 57%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 0 0% 100%;
-    --input: 0 0% 100%;
-    --ring: 189 100% 50%;
+    --border: 38 18% 88%;
+    --input: 38 18% 88%;
+    --ring: 17 68% 50%;
   }
 }
 
@@ -89,7 +89,7 @@
 
 @layer utilities {
   .font-grotesk {
-    font-family: 'Space Grotesk', sans-serif;
+    font-family: 'Manrope', sans-serif;
   }
   
   .font-mono-jet {
@@ -97,7 +97,7 @@
   }
   
   .font-outfit {
-    font-family: 'Outfit', sans-serif;
+    font-family: 'DM Sans', sans-serif;
   }
   
   .font-tajawal {
@@ -105,9 +105,9 @@
   }
   
   .glass-card {
-    background: rgba(255, 255, 255, 0.05);
+    background: #FFFFFF;
     backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid #E7E2D9;
   }
   
   .grid-pattern {
@@ -129,10 +129,245 @@
     background: transparent;
   }
   .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.1);
+    background: #D8D2C8;
     border-radius: 2px;
   }
   .custom-scrollbar::-webkit-scrollbar-thumb:hover {
     background: rgba(255, 255, 255, 0.2);
   }
 }
+ 
+@layer utilities {
+  .public-site .text-white { color: #17212B !important; }
+  .public-site header .text-white,
+  .public-site footer .text-white,
+  .public-site button.text-white,
+  .public-site a.text-white { color: #FFFFFF !important; }
+  .public-site [class*="from-white/"] { --tw-gradient-from: #FFFFFF var(--tw-gradient-from-position) !important; --tw-gradient-to: rgb(255 255 255 / 0) var(--tw-gradient-to-position) !important; }
+  .public-site .text-\[\#A0AEC0\],
+  .public-site .text-\[\#64748B\] { color: #687482 !important; }
+  .public-site .glass-card { box-shadow: 0 12px 32px rgb(23 33 43 / 0.06); }
+}
+
+ 
+/* Consistent editorial UI across catalogue, seller and account screens */
+@layer components {
+  .public-site, .auth-page {
+    color: #17212B;
+    background: #F7F5F0;
+    font-family: 'DM Sans', 'Tajawal', sans-serif;
+  }
+  .public-site h1, .public-site h2, .public-site h3,
+  .auth-page h1, .auth-page h2, .auth-page h3 {
+    color: #17212B;
+    letter-spacing: -0.025em;
+  }
+  .public-site input, .public-site select, .public-site textarea,
+  .auth-page input, .auth-page select, .auth-page textarea {
+    background: #FFFFFF;
+    border-color: #E7E2D9;
+    color: #17212B;
+  }
+  .public-site input::placeholder, .auth-page input::placeholder { color: #89929B; }
+  .public-site .glass-card, .auth-page .glass-card {
+    background: #FFFFFF;
+    border: 1px solid #E7E2D9;
+    box-shadow: 0 12px 32px rgb(23 33 43 / 0.055);
+    backdrop-filter: none;
+  }
+  .public-site .text-white, .auth-page .text-white { color: #17212B !important; }
+  .public-site [class*="absolute bottom-3"] .text-white,
+  .public-site [class*="bg-[#172B3A]"] .text-white,
+  .public-site [class~="bg-black/70"] .text-white,
+  .public-site [class~="bg-black/20"] .text-white,
+  .public-site [class~="bg-[#D65B2A]"] .text-white,
+  .public-site [class~="bg-green-600"] .text-white,
+  .public-site button.text-white,
+  .public-site a.text-white,
+  .public-site header .text-white,
+  .public-site footer .text-white { color: #FFFFFF !important; }
+  .public-site [class*="text-[#64748B]"],
+  .public-site [class*="text-[#A0AEC0]"] { color: #687482 !important; }
+  .auth-page [class*="bg-white/"] { background-color: #FFFFFF !important; }
+  .auth-page [class*="border-white/"] { border-color: #E7E2D9 !important; }
+  .auth-page .text-white { color: #17212B !important; }
+  .auth-page .text-yellow-200 { color: #85551A !important; }
+  .auth-page .glass-card { border-radius: 18px; }
+  .auth-page [data-slot="card"] {
+    border-color: #E7E2D9;
+    box-shadow: 0 18px 50px rgb(23 33 43 / 0.07);
+  }
+}
+
+
+
+/* Mobile-first homepage and header layout, including Android desktop-site viewport widths */
+@media (max-width: 1100px) {
+  .public-site .home-hero > .container {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: clamp(1.5rem, 4vw, 2.5rem) !important;
+    padding-top: clamp(2rem, 5vw, 3.5rem) !important;
+    padding-bottom: 2.5rem !important;
+  }
+
+  .public-site .home-hero > .container > div {
+    width: 100%;
+    max-width: 42rem;
+    min-width: 0;
+    margin-inline: auto;
+  }
+
+  .public-site .home-hero h1 {
+    font-size: clamp(2rem, 6vw, 3.75rem) !important;
+    line-height: 1.12 !important;
+    overflow-wrap: anywhere;
+  }
+
+  .public-site .home-hero p {
+    font-size: clamp(.95rem, 2.2vw, 1.125rem);
+    line-height: 1.65;
+  }
+
+  .public-site .home-hero form {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+
+  .public-site .home-hero form > div,
+  .public-site .home-hero form input {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .public-site .home-hero form button {
+    width: 100%;
+  }
+
+  .public-site .home-hero .grid.grid-cols-2 > div {
+    min-width: 0;
+    min-height: clamp(10rem, 24vw, 14rem);
+  }
+
+  .public-site .home-hero > .container > div:last-child {
+    max-width: 34rem;
+  }
+
+  .public-site header form.hidden.md\:flex {
+    display: none !important;
+  }
+
+  .public-site header button[aria-label="Rechercher"] {
+    display: flex !important;
+  }
+
+  .public-site header a[aria-label="Mon profil"],
+  .public-site header a[aria-label="Connexion"] {
+    display: none !important;
+  }
+
+  .public-site main {
+    min-width: 0;
+    overflow-x: clip;
+  }
+
+  .public-site main > section .container {
+    width: 100%;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 700px) {
+  .public-site header > .container {
+    padding-inline: .75rem;
+  }
+
+  .public-site header > .container > div {
+    gap: .35rem !important;
+  }
+
+  .public-site header a[aria-label="Mobile Morocco - Accueil"] {
+    min-width: 0;
+    gap: .35rem;
+  }
+
+  .public-site header a[aria-label="Mobile Morocco - Accueil"] img {
+    width: 2.1rem;
+    height: 2.1rem;
+    flex: 0 0 2.1rem;
+  }
+
+  .public-site header a[aria-label="Mobile Morocco - Accueil"] span {
+    font-size: clamp(.78rem, 3.5vw, 1rem);
+    white-space: nowrap;
+  }
+
+  .public-site .home-hero > .container {
+    padding-inline: 1rem !important;
+  }
+
+  .public-site .home-hero h1 {
+    font-size: clamp(1.85rem, 8vw, 2.8rem) !important;
+  }
+
+  .public-site .home-hero .grid.grid-cols-2 > div {
+    min-height: 10.5rem;
+    padding: 1rem;
+  }
+
+  .public-site main > section:nth-of-type(3) .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .public-site main > section {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+}
+
+@media (max-width: 380px) {
+  .public-site header a[aria-label="Mobile Morocco - Accueil"] span {
+    font-size: .72rem;
+  }
+
+  .public-site header > .container > div {
+    gap: .2rem !important;
+  }
+
+  .public-site .home-hero .grid.grid-cols-2 > div {
+    min-height: 9rem;
+    padding: .75rem;
+  }
+}
+
+
+/* Keep translucent footer panels dark and preserve readable contrast */
+.public-site footer {
+  color: #FFFFFF;
+  background-color: #172B3A;
+}
+.public-site footer [class*="bg-white/"] {
+  background-color: rgb(255 255 255 / 0.04) !important;
+}
+.public-site footer [class*="border-white/"] {
+  border-color: rgb(255 255 255 / 0.10) !important;
+}
+.public-site footer h3,
+.public-site footer h4,
+.public-site footer h5,
+.public-site footer p,
+.public-site footer a,
+.public-site footer li,
+.public-site footer span {
+  color: inherit;
+}
+.public-site footer .text-white,
+.public-site footer [class*="text-white/"] {
+  color: rgb(255 255 255 / var(--tw-text-opacity, 1)) !important;
+}
+.public-site footer .text-[#F0C58F] { color: #F0C58F !important; }
+.public-site footer .text-[#E7A45B] { color: #E7A45B !important; }
+.public-site footer .text-[#E4774F] { color: #E4774F !important; }

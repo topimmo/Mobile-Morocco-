@@ -1,115 +1,101 @@
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Search, ChevronRight, MapPin, Star, Shield, Wrench } from 'lucide-react';
+import { Search, ChevronRight, MapPin, Star, Shield, Wrench, Phone, MessageCircle, RefreshCw } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { CitySelector, NeighborhoodAutocomplete } from '@/components/search';
 import { PublicLayout } from '@/components/layout';
 import { EmptyState } from '@/components/shared';
+import { supabase } from '@/lib/supabase/client';
 
-const services = [
-  { id: 1, title: 'Réparation Écran iPhone', provider: 'TechRepair Casa', location: 'Casablanca', rating: 4.9, reviews: 128, price: 'À partir de 400 MAD', image: 'https://images.unsplash.com/photo-1597740985671-2a8a3b80502e?w=400&q=80', verified: true },
-  { id: 2, title: 'Déblocage Samsung', provider: 'Mobile Expert', location: 'Rabat', rating: 4.7, reviews: 89, price: 'À partir de 200 MAD', image: 'https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?w=400&q=80', verified: true },
-  { id: 3, title: 'Réparation Carte Mère', provider: 'ProTech Repair', location: 'Tanger', rating: 4.8, reviews: 67, price: 'À partir de 500 MAD', image: 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=400&q=80', verified: false },
-  { id: 4, title: 'Changement Batterie', provider: 'BatteryPro Maroc', location: 'Fès', rating: 4.6, reviews: 102, price: 'À partir de 200 MAD', image: 'https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?w=400&q=80', verified: true },
-  { id: 5, title: 'Réparation Port Charge', provider: 'SmartFix', location: 'Marrakech', rating: 4.5, reviews: 54, price: 'À partir de 300 MAD', image: 'https://images.unsplash.com/photo-1597740985671-2a8a3b80502e?w=400&q=80', verified: true },
-  { id: 6, title: 'Réparation PC Portable', provider: 'PC Doctor', location: 'Casablanca', rating: 4.8, reviews: 198, price: 'À partir de 350 MAD', image: 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=400&q=80', verified: true },
-];
-
-const cities = ['Toutes les villes', 'Casablanca', 'Rabat', 'Marrakech', 'Fès', 'Tanger', 'Agadir'];
+type ServiceCardData = {
+  id: string;
+  title: string;
+  description: string;
+  provider: string;
+  location: string;
+  rating: number;
+  reviews: number;
+  price: string;
+  duration: string | null;
+  verified: boolean;
+  phone: string | null;
+  whatsapp: string | null;
+};
 
 const stagger = { hidden: { opacity: 0 }, visible: { opacity: 1, transition: { staggerChildren: 0.05 } } };
 const fadeUp = { hidden: { opacity: 0, y: 15 }, visible: { opacity: 1, y: 0, transition: { duration: 0.3 } } };
 
 export function ServicesPage() {
+  const [services, setServices] = useState<ServiceCardData[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCity, setSelectedCity] = useState('Toutes les villes');
-  const filteredServices = services.filter((service) =>
-    (!searchTerm.trim() || service.title.toLowerCase().includes(searchTerm.trim().toLowerCase()) || service.provider.toLowerCase().includes(searchTerm.trim().toLowerCase())) &&
-    (selectedCity === 'Toutes les villes' || service.location === selectedCity)
-  );
+  const [selectedCityId, setSelectedCityId] = useState('');
+  const [selectedNeighborhoodId, setSelectedNeighborhoodId] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      setLoading(true);
+      setLoadError(false);
+      let serviceQuery = supabase.from('repair_services')
+        .select('id,service_name_ar,service_name_fr,description_ar,description_fr,price,price_on_request,estimated_duration,phone,whatsapp,city_id,neighborhood_id,neighborhood_custom,city:cities(name_fr),neighborhood:neighborhoods(name),store:stores(id,name_ar,name_fr,phone,whatsapp,status,rating_avg,rating_count)')
+        .eq('status', 'approved');
+      if (selectedCityId) serviceQuery = serviceQuery.eq('city_id', selectedCityId);
+      if (selectedNeighborhoodId) serviceQuery = serviceQuery.eq('neighborhood_id', selectedNeighborhoodId);
+      const { data, error } = await serviceQuery.order('created_at', { ascending: false }).limit(100);
+      if (!active) return;
+      if (error) {
+        console.error('Public repair services load failed:', error);
+        setServices([]);
+        setLoadError(true);
+      } else {
+        setServices((data || []).map(service => ({
+          id: service.id,
+          title: service.service_name_fr || service.service_name_ar,
+          description: service.description_fr || service.description_ar || '',
+          provider: service.store?.name_fr || service.store?.name_ar || 'Prestataire',
+          location: [service.city?.name_fr, service.neighborhood?.name || service.neighborhood_custom].filter(Boolean).join(' · ') || 'Maroc',
+          rating: service.store?.rating_avg || 0,
+          reviews: service.store?.rating_count || 0,
+          price: service.price_on_request || service.price == null ? 'Prix sur demande' : `À partir de ${service.price.toLocaleString('fr-MA')} MAD`,
+          duration: service.estimated_duration,
+          verified: service.store?.status === 'approved',
+          phone: service.phone || service.store?.phone || null,
+          whatsapp: service.whatsapp || service.store?.whatsapp || null,
+        })));
+      }
+      setLoading(false);
+    };
+    void load();
+    return () => { active = false; };
+  }, [selectedCityId, selectedNeighborhoodId]);
+
+  const filteredServices = useMemo(() => services.filter(service =>
+    (!searchTerm.trim() || service.title.toLowerCase().includes(searchTerm.trim().toLowerCase()) || service.provider.toLowerCase().includes(searchTerm.trim().toLowerCase()))
+  ), [services, searchTerm]);
 
   return (
     <PublicLayout>
-      <div className="border-b border-white/5">
-        <div className="container mx-auto px-4 py-3">
-          <div className="flex items-center gap-2 text-xs text-[#64748B]">
-            <Link to="/" className="hover:text-[#E67E22] transition-colors">Accueil</Link>
-            <ChevronRight className="h-3 w-3" />
-            <span className="text-white">Services de Réparation</span>
-          </div>
-        </div>
-      </div>
-
+      <div className="border-b border-[#E7E2D9]"><div className="container mx-auto px-4 py-3 flex items-center gap-2 text-xs text-[#687482]"><Link to="/" className="hover:text-[#B95120]">Accueil</Link><ChevronRight className="h-3 w-3" /><span className="text-[#17212B]">Services de réparation</span></div></div>
       <section className="container mx-auto px-4 py-8">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-          <div>
-            <h1 className="text-2xl md:text-3xl font-grotesk font-bold text-white">Services de Réparation</h1>
-            <p className="text-sm text-[#64748B] mt-1">Trouvez un technicien certifié près de chez vous</p>
-          </div>
-          <div className="flex gap-2">
-            <div className="relative flex-1 md:w-64">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#64748B]" />
-              <Input value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Rechercher un service..." className="pl-10 h-10 bg-white/5 border-white/10 text-sm" />
-            </div>
-            <Select value={selectedCity} onValueChange={setSelectedCity}>
-              <SelectTrigger className="w-[160px] bg-white/5 border-white/10 h-10 text-xs">
-                <MapPin className="h-3.5 w-3.5 mr-1.5 text-[#64748B]" />
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {cities.map((city) => (<SelectItem key={city} value={city}>{city}</SelectItem>))}
-              </SelectContent>
-            </Select>
-          </div>
+          <div><h1 className="text-2xl md:text-3xl font-grotesk font-bold text-[#17212B]">Services de réparation</h1><p className="text-sm text-[#687482] mt-1">{loading ? 'Chargement...' : `${services.length} services approuvés`}</p><Link to="/repair-shops" className="inline-block mt-2 text-sm text-[#D65B2A] underline">Voir les ateliers de réparation</Link></div>
+          <div className="flex flex-col sm:flex-row gap-2"><div className="relative flex-1 md:w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#687482]" /><Input value={searchTerm} onChange={event => setSearchTerm(event.target.value)} placeholder="Rechercher un service..." className="pl-10 h-10 bg-white border-[#E7E2D9] text-sm" /></div><div className="w-full md:w-56"><CitySelector value={selectedCityId || undefined} onChange={(value) => { setSelectedCityId(value); setSelectedNeighborhoodId(''); }} language="fr" /></div>{selectedCityId && <div className="w-full md:w-56"><NeighborhoodAutocomplete cityId={selectedCityId} value={selectedNeighborhoodId || undefined} onChange={setSelectedNeighborhoodId} language="fr" /></div>}</div>
         </div>
       </section>
-
       <section className="container mx-auto px-4 pb-12">
-        {filteredServices.length > 0 ? (
-          <motion.div variants={stagger} initial="hidden" animate="visible" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredServices.map((service) => (
-              <motion.div key={service.id} variants={fadeUp}>
-                <div className="rounded-xl border border-white/10 bg-white/[0.03] overflow-hidden group hover:border-[#E67E22]/40 transition-all duration-200">
-                  <div className="relative h-44 overflow-hidden">
-                    <img src={service.image} alt={service.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-                    <div className="absolute bottom-3 left-3 right-3">
-                      <Badge className="bg-[#E67E22] text-white text-[10px] mb-2">
-                        <Wrench className="h-3 w-3 mr-1" />
-                        Service
-                      </Badge>
-                      <h3 className="font-semibold text-white text-sm">{service.title}</h3>
-                    </div>
-                  </div>
-                  <div className="p-4">
-                    <div className="flex items-center gap-2 text-xs text-[#A0AEC0]">
-                      {service.verified && <Shield className="h-3.5 w-3.5 text-[#00D9FF]" />}
-                      <span className="font-medium">{service.provider}</span>
-                    </div>
-                    <div className="flex items-center gap-3 mt-2 text-xs text-[#64748B]">
-                      <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{service.location}</span>
-                      <span className="flex items-center gap-1"><Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />{service.rating} ({service.reviews})</span>
-                    </div>
-                    <div className="flex items-center justify-between mt-4 pt-3 border-t border-white/5">
-                      <span className="font-mono-jet text-sm font-bold text-[#E67E22]">{service.price}</span>
-                      <span className="text-xs text-[#64748B]">Coordonnées du prestataire non disponibles</span>
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-          </motion.div>
-        ) : (
-          <EmptyState type="services" />
-        )}
+        {loading ? <div className="py-12 flex items-center justify-center gap-2 text-sm text-muted-foreground"><RefreshCw className="h-4 w-4 animate-spin" />Chargement des services...</div>
+        : loadError ? <p className="py-12 text-center text-sm text-red-600">Impossible de charger les services. Veuillez réessayer.</p>
+        : filteredServices.length > 0 ? <motion.div variants={stagger} initial="hidden" animate="visible" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">{filteredServices.map(service => {
+          const whatsappNumber = service.whatsapp?.replace(/\D/g, '').replace(/^0/, '212');
+          return <motion.article key={service.id} variants={fadeUp} className="rounded-xl border border-[#E7E2D9] bg-white overflow-hidden">
+            <div className="relative h-36 overflow-hidden bg-[#F5F2EC] flex items-center justify-center"><Wrench className="h-12 w-12 text-[#D65B2A]" /><Badge className="absolute top-3 left-3 bg-[#D65B2A] text-white">Service</Badge></div>
+            <div className="p-4 space-y-3"><div><h2 className="font-semibold text-[#17212B]">{service.title}</h2><p className="text-sm text-muted-foreground mt-1">{service.description}</p></div><div className="flex items-center gap-2 text-xs text-[#687482]">{service.verified && <Shield className="h-3.5 w-3.5 text-[#174A3A]" />}<span className="font-medium">{service.provider}</span></div><div className="flex flex-wrap items-center gap-3 text-xs text-[#687482]"><span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{service.location}</span>{service.rating > 0 && <span className="flex items-center gap-1"><Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />{service.rating.toFixed(1)} ({service.reviews})</span>}{service.duration && <span>{service.duration}</span>}</div><div className="pt-3 border-t border-[#E7E2D9] flex items-center justify-between gap-3"><span className="font-semibold text-[#D65B2A] text-sm">{service.price}</span>{service.phone ? <a href={`tel:${service.phone}`} onClick={() => { void supabase.rpc('increment_service_counter', { p_service_id: service.id, p_counter_type: 'phone' }); }} className="inline-flex items-center gap-1 text-sm text-green-700"><Phone className="h-4 w-4" />Appeler</a> : <span className="text-xs text-muted-foreground">Téléphone indisponible</span>}</div>{whatsappNumber && <a href={`https://wa.me/${whatsappNumber}`} onClick={() => { void supabase.rpc('increment_service_counter', { p_service_id: service.id, p_counter_type: 'whatsapp' }); }} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 rounded-md border border-green-700 text-green-700 py-2 text-sm"><MessageCircle className="h-4 w-4" />WhatsApp</a>}</div>
+          </motion.article>;
+        })}</motion.div> : <EmptyState type="services" />}
       </section>
     </PublicLayout>
   );

@@ -11,29 +11,47 @@ import { TechnicianServicesManagement } from './TechnicianServicesManagement';
 import { AdsManager } from './AdsManager';
 import { RepairShopManagement } from './RepairShopManagement';
 import { SellerStoreManagement } from './SellerStoreManagement';
+import { CreateItemForm } from './CreateItemForm';
+
+function resolveDashboardView(search: string): DashboardView {
+  const candidate = new URLSearchParams(search).get('view');
+  const allowed: DashboardView[] = ['dashboard', 'products', 'store', 'ads', 'subscription', 'support'];
+  return candidate && allowed.includes(candidate as DashboardView) ? candidate as DashboardView : 'dashboard';
+}
 
 function DashboardContent({ language, activeView, accountType }: { language: 'ar' | 'fr'; activeView: DashboardView; accountType?: string }) {
   const isArabic = language === 'ar';
+  const [productsRefresh, setProductsRefresh] = useState(0);
+  const allowedViews: Record<string, DashboardView[]> = {
+    repair_shop: ['dashboard', 'products', 'subscription', 'support'],
+    seller: ['dashboard', 'products', 'store', 'subscription', 'support'],
+    technician: ['dashboard', 'subscription', 'support'],
+    advertiser: ['dashboard', 'ads', 'subscription', 'support'],
+    visitor: ['dashboard', 'support'],
+    user: ['dashboard', 'support'],
+  };
+  // A manually edited URL must never render an empty or unauthorized dashboard section.
+  const view = allowedViews[accountType || '']?.includes(activeView) ? activeView : 'dashboard';
 
   // Each navigation item must render its own section, not the dashboard overview.
-  if (activeView === 'ads') {
+  if (view === 'ads') {
     return accountType === 'advertiser'
       ? <AdsManager language={language} />
       : null;
   }
 
-  if (activeView === 'products') {
+  if (view === 'products') {
     if (accountType === 'repair_shop') return <RepairShopManagement language={language} />;
-    return accountType === 'seller' ? <RecentProducts language={language} /> : null;
+    return accountType === 'seller' ? <><CreateItemForm language={language} onCreated={() => setProductsRefresh(value => value + 1)} /><RecentProducts language={language} refreshKey={productsRefresh} /></> : null;
   }
 
-  if (activeView === 'store') {
+  if (view === 'store') {
     if (accountType === 'repair_shop') return <RepairShopManagement language={language} />;
     return accountType === 'seller' ? <SellerStoreManagement language={language} /> : null;
   }
 
-  if (activeView === 'subscription') return <SubscriptionWidget language={language} />;
-  if (activeView === 'support') return <NotificationsFeed language={language} />;
+  if (view === 'subscription') return <SubscriptionWidget language={language} />;
+  if (view === 'support') return <NotificationsFeed language={language} />;
 
   // Visitor accounts get a simple personal hub with safe browsing shortcuts.
   if (accountType === 'visitor' || accountType === 'user') {
@@ -107,7 +125,8 @@ function DashboardContent({ language, activeView, accountType }: { language: 'ar
   return (
     <>
       <SellerStoreManagement language={language} />
-      <RecentProducts language={language} />
+      <CreateItemForm language={language} onCreated={() => setProductsRefresh(value => value + 1)} />
+      <RecentProducts language={language} refreshKey={productsRefresh} />
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <SubscriptionWidget language={language} />
         <NotificationsFeed language={language} />
@@ -117,7 +136,7 @@ function DashboardContent({ language, activeView, accountType }: { language: 'ar
 }
 
 export default function VendorDashboard() {
-  const { user, loading } = useAuth();
+  const { user, loading, signOut } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -128,27 +147,26 @@ export default function VendorDashboard() {
       return;
     }
 
-    if (!user.profile) {
-      navigate('/', { replace: true });
-      return;
-    }
-
     const profile = user.profile;
     if (profile?.role === 'admin' || profile?.is_admin === true) {
       navigate('/admin', { replace: true });
       return;
     }
 
-    const allowedTypes = ['repair_shop', 'seller', 'technician', 'advertiser', 'visitor'];
-    const legacyProfessionalRole = profile?.role === 'merchant' || profile?.role === 'agent';
-    if (!allowedTypes.includes(profile?.user_type || '') && !legacyProfessionalRole) {
-      navigate('/', { replace: true });
-    }
   }, [user, loading, navigate]);
 
   const [language, setLanguage] = useState<'ar' | 'fr'>('fr');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [activeView, setActiveView] = useState<DashboardView>(() => new URLSearchParams(location.search).get('view') === 'support' ? 'support' : 'dashboard');
+  const [activeView, setActiveView] = useState<DashboardView>(() => resolveDashboardView(location.search));
+
+  useEffect(() => {
+    setActiveView(resolveDashboardView(location.search));
+  }, [location.search]);
+
+  const handleViewChange = (view: DashboardView) => {
+    setActiveView(view);
+    navigate(view === 'dashboard' ? '/dashboard' : `/dashboard?view=${view}`, { replace: true });
+  };
 
   if (loading || !user) {
     return (
@@ -158,9 +176,40 @@ export default function VendorDashboard() {
     );
   }
 
+  if (!user.profile) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <section className="glass-card w-full max-w-lg rounded-2xl p-6 sm:p-8 text-center space-y-4">
+          <h1 className="text-xl font-semibold">{language === 'ar' ? 'تعذر تحميل بيانات الحساب' : 'Profil du compte indisponible'}</h1>
+          <p className="text-sm text-muted-foreground">
+            {language === 'ar'
+              ? 'تم تسجيل دخولك، لكن لم نعثر على ملف الحساب المرتبط به. سجّل الخروج ثم حاول مجدداً، وإذا استمرت المشكلة تواصل مع الدعم.'
+              : 'Votre session est active, mais le profil associé est introuvable. Déconnectez-vous puis réessayez. Si le problème persiste, contactez le support.'}
+          </p>
+          <button
+            type="button"
+            className="inline-flex items-center justify-center rounded-lg bg-primary px-5 py-2.5 text-primary-foreground font-medium"
+            onClick={() => { void signOut().then(() => navigate('/login', { replace: true })).catch((error) => console.error('Sign out failed:', error)); }}
+          >
+            {language === 'ar' ? 'تسجيل الخروج' : 'Se déconnecter'}
+          </button>
+        </section>
+      </div>
+    );
+  }
+
   const allowedTypes = ['repair_shop', 'seller', 'technician', 'advertiser', 'visitor'];
-  const legacyProfessionalRole = user.profile?.role === 'merchant' || user.profile?.role === 'agent' || user.profile?.role === 'user';
-  if (!allowedTypes.includes(user.profile?.user_type || '') && !legacyProfessionalRole) return null;
+  const legacyProfessionalRole = user.profile.role === 'merchant' || user.profile.role === 'agent' || user.profile.role === 'user';
+  if (!allowedTypes.includes(user.profile.user_type || '') && !legacyProfessionalRole) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <section className="glass-card w-full max-w-lg rounded-2xl p-6 text-center space-y-3">
+          <h1 className="text-xl font-semibold">{language === 'ar' ? 'نوع الحساب غير معروف' : 'Type de compte non reconnu'}</h1>
+          <p className="text-sm text-muted-foreground">{language === 'ar' ? 'يرجى التواصل مع الدعم لمراجعة إعدادات الحساب.' : 'Contactez le support pour vérifier la configuration de votre compte.'}</p>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className={`min-h-screen bg-background grid-pattern ${language === 'ar' ? 'rtl' : 'ltr'}`}>
@@ -169,7 +218,7 @@ export default function VendorDashboard() {
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)}
         language={language}
         activeView={activeView}
-        onViewChange={setActiveView}
+        onViewChange={handleViewChange}
       />
       
       <div className={`transition-all duration-300 ${language === 'ar' ? 'lg:mr-[280px]' : 'lg:ml-[280px]'} ${sidebarCollapsed && language !== 'ar' ? 'lg:ml-[72px]' : ''} ${sidebarCollapsed && language === 'ar' ? 'lg:mr-[72px]' : ''}`}>

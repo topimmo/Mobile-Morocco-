@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { MapPin, Eye, Phone, Heart, BarChart2 } from 'lucide-react';
 import { useComparison } from '@/contexts/ComparisonContext';
+import { useFavorites } from '@/contexts/FavoritesContext';
 import { useToast } from '@/components/ui/use-toast';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -16,6 +17,7 @@ export interface ListingCardData {
   sellerType: string;
   views: number;
   postedDate?: string;
+  phone?: string | null;
 }
 
 interface ListingCardProps {
@@ -28,6 +30,7 @@ interface ListingCardProps {
 
 export function ListingCard({ listing, variant = 'default', compareEnabled = false, deviceType = 'phone', selectForComparison = false }: ListingCardProps) {
   const { addToComparison, isInComparison } = useComparison();
+  const { addToFavorites, removeFromFavorites, isFavorite } = useFavorites();
   const navigate = useNavigate();
   const { toast } = useToast();
   const compareProduct = {
@@ -56,6 +59,15 @@ export function ListingCard({ listing, variant = 'default', compareEnabled = fal
     if (!alreadyAdded) toast({ title: 'تمت الإضافة للمقارنة', description: 'تمت إضافة الجهاز إلى القائمة.' });
     navigate('/compare');
   };
+  const favorite = isFavorite(compareProduct.id);
+  const handleFavorite = (event: React.MouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (favorite) removeFromFavorites(compareProduct.id);
+    else addToFavorites(compareProduct);
+    toast({ title: favorite ? 'تمت الإزالة من المفضلة' : 'تمت الإضافة إلى المفضلة' });
+  };
+
   const handleCompare = (event: React.MouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
@@ -70,24 +82,24 @@ export function ListingCard({ listing, variant = 'default', compareEnabled = fal
   if (variant === 'list') {
     return (
       <Link to={`/listing/${listing.id}`} className="block" onClick={handleSelectForComparison}>
-        <div className="flex rounded-xl border border-white/10 bg-white/[0.03] overflow-hidden group hover:border-[#E67E22]/40 hover:bg-white/[0.05] transition-all duration-200">
+        <div className="flex rounded-xl border border-[#E7E2D9] bg-white overflow-hidden group hover:border-[#E67E22]/40 hover:bg-[#F5F2EC] transition-all duration-200">
           <div className="relative w-36 sm:w-48 flex-shrink-0 overflow-hidden">
             <img
               src={listing.image}
               alt={listing.title}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
             />
-            <Badge className="absolute top-2 left-2 bg-green-500/80 text-white text-[10px] px-1.5 py-0.5">
+            <Badge className="absolute top-2 left-2 bg-green-100 text-green-800 text-[10px] px-1.5 py-0.5">
               {listing.condition}
             </Badge>
           </div>
 
           <div className="flex-1 p-4 flex flex-col justify-between min-w-0">
             <div>
-              <h3 className="font-semibold text-white group-hover:text-[#E67E22] transition-colors line-clamp-1 text-sm sm:text-base">
+              <h3 className="font-semibold text-[#17212B] group-hover:text-[#D65B2A] transition-colors line-clamp-1 text-sm sm:text-base">
                 {listing.title}
               </h3>
-              <div className="flex items-center gap-2 mt-1.5 text-xs text-[#64748B]">
+              <div className="flex items-center gap-2 mt-1.5 text-xs text-[#687482]">
                 <MapPin className="h-3 w-3" />
                 {listing.location}
                 {listing.postedDate && (
@@ -95,21 +107,22 @@ export function ListingCard({ listing, variant = 'default', compareEnabled = fal
                 )}
               </div>
               <div className="flex items-center gap-2 mt-2">
-                <Badge variant="outline" className="text-[10px] border-white/10 text-[#A0AEC0]">
+                <Badge variant="outline" className="text-[10px] border-[#E7E2D9] text-[#687482]">
                   {listing.sellerType}
                 </Badge>
-                <span className="text-xs text-[#64748B] truncate">{listing.seller}</span>
+                <span className="text-xs text-[#687482] truncate">{listing.seller}</span>
               </div>
             </div>
 
             <div className="flex items-center justify-between mt-3">
-              <span className="text-lg font-mono-jet font-bold text-[#E67E22]">
+              <span className="text-lg font-mono-jet font-bold text-[#D65B2A]">
                 {listing.price.toLocaleString()} MAD
               </span>
               <div className="flex items-center gap-2">
-                {compareEnabled && <Button size="icon" variant="outline" aria-label="Comparer cet appareil" title="Ajouter à la comparaison" onClick={handleCompare} className="h-8 w-8 border-white/15 text-white"><BarChart2 className="h-4 w-4" /></Button>}
-                <Button size="sm" variant="outline" className="border-[#E67E22]/30 text-[#E67E22] hover:bg-[#E67E22] hover:text-white text-xs h-8">
-                  <Phone className="h-3 w-3 mr-1" />Contacter
+                {compareEnabled && <Button size="icon" variant="outline" aria-label="Comparer cet appareil" title="Ajouter à la comparaison" onClick={handleCompare} className="h-8 w-8 border-white/15 text-[#17212B]"><BarChart2 className="h-4 w-4" /></Button>}
+                <Button size="icon" variant="outline" aria-label={favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'} aria-pressed={favorite} onClick={handleFavorite} className="h-8 w-8 border-white/15 text-[#D65B2A]"><Heart className={`h-4 w-4 ${favorite ? 'fill-red-500 text-red-500' : ''}`} /></Button>
+                <Button type="button" size="sm" variant="outline" disabled={!listing.phone} title={listing.phone ? 'Appeler le vendeur' : 'Téléphone indisponible'} onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (listing.phone) window.location.href = `tel:${listing.phone}`; }} className="border-[#E67E22]/30 text-[#D65B2A] hover:bg-[#D65B2A] hover:text-white text-xs h-8">
+                  <Phone className="h-3 w-3 mr-1" />{listing.phone ? 'Appeler' : 'Indisponible'}
                 </Button>
               </div>
             </div>
@@ -121,56 +134,60 @@ export function ListingCard({ listing, variant = 'default', compareEnabled = fal
 
   return (
     <Link to={`/listing/${listing.id}`} className="block" onClick={handleSelectForComparison}>
-      <div className="rounded-xl border border-white/10 bg-white/[0.03] overflow-hidden group hover:border-[#E67E22]/40 hover:bg-white/[0.05] transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:shadow-black/20">
+      <div className="rounded-xl border border-[#E7E2D9] bg-white overflow-hidden group hover:border-[#E67E22]/40 hover:bg-[#F5F2EC] transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:shadow-black/20">
         <div className="relative aspect-[4/3] overflow-hidden">
           <img
             src={listing.image}
             alt={listing.title}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
           />
-          <Badge className="absolute top-2.5 left-2.5 bg-green-500/80 text-white text-[10px] px-2 py-0.5">
+          <Badge className="absolute top-2.5 left-2.5 bg-green-100 text-green-800 text-[10px] px-2 py-0.5">
             {listing.condition}
           </Badge>
-          <div className="absolute top-2.5 right-2.5 flex items-center gap-1 px-2 py-1 rounded-md bg-black/60 backdrop-blur-sm text-[10px] text-white/80">
+          <div className="absolute top-2.5 right-2.5 flex items-center gap-1 px-2 py-1 rounded-md bg-black/60 backdrop-blur-sm text-[10px] text-[#17212B]/80">
             <Eye className="h-3 w-3" />
             {listing.views}
           </div>
           <div className="absolute bottom-2.5 right-2.5 flex items-center gap-2">
-            {compareEnabled && <button type="button" aria-label="Comparer cet appareil" title="Ajouter à la comparaison" onClick={handleCompare} className="flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white hover:bg-sky-600 transition-colors"><BarChart2 className="h-4 w-4" /></button>}
-            <button type="button" aria-label="Favoris" className="flex h-8 w-8 items-center justify-center rounded-full bg-black/50 backdrop-blur-sm text-white/60 hover:text-red-400 hover:bg-black/70 transition-colors opacity-0 group-hover:opacity-100">
-              <Heart className="h-4 w-4" />
+            {compareEnabled && <button type="button" aria-label="Comparer cet appareil" title="Ajouter à la comparaison" onClick={handleCompare} className="flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-[#17212B] hover:bg-sky-600 transition-colors"><BarChart2 className="h-4 w-4" /></button>}
+            <button type="button" aria-label={favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'} aria-pressed={favorite} onClick={handleFavorite} className="flex h-8 w-8 items-center justify-center rounded-full bg-black/65 backdrop-blur-sm text-white hover:text-red-300 transition-colors">
+              <Heart className={`h-4 w-4 ${favorite ? 'fill-red-400 text-red-400' : ''}`} />
             </button>
           </div>
         </div>
 
         <div className="p-3.5">
-          <h3 className="font-semibold text-sm text-white group-hover:text-[#E67E22] transition-colors line-clamp-2 leading-snug min-h-[2.5rem]">
+          <h3 className="font-semibold text-sm text-[#17212B] group-hover:text-[#D65B2A] transition-colors line-clamp-2 leading-snug min-h-[2.5rem]">
             {listing.title}
           </h3>
 
-          <div className="flex items-center gap-1.5 mt-2 text-xs text-[#64748B]">
+          <div className="flex items-center gap-1.5 mt-2 text-xs text-[#687482]">
             <MapPin className="h-3 w-3 flex-shrink-0" />
             <span className="truncate">{listing.location}</span>
           </div>
 
           <div className="flex items-center gap-2 mt-2">
-            <Badge variant="outline" className="text-[10px] border-white/10 text-[#A0AEC0] px-1.5 py-0">
+            <Badge variant="outline" className="text-[10px] border-[#E7E2D9] text-[#687482] px-1.5 py-0">
               {listing.sellerType}
             </Badge>
             {listing.postedDate && (
-              <span className="text-[10px] text-[#64748B]">• {listing.postedDate}</span>
+              <span className="text-[10px] text-[#687482]">• {listing.postedDate}</span>
             )}
           </div>
 
-          <div className="flex items-center justify-between mt-3 pt-3 border-t border-white/5">
-            <span className="text-base font-mono-jet font-bold text-[#E67E22]">
+          <div className="flex items-center justify-between mt-3 pt-3 border-t border-[#E7E2D9]">
+            <span className="text-base font-mono-jet font-bold text-[#D65B2A]">
               {listing.price.toLocaleString()} MAD
             </span>
             <Button
+              type="button"
               size="sm"
               variant="ghost"
-              className="text-[#E67E22] hover:bg-[#E67E22]/10 text-xs h-7 px-2"
-              onClick={(e) => e.preventDefault()}
+              disabled={!listing.phone}
+              title={listing.phone ? 'Appeler le vendeur' : 'Téléphone indisponible'}
+              aria-label={listing.phone ? 'Appeler le vendeur' : 'Téléphone indisponible'}
+              className="text-[#D65B2A] hover:bg-[#D65B2A]/10 text-xs h-7 px-2"
+              onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (listing.phone) window.location.href = `tel:${listing.phone}`; }}
             >
               <Phone className="h-3.5 w-3.5" />
             </Button>

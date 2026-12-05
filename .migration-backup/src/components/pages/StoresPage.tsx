@@ -1,88 +1,96 @@
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Search, ChevronRight, MapPin, Filter } from 'lucide-react';
+import { Search, ChevronRight, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { CitySelector, NeighborhoodAutocomplete } from '@/components/search';
 import { PublicLayout } from '@/components/layout';
-import { StoreCard } from '@/components/cards';
+import { StoreCard, type StoreCardData } from '@/components/cards';
 import { EmptyState } from '@/components/shared';
-
-const stores = [
-  { id: 1, name: 'TechImport Maroc', logo: 'https://images.unsplash.com/photo-1560179707-f14e90ef3623?w=100&q=80', type: 'Fournisseur', location: 'Casablanca', rating: 4.8, reviews: 342, listings: 45, verified: true },
-  { id: 2, name: 'MobileShop Rabat', logo: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=100&q=80', type: 'Vendeur', location: 'Rabat', rating: 4.6, reviews: 189, listings: 32, verified: true },
-  { id: 3, name: 'TechRepair Casa', logo: 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=100&q=80', type: 'Réparateur', location: 'Casablanca', rating: 4.9, reviews: 245, listings: 12, verified: true },
-  { id: 4, name: 'Parts Express', logo: 'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=100&q=80', type: 'Fournisseur', location: 'Marrakech', rating: 4.5, reviews: 98, listings: 67, verified: false },
-  { id: 5, name: 'Digital Store', logo: 'https://images.unsplash.com/photo-1572021335469-31706a17ced0?w=100&q=80', type: 'Vendeur', location: 'Tanger', rating: 4.3, reviews: 56, listings: 23, verified: true },
-  { id: 6, name: 'Phone Fix Pro', logo: 'https://images.unsplash.com/photo-1560264280-88b68371db39?w=100&q=80', type: 'Réparateur', location: 'Fès', rating: 4.7, reviews: 134, listings: 8, verified: true },
-  { id: 7, name: 'Accessoire World', logo: 'https://images.unsplash.com/photo-1521737711867-e3b97375f902?w=100&q=80', type: 'Fournisseur', location: 'Agadir', rating: 4.4, reviews: 76, listings: 89, verified: false },
-  { id: 8, name: 'Smart Repair', logo: 'https://images.unsplash.com/photo-1551434678-e076c223a692?w=100&q=80', type: 'Réparateur', location: 'Meknès', rating: 4.6, reviews: 112, listings: 15, verified: true },
-];
-
-const cities = ['Toutes les villes', 'Casablanca', 'Rabat', 'Marrakech', 'Fès', 'Tanger', 'Agadir', 'Meknès'];
+import { supabase } from '@/lib/supabase/client';
 
 const stagger = { hidden: { opacity: 0 }, visible: { opacity: 1, transition: { staggerChildren: 0.05 } } };
 const fadeUp = { hidden: { opacity: 0, y: 15 }, visible: { opacity: 1, y: 0, transition: { duration: 0.3 } } };
 
 export function StoresPage() {
+  const [stores, setStores] = useState<StoreCardData[]>([]);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedCityId, setSelectedCityId] = useState('');
+  const [selectedNeighborhoodId, setSelectedNeighborhoodId] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      setLoading(true);
+      setLoadError(false);
+      let storeQuery = supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,status,rating_avg,rating_count,city_id,neighborhood_id,neighborhood_custom,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,sort_order)').eq('status', 'approved');
+      if (selectedCityId) storeQuery = storeQuery.eq('city_id', selectedCityId);
+      if (selectedNeighborhoodId) storeQuery = storeQuery.eq('neighborhood_id', selectedNeighborhoodId);
+      const [storeResult, itemResult] = await Promise.all([
+        storeQuery.order('created_at', { ascending: false }).limit(100),
+        supabase.from('items').select('store_id').eq('status', 'approved').limit(5000),
+      ]);
+      if (!active) return;
+      if (storeResult.error) {
+        console.error('Public stores load failed:', storeResult.error);
+        setStores([]);
+        setLoadError(true);
+        setLoading(false);
+        return;
+      }
+      const counts = new Map<string, number>();
+      (itemResult.data || []).forEach(row => counts.set(row.store_id, (counts.get(row.store_id) || 0) + 1));
+      if (itemResult.error) console.error('Store product counts could not be loaded:', itemResult.error);
+      const mapped: StoreCardData[] = (storeResult.data || []).map(store => {
+        const images = [...(store.images || [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+        return {
+          id: store.id,
+          name: store.name_fr || store.name_ar,
+          logo: images[0]?.image_url || '/brand-mark.svg',
+          type: store.store_type === 'individual' ? 'Particulier' : 'Magasin professionnel',
+          location: [store.city?.name_fr, store.neighborhood?.name || store.neighborhood_custom].filter(Boolean).join(' · ') || store.address_fr || 'Maroc',
+          rating: store.rating_avg || 0,
+          reviews: store.rating_count || 0,
+          listings: counts.get(store.id) || 0,
+          verified: store.status === 'approved',
+        };
+      });
+      setStores(mapped);
+      setLoading(false);
+    };
+    void load();
+    return () => { active = false; };
+  }, [selectedCityId, selectedNeighborhoodId]);
+
+  const filteredStores = useMemo(() => stores.filter(store =>
+    (!searchTerm.trim() || store.name.toLowerCase().includes(searchTerm.trim().toLowerCase()))
+  ), [stores, searchTerm]);
+
   return (
     <PublicLayout>
-      {/* Breadcrumb */}
-      <div className="border-b border-white/5">
-        <div className="container mx-auto px-4 py-3">
-          <div className="flex items-center gap-2 text-xs text-[#64748B]">
-            <Link to="/" className="hover:text-[#E67E22] transition-colors">Accueil</Link>
-            <ChevronRight className="h-3 w-3" />
-            <span className="text-white">Boutiques</span>
-          </div>
+      <div className="border-b border-[#E7E2D9]">
+        <div className="container mx-auto px-4 py-3 flex items-center gap-2 text-xs text-[#687482]">
+          <Link to="/" className="hover:text-[#B95120] transition-colors">Accueil</Link><ChevronRight className="h-3 w-3" /><span className="text-[#17212B]">Boutiques</span>
         </div>
       </div>
-
-      {/* Page Header */}
       <section className="container mx-auto px-4 py-8">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-          <div>
-            <h1 className="text-2xl md:text-3xl font-grotesk font-bold text-white">Toutes les Boutiques</h1>
-            <p className="text-sm text-[#64748B] mt-1">{stores.length} boutiques vérifiées sur la plateforme</p>
-          </div>
-
-          <div className="flex gap-2">
-            <div className="relative flex-1 md:w-64">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#64748B]" />
-              <Input placeholder="Rechercher une boutique..." className="pl-10 h-10 bg-white/5 border-white/10 text-sm" />
-            </div>
-            <Select defaultValue="Toutes les villes">
-              <SelectTrigger className="w-[160px] bg-white/5 border-white/10 h-10 text-xs">
-                <MapPin className="h-3.5 w-3.5 mr-1.5 text-[#64748B]" />
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {cities.map((city) => (<SelectItem key={city} value={city}>{city}</SelectItem>))}
-              </SelectContent>
-            </Select>
+          <div><h1 className="text-2xl md:text-3xl font-grotesk font-bold text-[#17212B]">Toutes les boutiques</h1><p className="text-sm text-[#687482] mt-1">{loading ? 'Chargement...' : `${stores.length} boutiques approuvées`}</p></div>
+          <div className="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
+            <div className="relative flex-1 md:w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#687482]" /><Input value={searchTerm} onChange={event => setSearchTerm(event.target.value)} placeholder="Rechercher une boutique..." className="pl-10 h-10 bg-white border-[#E7E2D9] text-sm" /></div>
+            <div className="w-full md:w-56"><CitySelector value={selectedCityId || undefined} onChange={(value) => { setSelectedCityId(value); setSelectedNeighborhoodId(''); }} language="fr" /></div>
+            {selectedCityId && <div className="w-full md:w-56"><NeighborhoodAutocomplete cityId={selectedCityId} value={selectedNeighborhoodId || undefined} onChange={setSelectedNeighborhoodId} language="fr" /></div>}
           </div>
         </div>
       </section>
-
-      {/* Stores Grid */}
       <section className="container mx-auto px-4 pb-12">
-        {stores.length > 0 ? (
-          <motion.div variants={stagger} initial="hidden" animate="visible" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {stores.map((store) => (
-              <motion.div key={store.id} variants={fadeUp}>
-                <StoreCard store={store} />
-              </motion.div>
-            ))}
-          </motion.div>
-        ) : (
-          <EmptyState type="stores" />
-        )}
+        {loading ? <div className="py-12 flex items-center justify-center gap-2 text-sm text-muted-foreground"><RefreshCw className="h-4 w-4 animate-spin" />Chargement des boutiques...</div>
+        : loadError ? <p className="py-12 text-center text-sm text-red-600">Impossible de charger les boutiques. Veuillez réessayer.</p>
+        : filteredStores.length > 0 ? <motion.div variants={stagger} initial="hidden" animate="visible" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">{filteredStores.map(store => <motion.div key={store.id} variants={fadeUp}><StoreCard store={store} /></motion.div>)}</motion.div>
+        : <EmptyState type="stores" />}
       </section>
     </PublicLayout>
   );

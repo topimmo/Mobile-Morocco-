@@ -39,8 +39,19 @@ export default defineConfig({
 
   projects: [
     {
-      name: 'chromium',
+      name: 'chromium-desktop',
       use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'chromium-mobile',
+      use: {
+        browserName: 'chromium',
+        viewport: { width: 412, height: 915 },
+        screen: { width: 412, height: 915 },
+        isMobile: true,
+        hasTouch: true,
+        deviceScaleFactor: 2.625,
+      },
     },
   ],
 

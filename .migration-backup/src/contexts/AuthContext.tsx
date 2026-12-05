@@ -19,6 +19,7 @@ interface AuthContextType {
   signUp: (email: string, password: string, fullName?: string, metadata?: SignUpMetadata) => Promise<void>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
+  refreshProfile: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -58,6 +59,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               email: authUser.email || null,
               profile: null,
             });
+          } else if (profiles[0]?.is_active === false) {
+            // Suspended accounts must not keep an authenticated application session.
+            await supabase.auth.signOut();
+            setUser(null);
           } else if (count && count > 1) {
             // Multiple profiles found - data integrity issue
             console.error('🔴 AuthContext: DUPLICATE PROFILES for user:', authUser.id, {
@@ -91,13 +96,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Listen for auth changes
     // IMPORTANT: Supabase auth callbacks run while its internal auth lock is held.
     // Never await another Supabase request inside this callback: doing so can deadlock
-    // sign-in on mobile browsers. Profile loading is handled by checkSession/signIn.
+    // sign-in on mobile browsers. New SIGNED_IN sessions are hydrated asynchronously.
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
-        console.log('🔐 Auth state changed:', event, {
-          hasSession: !!session,
-          userId: session?.user?.id,
-        });
+        if (import.meta.env.DEV) {
+          console.log('🔐 Auth state changed:', event, { hasSession: !!session });
+        }
 
         if (session?.user) {
           const sessionUser = session.user;
@@ -110,10 +114,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                   profile: null,
                 }
           ));
+
+          // A sign-up can create an authenticated session without passing through
+          // AuthContext.signIn(). Also recheck suspension when a token is refreshed.
+          if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+            setTimeout(() => {
+              void (async () => {
+                try {
+                  const { data: profile, error } = await supabase
+                    .from('profiles')
+                    .select('*')
+                    .eq('id', sessionUser.id)
+                    .maybeSingle();
+                  if (error) throw error;
+                  if (profile?.is_active === false) {
+                    await supabase.auth.signOut();
+                    setUser(null);
+                    return;
+                  }
+                  setUser(currentUser => currentUser?.id === sessionUser.id
+                    ? { ...currentUser, profile }
+                    : currentUser);
+                } catch (error) {
+                  console.error('Unable to hydrate signed-in profile:', error);
+                }
+              })();
+            }, 0);
+          }
         } else {
           setUser(null);
+          setLoading(false);
         }
-        setLoading(false);
+        // Keep the initial auth check in control of the loading state.
+        // Publishing a session with profile=null here can redirect a valid user
+        // away from /dashboard before checkSession() has loaded their profile.
       }
     );
 
@@ -129,13 +163,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           
           // Refresh token if it expires in less than 5 minutes
           if (timeUntilExpiry < 300 && timeUntilExpiry > 0) {
-            console.log('🔄 Token expiring soon, refreshing session...');
+            if (import.meta.env.DEV) console.log('🔄 Token expiring soon, refreshing session...');
             const { error } = await supabase.auth.refreshSession();
             
             if (error) {
               console.error('❌ Failed to refresh session:', error);
             } else {
-              console.log('✅ Session refreshed successfully');
+              if (import.meta.env.DEV) console.log('✅ Session refreshed successfully');
             }
           }
         }
@@ -176,10 +210,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ]);
       if (result.error) throw result.error;
 
+      const profile = result.data?.[0] ?? null;
+      if (profile?.is_active === false) {
+        await supabase.auth.signOut();
+        setUser(null);
+        throw new Error('Ce compte a été suspendu. Contactez le support pour obtenir de l’aide.');
+      }
+
       const authenticatedUser: AuthUser = {
         id: data.user.id,
         email: data.user.email || null,
-        profile: result.data?.[0] ?? null,
+        profile,
       };
       setUser(authenticatedUser);
       setLoading(false);
@@ -222,9 +263,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw error;
   }, []);
 
+  const refreshProfile = useCallback(async () => {
+    const userId = user?.id;
+    if (!userId) return;
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', userId)
+      .maybeSingle();
+    if (error) throw error;
+    setUser(current => current?.id === userId ? { ...current, profile: data } : current);
+  }, [user?.id]);
+
   const value = useMemo(
-    () => ({ user, loading, signIn, signUp, signOut, resetPassword }),
-    [user, loading, signIn, signUp, signOut, resetPassword]
+    () => ({ user, loading, signIn, signUp, signOut, resetPassword, refreshProfile }),
+    [user, loading, signIn, signUp, signOut, resetPassword, refreshProfile]
   );
 
   return (

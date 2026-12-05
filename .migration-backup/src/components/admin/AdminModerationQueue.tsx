@@ -1,0 +1,135 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Check, RefreshCw, ShieldCheck, X } from 'lucide-react';
+import { supabase } from '@/lib/supabase/client';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { toast } from '@/components/ui/use-toast';
+import { getPendingRepairShops, approveRepairShop, rejectRepairShop, type PendingRepairShop } from '@/lib/supabase/admin';
+
+type PendingItem = { id: string; title_ar: string; title_fr: string; status: string; created_at: string };
+type PendingStore = { id: string; name_ar: string; name_fr: string; status: string; created_at: string };
+type PendingService = { id: string; service_name_ar: string; service_name_fr: string; status: string; created_at: string };
+
+interface Props { language?: 'ar' | 'fr' }
+
+export function AdminModerationQueue({ language = 'fr' }: Props) {
+  const ar = language === 'ar';
+  const [items, setItems] = useState<PendingItem[]>([]);
+  const [stores, setStores] = useState<PendingStore[]>([]);
+  const [repairShops, setRepairShops] = useState<PendingRepairShop[]>([]);
+  const [services, setServices] = useState<PendingService[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [actionId, setActionId] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const [itemsResult, storesResult, servicesResult, repairShopResult] = await Promise.all([
+      supabase.from('items').select('id,title_ar,title_fr,status,created_at').eq('status', 'pending').order('created_at', { ascending: false }).limit(100),
+      supabase.from('stores').select('id,name_ar,name_fr,status,created_at').eq('status', 'pending').order('created_at', { ascending: false }).limit(100),
+      supabase.from('repair_services').select('id,service_name_ar,service_name_fr,status,created_at').eq('status', 'pending').order('created_at', { ascending: false }).limit(100),
+      getPendingRepairShops(100),
+    ]);
+    const firstError = itemsResult.error || storesResult.error || servicesResult.error;
+    if (firstError) {
+      console.error('Admin moderation queue load failed:', firstError);
+      toast({ title: ar ? 'تعذر تحميل عناصر المراجعة' : 'Impossible de charger la file de modération', variant: 'destructive' });
+    }
+    setItems(itemsResult.data || []);
+    setStores(storesResult.data || []);
+    setServices(servicesResult.data || []);
+    setRepairShops(repairShopResult || []);
+    setLoading(false);
+  }, [ar]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const setStatus = async (table: 'items' | 'stores' | 'repair_services' | 'repair_shops', id: string, status: 'approved' | 'rejected') => {
+    if (status === 'approved' && (table === 'items' || table === 'repair_services')) {
+      const parentResult = table === 'items'
+        ? await supabase.from('items').select('store_id').eq('id', id).maybeSingle()
+        : await supabase.from('repair_services').select('store_id').eq('id', id).maybeSingle();
+      if (parentResult.error || !parentResult.data?.store_id) {
+        toast({ title: ar ? 'تعذر التحقق من المتجر المرتبط' : 'Impossible de vérifier le magasin associé', variant: 'destructive' });
+        return;
+      }
+      const storeResult = await supabase.from('stores').select('status').eq('id', parentResult.data.store_id).maybeSingle();
+      if (storeResult.error || storeResult.data?.status !== 'approved') {
+        toast({ title: ar ? 'يجب الموافقة على المتجر أولاً' : 'Le magasin doit être approuvé avant son produit ou service', variant: 'destructive' });
+        return;
+      }
+    }
+    setActionId(id);
+    let error: { message: string } | null = null;
+    let updated = false;
+    if (table === 'items') {
+      const result = await supabase.from('items').update({ status }).eq('id', id).select('id').maybeSingle();
+      error = result.error;
+      updated = Boolean(result.data);
+    } else if (table === 'stores') {
+      const result = await supabase.from('stores').update({ status }).eq('id', id).select('id').maybeSingle();
+      error = result.error;
+      updated = Boolean(result.data);
+    } else if (table === 'repair_services') {
+      const result = await supabase.from('repair_services').update({ status }).eq('id', id).select('id').maybeSingle();
+      error = result.error;
+      updated = Boolean(result.data);
+    } else {
+      const result = status === 'approved' ? await approveRepairShop(id) : await rejectRepairShop(id);
+      error = result.success ? null : { message: result.error || 'Repair shop update failed' };
+      updated = result.success;
+    }
+    setActionId(null);
+    if (error || !updated) {
+      console.error('Moderation action failed:', error);
+      toast({ title: ar ? 'تعذر تنفيذ الإجراء' : 'Action impossible', description: error?.message || (ar ? 'لم يتم العثور على العنصر أو لا تملك الصلاحية.' : 'Élément introuvable ou autorisation insuffisante.'), variant: 'destructive' });
+      return;
+    }
+    toast({ title: status === 'approved' ? (ar ? 'تمت الموافقة' : 'Élément approuvé') : (ar ? 'تم الرفض' : 'Élément refusé') });
+    if (table === 'items') setItems(current => current.filter(row => row.id !== id));
+    if (table === 'stores') setStores(current => current.filter(row => row.id !== id));
+    if (table === 'repair_services') setServices(current => current.filter(row => row.id !== id));
+    if (table === 'repair_shops') setRepairShops(current => current.filter(row => row.id !== id));
+  };
+
+  const renderRows = <T extends { id: string; status: string; created_at: string },>(
+    rows: T[],
+    table: 'items' | 'stores' | 'repair_services' | 'repair_shops',
+    getTitle: (row: T) => string,
+  ) => rows.length === 0
+    ? <p className="py-5 text-center text-sm text-muted-foreground">{ar ? 'لا توجد عناصر قيد المراجعة.' : 'Aucun élément en attente.'}</p>
+    : <div className="space-y-3">{rows.map(row => (
+      <article key={row.id} className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg border border-border p-3">
+        <div className="min-w-0 flex-1">
+          <p className="font-medium break-words">{getTitle(row)}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{new Date(row.created_at).toLocaleDateString(ar ? 'ar-MA' : 'fr-MA')} · <Badge variant="secondary">{ar ? 'قيد المراجعة' : 'En attente'}</Badge></p>
+        </div>
+        <div className="flex shrink-0 gap-2">
+          <Button size="sm" onClick={() => void setStatus(table, row.id, 'approved')} disabled={actionId === row.id}><Check className="h-4 w-4 mr-1" />{ar ? 'موافقة' : 'Approuver'}</Button>
+          <Button size="sm" variant="destructive" onClick={() => void setStatus(table, row.id, 'rejected')} disabled={actionId === row.id}><X className="h-4 w-4 mr-1" />{ar ? 'رفض' : 'Refuser'}</Button>
+        </div>
+      </article>
+    ))}</div>;
+
+  return (
+    <section className="space-y-5" dir={ar ? 'rtl' : 'ltr'}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div><h2 className="text-xl font-semibold">{ar ? 'مراجعة المحتوى' : 'Modération du contenu'}</h2><p className="text-sm text-muted-foreground">{ar ? 'راجع المنتجات والمتاجر وخدمات الإصلاح قبل ظهورها للزوار.' : 'Validez les produits, magasins et services avant leur publication.'}</p></div>
+        <Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className="h-4 w-4 mr-2" />{ar ? 'تحديث' : 'Actualiser'}</Button>
+      </div>
+      {loading ? <p className="py-10 text-center text-muted-foreground">{ar ? 'جارٍ تحميل الطلبات...' : 'Chargement des demandes...'}</p> : <>
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+          <div className="glass-card rounded-xl p-4"><p className="text-sm text-muted-foreground">{ar ? 'المنتجات' : 'Produits'}</p><p className="text-2xl font-bold">{items.length}</p></div>
+          <div className="glass-card rounded-xl p-4"><p className="text-sm text-muted-foreground">{ar ? 'المتاجر' : 'Magasins'}</p><p className="text-2xl font-bold">{stores.length}</p></div>
+          <div className="glass-card rounded-xl p-4"><p className="text-sm text-muted-foreground">{ar ? 'خدمات الإصلاح' : 'Services'}</p><p className="text-2xl font-bold">{services.length}</p></div>
+          <div className="glass-card rounded-xl p-4"><p className="text-sm text-muted-foreground">{ar ? 'محلات الإصلاح' : 'Ateliers'}</p><p className="text-2xl font-bold">{repairShops.length}</p></div>
+        </div>
+        <div className="space-y-4">
+          <div className="glass-card rounded-xl p-5 space-y-3"><h3 className="font-semibold flex items-center gap-2"><ShieldCheck className="h-4 w-4" />{ar ? 'المنتجات' : 'Produits'}</h3>{renderRows(items, 'items', row => ar ? row.title_ar : row.title_fr)}</div>
+          <div className="glass-card rounded-xl p-5 space-y-3"><h3 className="font-semibold">{ar ? 'المتاجر' : 'Magasins'}</h3>{renderRows(stores, 'stores', row => ar ? row.name_ar : row.name_fr)}</div>
+          <div className="glass-card rounded-xl p-5 space-y-3"><h3 className="font-semibold">{ar ? 'خدمات الإصلاح' : 'Services de réparation'}</h3>{renderRows(services, 'repair_services', row => ar ? row.service_name_ar : row.service_name_fr)}</div>
+          <div className="glass-card rounded-xl p-5 space-y-3"><h3 className="font-semibold">{ar ? 'محلات الإصلاح' : 'Ateliers de réparation'}</h3>{renderRows(repairShops, 'repair_shops', row => row.name)}</div>
+        </div>
+      </>}
+    </section>
+  );
+}
