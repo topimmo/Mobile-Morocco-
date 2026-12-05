@@ -145,7 +145,7 @@ export function HomePage() {
   return (
     <PublicLayout>
       {/* Brand-led marketplace introduction */}
-      <section className="relative overflow-hidden bg-[#F7F5F0]">
+      <section className="home-hero relative overflow-hidden bg-[#F7F5F0]">
         <div className="absolute -right-24 -top-28 h-96 w-96 rounded-full bg-[#E67E22]/[0.08] blur-3xl" />
         <div className="absolute -bottom-32 left-0 h-80 w-80 rounded-full bg-[#174A3A]/[0.06] blur-3xl" />
         <div className="container relative mx-auto grid items-center gap-12 px-4 py-16 md:grid-cols-[1.08fr_.92fr] md:py-24">
