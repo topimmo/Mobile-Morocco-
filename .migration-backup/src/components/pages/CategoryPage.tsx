@@ -18,6 +18,7 @@ import { supabase } from '@/lib/supabase/client';
 import { EmptyState } from '@/components/shared';
 import { AdBanner, SidebarAd, FooterAd } from '@/components/ads';
 import { CitySelector, NeighborhoodAutocomplete } from '@/components/search';
+import { SEO } from '@/components/SEO';
 
 const CATEGORY_MAP: Record<string, { title: string }> = {
   '/phones': { title: 'Smartphones' },
@@ -145,6 +146,11 @@ export function CategoryPage() {
 
   return (
     <PublicLayout>
+      <SEO
+        title={pageTitle + ' au Maroc — Annonces et prix'}
+        description={'Découvrez les annonces de ' + pageTitle.toLowerCase() + ' au Maroc. Comparez les prix, consultez les caractéristiques et contactez directement les vendeurs.'}
+        canonical={location.pathname}
+      />
       {/* Breadcrumb */}
       <div className="border-b border-[#E7E2D9]">
         <div className="container mx-auto px-4 py-3">
