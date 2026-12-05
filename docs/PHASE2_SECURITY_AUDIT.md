@@ -159,3 +159,14 @@ The build emitted non-fatal Rollup annotation warnings from Zod v4. Browser E2E 
 ### Final preview verification update
 
 On 2026-12-05, Vercel deployment for final branch head `ef0f1ab9e28bbe4e84b458482ee53b49cb96e1d8` reached `READY`. The preview returned HTTP 200 for `/`, `/phones`, `/repair-shops`, `/stores`, and `/compare`. These are route-delivery smoke checks only; they do not replace browser E2E or account-flow tests.
+
+
+### Final lint/build recheck (2026-12-05)
+
+After applying the focused lint fixes to the seven affected source/story files, the final sandbox recheck reports:
+- `npm run typecheck`: passed.
+- `npm run build`: passed; only non-fatal Rollup annotation warnings from Zod v4.
+- `npx eslint src`: 0 errors, 272 warnings.
+- `npm audit --audit-level=low`: 0 vulnerabilities.
+
+The Vercel deployment triggered for an intermediate lint-fix commit `cba8c57` ended in `ERROR` with `lint_or_type_error`. The subsequent source state was rechecked directly in the isolated sandbox and typecheck/build passed, but a READY Vercel deployment for the latest branch head is still required. Browser E2E and load tests remain unverified.
