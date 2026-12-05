@@ -11,7 +11,7 @@ on:
       - audit/phase1-pages-navigation
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: mobile-morocco-quality-${{ github.event.pull_request.number || github.ref }}
@@ -49,17 +49,6 @@ jobs:
 
       - name: Audit dependencies
         run: npm audit --audit-level=low
-
-      - name: Commit refreshed lockfile
-        if: github.head_ref == 'audit/phase1-pages-navigation' || github.ref == 'refs/heads/audit/phase1-pages-navigation'
-        run: |
-          if ! git diff --quiet -- package-lock.json; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add package-lock.json
-            git commit -m "chore: refresh secure dependency lockfile"
-            git push origin "HEAD:${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
-          fi
 
       - name: Check TypeScript
         run: npm run typecheck
