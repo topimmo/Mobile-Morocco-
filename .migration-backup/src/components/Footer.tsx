@@ -112,12 +112,12 @@ function Footer() {
               <ul className="space-y-2 mb-6">
                 <li>
                   <Link to="/sitemap" className="hover:text-primary transition text-sm block">
-                    {t('footer.contact')}
+                    Plan du site
                   </Link>
                 </li>
                 <li>
                   <a href="mailto:support@mobilemaroc.ma" className="hover:text-primary transition text-sm block">
-                    {t('footer.about')}
+                    Contact support
                   </a>
                 </li>
               </ul>
