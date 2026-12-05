@@ -20,7 +20,7 @@ The Supabase project branch creation can incur compute charges. Confirm those ch
 
 ## 2. Prepare a JSON input file
 
-Start from `scripts/device-catalog.sample.json`. Each device must include:
+`scripts/device-catalog.sample.json` is intentionally empty so no unverified sample device or fabricated source attribution is imported by mistake. Add only records whose source identity, record-level license and attribution have been checked. Each device must include:
 
 - `device_type`: phone, laptop, tablet, desktop or component.
 - `brand`, `model`, optional `variant`.
