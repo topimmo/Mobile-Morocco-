@@ -175,7 +175,8 @@ test.describe('Public route coverage', () => {
     '/computer-repair', '/repair/computers', '/seller/phase1-smoke-id',
     '/vendor/phase1-smoke-id', '/compare', '/favorites',
     '/register', '/auth/register', '/login', '/auth/login', '/forgot-password',
-    '/auth/reset-password',
+    '/auth/reset-password', '/profile', '/dashboard', '/admin',
+    '/publish-phone', '/publish-computer', '/publish-computer-part', '/post-ad',
   ];
 
   for (const route of publicRoutes) {
