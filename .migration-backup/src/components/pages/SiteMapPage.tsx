@@ -18,6 +18,7 @@ const pages = [
       { path: '/search', label: 'Recherche', description: 'Rechercher dans les annonces', icon: Search },
       { path: '/compare', label: 'Comparaison', description: 'Comparer des produits', icon: BarChart3 },
       { path: '/favorites', label: 'Favoris', description: 'Retrouver les annonces enregistrées', icon: Zap },
+      { path: '/sitemap', label: 'Plan du site', description: 'Liste des pages disponibles', icon: Globe },
     ]
   },
   {
@@ -35,7 +36,6 @@ const pages = [
     icon: Settings,
     items: [
       { path: '/admin', label: 'Administration', description: 'Panneau réservé aux administrateurs', icon: Settings },
-      { path: '/sitemap', label: 'Plan du site', description: 'Liste des pages disponibles', icon: Globe },
     ]
   }
 ];
@@ -161,7 +161,7 @@ export function SiteMapPage() {
           className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6"
         >
           <div className="glass-card rounded-xl p-6 border border-white/10 text-center">
-            <div className="text-3xl font-bold text-primary mb-2">10</div>
+            <div className="text-3xl font-bold text-primary mb-2">11</div>
             <p className="text-sm text-muted-foreground">Public Pages</p>
           </div>
           <div className="glass-card rounded-xl p-6 border border-white/10 text-center">
