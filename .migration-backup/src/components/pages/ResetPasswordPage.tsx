@@ -44,7 +44,8 @@ export function ResetPasswordPage() {
 
   return (
     <>
-      <SEO title="Réinitialiser le mot de passe - Mobile Morocco" description="Choisissez un nouveau mot de passe pour votre compte." />
+      <SEO title="Réinitialiser le mot de passe - Mobile Morocco" description="Choisissez un nouveau mot de passe pour votre compte."
+        noindex />
       <div className="auth-page min-h-screen bg-[#F7F5F0] text-[#17212B]">
         <Navigation />
         <main className="container mx-auto px-4 py-12">
