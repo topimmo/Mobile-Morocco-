@@ -8,33 +8,34 @@ const pages = [
     category: 'Public Pages',
     icon: Globe,
     items: [
-      { path: '/', label: 'Home', description: 'Landing page with featured listings', icon: Home },
-      { path: '/home', label: 'Home Alt', description: 'Alternative home route', icon: Home },
-      { path: '/categories', label: 'Categories', description: 'Browse all product categories', icon: Grid },
-      { path: '/listings', label: 'Listings', description: 'All marketplace listings with filters', icon: List },
-      { path: '/listing/:id/:slug', label: 'Listing Details', description: 'Single listing detail page', icon: Zap },
-      { path: '/repair-shops', label: 'Repair Shops', description: 'Directory of repair shops', icon: Wrench },
-      { path: '/repair-shop/:id/:slug', label: 'Repair Shop Details', description: 'Individual repair shop profile', icon: MapPin },
-      { path: '/search', label: 'Search Results', description: 'Search results page', icon: Search },
-      { path: '/category/:slug', label: 'Category Listings', description: 'Listings by category', icon: Grid },
+      { path: '/', label: 'Home', description: 'Accueil de la marketplace', icon: Home },
+      { path: '/category', label: 'Toutes les annonces', description: 'Parcourir toutes les catégories et annonces', icon: List },
+      { path: '/phones', label: 'Téléphones', description: 'Annonces de téléphones', icon: Zap },
+      { path: '/computers', label: 'Ordinateurs', description: 'Annonces de matériel informatique', icon: Grid },
+      { path: '/stores', label: 'Magasins', description: 'Annuaire des vendeurs et magasins', icon: MapPin },
+      { path: '/services', label: 'Services', description: 'Services de réparation', icon: Wrench },
+      { path: '/repair-shops', label: 'Ateliers', description: 'Annuaire des ateliers de réparation', icon: Wrench },
+      { path: '/search', label: 'Recherche', description: 'Rechercher dans les annonces', icon: Search },
+      { path: '/compare', label: 'Comparaison', description: 'Comparer des produits', icon: BarChart3 },
+      { path: '/favorites', label: 'Favoris', description: 'Retrouver les annonces enregistrées', icon: Zap },
     ]
   },
   {
-    category: 'User Pages',
+    category: 'Account Pages',
     icon: User,
     items: [
-      { path: '/register', label: 'Register', description: 'User registration page', icon: User },
-      { path: '/vendor/:id', label: 'Vendor Profile', description: 'Vendor/seller profile', icon: User },
-      { path: '/seller/:id', label: 'Seller Profile', description: 'Seller profile (alt route)', icon: User },
+      { path: '/register', label: 'Créer un compte', description: 'Inscription avec les cinq types de compte', icon: User },
+      { path: '/login', label: 'Connexion', description: 'Se connecter à son compte', icon: User },
+      { path: '/profile', label: 'Mon profil', description: 'Gérer les informations du compte (connexion requise)', icon: User },
+      { path: '/dashboard', label: 'Espace personnel', description: 'Tableau de bord selon le type de compte', icon: Settings },
     ]
   },
   {
-    category: 'Admin Pages',
+    category: 'Administration',
     icon: Settings,
     items: [
-      { path: '/dashboard', label: 'Admin Dashboard', description: 'Admin & ads management panel', icon: Settings },
-      { path: '/advertiser/dashboard', label: 'Advertiser Dashboard', description: 'Advertiser campaign management', icon: BarChart3 },
-      { path: '/advertiser/create', label: 'Create Advertisement', description: 'Create new ad campaign', icon: AlertCircle },
+      { path: '/admin', label: 'Administration', description: 'Panneau réservé aux administrateurs', icon: Settings },
+      { path: '/sitemap', label: 'Plan du site', description: 'Liste des pages disponibles', icon: Globe },
     ]
   }
 ];
@@ -160,11 +161,11 @@ export function SiteMapPage() {
           className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6"
         >
           <div className="glass-card rounded-xl p-6 border border-white/10 text-center">
-            <div className="text-3xl font-bold text-primary mb-2">9</div>
+            <div className="text-3xl font-bold text-primary mb-2">10</div>
             <p className="text-sm text-muted-foreground">Public Pages</p>
           </div>
           <div className="glass-card rounded-xl p-6 border border-white/10 text-center">
-            <div className="text-3xl font-bold text-primary mb-2">3</div>
+            <div className="text-3xl font-bold text-primary mb-2">4</div>
             <p className="text-sm text-muted-foreground">User Pages</p>
           </div>
           <div className="glass-card rounded-xl p-6 border border-white/10 text-center">
@@ -177,7 +178,7 @@ export function SiteMapPage() {
       {/* Footer */}
       <footer className="border-t border-white/10 mt-12">
         <div className="container mx-auto px-4 py-8 text-center text-sm text-muted-foreground">
-          <p>Total Routes: <strong>15</strong> | Database-driven content pages not listed</p>
+          <p>روابط الصفحات الفعلية المتاحة. صفحات التفاصيل تُفتح من بطاقات الإعلانات والمتاجر.</p>
         </div>
       </footer>
     </div>
