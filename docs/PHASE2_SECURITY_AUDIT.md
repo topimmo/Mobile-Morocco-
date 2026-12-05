@@ -154,3 +154,8 @@ A subsequent isolated sandbox verification completed successfully:
 - `npm audit --audit-level=low` — 0 vulnerabilities.
 
 The build emitted non-fatal Rollup annotation warnings from Zod v4. Browser E2E is still not verified because the sandbox lacks required Chromium system libraries. Full-repository ESLint and the 1,000-user load test are also outstanding. No production deployment, database change, DNS change, or PR merge was performed.
+
+
+### Final preview verification update
+
+On 2026-12-05, Vercel deployment for final branch head `ef0f1ab9e28bbe4e84b458482ee53b49cb96e1d8` reached `READY`. The preview returned HTTP 200 for `/`, `/phones`, `/repair-shops`, `/stores`, and `/compare`. These are route-delivery smoke checks only; they do not replace browser E2E or account-flow tests.
