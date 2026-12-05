@@ -1,0 +1,45 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { normalizeDeviceKey, validateRecords } from "./device-catalog-import.mjs";
+
+const validRecord = {
+  device_type: "phone",
+  brand: "Éléphone",
+  model: "A 16 5G",
+  variant: "6GB / 128GB",
+  specifications: { ram_gb: 6, storage_gb: 128 },
+  source_provider: "TechAPI",
+  source_record_id: "device-001",
+  source_url: "https://example.org/devices/device-001",
+  license_id: "CC-BY-SA-4.0",
+  attribution_text: "Data from TechAPI",
+};
+
+test("normalizes accents and variant into a stable key", () => {
+  assert.equal(normalizeDeviceKey(validRecord), "phone elephone a 16 5g 6gb 128gb");
+});
+
+test("forces imported records to draft and unverified", () => {
+  const [record] = validateRecords({ devices: [{ ...validRecord, catalog_status: "published", verification_status: "verified" }] });
+  assert.equal(record.catalog_status, "draft");
+  assert.equal(record.verification_status, "unverified");
+  assert.equal(record.source.verification_status, "unverified");
+});
+
+test("rejects missing license attribution", () => {
+  const invalid = { ...validRecord };
+  delete invalid.attribution_text;
+  assert.throws(() => validateRecords([invalid]), /attribution_text/);
+});
+
+test("rejects non-HTTP source URLs", () => {
+  assert.throws(() => validateRecords([{ ...validRecord, source_url: "file:///tmp/device.json" }]), /HTTP or HTTPS/);
+});
+
+test("rejects duplicate source identifiers in one batch", () => {
+  assert.throws(() => validateRecords([validRecord, validRecord]), /duplicate provider\/source_record_id/);
+});
+
+test("rejects unsupported device types", () => {
+  assert.throws(() => validateRecords([{ ...validRecord, device_type: "smartwatch" }]), /unsupported device_type/);
+});
