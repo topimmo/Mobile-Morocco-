@@ -87,11 +87,11 @@ export const getAdminStats = async (): Promise<AdminStats> => {
       // Total users (profiles)
       supabase.from('profiles').select('id', { count: 'exact', head: true }),
       // Total listings
-      supabase.from('listings').select('id', { count: 'exact', head: true }),
+      supabase.from('items').select('id', { count: 'exact', head: true }),
       // Pending listings
-      supabase.from('listings').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+      supabase.from('items').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
       // Approved listings
-      supabase.from('listings').select('id', { count: 'exact', head: true }).eq('status', 'approved'),
+      supabase.from('items').select('id', { count: 'exact', head: true }).eq('status', 'approved'),
       // Total repair shops
       supabase.from('repair_shops').select('id', { count: 'exact', head: true }),
       // Pending repair shops
