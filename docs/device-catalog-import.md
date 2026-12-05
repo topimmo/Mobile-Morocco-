@@ -14,7 +14,7 @@ New imports are always `catalog_status=draft` and `verification_status=unverifie
 
 Do not apply this migration to production as part of this PR. Create a Supabase development branch or isolated project, then apply:
 
-`supabase/migrations/20261205090000_device_catalog_foundation.sql`
+`supabase/migrations/20261205233000_device_catalog_foundation.sql`
 
 The Supabase project branch creation can incur compute charges. Confirm those charges in the Supabase flow before creating a branch. Do not copy production data into a test environment unless separately authorized.
 
