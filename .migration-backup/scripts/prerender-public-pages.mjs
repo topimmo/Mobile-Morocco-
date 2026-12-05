@@ -71,7 +71,7 @@ function updateMeta(html, title, description, canonical, schema) {
   output = setMeta(output, 'property', 'og:description', description);
   output = setMeta(output, 'property', 'og:url', canonical);
   output = output.replace(/<link\s+rel=["']canonical["'][^>]*>/i, `<link rel="canonical" href="${esc(canonical)}" />`);
-  output = output.replace(/<script type="application\/ld\\+json">[\\s\\S]*?<\\/script>/i, '');
+  output = output.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/i, '');
   output = output.replace('</head>', `<script type="application/ld+json">${jsonLd(schema)}</script>\\n</head>`);
   return output;
 }
