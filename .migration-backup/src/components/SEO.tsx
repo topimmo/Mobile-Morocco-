@@ -145,7 +145,7 @@ export function generateLocalBusinessSchema(business: {
   return {
     '@context': 'https://schema.org',
     '@type': 'LocalBusiness',
-    '@id': `${BASE_URL}/#${business.name.toLowerCase().replace(/\\s+/g, '-')}`,
+    '@id': `${BASE_URL}/#${business.name.toLowerCase().replace(/\s+/g, '-')}`,
     name: business.name,
     description: business.description,
     image: business.image,
