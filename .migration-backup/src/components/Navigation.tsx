@@ -111,17 +111,16 @@ function Navigation() {
         <div className={cn('flex justify-between items-center w-full gap-3 md:gap-4', isRTL && 'flex-row-reverse')}>
           {/* Logo */}
           <Link to="/" className="flex items-center flex-shrink-0">
-            <div className="h-9 md:h-10 flex items-center bg-white p-1 border border-gray-200 rounded-lg">
-              <img 
-                src="/assets/logo/logo.png" 
-                alt="Mobile Morocco Logo" 
-                className="h-full w-auto object-contain"
-                onError={(e) => {
-                  e.currentTarget.style.display = 'none';
-                  e.currentTarget.insertAdjacentHTML('afterend', '<span class="text-lg md:text-xl font-bold text-gray-900">Mobile Morocco</span>');
-                }}
+            <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-[#172B3A]">
+              <img
+                src="/brand-mark.svg"
+                alt="Mobile Morocco"
+                className="h-full w-full object-contain"
               />
             </div>
+            <span className="hidden text-base font-bold tracking-tight text-[#17212B] sm:inline">
+              Mobile<span className="text-[#D65B2A]"> Morocco</span>
+            </span>
           </Link>
 
           {/* Desktop Navigation Links */}
@@ -327,10 +326,10 @@ function Navigation() {
               <SheetContent side={isRTL ? 'right' : 'left'} className="w-[280px]">
                 <SheetHeader>
                   <SheetTitle className={cn('flex justify-center', isRTL && 'text-right')}>
-                    <img 
-                      src="/assets/logo/logo.png" 
-                      alt="Mobile Morocco Logo"
-                      className="h-[36px] w-auto"
+                    <img
+                      src="/brand-mark.svg"
+                      alt="Mobile Morocco"
+                      className="h-10 w-10 rounded-xl"
                     />
                   </SheetTitle>
                 </SheetHeader>
