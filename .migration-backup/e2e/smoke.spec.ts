@@ -136,9 +136,12 @@ test.describe('Production Smoke Tests', () => {
     
     await page.waitForLoadState('networkidle');
     
-    // Open the Products dropdown, then follow its phone category link.
-    await page.getByRole('button', { name: /المنتجات|Produits/ }).click();
-    const phonesLink = page.locator('a[href="/phones"]').last();
+    // Desktop exposes the phone category link directly; mobile keeps it in the menu.
+    let phonesLink = page.locator('a[href="/phones"]:visible').last();
+    if (!(await phonesLink.count())) {
+      await page.getByRole('button', { name: /ouvrir le menu|open menu|فتح القائمة|menu/i }).click();
+      phonesLink = page.locator('a[href="/phones"]:visible').last();
+    }
     await expect(phonesLink).toBeVisible();
     await phonesLink.click();
     await page.waitForURL('**/phones');
