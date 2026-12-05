@@ -168,11 +168,11 @@ test.describe('Production Smoke Tests', () => {
 
 test.describe('Public route coverage', () => {
   const publicRoutes = [
-    '/', '/home', '/sitemap', '/category', '/phones', '/phone-parts',
+    '/', '/home', '/sitemap', '/category', '/categories', '/listings', '/phones', '/phone-parts',
     '/spare-parts', '/spare-parts/banque', '/computers', '/computer-parts',
     '/equipment', '/listing/phase1-smoke-id', '/product', '/search',
     '/stores', '/repair/phones', '/services', '/repair-shops',
-    '/computer-repair', '/repair/computers', '/seller/phase1-smoke-id',
+    '/computer-repair', '/repair/computers', '/technicians', '/repair-shop/phase1-smoke-id/sample', '/listing/phase1-smoke-id/sample', '/seller/phase1-smoke-id',
     '/vendor/phase1-smoke-id', '/compare', '/favorites',
     '/register', '/auth/register', '/login', '/auth/login', '/forgot-password',
     '/auth/reset-password', '/profile', '/dashboard', '/admin',
