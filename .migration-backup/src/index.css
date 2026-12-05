@@ -204,106 +204,121 @@
 }
 
 
-/* Responsive corrections for compact phones, tablets and desktop-mode mobile browsers */
-@media (max-width: 1023px) {
-  .public-site main > section:first-child > .container {
+
+/* Mobile-first homepage and header layout, including Android desktop-site viewport widths */
+@media (max-width: 1100px) {
+  .public-site .home-hero > .container {
+    display: grid !important;
     grid-template-columns: minmax(0, 1fr) !important;
-    gap: 2rem !important;
-    padding-top: 2rem !important;
+    gap: clamp(1.5rem, 4vw, 2.5rem) !important;
+    padding-top: clamp(2rem, 5vw, 3.5rem) !important;
     padding-bottom: 2.5rem !important;
   }
 
-  .public-site main > section:first-child > .container > div:first-child {
+  .public-site .home-hero > .container > div {
     width: 100%;
-    max-width: 48rem;
+    max-width: 42rem;
+    min-width: 0;
     margin-inline: auto;
   }
 
-  .public-site main > section:first-child > .container > div:last-child {
-    width: min(100%, 34rem);
-    margin-inline: auto;
+  .public-site .home-hero h1 {
+    font-size: clamp(2rem, 6vw, 3.75rem) !important;
+    line-height: 1.12 !important;
+    overflow-wrap: anywhere;
   }
 
-  .public-site main > section:first-child h1 {
-    font-size: clamp(2rem, 5vw, 3.5rem);
-    line-height: 1.12;
+  .public-site .home-hero p {
+    font-size: clamp(.95rem, 2.2vw, 1.125rem);
+    line-height: 1.65;
   }
 
-  .public-site main > section:first-child form {
+  .public-site .home-hero form {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+
+  .public-site .home-hero form > div,
+  .public-site .home-hero form input {
     width: 100%;
     min-width: 0;
   }
 
-  .public-site main > section:first-child input {
-    min-width: 0;
+  .public-site .home-hero form button {
     width: 100%;
   }
 
-  .public-site main > section:first-child .grid.grid-cols-2 > div {
+  .public-site .home-hero .grid.grid-cols-2 > div {
     min-width: 0;
-    min-height: clamp(10rem, 30vw, 14rem);
+    min-height: clamp(10rem, 24vw, 14rem);
   }
 
-  .public-site main > section:nth-of-type(3) .grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  .public-site .home-hero > .container > div:last-child {
+    max-width: 34rem;
+  }
+
+  .public-site header form.hidden.md\:flex {
+    display: none !important;
+  }
+
+  .public-site header button[aria-label="Rechercher"] {
+    display: flex !important;
+  }
+
+  .public-site header a[aria-label="Mon profil"],
+  .public-site header a[aria-label="Connexion"] {
+    display: none !important;
+  }
+
+  .public-site main {
+    min-width: 0;
+    overflow-x: clip;
+  }
+
+  .public-site main > section .container {
+    width: 100%;
+    max-width: 100%;
   }
 }
 
-@media (max-width: 639px) {
+@media (max-width: 700px) {
   .public-site header > .container {
-    padding-inline: 0.75rem;
+    padding-inline: .75rem;
   }
 
   .public-site header > .container > div {
-    gap: 0.35rem !important;
+    gap: .35rem !important;
   }
 
   .public-site header a[aria-label="Mobile Morocco - Accueil"] {
     min-width: 0;
-    gap: 0.35rem;
+    gap: .35rem;
   }
 
   .public-site header a[aria-label="Mobile Morocco - Accueil"] img {
-    width: 2rem;
-    height: 2rem;
-    flex: 0 0 2rem;
+    width: 2.1rem;
+    height: 2.1rem;
+    flex: 0 0 2.1rem;
   }
 
   .public-site header a[aria-label="Mobile Morocco - Accueil"] span {
-    font-size: clamp(0.78rem, 3.5vw, 1rem);
+    font-size: clamp(.78rem, 3.5vw, 1rem);
     white-space: nowrap;
   }
 
-  .public-site header button,
-  .public-site header a > button {
-    flex: 0 0 auto;
+  .public-site .home-hero > .container {
+    padding-inline: 1rem !important;
   }
 
-  .public-site main > section:first-child > .container {
-    padding-inline: 1rem;
-    gap: 1.5rem !important;
+  .public-site .home-hero h1 {
+    font-size: clamp(1.85rem, 8vw, 2.8rem) !important;
   }
 
-  .public-site main > section:first-child h1 {
-    font-size: clamp(1.85rem, 8vw, 2.6rem);
-  }
-
-  .public-site main > section:first-child p {
-    font-size: 0.95rem;
-    line-height: 1.65;
-  }
-
-  .public-site main > section:first-child form {
-    padding: 0.5rem;
-    border-radius: 1rem;
-  }
-
-  .public-site main > section:first-child form button {
-    width: 100%;
-  }
-
-  .public-site main > section:first-child .grid.grid-cols-2 > div {
-    min-height: 11rem;
+  .public-site .home-hero .grid.grid-cols-2 > div {
+    min-height: 10.5rem;
     padding: 1rem;
   }
 
@@ -311,31 +326,23 @@
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
 
-  .public-site main > section:nth-of-type(3) .grid > * {
-    min-width: 0;
-  }
-
   .public-site main > section {
     max-width: 100%;
     overflow-x: clip;
-  }
-
-  .public-site main .container {
-    max-width: 100%;
   }
 }
 
 @media (max-width: 380px) {
   .public-site header a[aria-label="Mobile Morocco - Accueil"] span {
-    font-size: 0.75rem;
+    font-size: .72rem;
   }
 
-  .public-site header .flex.items-center.gap-2 {
-    gap: 0.15rem;
+  .public-site header > .container > div {
+    gap: .2rem !important;
   }
 
-  .public-site main > section:first-child .grid.grid-cols-2 > div {
-    min-height: 9.5rem;
-    padding: 0.75rem;
+  .public-site .home-hero .grid.grid-cols-2 > div {
+    min-height: 9rem;
+    padding: .75rem;
   }
 }
