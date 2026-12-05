@@ -43,3 +43,20 @@ test("rejects duplicate source identifiers in one batch", () => {
 test("rejects unsupported device types", () => {
   assert.throws(() => validateRecords([{ ...validRecord, device_type: "smartwatch" }]), /unsupported device_type/);
 });
+
+test("preserves Arabic letters when normalizing device names", () => {
+  const arabicDevice = { ...validRecord, brand: "سامسونج", model: "جالاكسي S24" };
+  assert.equal(normalizeDeviceKey(arabicDevice), "phone سامسونج جالاكسي s24 6gb 128gb");
+});
+
+test("rejects duplicate canonical device keys from different sources", () => {
+  const secondSource = {
+    ...validRecord,
+    source_provider: "AnotherProvider",
+    source_record_id: "device-002",
+  };
+  assert.throws(
+    () => validateRecords([validRecord, secondSource]),
+    /duplicate canonical device key/
+  );
+});
