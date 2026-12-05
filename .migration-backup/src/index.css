@@ -202,7 +202,7 @@
 
 
 /* Mobile-first homepage and header layout, including Android desktop-site viewport widths */
-@media (max-width: 1100px) {
+@media (max-width: 900px) {
   .public-site .home-hero > .container {
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) !important;
@@ -371,3 +371,56 @@
 .public-site footer [class~="text-[#F0C58F]"] { color: #F0C58F !important; }
 .public-site footer [class~="text-[#E7A45B]"] { color: #E7A45B !important; }
 .public-site footer [class~="text-[#E4774F]"] { color: #E4774F !important; }
+
+
+/* Focused visual refinements for the public marketplace */
+@layer components {
+  .public-site header a:focus-visible,
+  .public-site header button:focus-visible,
+  .public-site header input:focus-visible,
+  .public-site main a:focus-visible,
+  .public-site main button:focus-visible {
+    outline: 2px solid #D65B2A;
+    outline-offset: 3px;
+  }
+
+  .public-site .home-hero {
+    isolation: isolate;
+    background:
+      radial-gradient(ellipse at 82% 16%, rgb(214 91 42 / 0.075), transparent 34%),
+      linear-gradient(180deg, #FBFAF7 0%, #F7F5F0 100%);
+  }
+
+  .public-site .home-hero > .container {
+    max-width: 1320px;
+  }
+
+  .public-site .home-hero form {
+    transition: border-color 180ms ease, box-shadow 180ms ease;
+  }
+
+  .public-site .home-hero form:focus-within {
+    border-color: rgb(214 91 42 / 0.45);
+    box-shadow: 0 18px 52px rgb(23 33 43 / 0.11), 0 0 0 3px rgb(214 91 42 / 0.08);
+  }
+
+  .public-site .home-hero .grid.grid-cols-2 > div {
+    border: 1px solid rgb(23 33 43 / 0.055);
+    box-shadow: 0 10px 24px rgb(23 33 43 / 0.06);
+  }
+
+  .public-site main > section.container {
+    max-width: 1320px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .public-site *,
+  .public-site *::before,
+  .public-site *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
