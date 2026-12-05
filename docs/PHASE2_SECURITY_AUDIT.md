@@ -1,4 +1,4 @@
-# Phase 2 — Accounts and Security Audit
+# Phase 2 — Accounts and Security Audit (Reconciled)
 
 Date: 2026-12-05
 Branch: `audit/phase2-accounts-security`
@@ -6,78 +6,74 @@ Base: Phase 1 commit `992417c0c01fc599377bca8001c5a6e5e351ae43`
 
 ## Scope
 
-Static review of the five account types (`repair_shop`, `seller`, `technician`, `advertiser`, `visitor`), signup/profile creation, dashboard/admin authorization, profile updates, storage policies, and the checked-in Supabase migrations.
+Reviewed the five UI account types (`repair_shop`, `seller`, `technician`, `advertiser`, `visitor`), registration/profile creation, the checked-in historical SQL migrations, and the current Supabase database state using read-only queries and security advisors.
 
-No production deployment, merge, live database query, or schema change was performed.
+No production schema or data was changed. No production deployment or merge was performed.
 
-## Findings
+## Important reconciliation: repository history vs live database
 
-### Critical — self-service signup can request the admin database role
+The historical checked-in migration `20260126000002_role_based_auth_setup.sql` is unsafe if replayed on a fresh environment: it copies `raw_user_meta_data.role` directly into `profiles.role` and accepts `admin`.
 
-Evidence:
-- `supabase/migrations/20260126000002_role_based_auth_setup.sql` reads `NEW.raw_user_meta_data->>'role'` in `public.handle_new_user()`.
-- The function accepts `admin` as a valid value and writes it directly into `profiles.role`.
-- The function is `SECURITY DEFINER`, so the insert runs with elevated database privileges.
-- The current UI maps the five account types to `user`, `agent`, or `merchant`, but this does not protect the database from a direct Supabase Auth signup request that supplies `role: "admin"`.
+However, read-only inspection of the currently active Supabase database on 2026-12-05 shows that the deployed `public.handle_new_user()` has since been replaced with a safer implementation:
 
-Impact: an attacker may bypass the UI and attempt to create an administrator account through the public signup endpoint.
+- It allowlists the five `user_type` values.
+- It maps `technician` to `agent`, `repair_shop` and `seller` to `merchant`, and `advertiser` / `visitor` to `user`.
+- It does not map user-controlled metadata to `admin`.
+- Its legacy fallback recognizes only `agent` and `merchant`; all other values become `visitor` and therefore the ordinary `user` role.
 
-Required remediation:
-1. Never derive privileged roles from `raw_user_meta_data`.
-2. In the signup trigger, always assign a non-privileged default role (or map only explicitly permitted non-admin roles).
-3. Grant administrator status only through a trusted server-side/admin-only workflow.
-4. Add a regression test proving a signup request with `role: "admin"` cannot create an admin profile.
-5. Verify with Supabase security advisors and a controlled test account before any production migration.
+Therefore the earlier claim that the CURRENT live signup trigger permits admin self-escalation is not supported by the current database state. The risk remains in the historical repository migration and must be neutralized in a forward migration / clean-install migration history before the repository is considered reproducible.
 
-### High — later storage policies broaden access beyond file ownership
+The live database migration history includes:
+- `20261203200153_fix_five_account_types_and_profile_role_protection`
+- `20261203200209_constrain_five_account_types`
+- `20261203200433_fix_profile_update_policy_without_recursive_rls`
 
-Evidence:
-- `supabase/migrations/20260220000001_security_audit_fixes.sql` introduces owner-prefixed upload/delete rules for `item-images`.
-- Later, `supabase/migrations/20261007214417_20261007000001_fix_functions_and_storage.sql` drops the owner-restricted upload policy and recreates it with only a bucket + authenticated-role check.
-- The same later migration creates authenticated update and delete policies scoped only to the bucket, not to the uploader's UID. PostgreSQL permissive policies are combined with OR, so a broad policy can defeat a stricter owner policy that remains in place.
+These entries explain why the current database differs from the older checked-in SQL.
 
-Impact: any authenticated user may be able to upload to arbitrary paths and update/delete other users' objects in the `item-images` bucket.
+## Current live Storage policy findings
 
-Required remediation:
-1. Enforce `(storage.foldername(name))[1] = auth.uid()::text` for upload, update, and delete.
-2. Keep public read-only access separate from authenticated write permissions.
-3. Ensure admin overrides are explicit and backed by the database's trusted admin role.
-4. Test cross-user access: user A must not update/delete user B's object.
+Read-only inspection of `storage.objects` policies shows:
 
-### Medium — account-role definitions are split across two models
+- Public read is enabled for the `item-images` and `store-images` buckets.
+- UPDATE and DELETE policies for both buckets check object ownership (`owner = auth.uid()`).
+- INSERT policies currently restrict writes to authenticated users and the bucket, but do not restrict the object path to a UID-prefixed folder.
 
-Evidence:
-- The UI defines five account types in `src/types/user.ts`.
-- Database authorization uses `user | agent | merchant | admin`.
-- `src/services/authService.ts` contains a separate registration path using `customer | importer | technician` and another path that writes the legacy `role` model.
-- The active registration page maps the five UI types to three database roles and stores the original `user_type` in auth metadata.
+The current policies do not show the earlier broad cross-user UPDATE/DELETE issue. The remaining hardening opportunity is to constrain upload paths after verifying every active upload call site and existing object path convention. Do not apply a path restriction until this compatibility check is complete.
 
-Impact: role semantics can drift between registration, profile creation, and dashboard rendering. This is not itself proof of privilege escalation, but it raises the risk of inconsistent authorization and account-specific functionality.
+## Supabase security advisor results (2026-12-05)
 
-Required remediation:
-1. Document one canonical mapping for all five account types.
-2. Keep authorization roles separate from descriptive account types.
-3. Remove or consolidate unused legacy registration paths only after confirming all call sites.
-4. Test each account type end-to-end, including its dashboard sections and denied actions.
+- Critical security findings: none returned.
+- Warning: 8 public SECURITY DEFINER functions are executable by anon; examples include counter / view functions and `owns_store`.
+- Warning: 9 SECURITY DEFINER functions are executable by authenticated users; these overlap with the anon findings and include `is_admin`.
+- Warning: leaked-password protection is disabled.
 
-### Positive controls observed
+These warnings require per-function call-site review before changing EXECUTE grants. Some counter functions are called by the client, so revoking access indiscriminately could break legitimate functionality. Enable leaked-password protection after checking the intended Auth configuration.
 
-- The active registration page uses the Supabase Auth signup flow and relies on the database trigger to create the profile rather than inserting a duplicate profile from the browser.
-- The admin dashboard checks the database profile role before rendering its contents.
-- The vendor dashboard checks authentication and redirects admin users to the admin dashboard.
-- The profile page updates the signed-in user's row using the current auth UID.
-- The AuthContext signs out accounts whose profile is explicitly marked inactive.
+## Account model
 
-## Phase 2 acceptance gates
+The active UI defines five account types. The database uses the separate authorization roles `user | agent | merchant | admin`. The current live trigger maps account types to non-admin authorization roles. Keep these concepts separate: `user_type` describes the account experience; `role` grants database permissions.
 
-- [ ] Signup cannot create an admin role through user-controlled metadata.
-- [ ] All five account types can register, confirm email where required, sign in, and reach the correct dashboard experience.
-- [ ] Direct URL access to admin-only features is denied for non-admin users.
-- [ ] Users cannot read, update, or delete another user's private profile or storage objects.
-- [ ] Profile, upload, listing, messaging, and admin actions are covered by RLS/storage regression tests.
-- [ ] Typecheck, production build, desktop/mobile E2E, and CI pass.
-- [ ] Any required SQL migration is reviewed and tested on an isolated Supabase environment before production.
+The legacy `.migration-backup/src/services/authService.ts` still contains registration paths that send role metadata and a fallback profile creation path that reads `user.user_metadata.role`. These paths need call-site verification and consolidation; the database must remain the authority and must never trust browser metadata for admin privileges.
 
-## Current status
+## Environment and verification limits
 
-This commit records the findings and acceptance gates only. The critical database fixes are intentionally not applied as frontend-only workarounds: they require a reviewed SQL migration and controlled database verification. The production site and live database remain unchanged.
+- Supabase production project reports `ACTIVE_HEALTHY`.
+- The only listed Supabase development branch is named `main` and reports `MIGRATIONS_FAILED`; it is not a usable isolated test target.
+- No new Supabase branch was created because branch creation can incur compute charges and requires cost confirmation.
+- Vercel preview for this audit commit reached `READY`.
+- This PR contains documentation only; no application or database fix is claimed as completed.
+- No test user was created and no destructive / write query was run against production.
+
+## Required next steps
+
+1. Reconcile the checked-in migration history with the migrations already applied to the live database; preserve a reproducible forward migration that guarantees the safe trigger behavior on fresh installs.
+2. Verify all active upload paths and then scope INSERT policies to the uploader's folder or owner.
+3. Review each SECURITY DEFINER function's intended callers, harden search_path and EXECUTE grants where appropriate, and preserve required client counter behavior.
+4. Enable leaked-password protection after confirming the Auth configuration.
+5. Test all five account types, including registration, email confirmation, sign-in, correct dashboard, profile edits, and forbidden admin routes.
+6. Run cross-user RLS / Storage tests against an isolated Supabase branch with working migrations.
+7. Run typecheck, production build, desktop/mobile E2E, and GitHub Actions; do not mark the phase complete until these pass.
+
+## Status
+
+Phase 2 security review is reconciled against the live database, but remediation and isolated verification are not complete. Production remains unchanged.
