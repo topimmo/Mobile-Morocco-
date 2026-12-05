@@ -195,7 +195,7 @@ test.describe('API Integration Tests', () => {
     
     // App should render even if data fetching fails
     await expect(page.locator('body')).toBeVisible();
-    await expect(page.locator('nav').first()).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('banner')).toBeVisible({ timeout: 15000 });
   });
 });
 
