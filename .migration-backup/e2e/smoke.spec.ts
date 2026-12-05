@@ -72,7 +72,7 @@ test.describe('Production Smoke Tests', () => {
     await expect(page.locator('body')).toBeVisible();
     
     // Check that the navigation is present (indicates React rendered)
-    await expect(page.locator('nav').first()).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('banner')).toBeVisible({ timeout: 10000 });
     
     // Ensure no blank page (check for some content)
     const bodyText = await page.textContent('body');
@@ -87,7 +87,7 @@ test.describe('Production Smoke Tests', () => {
     await page.waitForLoadState('networkidle');
     
     // Check that we're on the correct page (not 404)
-    await expect(page.locator('nav').first()).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('banner')).toBeVisible({ timeout: 10000 });
     
     // Verify the URL is correct
     expect(page.url()).toContain('/phones');
@@ -102,7 +102,7 @@ test.describe('Production Smoke Tests', () => {
     
     await page.waitForLoadState('networkidle');
     
-    await expect(page.locator('nav').first()).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('banner')).toBeVisible({ timeout: 10000 });
     
     expect(page.url()).toContain('/computers');
   });
@@ -112,7 +112,7 @@ test.describe('Production Smoke Tests', () => {
     
     await page.waitForLoadState('networkidle');
     
-    await expect(page.locator('nav').first()).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('banner')).toBeVisible({ timeout: 10000 });
     
     expect(page.url()).toContain('/repair-shops');
   });
@@ -157,7 +157,7 @@ test.describe('Production Smoke Tests', () => {
     await expect(
       page.getByRole('heading', { name: 'Cette page est introuvable' })
     ).toBeVisible();
-    await expect(page.locator('nav').first()).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('banner')).toBeVisible({ timeout: 10000 });
   });
 });
 
