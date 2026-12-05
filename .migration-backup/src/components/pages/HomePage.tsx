@@ -174,6 +174,14 @@ export function HomePage() {
               </div>
               <Button className="h-12 rounded-xl bg-[#D65B2A] px-7 text-white shadow-none hover:bg-[#B94A20] md:h-14">Rechercher</Button>
             </form>
+            <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-[#71808D]">
+              <span className="mr-1 font-semibold text-[#596675]">Populaire :</span>
+              {['iPhone', 'Samsung', 'Ordinateur', 'Accessoires'].map((term) => (
+                <Link key={term} to={`/search?q=${encodeURIComponent(term)}`} className="rounded-full border border-[#E7E2D9] bg-white/80 px-3 py-1.5 font-medium text-[#596675] transition-colors hover:border-[#D65B2A]/40 hover:bg-[#FFF4EE] hover:text-[#B94A20] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D65B2A]">
+                  {term}
+                </Link>
+              ))}
+            </div>
             <div className="mt-7 flex flex-wrap gap-x-7 gap-y-3 text-sm text-[#687482]">
               <span className="flex items-center gap-2"><Package className="h-4 w-4 text-[#D65B2A]" /> <strong className="text-[#17212B]">{platformStats.listings.toLocaleString('fr-MA')}</strong> annonces</span>
               <span className="flex items-center gap-2"><Store className="h-4 w-4 text-[#D65B2A]" /> <strong className="text-[#17212B]">{platformStats.stores.toLocaleString('fr-MA')}</strong> boutiques</span>
@@ -195,9 +203,9 @@ export function HomePage() {
                   <div><p className="text-xs text-[#64766C]">ORDINATEURS</p><p className="mt-1 text-lg font-bold text-[#17212B]">Le bon outil.</p></div>
                 </div>
               </div>
-              <div className="mt-3 flex items-center justify-between rounded-xl border border-[#E7E2D9] bg-[#F4F0E8] px-4 py-3 text-sm text-[#17212B]">
-                <span>Comparer jusqu’à 3 appareils</span><ArrowRight className="h-4 w-4 text-[#F28A58]" />
-              </div>
+              <Link to="/compare" className="mt-3 flex items-center justify-between rounded-xl border border-[#E7E2D9] bg-[#F4F0E8] px-4 py-3 text-sm font-semibold text-[#17212B] transition hover:border-[#D65B2A]/40 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D65B2A]">
+                <span>Comparer jusqu’à 3 appareils</span><ArrowRight className="h-4 w-4 text-[#D65B2A]" />
+              </Link>
             </div>
             <div className="absolute -bottom-5 -left-4 hidden rounded-xl border border-[#E7E2D9] bg-white px-4 py-3 shadow-lg sm:block">
               <p className="text-xs text-[#74808C]">Une plateforme</p><p className="text-sm font-bold text-[#17212B]">Pensée pour le Maroc</p>
