@@ -65,9 +65,11 @@ A source review of the active Vite route tree and account components found:
 - The dashboard sidebar and content sections derive available views from `profiles.user_type`. The current mapping is: repair_shop (repair/products), seller (products/store), technician (services), advertiser (ads), visitor (personal browsing hub).
 - The profile editor updates personal fields only and displays the authorization role as read-only. Admin user management can change activation and verification flags but does not expose role or admin privilege editing.
 
-### Confirmed code-level hardening item
+### Initial session hydration timeout — implemented
 
-`AuthContext.signIn()` bounds its profile fetch with a 10-second timeout, but the initial `checkSession()` path does not apply an equivalent timeout to either `getUser()` or the profile query. If a request stalls, the provider's initial `loading` state may remain true and account pages can remain on a spinner. Add a bounded timeout and explicit fallback/error state to the initial session hydration path, then verify refresh and slow-network behavior in browser E2E before release.
+The branch now applies a 10-second timeout to both `supabase.auth.getUser()` and the initial profile query in `AuthContext.checkSession()`. If the profile request times out after authentication succeeds, the provider retains the authenticated identity with a null profile (which grants no elevated privileges), logs the failure, and releases the initial loading state. A later `refreshProfile()` can hydrate the profile after connectivity recovers.
+
+The change passed TypeScript typecheck and production build in the isolated sandbox. Browser verification of refresh and slow-network behavior remains blocked by missing Chromium system libraries in that sandbox and is still a release gate.
 
 ### What this review does not prove
 
@@ -79,7 +81,7 @@ Source inspection does not prove that all five account types can complete signup
 - The only listed Supabase development branch is named `main` and reports `MIGRATIONS_FAILED`; it is not a usable isolated test target.
 - No new Supabase branch was created because branch creation can incur compute charges and requires cost confirmation.
 - Vercel preview for this audit commit reached `READY`.
-- This PR contains documentation only; no application or database fix is claimed as completed.
+- This PR includes a frontend-only 10-second initial auth hydration timeout guard plus audit documentation. No database migration, production schema, or production data was changed.
 - No test user was created and no destructive / write query was run against production.
 
 ## Required next steps
@@ -123,3 +125,13 @@ After the latest branch commit, the dependency repair was repeated from a fresh 
 Browser verification was attempted with the 106 desktop/mobile Playwright tests. The first attempt lacked the Chromium executable. Chromium downloaded successfully, but the browser could not start because the sandbox image lacks required Linux shared libraries (including NSS, ATK, X11, and GBM); installing system dependencies was unavailable because the image has no `apt-get`. Therefore **0/106 browser assertions are claimed as passed** in this pass; this is an environment blocker, not evidence that the app assertions passed or failed.
 
 The regenerated lockfile remains only in the temporary sandbox and is **not committed to this branch**. The branch's checked-in lockfile still requires transfer/reconciliation. No 1,000-user load test was run. No production code, database, DNS, or deployment was changed.
+
+
+## Auth hydration implementation follow-up (2026-12-05)
+
+Commit `952afda4373b631734f206c13a209a1d5fb77a1f` adds the initial-session timeout guard described above. After syncing that commit into the isolated sandbox:
+- `npm run typecheck` passed.
+- `npm run build` passed.
+- `git diff --check` passed.
+- Targeted ESLint reported **0 errors and 1 existing Fast Refresh warning** in `AuthContext.tsx` (`react-refresh/only-export-components`); the command with `--max-warnings 0` therefore exits non-zero.
+- Browser E2E remains unverified: the sandbox cannot launch Chromium because required OS shared libraries are unavailable. Do not count the 106 attempted cases as passing.
