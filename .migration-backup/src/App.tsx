@@ -59,6 +59,9 @@ function App() {
                 <Route path="/" element={<HomePage />} />
                 <Route path="/home" element={<HomePage />} />
                 <Route path="/category" element={<CategoryPage />} />
+                {/* Backward-compatible marketplace directory URLs used by footer and old bookmarks. */}
+                <Route path="/categories" element={<CategoryPage />} />
+                <Route path="/listings" element={<CategoryPage />} />
                 <Route path="/category/:slug" element={<CategoryPage />} />
                 <Route path="/phones" element={<CategoryPage />} />
                 <Route path="/phone-parts" element={<CategoryPage />} />
@@ -68,12 +71,15 @@ function App() {
                 <Route path="/computer-parts" element={<CategoryPage />} />
                 <Route path="/equipment" element={<CategoryPage />} />
                 <Route path="/listing/:id" element={<ProductPage />} />
+                <Route path="/listing/:id/:slug" element={<ProductPage />} />
                 <Route path="/product" element={<ProductPage />} />
                 <Route path="/search" element={<SearchResultsPage />} />
                 <Route path="/stores" element={<StoresPage />} />
                 <Route path="/repair/phones" element={<ServicesPage />} />
                 <Route path="/services" element={<ServicesPage />} />
                 <Route path="/repair-shops" element={<RepairShopsPage />} />
+                <Route path="/repair-shop/:id/:slug" element={<VendorProfilePage />} />
+                <Route path="/technicians" element={<RepairShopsPage />} />
                 <Route path="/computer-repair" element={<ServicesPage />} />
                 <Route path="/repair/computers" element={<ServicesPage />} />
                 <Route path="/seller/:id" element={<VendorProfilePage />} />
