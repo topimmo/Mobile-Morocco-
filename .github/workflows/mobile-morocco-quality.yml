@@ -20,7 +20,7 @@ concurrency:
 jobs:
   build-and-e2e:
     name: TypeScript, production build and browser tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     defaults:
       run:
