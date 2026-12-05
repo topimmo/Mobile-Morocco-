@@ -73,7 +73,7 @@ export function runWhenIdle(callback: () => void, timeout = 2000) {
  */
 export function batchUpdates<T>(updates: (() => void)[]): void {
   if ('unstable_batchedUpdates' in window) {
-    // @ts-expect-error - React experimental feature is added by the runtime when available
+    // @ts-ignore - React experimental feature
     window.unstable_batchedUpdates(() => {
       updates.forEach(update => update());
     });
@@ -234,4 +234,8 @@ export function useStableCallback<T extends (...args: any[]) => any>(
   callbackRef.current = callback;
 
   const stableCallback = ((...args: any[]) => {
- 
+    return callbackRef.current(...args);
+  }) as T;
+
+  return stableCallback;
+}
