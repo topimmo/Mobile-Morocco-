@@ -65,13 +65,13 @@ function updateMeta(html, title, description, canonical, schema) {
     const tag = `<meta ${attribute}="${key}" content="${esc(content)}" />`;
     return pattern.test(source) ? source.replace(pattern, tag) : source.replace('</head>', `  ${tag}\\n</head>`);
   };
-  let output = html.replace(/<title>.*?<\\/title>/is, `<title>${esc(title)} | Mobile Morocco</title>`);
+  let output = html.replace(/<title>.*?<\/title>/is, `<title>${esc(title)} | Mobile Morocco</title>`);
   output = setMeta(output, 'name', 'description', description);
   output = setMeta(output, 'property', 'og:title', title);
   output = setMeta(output, 'property', 'og:description', description);
   output = setMeta(output, 'property', 'og:url', canonical);
-  output = output.replace(/<link\\s+rel=["']canonical["'][^>]*>/i, `<link rel="canonical" href="${esc(canonical)}" />`);
-  output = output.replace(/<script type="application\\/ld\\+json">[\\s\\S]*?<\\/script>/i, '');
+  output = output.replace(/<link\s+rel=["']canonical["'][^>]*>/i, `<link rel="canonical" href="${esc(canonical)}" />`);
+  output = output.replace(/<script type="application\/ld\\+json">[\\s\\S]*?<\\/script>/i, '');
   output = output.replace('</head>', `<script type="application/ld+json">${jsonLd(schema)}</script>\\n</head>`);
   return output;
 }
@@ -79,7 +79,7 @@ function updateMeta(html, title, description, canonical, schema) {
 async function writeRoute(baseHtml, route, title, description, cards, schema, intro = '') {
   const html = updateMeta(baseHtml, title, description, `${SITE}${route === '/' ? '' : route}`, schema)
     .replace('<div id="root">', `<div id="root">${pageContent(title, description, cards, intro)}`);
-  const target = route === '/' ? path.join(DIST, 'index.html') : path.join(DIST, route.replace(/^\\//, ''), 'index.html');
+  const target = route === '/' ? path.join(DIST, 'index.html') : path.join(DIST, route.replace(/^\//, ''), 'index.html');
   await mkdir(path.dirname(target), { recursive: true });
   await writeFile(target, html, 'utf8');
 }
