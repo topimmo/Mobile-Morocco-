@@ -4,6 +4,13 @@ on:
   push:
     branches:
       - design/mobile-morocco-premium-identity
+      - chore/**
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".migration-backup/**"
+      - ".github/workflows/mobile-morocco-quality.yml"
 
 permissions:
   contents: read
