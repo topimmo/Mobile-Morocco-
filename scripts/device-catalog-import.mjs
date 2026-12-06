@@ -141,10 +141,47 @@ async function getOrCreateCatalogRecord(baseUrl, serviceKey, record) {
   return existing[0].id;
 }
 
+async function findExistingSourceCatalogId(baseUrl, serviceKey, record) {
+  const query = new URLSearchParams({
+    select: "device_catalog_id",
+    source_provider: `eq.${record.source.source_provider}`,
+    source_record_id: `eq.${record.source.source_record_id}`,
+    limit: "1",
+  });
+  const rows = await requestJson(baseUrl, serviceKey, `/rest/v1/device_catalog_sources?${query}`);
+  return rows[0]?.device_catalog_id ?? null;
+}
+
+async function findPrimaryCatalogId(baseUrl, serviceKey, record) {
+  const query = new URLSearchParams({
+    select: "id",
+    primary_source_provider: `eq.${record.primary_source_provider}`,
+    primary_source_record_id: `eq.${record.primary_source_record_id}`,
+    limit: "1",
+  });
+  const rows = await requestJson(baseUrl, serviceKey, `/rest/v1/device_catalog?${query}`);
+  return rows[0]?.id ?? null;
+}
+
+async function assertSourceLinkCompatible(baseUrl, serviceKey, record) {
+  const linkedCatalogId = await findExistingSourceCatalogId(baseUrl, serviceKey, record);
+  if (!linkedCatalogId) return;
+
+  const primaryCatalogId = await findPrimaryCatalogId(baseUrl, serviceKey, record);
+  if (!primaryCatalogId || primaryCatalogId !== linkedCatalogId) {
+    throw new Error(
+      `Source ${record.source.source_provider}:${record.source.source_record_id} is already linked to a different catalog record; refusing to create or relink a duplicate.`
+    );
+  }
+}
+
 export async function importRecords(records, { baseUrl, serviceKey }) {
   if (!baseUrl || !serviceKey) throw new Error("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required with --apply.");
   let createdSources = 0;
   for (const record of records) {
+    // Detect a stale/conflicting source link before creating a catalog row.
+    await assertSourceLinkCompatible(baseUrl, serviceKey, record);
+
     const catalogId = await getOrCreateCatalogRecord(baseUrl, serviceKey, record);
     const sourceQuery = new URLSearchParams({ on_conflict: "source_provider,source_record_id" });
     await requestJson(baseUrl, serviceKey, `/rest/v1/device_catalog_sources?${sourceQuery}`, {
@@ -160,6 +197,15 @@ export async function importRecords(records, { baseUrl, serviceKey }) {
         verification_status: "unverified",
       }),
     });
+
+    // ignore-duplicates may silently retain a source row linked elsewhere.
+    // Read it back and fail closed rather than reporting a false success.
+    const linkedCatalogId = await findExistingSourceCatalogId(baseUrl, serviceKey, record);
+    if (linkedCatalogId !== catalogId) {
+      throw new Error(
+        `Source ${record.source.source_provider}:${record.source.source_record_id} is not linked to the expected catalog record; import stopped.`
+      );
+    }
     createdSources += 1;
   }
   return { processed: records.length, sourceRowsAttempted: createdSources };
