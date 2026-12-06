@@ -3,9 +3,9 @@
 
 BEGIN;
 
-REVOKE UPDATE ON TABLE public.job_applications FROM anon, authenticated;
+REVOKE UPDATE ON TABLE public.job_applications FROM PUBLIC, anon, authenticated;
 REVOKE UPDATE (id, job_id, technician_id, cover_note, status, created_at, updated_at)
-  ON TABLE public.job_applications FROM anon, authenticated;
+  ON TABLE public.job_applications FROM PUBLIC, anon, authenticated;
 GRANT UPDATE (status) ON TABLE public.job_applications TO authenticated;
 
 DROP POLICY IF EXISTS job_applications_creator_update ON public.job_applications;
@@ -48,23 +48,35 @@ GRANT EXECUTE ON FUNCTION public.owns_store(uuid) TO authenticated;
 DROP POLICY IF EXISTS "owners delete item images" ON storage.objects;
 CREATE POLICY "owners delete item images"
   ON storage.objects FOR DELETE TO authenticated
-  USING (bucket_id = 'item-images' AND owner_id = (SELECT auth.uid())::text);
+  USING (
+    bucket_id = 'item-images'
+    AND (owner_id = (SELECT auth.uid())::text OR (owner_id IS NULL AND owner = (SELECT auth.uid())))
+  );
 
 DROP POLICY IF EXISTS "owners update item images" ON storage.objects;
 CREATE POLICY "owners update item images"
   ON storage.objects FOR UPDATE TO authenticated
-  USING (bucket_id = 'item-images' AND owner_id = (SELECT auth.uid())::text)
+  USING (
+    bucket_id = 'item-images'
+    AND (owner_id = (SELECT auth.uid())::text OR (owner_id IS NULL AND owner = (SELECT auth.uid())))
+  )
   WITH CHECK (bucket_id = 'item-images' AND owner_id = (SELECT auth.uid())::text);
 
 DROP POLICY IF EXISTS "owners delete store images" ON storage.objects;
 CREATE POLICY "owners delete store images"
   ON storage.objects FOR DELETE TO authenticated
-  USING (bucket_id = 'store-images' AND owner_id = (SELECT auth.uid())::text);
+  USING (
+    bucket_id = 'store-images'
+    AND (owner_id = (SELECT auth.uid())::text OR (owner_id IS NULL AND owner = (SELECT auth.uid())))
+  );
 
 DROP POLICY IF EXISTS "owners update store images" ON storage.objects;
 CREATE POLICY "owners update store images"
   ON storage.objects FOR UPDATE TO authenticated
-  USING (bucket_id = 'store-images' AND owner_id = (SELECT auth.uid())::text)
+  USING (
+    bucket_id = 'store-images'
+    AND (owner_id = (SELECT auth.uid())::text OR (owner_id IS NULL AND owner = (SELECT auth.uid())))
+  )
   WITH CHECK (bucket_id = 'store-images' AND owner_id = (SELECT auth.uid())::text);
 
 -- Each uploaded image must be under the uploader's UUID and an owned record UUID.
