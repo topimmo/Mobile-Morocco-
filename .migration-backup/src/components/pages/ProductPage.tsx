@@ -24,6 +24,7 @@ type ProductDetail = {
   views: number;
   postedDate: string;
   description: string;
+  phoneDetails: Record<string, unknown>;
   specs: { label: string; value: string }[];
   location: string;
   categoryPath: string;
@@ -90,7 +91,7 @@ export function ProductPage() {
         return;
       }
 
-      const select = 'id,item_type,title_ar,title_fr,price,currency,condition,description_ar,description_fr,brand,model,created_at,view_count,neighborhood_custom,phone,whatsapp,images:item_images(image_url,sort_order),store:stores(id,user_id,name_ar,name_fr,store_type,phone,whatsapp,address_ar,address_fr,status,rating_avg,rating_count,created_at),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)';
+      const select = 'id,item_type,title_ar,title_fr,price,currency,condition,description_ar,description_fr,brand,model,phone_details,created_at,view_count,neighborhood_custom,phone,whatsapp,images:item_images(image_url,sort_order),store:stores(id,user_id,name_ar,name_fr,store_type,phone,whatsapp,address_ar,address_fr,status,rating_avg,rating_count,created_at),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)';
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
       const result = isUuid
         ? await supabase.from('items').select(select).eq('id', id).eq('status', 'approved').maybeSingle()
@@ -111,13 +112,31 @@ export function ProductPage() {
       void supabase.rpc('increment_item_counter', { p_item_id: item.id, p_counter_type: 'view' });
       const location = [item.city?.name_fr, item.neighborhood?.name || item.neighborhood_custom].filter(Boolean).join(' · ') || store?.address_fr || 'Maroc';
       const images = [...(item.images || [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)).map(image => image.image_url);
+      const phoneDetails = item.item_type === 'phone' && item.phone_details && typeof item.phone_details === 'object'
+        ? item.phone_details as Record<string, unknown>
+        : {};
+      const phoneLabels: Record<string, string> = {
+        color: 'Couleur', storage: 'Stockage', ram: 'Mémoire RAM', processor: 'Processeur',
+        screen_size: 'Taille de l’écran', screen_resolution: 'Résolution de l’écran',
+        refresh_rate: 'Taux de rafraîchissement', rear_camera: 'Caméra arrière',
+        front_camera: 'Caméra frontale', battery_capacity: 'Capacité de la batterie',
+        battery_health: 'État de la batterie', operating_system: 'Système d’exploitation',
+        network: 'Réseau', sim_type: 'Type de SIM', warranty: 'Garantie',
+        accessories: 'Accessoires', repaired_before: 'Déjà réparé', condition_notes: 'État / défauts',
+      };
       const specs = [
         ...(item.brand ? [{ label: 'Marque', value: item.brand }] : []),
         ...(item.model ? [{ label: 'Modèle', value: item.model }] : []),
-        { label: 'Catégorie', value: item.item_type },
+        { label: 'Catégorie', value: item.item_type === 'phone' ? 'Téléphone' : item.item_type },
         { label: 'État', value: mapCondition(item.condition) },
+        ...Object.entries(phoneDetails).flatMap(([key, rawValue]) => {
+          if (!(key in phoneLabels) || rawValue == null || rawValue === '') return [];
+          const value = Array.isArray(rawValue) ? rawValue.join(', ') : String(rawValue);
+          if (!value.trim()) return [];
+          return [{ label: phoneLabels[key], value: key === 'repaired_before' ? (value === 'yes' || value === 'true' ? 'Oui' : 'Non') : value }];
+        }),
         ...(item.city?.name_fr ? [{ label: 'Ville', value: item.city.name_fr }] : []),
-    ...((item.neighborhood?.name || item.neighborhood_custom) ? [{ label: 'Quartier', value: item.neighborhood?.name || item.neighborhood_custom }] : []),
+        ...((item.neighborhood?.name || item.neighborhood_custom) ? [{ label: 'Quartier', value: item.neighborhood?.name || item.neighborhood_custom }] : []),
       ];
       setListing({
         id: item.id,
@@ -130,6 +149,7 @@ export function ProductPage() {
         views: (item.view_count || 0) + 1,
         postedDate: item.created_at ? new Date(item.created_at).toLocaleDateString('fr-MA') : '—',
         description: item.description_fr || item.description_ar || 'Aucune description disponible.',
+        phoneDetails,
         specs,
         location,
         categoryPath: mapCategory(item.item_type),
