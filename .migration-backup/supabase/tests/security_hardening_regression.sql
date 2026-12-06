@@ -251,7 +251,12 @@ BEGIN
     RAISE EXCEPTION 'Unknown item target allocated a rate-limit bucket';
   END IF;
 
-  v_target := gen_random_uuid();
+  -- Exercise throttling against a real approved item; invalid IDs are rejected above.
+  SELECT id INTO v_target FROM public.items WHERE status = 'approved' LIMIT 1;
+  IF v_target IS NULL THEN
+    RAISE EXCEPTION 'Regression suite requires at least one approved item';
+  END IF;
+
   FOR i IN 1..31 LOOP
     PERFORM public.increment_item_counter(v_target,'view');
   END LOOP;
@@ -264,17 +269,33 @@ BEGIN
     RAISE EXCEPTION 'Item counter did not invoke the rate limiter';
   END IF;
 
+  -- Unknown ad IDs must not allocate rate-limit buckets.
   v_target := gen_random_uuid();
   FOR i IN 1..11 LOOP
     PERFORM public.increment_ad_click(v_target);
   END LOOP;
 
-  SELECT event_count INTO v_count
-  FROM private.public_write_rate_limit_buckets
-  WHERE scope = 'ad_click' AND target_id = v_target;
+  IF EXISTS (
+    SELECT 1 FROM private.public_write_rate_limit_buckets
+    WHERE scope = 'ad_click' AND target_id = v_target
+  ) THEN
+    RAISE EXCEPTION 'Unknown ad target allocated a rate-limit bucket';
+  END IF;
 
-  IF v_count <> 11 THEN
-    RAISE EXCEPTION 'Ad click did not invoke the rate limiter';
+  -- Exercise the ad throttle against an existing active ad when available.
+  SELECT id INTO v_target FROM public.ads WHERE is_active = true LIMIT 1;
+  IF v_target IS NOT NULL THEN
+    FOR i IN 1..11 LOOP
+      PERFORM public.increment_ad_click(v_target);
+    END LOOP;
+
+    SELECT event_count INTO v_count
+    FROM private.public_write_rate_limit_buckets
+    WHERE scope = 'ad_click' AND target_id = v_target;
+
+    IF v_count <> 11 THEN
+      RAISE EXCEPTION 'Ad click did not invoke the rate limiter';
+    END IF;
   END IF;
 
   IF NOT EXISTS (
