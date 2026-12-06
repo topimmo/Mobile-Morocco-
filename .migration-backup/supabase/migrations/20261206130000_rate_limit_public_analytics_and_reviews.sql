@@ -64,8 +64,8 @@ BEGIN
   );
 
   -- Trust only the edge-provided Cloudflare client IP. Do not trust arbitrary
-  -- X-Forwarded-For values supplied by callers; if the trusted header is absent,
-  -- anonymous writes share one conservative fallback bucket.
+  -- X-Forwarded-For values supplied by callers. If the trusted header is absent,
+  -- fall back to the authenticated user ID or best-effort client headers.
   v_ip := NULLIF(btrim(v_headers->>'cf-connecting-ip'), '');
 
   IF v_ip IS NULL THEN
@@ -130,7 +130,7 @@ DECLARE
   v_headers jsonb;
   v_allowed boolean;
 BEGIN
-  IF COALESCE(auth.role(), '') = 'service_role' THEN
+  IF COALESCE(auth.jwt()->>'role', '') = 'service_role' THEN
     RETURN NEW;
   END IF;
 
