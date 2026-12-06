@@ -36,10 +36,14 @@ Run:
 
 ```bash
 node --test scripts/device-catalog-import.test.mjs
-node scripts/device-catalog-import.mjs --input scripts/device-catalog.sample.json
+node scripts/device-catalog-import.mjs --input scripts/device-catalog-validation.sample.json
 ```
 
+The validation fixture contains one clearly synthetic record using `example.org` and a test-only license marker. It exists only to exercise the dry-run path; it is not real device data and must never be imported with `--apply`. The production import sample remains empty.
+
 The importer defaults to dry-run and validates the entire file before any write. It rejects duplicate provider/source IDs and duplicate normalized canonical device keys within a batch, invalid source URLs, missing license attribution and malformed specifications. Unicode letters and digits are preserved in normalized keys, including Arabic model/brand text. This batch check does not replace a database-wide deduplication review before a pilot.
+
+The GitHub Actions workflow runs these tests and the synthetic dry-run on pull requests affecting the catalog importer and on every push to `main`, using Node.js 20.
 
 ## 4. Import only after staging validation
 
