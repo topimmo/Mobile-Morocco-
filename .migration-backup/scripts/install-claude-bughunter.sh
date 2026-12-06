@@ -13,8 +13,20 @@ fi
 
 mkdir -p "$(dirname "$INSTALL_DIR")"
 
+if [ -e "$INSTALL_DIR" ] && [ ! -d "$INSTALL_DIR/.git" ]; then
+  echo "Install path exists but is not a Git checkout: $INSTALL_DIR" >&2
+  echo "Choose another CLAUDE_BUGHUNTER_DIR or move that path first." >&2
+  exit 1
+fi
+
 if [ ! -d "$INSTALL_DIR/.git" ]; then
   git clone --filter=blob:none "$REPO_URL" "$INSTALL_DIR"
+fi
+
+ACTUAL_REMOTE="$(git -C "$INSTALL_DIR" remote get-url origin)"
+if [ "$ACTUAL_REMOTE" != "$REPO_URL" ]; then
+  echo "Refusing to use an unexpected Git remote at $INSTALL_DIR" >&2
+  exit 1
 fi
 
 if [ -n "$(git -C "$INSTALL_DIR" status --porcelain)" ]; then
