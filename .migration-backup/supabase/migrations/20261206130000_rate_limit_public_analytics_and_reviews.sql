@@ -1,0 +1,267 @@
+-- Rate-limit public analytics RPCs and anonymous review/event inserts.
+-- Limits are keyed by a salted hash of the proxy-provided client IP, target and scope.
+-- No raw IP address is persisted. Over-limit analytics events are dropped without
+-- failing the page request; over-limit review inserts return no inserted row.
+
+BEGIN;
+
+CREATE SCHEMA IF NOT EXISTS private AUTHORIZATION postgres;
+REVOKE ALL ON SCHEMA private FROM PUBLIC, anon, authenticated;
+
+CREATE TABLE IF NOT EXISTS private.public_write_rate_limit_config (
+  singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton),
+  hash_salt text NOT NULL
+);
+
+INSERT INTO private.public_write_rate_limit_config (singleton, hash_salt)
+VALUES (true, gen_random_uuid()::text)
+ON CONFLICT (singleton) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS private.public_write_rate_limit_buckets (
+  scope text NOT NULL,
+  target_id uuid NOT NULL,
+  ip_hash text NOT NULL,
+  window_start timestamptz NOT NULL,
+  event_count integer NOT NULL DEFAULT 0,
+  PRIMARY KEY (scope, target_id, ip_hash)
+);
+
+ALTER TABLE private.public_write_rate_limit_config ENABLE ROW LEVEL SECURITY;
+ALTER TABLE private.public_write_rate_limit_buckets ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE private.public_write_rate_limit_config FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE private.public_write_rate_limit_buckets FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION private.consume_public_write_limit(
+  p_scope text,
+  p_target_id uuid,
+  p_max_events integer,
+  p_window_seconds integer
+)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, private, auth, extensions, pg_temp
+AS $function$
+DECLARE
+  v_headers jsonb;
+  v_ip text;
+  v_salt text;
+  v_ip_hash text;
+  v_window_start timestamptz;
+  v_count integer;
+BEGIN
+  IF p_scope IS NULL OR p_target_id IS NULL
+     OR p_max_events < 1 OR p_window_seconds < 1 THEN
+    RETURN false;
+  END IF;
+
+  v_headers := COALESCE(
+    NULLIF(current_setting('request.headers', true), '')::jsonb,
+    '{}'::jsonb
+  );
+
+  v_ip := COALESCE(
+    NULLIF(btrim(v_headers->>'cf-connecting-ip'), ''),
+    NULLIF(btrim(v_headers->>'x-real-ip'), ''),
+    NULLIF(btrim(split_part(COALESCE(v_headers->>'x-forwarded-for', ''), ',', 1)), '')
+  );
+
+  IF v_ip IS NULL THEN
+    v_ip := 'fallback:' || COALESCE(
+      auth.uid()::text,
+      NULLIF(v_headers->>'user-agent', ''),
+      NULLIF(v_headers->>'x-client-info', ''),
+      'unknown-client'
+    );
+  END IF;
+
+  SELECT c.hash_salt
+    INTO STRICT v_salt
+  FROM private.public_write_rate_limit_config c
+  WHERE c.singleton = true;
+
+  v_ip_hash := encode(
+    extensions.digest(convert_to(v_ip || ':' || v_salt, 'UTF8'), 'sha256'),
+    'hex'
+  );
+
+  v_window_start := to_timestamp(
+    floor(extract(epoch FROM clock_timestamp()) / p_window_seconds) * p_window_seconds
+  );
+
+  INSERT INTO private.public_write_rate_limit_buckets AS current_bucket
+    (scope, target_id, ip_hash, window_start, event_count)
+  VALUES
+    (p_scope, p_target_id, v_ip_hash, v_window_start, 1)
+  ON CONFLICT (scope, target_id, ip_hash)
+  DO UPDATE SET
+    window_start = EXCLUDED.window_start,
+    event_count = CASE
+      WHEN current_bucket.window_start = EXCLUDED.window_start
+        THEN current_bucket.event_count + 1
+      ELSE 1
+    END
+  RETURNING event_count INTO v_count;
+
+  RETURN v_count <= p_max_events;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION private.consume_public_write_limit(text, uuid, integer, integer)
+  FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION private.enforce_public_write_rate_limit()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, private, auth, extensions, pg_temp
+AS $function$
+DECLARE
+  v_headers jsonb;
+  v_allowed boolean;
+BEGIN
+  IF TG_TABLE_NAME = 'store_reviews' THEN
+    v_allowed := private.consume_public_write_limit(
+      'store_review',
+      NEW.store_id,
+      3,
+      3600
+    );
+
+    IF NOT v_allowed THEN
+      RETURN NULL;
+    END IF;
+
+    NEW.reviewer_name := left(btrim(NEW.reviewer_name), 120);
+    IF NEW.comment IS NOT NULL THEN
+      NEW.comment := left(NEW.comment, 2000);
+    END IF;
+
+    RETURN NEW;
+  END IF;
+
+  IF TG_TABLE_NAME = 'ad_events' THEN
+    v_allowed := private.consume_public_write_limit(
+      'ad_event:' || COALESCE(NEW.event_type, 'unknown'),
+      NEW.campaign_id,
+      40,
+      60
+    );
+
+    IF NOT v_allowed THEN
+      RETURN NULL;
+    END IF;
+
+    v_headers := COALESCE(
+      NULLIF(current_setting('request.headers', true), '')::jsonb,
+      '{}'::jsonb
+    );
+    NEW.created_at := now();
+    NEW.ip_address := NULL;
+    NEW.user_agent := left(COALESCE(v_headers->>'user-agent', ''), 512);
+    NEW.page := left(btrim(NEW.page), 120);
+    NEW.slot := left(btrim(NEW.slot), 80);
+    RETURN NEW;
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION private.enforce_public_write_rate_limit()
+  FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS zz_public_write_rate_limit ON public.store_reviews;
+CREATE TRIGGER zz_public_write_rate_limit
+  BEFORE INSERT ON public.store_reviews
+  FOR EACH ROW
+  EXECUTE FUNCTION private.enforce_public_write_rate_limit();
+
+DROP TRIGGER IF EXISTS zz_public_write_rate_limit ON public.ad_events;
+CREATE TRIGGER zz_public_write_rate_limit
+  BEFORE INSERT ON public.ad_events
+  FOR EACH ROW
+  EXECUTE FUNCTION private.enforce_public_write_rate_limit();
+
+-- The existing SECURITY DEFINER RPCs are intentional public analytics endpoints.
+-- Keep their narrow table/column allowlists, and add per-IP/per-target throttling.
+CREATE OR REPLACE FUNCTION public.bump_counter(
+  p_table text,
+  p_id uuid,
+  p_type text
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $function$
+DECLARE
+  v_column text;
+  v_limit integer;
+BEGIN
+  v_column := CASE p_type
+    WHEN 'view' THEN 'view_count'
+    WHEN 'whatsapp' THEN 'whatsapp_clicks'
+    WHEN 'phone' THEN 'phone_clicks'
+  END;
+
+  IF v_column IS NULL
+     OR p_table NOT IN ('stores', 'items', 'repair_services', 'repair_shops', 'listings') THEN
+    RETURN;
+  END IF;
+
+  v_limit := CASE WHEN p_type = 'view' THEN 30 ELSE 10 END;
+
+  IF NOT private.consume_public_write_limit(
+    'counter:' || p_table || ':' || p_type,
+    p_id,
+    v_limit,
+    60
+  ) THEN
+    RETURN;
+  END IF;
+
+  EXECUTE format(
+    'UPDATE public.%I SET %I = COALESCE(%I, 0) + 1 WHERE id = $1 AND status = ''approved''',
+    p_table,
+    v_column,
+    v_column
+  ) USING p_id;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.increment_ad_click(p_ad_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $function$
+BEGIN
+  IF NOT private.consume_public_write_limit('ad_click', p_ad_id, 10, 60) THEN
+    RETURN;
+  END IF;
+
+  UPDATE public.ads
+  SET clicks = COALESCE(clicks, 0) + 1
+  WHERE id = p_ad_id AND is_active = true;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.increment_ad_impression(p_ad_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $function$
+BEGIN
+  IF NOT private.consume_public_write_limit('ad_impression', p_ad_id, 40, 60) THEN
+    RETURN;
+  END IF;
+
+  UPDATE public.ads
+  SET impressions = COALESCE(impressions, 0) + 1
+  WHERE id = p_ad_id AND is_active = true;
+END;
+$function$;
+
+COMMIT;
