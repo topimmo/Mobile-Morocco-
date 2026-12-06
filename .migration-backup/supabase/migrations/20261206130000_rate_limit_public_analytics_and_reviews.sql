@@ -26,6 +26,9 @@ CREATE TABLE IF NOT EXISTS private.public_write_rate_limit_buckets (
   PRIMARY KEY (scope, target_id, ip_hash)
 );
 
+CREATE INDEX IF NOT EXISTS public_write_rate_limit_buckets_window_idx
+  ON private.public_write_rate_limit_buckets (window_start);
+
 ALTER TABLE private.public_write_rate_limit_config ENABLE ROW LEVEL SECURITY;
 ALTER TABLE private.public_write_rate_limit_buckets ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE private.public_write_rate_limit_config FROM PUBLIC, anon, authenticated;
@@ -102,6 +105,12 @@ BEGIN
       ELSE 1
     END
   RETURNING event_count INTO v_count;
+
+  -- Opportunistic bounded cleanup keeps the private throttle table from growing forever.
+  IF random() < 0.01 THEN
+    DELETE FROM private.public_write_rate_limit_buckets
+    WHERE window_start < now() - interval '48 hours';
+  END IF;
 
   RETURN v_count <= p_max_events;
 END;
