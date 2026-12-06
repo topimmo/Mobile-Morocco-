@@ -49,7 +49,7 @@ Set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in a secure local environment
 node scripts/device-catalog-import.mjs --input ./path/to/approved-batch.json --apply
 ```
 
-The importer uses provider-scoped identities and `ignore-duplicates` so a rerun does not overwrite existing catalog specifications. Source rows are likewise inserted idempotently. A failed multi-record run may have completed earlier records; rerun safely after resolving the error.
+The importer uses provider-scoped identities and `ignore-duplicates` so a rerun does not overwrite existing catalog specifications. Before creating a catalog row, it checks whether the source identity is already linked to a different catalog record and stops without writing if the mapping conflicts. After the source insert, it reads the mapping back and confirms that it points to the expected catalog row; it never treats a silently ignored conflicting insert as success. A failed multi-record run may have completed earlier records; rerun after resolving the reported conflict.
 
 ## 5. Acceptance checks before considering production
 
