@@ -53,9 +53,4 @@ export default defineConfig({
     port: 4173,
     strictPort: true,
   },
-  server: {
-    // @ts-ignore
-    allowedHosts: process.env.TEMPO === "true" ? true : undefined,
-    host: process.env.TEMPO === "true" ? '0.0.0.0' : undefined
-  }
 });
