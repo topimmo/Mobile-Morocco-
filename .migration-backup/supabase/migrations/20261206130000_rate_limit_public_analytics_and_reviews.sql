@@ -63,19 +63,13 @@ BEGIN
     '{}'::jsonb
   );
 
-  v_ip := COALESCE(
-    NULLIF(btrim(v_headers->>'cf-connecting-ip'), ''),
-    NULLIF(btrim(v_headers->>'x-real-ip'), ''),
-    NULLIF(btrim(split_part(COALESCE(v_headers->>'x-forwarded-for', ''), ',', 1)), '')
-  );
+  -- Trust only the edge-provided Cloudflare client IP. Do not trust arbitrary
+  -- X-Forwarded-For values supplied by callers; if the trusted header is absent,
+  -- anonymous writes share one conservative fallback bucket.
+  v_ip := NULLIF(btrim(v_headers->>'cf-connecting-ip'), '');
 
   IF v_ip IS NULL THEN
-    v_ip := 'fallback:' || COALESCE(
-      auth.uid()::text,
-      NULLIF(v_headers->>'user-agent', ''),
-      NULLIF(v_headers->>'x-client-info', ''),
-      'unknown-client'
-    );
+    v_ip := 'fallback:' || COALESCE(auth.uid()::text, 'anonymous-no-trusted-ip');
   END IF;
 
   SELECT c.hash_salt
