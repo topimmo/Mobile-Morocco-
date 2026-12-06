@@ -90,6 +90,13 @@ export async function uploadImage(
   }
 
   try {
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    const user = authData?.user;
+
+    if (authError || !user) {
+      return { url: null, error: 'Please log in to upload images.' };
+    }
+
     let uploadFile: File | Blob = file;
     
     // Compress if file is larger than 1MB or exceeds max size
@@ -118,7 +125,8 @@ export async function uploadImage(
 
     const contentType = uploadFile.type || file.type;
     const fileExt = contentType === 'image/png' ? 'png' : contentType === 'image/webp' ? 'webp' : 'jpg';
-    const fileName = `${folder}/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+    const safeFolder = folder.replace(/[^a-zA-Z0-9_-]/g, '-').replace(/^-+|-+$/g, '') || 'items';
+    const fileName = `${user.id}/${safeFolder}/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
 
     const { data, error } = await supabase.storage
       .from(BUCKET_NAME)

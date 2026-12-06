@@ -352,8 +352,7 @@ export const updateAd = async (
     if (updates.startDate !== undefined) dbUpdates.start_date = updates.startDate;
     if (updates.endDate !== undefined) dbUpdates.end_date = updates.endDate;
     if (updates.isActive !== undefined) dbUpdates.is_active = updates.isActive;
-    if (updates.impressions !== undefined) dbUpdates.impressions = updates.impressions;
-    if (updates.clicks !== undefined) dbUpdates.clicks = updates.clicks;
+    // impressions/clicks are maintained only by rate-limited database RPCs.
 
     const { data, error } = await supabase
       .from('ads')

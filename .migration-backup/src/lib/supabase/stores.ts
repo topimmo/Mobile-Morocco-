@@ -867,8 +867,12 @@ export async function incrementServiceClicks(id: string, type: 'whatsapp' | 'pho
 // ============ IMAGE UPLOAD HELPERS ============
 
 export async function uploadStoreImage(storeId: string, file: File, isCover = false): Promise<StoreImage | null> {
-  const fileExt = file.name.split('.').pop();
-  const fileName = `${storeId}/${Date.now()}.${fileExt}`;
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  const user = authData?.user;
+  if (authError || !user) return null;
+
+  const fileExt = file.name.split('.').pop()?.replace(/[^a-zA-Z0-9]/g, '') || 'jpg';
+  const fileName = `${user.id}/${storeId}/${Date.now()}.${fileExt}`;
   
   const { error: uploadError } = await supabase.storage
     .from('store-images')
@@ -902,8 +906,12 @@ export async function uploadStoreImage(storeId: string, file: File, isCover = fa
 }
 
 export async function uploadItemImage(itemId: string, file: File): Promise<ItemImage | null> {
-  const fileExt = file.name.split('.').pop();
-  const fileName = `${itemId}/${Date.now()}.${fileExt}`;
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  const user = authData?.user;
+  if (authError || !user) return null;
+
+  const fileExt = file.name.split('.').pop()?.replace(/[^a-zA-Z0-9]/g, '') || 'jpg';
+  const fileName = `${user.id}/${itemId}/${Date.now()}.${fileExt}`;
   
   const { error: uploadError } = await supabase.storage
     .from('item-images')

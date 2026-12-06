@@ -292,14 +292,10 @@ export const updateJobApplication = async (id: string, status: JobApplication['s
       return { success: false, error: userError?.message || 'User not authenticated' };
     }
 
-    const dbApplicationData = {
-      status,
-      updated_at: new Date().toISOString()
-    };
-
+    // updated_at is maintained by the database trigger; clients may only change status.
     const { error } = await supabase
       .from('job_applications')
-      .update(dbApplicationData)
+      .update({ status })
       .eq('id', id);
 
     if (error) {
