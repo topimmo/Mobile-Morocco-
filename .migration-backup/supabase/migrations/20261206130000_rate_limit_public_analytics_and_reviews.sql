@@ -123,6 +123,10 @@ DECLARE
   v_headers jsonb;
   v_allowed boolean;
 BEGIN
+  IF COALESCE(auth.role(), '') = 'service_role' THEN
+    RETURN NEW;
+  END IF;
+
   IF TG_TABLE_NAME = 'store_reviews' THEN
     v_allowed := private.consume_public_write_limit(
       'store_review',
@@ -132,7 +136,8 @@ BEGIN
     );
 
     IF NOT v_allowed THEN
-      RETURN NULL;
+      RAISE EXCEPTION 'Too many review submissions. Please try again later.'
+        USING ERRCODE = 'P0001';
     END IF;
 
     NEW.reviewer_name := left(btrim(NEW.reviewer_name), 120);
