@@ -14,7 +14,8 @@ SELECT
   has_schema_privilege('anon', 'private', 'USAGE') AS anon_can_use_private_schema,
   has_function_privilege('anon', 'private.consume_public_write_limit(text,uuid,integer,integer)', 'EXECUTE') AS anon_can_execute_rate_limiter,
   EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = 'public.store_reviews'::regclass AND tgname = 'zz_public_write_rate_limit') AS review_rate_limit_trigger_exists,
-  EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = 'public.ad_events'::regclass AND tgname = 'zz_public_write_rate_limit') AS ad_event_rate_limit_trigger_exists;
+  EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = 'public.ad_events'::regclass AND tgname = 'zz_public_write_rate_limit') AS ad_event_rate_limit_trigger_exists,
+  EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = 'public.ads'::regclass AND tgname = 'aa_guard_ad_analytics_metrics') AS ad_metric_guard_trigger_exists;
 
 SELECT policyname, roles, cmd, qual, with_check
 FROM pg_policies
