@@ -10,7 +10,7 @@ interface FeaturedListingCardProps {
 
 export function FeaturedListingCard({ listing }: FeaturedListingCardProps) {
   return (
-    <Link to={`/listing/${listing.id}`} className="block">
+    <Link to={`/listing/${listing.id}`} className="block h-full">
       <div className="relative flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-[#E67E22]/30 bg-white transition-all duration-200 group hover:-translate-y-1 hover:border-[#E67E22]/60 hover:shadow-lg hover:shadow-orange-500/10">
         {/* Featured Badge */}
         <div className="absolute top-0 left-0 right-0 z-10 bg-gradient-to-r from-[#E67E22] to-[#D35400] px-3 py-1.5 flex items-center gap-1.5">
