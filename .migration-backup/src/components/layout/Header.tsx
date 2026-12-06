@@ -91,7 +91,7 @@ export function Header() {
           </form>
 
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => setSearchOpen((open) => !open)} aria-label={searchOpen ? 'Fermer la recherche' : 'Rechercher'} aria-expanded={searchOpen} className="md:hidden flex h-9 w-9 items-center justify-center rounded-lg text-[#596675] transition-colors hover:bg-[#F1EEE8] hover:text-[#D65B2A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D65B2A]">
+            <button type="button" onClick={() => setSearchOpen((open) => !open)} aria-label="Rechercher" aria-expanded={searchOpen} aria-controls="mobile-search-panel" className="md:hidden flex h-9 w-9 items-center justify-center rounded-lg text-[#596675] transition-colors hover:bg-[#F1EEE8] hover:text-[#D65B2A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D65B2A]">
               {searchOpen ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
             </button>
             <button type="button" onClick={() => navigate(user ? '/dashboard?view=support' : '/login', user ? undefined : { state: { from: { pathname: '/dashboard' } } })} aria-label="Notifications" className="flex h-9 w-9 items-center justify-center rounded-lg text-[#596675] transition-colors hover:bg-[#F1EEE8] hover:text-[#D65B2A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D65B2A]">
@@ -113,7 +113,7 @@ export function Header() {
       </div>
 
       {searchOpen && (
-        <div className="border-t border-[#E7E2D9] bg-white px-4 py-3 md:hidden">
+        <div id="mobile-search-panel" className="border-t border-[#E7E2D9] bg-white px-4 py-3 md:hidden">
           <form onSubmit={handleSearch} role="search">
             <div className="relative">
               <Search aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#71808D]" />
