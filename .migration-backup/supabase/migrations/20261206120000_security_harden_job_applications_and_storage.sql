@@ -3,10 +3,65 @@
 
 BEGIN;
 
+-- Keep the existing admin ALL policy functional. Non-admin immutability is
+-- enforced by a row trigger as table-level UPDATE grants cannot be scoped by RLS.
 REVOKE UPDATE ON TABLE public.job_applications FROM PUBLIC, anon, authenticated;
-REVOKE UPDATE (id, job_id, technician_id, cover_note, status, created_at, updated_at)
-  ON TABLE public.job_applications FROM PUBLIC, anon, authenticated;
-GRANT UPDATE (status) ON TABLE public.job_applications TO authenticated;
+GRANT UPDATE ON TABLE public.job_applications TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.guard_job_application_update()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public, pg_temp
+AS $function$
+DECLARE
+  v_is_admin boolean;
+  v_is_job_owner boolean;
+BEGIN
+  v_is_admin := public.is_admin();
+  IF v_is_admin THEN
+    RETURN NEW;
+  END IF;
+
+  IF NEW.id IS DISTINCT FROM OLD.id
+     OR NEW.job_id IS DISTINCT FROM OLD.job_id
+     OR NEW.technician_id IS DISTINCT FROM OLD.technician_id
+     OR NEW.cover_note IS DISTINCT FROM OLD.cover_note
+     OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
+    RAISE EXCEPTION 'Application identity and content fields cannot be changed'
+      USING ERRCODE = '42501';
+  END IF;
+
+  SELECT EXISTS (
+    SELECT 1 FROM public.job_listings j
+    WHERE j.id = OLD.job_id
+      AND j.creator_id = (SELECT auth.uid())
+  ) INTO v_is_job_owner;
+
+  IF v_is_job_owner
+     AND OLD.status = 'pending'
+     AND NEW.status IN ('accepted', 'rejected') THEN
+    RETURN NEW;
+  END IF;
+
+  IF OLD.technician_id = (SELECT auth.uid())
+     AND OLD.status = 'pending'
+     AND NEW.status = 'withdrawn' THEN
+    RETURN NEW;
+  END IF;
+
+  RAISE EXCEPTION 'You are not allowed to change this application'
+    USING ERRCODE = '42501';
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.guard_job_application_update() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS aa_guard_job_application_update ON public.job_applications;
+CREATE TRIGGER aa_guard_job_application_update
+  BEFORE UPDATE ON public.job_applications
+  FOR EACH ROW
+  EXECUTE FUNCTION public.guard_job_application_update();
 
 DROP POLICY IF EXISTS job_applications_creator_update ON public.job_applications;
 CREATE POLICY job_applications_creator_update
