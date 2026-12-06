@@ -153,6 +153,208 @@ BEGIN
     END IF;
 
     NEW.reviewer_name := left(btrim(NEW.reviewer_name), 120);
+    IF NEW.reviewer_name = '' THEN
+      RAISE EXCEPTION 'Reviewer name is required'
+        USING ERRCODE = '22023';
+    END IF;
+
+    IF NEW.reviewer_phone IS NOT NULL THEN
+      -- Store a normalized phone value only. Accept international numbers with
+      -- 8-15 digits; reject letters, embedded plus signs and oversized payloads.
+      NEW.reviewer_phone := NULLIF(
+        regexp_replace(btrim(NEW.reviewer_phone), '[^0-9+]', '', 'g'),
+        ''
+      );
+      IF NEW.reviewer_phone IS NOT NULL
+         AND NEW.reviewer_phone !~ '^\\+?[0-9]{8,15}
+  END IF;
+
+  IF TG_TABLE_NAME = 'ad_events' THEN
+    v_allowed := private.consume_public_write_limit(
+      'ad_event:' || COALESCE(NEW.event_type, 'unknown'),
+      NEW.campaign_id,
+      40,
+      60
+    );
+
+    IF NOT v_allowed THEN
+      RETURN NULL;
+    END IF;
+
+    v_headers := COALESCE(
+      NULLIF(current_setting('request.headers', true), '')::jsonb,
+      '{}'::jsonb
+    );
+    NEW.created_at := now();
+    NEW.ip_address := NULL;
+    NEW.user_agent := left(COALESCE(v_headers->>'user-agent', ''), 512);
+    NEW.page := left(btrim(NEW.page), 120);
+    NEW.slot := left(btrim(NEW.slot), 80);
+    RETURN NEW;
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION private.enforce_public_write_rate_limit()
+  FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS zz_public_write_rate_limit ON public.store_reviews;
+CREATE TRIGGER zz_public_write_rate_limit
+  BEFORE INSERT ON public.store_reviews
+  FOR EACH ROW
+  EXECUTE FUNCTION private.enforce_public_write_rate_limit();
+
+DROP TRIGGER IF EXISTS zz_public_write_rate_limit ON public.ad_events;
+CREATE TRIGGER zz_public_write_rate_limit
+  BEFORE INSERT ON public.ad_events
+  FOR EACH ROW
+  EXECUTE FUNCTION private.enforce_public_write_rate_limit();
+
+-- The existing SECURITY DEFINER RPCs are intentional public analytics endpoints.
+-- Keep their narrow table/column allowlists, and add per-IP/per-target throttling.
+CREATE OR REPLACE FUNCTION public.bump_counter(
+  p_table text,
+  p_id uuid,
+  p_type text
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $function$
+DECLARE
+  v_column text;
+  v_limit integer;
+  v_target_valid boolean;
+BEGIN
+  v_column := CASE p_type
+    WHEN 'view' THEN 'view_count'
+    WHEN 'whatsapp' THEN 'whatsapp_clicks'
+    WHEN 'phone' THEN 'phone_clicks'
+  END;
+
+  IF v_column IS NULL
+     OR p_table NOT IN ('stores', 'items', 'repair_services', 'repair_shops', 'listings') THEN
+    RETURN;
+  END IF;
+
+  -- Validate the target before allocating a per-target rate-limit bucket.
+  EXECUTE format(
+    'SELECT EXISTS (SELECT 1 FROM public.%I WHERE id = $1 AND status = ''approved'')',
+    p_table
+  ) INTO v_target_valid USING p_id;
+
+  IF NOT COALESCE(v_target_valid, false) THEN
+    RETURN;
+  END IF;
+
+  v_limit := CASE WHEN p_type = 'view' THEN 30 ELSE 10 END;
+
+  IF NOT private.consume_public_write_limit(
+    'counter:' || p_table || ':' || p_type,
+    p_id,
+    v_limit,
+    60
+  ) THEN
+    RETURN;
+  END IF;
+
+  EXECUTE format(
+    'UPDATE public.%I SET %I = COALESCE(%I, 0) + 1 WHERE id = $1 AND status = ''approved''',
+    p_table,
+    v_column,
+    v_column
+  ) USING p_id;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.increment_ad_click(p_ad_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $function$
+BEGIN
+  -- Reject unknown or inactive ads before allocating a rate-limit bucket.
+  IF NOT EXISTS (SELECT 1 FROM public.ads WHERE id = p_ad_id AND is_active = true) THEN
+    RETURN;
+  END IF;
+
+  IF NOT private.consume_public_write_limit('ad_click', p_ad_id, 10, 60) THEN
+    RETURN;
+  END IF;
+
+  UPDATE public.ads
+  SET clicks = COALESCE(clicks, 0) + 1
+  WHERE id = p_ad_id AND is_active = true;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.increment_ad_impression(p_ad_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $function$
+BEGIN
+  -- Reject unknown or inactive ads before allocating a rate-limit bucket.
+  IF NOT EXISTS (SELECT 1 FROM public.ads WHERE id = p_ad_id AND is_active = true) THEN
+    RETURN;
+  END IF;
+
+  IF NOT private.consume_public_write_limit('ad_impression', p_ad_id, 40, 60) THEN
+    RETURN;
+  END IF;
+
+  UPDATE public.ads
+  SET impressions = COALESCE(impressions, 0) + 1
+  WHERE id = p_ad_id AND is_active = true;
+END;
+$function$;
+
+
+-- Prevent advertiser-owned UPDATE policies from allowing direct metric inflation.
+-- The public RPCs above run as their trusted function owner and can still update
+-- these counters; authenticated owners cannot write the metrics directly.
+CREATE OR REPLACE FUNCTION public.guard_ad_analytics_metrics()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public, pg_temp
+AS $function$
+BEGIN
+  IF current_user IN ('postgres', 'service_role') OR public.is_admin() THEN
+    RETURN NEW;
+  END IF;
+
+  IF NEW.impressions IS DISTINCT FROM OLD.impressions
+     OR NEW.clicks IS DISTINCT FROM OLD.clicks THEN
+    RAISE EXCEPTION 'Advertisement metrics are maintained by the analytics service'
+      USING ERRCODE = '42501';
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.guard_ad_analytics_metrics() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS aa_guard_ad_analytics_metrics ON public.ads;
+CREATE TRIGGER aa_guard_ad_analytics_metrics
+  BEFORE UPDATE ON public.ads
+  FOR EACH ROW
+  EXECUTE FUNCTION public.guard_ad_analytics_metrics();
+
+
+COMMIT;
+ THEN
+        RAISE EXCEPTION 'Reviewer phone must contain 8-15 digits'
+          USING ERRCODE = '22023';
+      END IF;
+    END IF;
+
     IF NEW.comment IS NOT NULL THEN
       NEW.comment := left(NEW.comment, 2000);
     END IF;
