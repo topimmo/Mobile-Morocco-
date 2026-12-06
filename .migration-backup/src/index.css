@@ -368,6 +368,6 @@
 .public-site footer [class*="text-white/"] {
   color: rgb(255 255 255 / var(--tw-text-opacity, 1)) !important;
 }
-.public-site footer .text-[#F0C58F] { color: #F0C58F !important; }
-.public-site footer .text-[#E7A45B] { color: #E7A45B !important; }
-.public-site footer .text-[#E4774F] { color: #E4774F !important; }
+.public-site footer [class~="text-[#F0C58F]"] { color: #F0C58F !important; }
+.public-site footer [class~="text-[#E7A45B]"] { color: #E7A45B !important; }
+.public-site footer [class~="text-[#E4774F]"] { color: #E4774F !important; }
