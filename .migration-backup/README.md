@@ -149,18 +149,16 @@ This is a SPA routing issue. Ensure:
 
 ## Security
 
-This platform implements comprehensive security measures to protect user data:
+Security controls must be verified against the current Supabase production configuration and deployed database policies. The presence of application code or migration files does not prove that a control is active in production.
 
-- **✅ Row Level Security (RLS)**: All database tables are protected with RLS policies
-- **✅ Rate Limiting**: Database-level rate limits prevent spam and abuse
-- **✅ Storage Security**: User-specific folder access prevents unauthorized file operations
-- **✅ Data Validation**: CHECK constraints prevent empty/invalid content
-- **✅ Authentication**: Secure auth via Supabase with email/password and OTP verification
-- **✅ Role-Based Access**: Admin, seller, repair shop, advertiser, and user roles
-- **✅ Content Moderation**: Admin approval required for public content
+Areas that require verification include:
 
-**📖 For detailed security documentation, see [SECURITY.md](./SECURITY.md)**
+- Row Level Security (RLS) policies for every exposed table and operation
+- Storage bucket policies and object ownership checks
+- Authentication settings, role checks, and account lifecycle flows
+- Rate limiting at the deployed API/edge boundary
+- Input validation, content moderation, and privileged database functions
 
-### Security Statement
+**Important:** Do not treat this README as a security certification. In particular, rate limiting and RLS coverage must be confirmed against the live project before claiming they protect all production traffic.
 
-**With Row Level Security enabled on all tables, no unauthorized user can read or write protected data.** All database access is enforced at the PostgreSQL level, ensuring security even if client-side code is bypassed.
+See [SECURITY.md](./SECURITY.md) for the security review notes and outstanding checks.
