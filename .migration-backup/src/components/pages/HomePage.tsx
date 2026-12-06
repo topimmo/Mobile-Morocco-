@@ -266,10 +266,10 @@ export function HomePage() {
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
           <div className="lg:col-span-3">
-            {featuredListings.length > 0 ? <motion.div variants={stagger} initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-50px' }} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <motion.div variants={fadeUp}><FeaturedListingCard listing={featuredListings[0]} /></motion.div>
+            {featuredListings.length > 0 ? <motion.div variants={stagger} initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-50px' }} className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+              <motion.div className="h-full" variants={fadeUp}><FeaturedListingCard listing={featuredListings[0]} /></motion.div>
               {featuredListings.slice(1).map((listing) => (
-                <motion.div key={listing.id} variants={fadeUp}><ListingCard listing={listing} /></motion.div>
+                <motion.div key={listing.id} className="h-full" variants={fadeUp}><ListingCard listing={listing} /></motion.div>
               ))}
             </motion.div> : <p className="rounded-xl border border-dashed border-[#D9D3C9] p-8 text-center text-sm text-[#71808D]">{catalogLoading ? 'Chargement des annonces...' : 'Aucune annonce approuvée pour le moment.'}</p>}
           </div>

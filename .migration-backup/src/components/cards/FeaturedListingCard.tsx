@@ -10,48 +10,50 @@ interface FeaturedListingCardProps {
 
 export function FeaturedListingCard({ listing }: FeaturedListingCardProps) {
   return (
-    <Link to={`/listing/${listing.id}`} className="block">
-      <div className="relative rounded-xl border border-[#E67E22]/30 bg-gradient-to-b from-[#E67E22]/5 to-white/[0.03] overflow-hidden group hover:border-[#E67E22]/60 hover:shadow-lg hover:shadow-orange-500/10 transition-all duration-200 hover:-translate-y-1">
+    <Link to={`/listing/${listing.id}`} className="block h-full">
+      <div className="relative flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-[#E67E22]/30 bg-white transition-all duration-200 group hover:-translate-y-1 hover:border-[#E67E22]/60 hover:shadow-lg hover:shadow-orange-500/10">
         {/* Featured Badge */}
         <div className="absolute top-0 left-0 right-0 z-10 bg-gradient-to-r from-[#E67E22] to-[#D35400] px-3 py-1.5 flex items-center gap-1.5">
           <Zap className="h-3 w-3 text-white" />
           <span className="text-[10px] font-semibold text-white uppercase tracking-wider">Annonce récente</span>
         </div>
 
-        <div className="relative aspect-[4/3] overflow-hidden mt-0">
+        <div className="relative mt-7 aspect-[4/3] w-full shrink-0 overflow-hidden bg-[#F4F1EB]">
           <img
             src={listing.image}
             alt={listing.title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
-          <Badge className="absolute top-9 left-2.5 bg-green-500/80 text-white text-[10px] px-2 py-0.5">
+          <Badge className="absolute left-2.5 top-2.5 bg-green-600 text-white text-[10px] px-2 py-0.5">
             {listing.condition}
           </Badge>
-          <div className="absolute top-9 right-2.5 flex items-center gap-1 px-2 py-1 rounded-md bg-black/60 backdrop-blur-sm text-[10px] text-white/80">
+          <div className="absolute right-2.5 top-2.5 flex items-center gap-1 rounded-md bg-black/65 px-2 py-1 text-[10px] text-white backdrop-blur-sm">
             <Eye className="h-3 w-3" />
             {listing.views}
           </div>
-          <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent" />
         </div>
 
-        <div className="p-4">
-          <h3 className="font-semibold text-sm text-white group-hover:text-[#E67E22] transition-colors line-clamp-2 leading-snug">
+        <div className="flex flex-1 flex-col p-4">
+          <h3 className="line-clamp-2 min-h-10 text-sm font-semibold leading-snug text-[#17212B] transition-colors group-hover:text-[#D65B2A]">
             {listing.title}
           </h3>
 
-          <div className="flex items-center gap-2 mt-2 text-xs text-[#64748B]">
+          <div className="mt-2 flex min-w-0 items-center gap-2 text-xs text-[#687482]">
             <MapPin className="h-3 w-3" />
-            {listing.location}
-            <span className="ml-auto truncate text-[#64748B]">Par {listing.seller}</span>
+            <span className="min-w-0 truncate">{listing.location}</span>
+            <span className="ml-auto max-w-[45%] truncate text-[#687482]">Par {listing.seller}</span>
           </div>
 
-          <div className="flex items-center justify-between mt-3 pt-3 border-t border-white/5">
-            <span className="text-lg font-mono-jet font-bold text-[#E67E22]">
+          <div className="mt-auto flex items-center justify-between gap-2 border-t border-[#E7E2D9] pt-3">
+            <span className="whitespace-nowrap font-mono-jet text-base font-bold text-[#D65B2A] sm:text-lg">
               {listing.price.toLocaleString()} MAD
             </span>
             <Button
               size="sm"
-              className="bg-[#E67E22] hover:bg-[#D35400] text-white text-xs h-8 gap-1"
+              className="h-8 gap-1 bg-[#D65B2A] text-xs text-white hover:bg-[#B94A20]"
               disabled={!listing.phone}
               title={listing.phone ? 'Appeler le vendeur' : 'Téléphone indisponible'}
               onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (listing.phone) window.location.href = `tel:${listing.phone}`; }}
