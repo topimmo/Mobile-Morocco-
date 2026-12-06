@@ -162,14 +162,9 @@ Tables restricted to admin role:
 - `VITE_BASE_URL` - Base URL for routing
 - `VITE_SITE_URL` - Site URL for auth redirects
 - `VITE_ADMIN_ADS_EMAIL` - Admin email for ad requests
-- `VITE_FROM_EMAIL` - From email for notifications
-- `VITE_RESEND_API_KEY` - Resend API key for emails
+- `VITE_FROM_EMAIL` - Public sender address/label only
 
-### Security: **EXCELLENT** ✅
-- ✅ Service key never exposed to frontend
-- ✅ Proper VITE_ prefix for frontend vars
-- ✅ .env.example comprehensive
-- ✅ No secrets in .env.example
+**Security note:** All `VITE_*` values are bundled into browser code and are public. The previous `VITE_RESEND_API_KEY` example was unsafe and has been removed. This historical audit is not a live verification of production security settings. Any future Resend integration must run server-side and read `RESEND_API_KEY` from an Edge Function secret store.
 
 ---
 
