@@ -54,6 +54,49 @@ CREATE POLICY job_applications_withdraw_own
 REVOKE EXECUTE ON FUNCTION public.owns_store(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.owns_store(uuid) TO authenticated;
 
+-- Verify that item image uploads belong to an item in a store owned by the caller.
+CREATE OR REPLACE FUNCTION public.owns_item(target_item_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $function$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.items i
+    JOIN public.stores s ON s.id = i.store_id
+    WHERE i.id = target_item_id
+      AND s.user_id = (SELECT auth.uid())
+  );
+$function$;
+
+REVOKE EXECUTE ON FUNCTION public.owns_item(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.owns_item(uuid) TO authenticated;
+
+-- Use owner_id (owner is deprecated in Supabase Storage).
+DROP POLICY IF EXISTS "owners delete item images" ON storage.objects;
+CREATE POLICY "owners delete item images"
+  ON storage.objects FOR DELETE TO authenticated
+  USING (bucket_id = 'item-images' AND owner_id = (SELECT auth.uid())::text);
+
+DROP POLICY IF EXISTS "owners update item images" ON storage.objects;
+CREATE POLICY "owners update item images"
+  ON storage.objects FOR UPDATE TO authenticated
+  USING (bucket_id = 'item-images' AND owner_id = (SELECT auth.uid())::text)
+  WITH CHECK (bucket_id = 'item-images' AND owner_id = (SELECT auth.uid())::text);
+
+DROP POLICY IF EXISTS "owners delete store images" ON storage.objects;
+CREATE POLICY "owners delete store images"
+  ON storage.objects FOR DELETE TO authenticated
+  USING (bucket_id = 'store-images' AND owner_id = (SELECT auth.uid())::text);
+
+DROP POLICY IF EXISTS "owners update store images" ON storage.objects;
+CREATE POLICY "owners update store images"
+  ON storage.objects FOR UPDATE TO authenticated
+  USING (bucket_id = 'store-images' AND owner_id = (SELECT auth.uid())::text)
+  WITH CHECK (bucket_id = 'store-images' AND owner_id = (SELECT auth.uid())::text);
+
 -- New objects must live beneath the authenticated uploader's own first path
 -- segment. The owner check is also enforced by Storage's owner metadata.
 -- Public SELECT policies are intentionally preserved for public image buckets.
@@ -66,8 +109,49 @@ CREATE POLICY "authenticated users upload own item images"
   TO authenticated
   WITH CHECK (
     bucket_id = 'item-images'
+    AND owner_id = (SELECT auth.uid())::text
+    AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
+    AND (storage.foldername(name))[2] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
+
+DROP POLICY IF EXISTS "signed-in users upload store images" ON storage.objects;
+DROP POLICY IF EXISTS "auth_insert_store_images" ON storage.objects;
+DROP POLICY IF EXISTS "authenticated users upload own store images" ON storage.objects;
+CREATE POLICY "authenticated users upload own store images"
+  ON storage.objects
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    bucket_id = 'store-images'
+    AND owner_id = (SELECT auth.uid())::text
+    AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
+    AND (storage.foldername(name))[2] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
+
+COMMIT;
+
+    AND public.owns_item(((storage.foldername(name))[2])::uuid)
+  );
+
+DROP POLICY IF EXISTS "signed-in users upload store images" ON storage.objects;
+DROP POLICY IF EXISTS "auth_insert_store_images" ON storage.objects;
+DROP POLICY IF EXISTS "authenticated users upload own store images" ON storage.objects;
+CREATE POLICY "authenticated users upload own store images"
+  ON storage.objects
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    bucket_id = 'store-images'
     AND owner = (SELECT auth.uid())
     AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
+  );
+
+COMMIT;
+
+    AND public.owns_store(((storage.foldername(name))[2])::uuid)
+  );
+
+COMMIT;
+
+    AND public.owns_item(((storage.foldername(name))[2])::uuid)
   );
 
 DROP POLICY IF EXISTS "signed-in users upload store images" ON storage.objects;
