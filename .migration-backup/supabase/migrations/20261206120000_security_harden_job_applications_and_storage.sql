@@ -145,7 +145,65 @@ CREATE POLICY "owners update store images"
     bucket_id = 'store-images'
     AND owner_id = (SELECT auth.uid())::text
     AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
-    AND (storage.foldername(name))[2] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
+    AND (storage.foldername(name))[2] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} must be under the uploader's UUID and an owned record UUID.
+DROP POLICY IF EXISTS "signed-in users upload item images" ON storage.objects;
+DROP POLICY IF EXISTS "auth_insert_item_images" ON storage.objects;
+DROP POLICY IF EXISTS "authenticated users upload own item images" ON storage.objects;
+CREATE POLICY "authenticated users upload own item images"
+  ON storage.objects FOR INSERT TO authenticated
+  WITH CHECK (
+    bucket_id = 'item-images'
+    AND owner_id = (SELECT auth.uid())::text
+    AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
+  );
+
+DROP POLICY IF EXISTS "signed-in users upload store images" ON storage.objects;
+DROP POLICY IF EXISTS "auth_insert_store_images" ON storage.objects;
+DROP POLICY IF EXISTS "authenticated users upload own store images" ON storage.objects;
+CREATE POLICY "authenticated users upload own store images"
+  ON storage.objects FOR INSERT TO authenticated
+  WITH CHECK (
+    bucket_id = 'store-images'
+    AND owner_id = (SELECT auth.uid())::text
+    AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
+    AND (storage.foldername(name))[2] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    AND public.owns_store(((storage.foldername(name))[2])::uuid)
+  );
+
+COMMIT;
+
+    AND public.owns_store(((storage.foldername(name))[2])::uuid)
+  );
+
+-- Each uploaded image must be under the uploader's UUID and an owned record UUID.
+DROP POLICY IF EXISTS "signed-in users upload item images" ON storage.objects;
+DROP POLICY IF EXISTS "auth_insert_item_images" ON storage.objects;
+DROP POLICY IF EXISTS "authenticated users upload own item images" ON storage.objects;
+CREATE POLICY "authenticated users upload own item images"
+  ON storage.objects FOR INSERT TO authenticated
+  WITH CHECK (
+    bucket_id = 'item-images'
+    AND owner_id = (SELECT auth.uid())::text
+    AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
+  );
+
+DROP POLICY IF EXISTS "signed-in users upload store images" ON storage.objects;
+DROP POLICY IF EXISTS "auth_insert_store_images" ON storage.objects;
+DROP POLICY IF EXISTS "authenticated users upload own store images" ON storage.objects;
+CREATE POLICY "authenticated users upload own store images"
+  ON storage.objects FOR INSERT TO authenticated
+  WITH CHECK (
+    bucket_id = 'store-images'
+    AND owner_id = (SELECT auth.uid())::text
+    AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
+    AND (storage.foldername(name))[2] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    AND public.owns_store(((storage.foldername(name))[2])::uuid)
+  );
+
+COMMIT;
+
+    AND public.owns_store(((storage.foldername(name))[2])::uuid)
+  );
 
 -- Each uploaded image must be under the uploader's UUID and an owned record UUID.
 DROP POLICY IF EXISTS "signed-in users upload item images" ON storage.objects;
