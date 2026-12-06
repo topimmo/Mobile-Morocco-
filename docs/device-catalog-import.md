@@ -8,7 +8,7 @@ This feature is a data-layer foundation only. It does not alter the website UI, 
 - `device_catalog_sources`: source URL, license and attribution provenance.
 - `items.device_catalog_id` and `listings.device_catalog_id`: nullable links, preserving all existing records.
 
-New imports are always `catalog_status=draft` and `verification_status=unverified`. Public read access is limited to records explicitly published and verified by an administrator. Administrative RLS uses a private, caller-scoped helper that checks the caller's own `profiles.is_admin` / `profiles.role` values; it does not depend on an assumed `public.is_admin()` function. Sellers do not receive write policies for catalog specifications; seller prices, condition, photos and warranty remain in their existing listing records.
+New imports are always `catalog_status=draft` and `verification_status=unverified`. Public read access is limited to records explicitly published and verified by an administrator. Administrative RLS reuses the application's existing `public.is_admin()` function, which checks the authenticated caller's own `profiles.is_admin` value. The migration does not create a second admin helper or broaden the existing function's grants. Sellers do not receive write policies for catalog specifications; seller prices, condition, photos and warranty remain in their existing listing records.
 
 ## 1. Apply only to a disposable/staging Supabase branch
 
