@@ -107,11 +107,16 @@ BEGIN
     END
   RETURNING event_count INTO v_count;
 
-  -- Opportunistic bounded cleanup keeps the private throttle table from growing forever.
-  IF random() < 0.01 THEN
-    DELETE FROM private.public_write_rate_limit_buckets
-    WHERE window_start < now() - interval '48 hours';
-  END IF;
+  -- Sweep a bounded batch of expired buckets on each write. This avoids
+  -- relying on a low-probability random cleanup while keeping each call bounded.
+  DELETE FROM private.public_write_rate_limit_buckets
+  WHERE ctid IN (
+    SELECT ctid
+    FROM private.public_write_rate_limit_buckets
+    WHERE window_start < now() - interval '48 hours'
+    ORDER BY window_start
+    LIMIT 500
+  );
 
   RETURN v_count <= p_max_events;
 END;
@@ -213,6 +218,7 @@ AS $function$
 DECLARE
   v_column text;
   v_limit integer;
+  v_target_valid boolean;
 BEGIN
   v_column := CASE p_type
     WHEN 'view' THEN 'view_count'
@@ -222,6 +228,16 @@ BEGIN
 
   IF v_column IS NULL
      OR p_table NOT IN ('stores', 'items', 'repair_services', 'repair_shops', 'listings') THEN
+    RETURN;
+  END IF;
+
+  -- Validate the target before allocating a per-target rate-limit bucket.
+  EXECUTE format(
+    'SELECT EXISTS (SELECT 1 FROM public.%I WHERE id = $1 AND status = ''approved'')',
+    p_table
+  ) INTO v_target_valid USING p_id;
+
+  IF NOT COALESCE(v_target_valid, false) THEN
     RETURN;
   END IF;
 
@@ -252,6 +268,11 @@ SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $function$
 BEGIN
+  -- Reject unknown or inactive ads before allocating a rate-limit bucket.
+  IF NOT EXISTS (SELECT 1 FROM public.ads WHERE id = p_ad_id AND is_active = true) THEN
+    RETURN;
+  END IF;
+
   IF NOT private.consume_public_write_limit('ad_click', p_ad_id, 10, 60) THEN
     RETURN;
   END IF;
@@ -269,6 +290,11 @@ SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $function$
 BEGIN
+  -- Reject unknown or inactive ads before allocating a rate-limit bucket.
+  IF NOT EXISTS (SELECT 1 FROM public.ads WHERE id = p_ad_id AND is_active = true) THEN
+    RETURN;
+  END IF;
+
   IF NOT private.consume_public_write_limit('ad_impression', p_ad_id, 40, 60) THEN
     RETURN;
   END IF;

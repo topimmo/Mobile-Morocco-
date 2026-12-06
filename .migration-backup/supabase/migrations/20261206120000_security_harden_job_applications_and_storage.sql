@@ -80,6 +80,13 @@ CREATE POLICY job_applications_withdraw_own ON public.job_applications
 REVOKE EXECUTE ON FUNCTION public.owns_store(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.owns_store(uuid) TO authenticated;
 
+-- Remove legacy bucket-wide permissive policies from the 2026-10 migration.
+-- Permissive policies are OR-combined, so these would bypass owner-only rules.
+DROP POLICY IF EXISTS "auth_update_item_images" ON storage.objects;
+DROP POLICY IF EXISTS "auth_delete_item_images" ON storage.objects;
+DROP POLICY IF EXISTS "auth_update_store_images" ON storage.objects;
+DROP POLICY IF EXISTS "auth_delete_store_images" ON storage.objects;
+
 DROP POLICY IF EXISTS "owners delete item images" ON storage.objects;
 CREATE POLICY "owners delete item images" ON storage.objects
   FOR DELETE TO authenticated

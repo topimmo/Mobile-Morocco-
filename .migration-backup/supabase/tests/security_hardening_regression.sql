@@ -241,6 +241,16 @@ BEGIN
     RAISE EXCEPTION 'Rate limiter threshold is incorrect';
   END IF;
 
+  -- Invalid item IDs must not allocate per-target buckets.
+  v_target := gen_random_uuid();
+  PERFORM public.increment_item_counter(v_target,'view');
+  IF EXISTS (
+    SELECT 1 FROM private.public_write_rate_limit_buckets
+    WHERE scope = 'counter:items:view' AND target_id = v_target
+  ) THEN
+    RAISE EXCEPTION 'Unknown item target allocated a rate-limit bucket';
+  END IF;
+
   v_target := gen_random_uuid();
   FOR i IN 1..31 LOOP
     PERFORM public.increment_item_counter(v_target,'view');
@@ -292,6 +302,17 @@ BEGIN
       AND NOT tgisinternal
   ) THEN
     RAISE EXCEPTION 'Ad event rate-limit trigger is missing';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'storage' AND tablename = 'objects'
+      AND policyname IN (
+        'auth_update_item_images', 'auth_delete_item_images',
+        'auth_update_store_images', 'auth_delete_store_images'
+      )
+  ) THEN
+    RAISE EXCEPTION 'Legacy bucket-wide Storage policies remain active';
   END IF;
 
   IF NOT EXISTS (
