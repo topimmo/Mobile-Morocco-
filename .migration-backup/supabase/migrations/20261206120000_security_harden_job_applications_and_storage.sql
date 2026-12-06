@@ -18,6 +18,11 @@ DECLARE
   v_is_admin boolean;
   v_is_job_owner boolean;
 BEGIN
+  -- Trusted server-side operations retain their existing administrative behavior.
+  IF COALESCE(auth.role(), '') = 'service_role' OR current_user IN ('postgres', 'service_role') THEN
+    RETURN NEW;
+  END IF;
+
   v_is_admin := public.is_admin();
   IF v_is_admin THEN
     RETURN NEW;
