@@ -279,4 +279,38 @@ BEGIN
 END;
 $function$;
 
+
+-- Prevent advertiser-owned UPDATE policies from allowing direct metric inflation.
+-- The public RPCs above run as their trusted function owner and can still update
+-- these counters; authenticated owners cannot write the metrics directly.
+CREATE OR REPLACE FUNCTION public.guard_ad_analytics_metrics()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public, pg_temp
+AS $function$
+BEGIN
+  IF current_user IN ('postgres', 'service_role') OR public.is_admin() THEN
+    RETURN NEW;
+  END IF;
+
+  IF NEW.impressions IS DISTINCT FROM OLD.impressions
+     OR NEW.clicks IS DISTINCT FROM OLD.clicks THEN
+    RAISE EXCEPTION 'Advertisement metrics are maintained by the analytics service'
+      USING ERRCODE = '42501';
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.guard_ad_analytics_metrics() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS aa_guard_ad_analytics_metrics ON public.ads;
+CREATE TRIGGER aa_guard_ad_analytics_metrics
+  BEFORE UPDATE ON public.ads
+  FOR EACH ROW
+  EXECUTE FUNCTION public.guard_ad_analytics_metrics();
+
+
 COMMIT;
