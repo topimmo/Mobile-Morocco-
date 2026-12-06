@@ -69,7 +69,14 @@ BEGIN
   v_ip := NULLIF(btrim(v_headers->>'cf-connecting-ip'), '');
 
   IF v_ip IS NULL THEN
-    v_ip := 'fallback:' || COALESCE(auth.uid()::text, 'anonymous-no-trusted-ip');
+    -- Fallback identity avoids a single shared global bucket if the proxy header
+    -- is unavailable. User-Agent is spoofable, so this is best-effort only.
+    v_ip := 'fallback:' || COALESCE(
+      auth.uid()::text,
+      NULLIF(v_headers->>'user-agent', ''),
+      NULLIF(v_headers->>'x-client-info', ''),
+      'unknown-client'
+    );
   END IF;
 
   SELECT c.hash_salt
