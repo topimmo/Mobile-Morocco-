@@ -50,6 +50,10 @@ CREATE POLICY job_applications_withdraw_own
     AND status = 'withdrawn'
   );
 
+-- This helper is used by authenticated RLS policies; anonymous callers do not need it.
+REVOKE EXECUTE ON FUNCTION public.owns_store(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.owns_store(uuid) TO authenticated;
+
 -- New objects must live beneath the authenticated uploader's own first path
 -- segment. The owner check is also enforced by Storage's owner metadata.
 -- Public SELECT policies are intentionally preserved for public image buckets.
