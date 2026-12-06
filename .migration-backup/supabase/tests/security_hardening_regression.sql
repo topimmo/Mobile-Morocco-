@@ -15,6 +15,8 @@ CREATE TEMP TABLE security_test_context (
   application_two_id uuid
 ) ON COMMIT DROP;
 
+GRANT SELECT ON security_test_context TO authenticated;
+
 DO $seed$
 DECLARE
   v_employer uuid;
