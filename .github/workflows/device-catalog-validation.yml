@@ -1,0 +1,28 @@
+name: Device catalog validation
+
+on:
+  pull_request:
+    paths:
+      - "scripts/device-catalog-import.mjs"
+      - "scripts/device-catalog-import.test.mjs"
+      - "scripts/device-catalog.sample.json"
+      - "supabase/migrations/**"
+      - "docs/device-catalog-import.md"
+  push:
+    branches:
+      - "feat/device-catalog-foundation"
+
+jobs:
+  validate-importer:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run importer tests
+        run: node --test scripts/device-catalog-import.test.mjs
+      - name: Verify safe dry-run
+        run: node scripts/device-catalog-import.mjs --input scripts/device-catalog.sample.json
