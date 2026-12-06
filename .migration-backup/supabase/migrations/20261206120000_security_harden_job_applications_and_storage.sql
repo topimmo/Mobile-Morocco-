@@ -29,8 +29,9 @@ BEGIN
      OR NEW.job_id IS DISTINCT FROM OLD.job_id
      OR NEW.technician_id IS DISTINCT FROM OLD.technician_id
      OR NEW.cover_note IS DISTINCT FROM OLD.cover_note
-     OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
-    RAISE EXCEPTION 'Application identity and content fields cannot be changed'
+     OR NEW.created_at IS DISTINCT FROM OLD.created_at
+     OR NEW.updated_at IS DISTINCT FROM OLD.updated_at THEN
+    RAISE EXCEPTION 'Application identity, content and timestamp fields cannot be changed directly'
       USING ERRCODE = '42501';
   END IF;
 
