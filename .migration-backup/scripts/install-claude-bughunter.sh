@@ -4,7 +4,7 @@ set -euo pipefail
 # Pinned upstream revision for reproducible installs.
 REPO_URL="https://github.com/elementalsouls/Claude-BugHunter.git"
 PINNED_COMMIT="3174adf992df1b790f3551b8a530888e38609a7b"
-INSTALL_DIR="\${CLAUDE_BUGHUNTER_DIR:-$HOME/.local/share/claude-bughunter}"
+INSTALL_DIR="${CLAUDE_BUGHUNTER_DIR:-$HOME/.local/share/claude-bughunter}"
 
 if ! command -v git >/dev/null 2>&1; then
   echo "git is required to install Claude-BugHunter." >&2
