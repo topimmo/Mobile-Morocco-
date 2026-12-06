@@ -417,6 +417,7 @@ export type Database = {
       }
       items: {
         Row: {
+          phone_details: Json;
           brand: string | null
           city_id: string | null
           condition: string
@@ -447,6 +448,7 @@ export type Database = {
           whatsapp_clicks: number | null
         }
         Insert: {
+          phone_details?: Json
           brand?: string | null
           city_id?: string | null
           condition: string
@@ -477,6 +479,7 @@ export type Database = {
           whatsapp_clicks?: number | null
         }
         Update: {
+          phone_details?: Json
           brand?: string | null
           city_id?: string | null
           condition?: string
