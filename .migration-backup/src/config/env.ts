@@ -15,7 +15,7 @@ const OPTIONAL_ENV_VARS = {
   VITE_APP_ENV: 'production',
   VITE_BASE_URL: '/',
   VITE_SITE_URL: '', // Production URL for auth redirects
-  VITE_SUPPORT_EMAIL: 'support@mobilemorocco.com', // Support email for user contact
+  VITE_SUPPORT_EMAIL: 'info@mobilemorocco.com', // Support email for user contact
 } as const;
 
 export interface EnvConfig {
@@ -86,7 +86,7 @@ try {
     APP_ENV: 'production',
     BASE_URL: '/',
     SITE_URL: '',
-    SUPPORT_EMAIL: 'support@mobilemorocco.com',
+    SUPPORT_EMAIL: 'info@mobilemorocco.com',
     IS_PRODUCTION: true,
     IS_DEVELOPMENT: false,
   };
@@ -120,7 +120,7 @@ export function getSiteUrl(): string {
 
 // Helper to get support email
 export function getSupportEmail(): string {
-  return env.SUPPORT_EMAIL || 'support@mobilemorocco.com';
+  return env.SUPPORT_EMAIL || 'info@mobilemorocco.com';
 }
 
 // Export the validation error for use in error boundaries
