@@ -1,0 +1,19 @@
+{
+  "devices": [
+    {
+      "device_type": "phone",
+      "brand": "Example Brand",
+      "model": "Validation Fixture One",
+      "variant": "TEST ONLY",
+      "specifications": {
+        "ram_gb": 4,
+        "storage_gb": 64
+      },
+      "source_provider": "local-test-fixture",
+      "source_record_id": "fixture-phone-001",
+      "source_url": "https://example.org/test-fixtures/fixture-phone-001",
+      "license_id": "TEST-ONLY-NOT-A-REAL-LICENSE",
+      "attribution_text": "Synthetic test data; not sourced from a third party."
+    }
+  ]
+}
