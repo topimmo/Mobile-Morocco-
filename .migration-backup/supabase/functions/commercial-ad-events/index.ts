@@ -54,7 +54,7 @@ Deno.serve(async (request: Request) => {
 
     const [slots, bookings] = await Promise.all([
       selectRows<CommercialSlot>(credentials, "banner_slots", {
-        select: "id,page,slot,is_active,sales_enabled,verified_at,verified_by",
+        select: "id,page,slot,is_active,sales_enabled,verified_at",
         page: `eq.${claims.page}`,
         slot: `eq.${claims.slot}`,
         is_active: "eq.true",
@@ -63,7 +63,7 @@ Deno.serve(async (request: Request) => {
         limit: "2",
       }),
       selectRows<CommercialBooking>(credentials, "ad_bookings", {
-        select: "id,campaign_id,page,slot,start_date,end_date,status,approved_at,approved_by,hold_expires_at",
+        select: "id,campaign_id,page,slot,start_date,end_date,status,approved_at,hold_expires_at",
         id: `eq.${claims.bookingId}`,
         campaign_id: `eq.${claims.campaignId}`,
         page: `eq.${claims.page}`,
@@ -78,7 +78,7 @@ Deno.serve(async (request: Request) => {
     }
 
     const campaigns = await selectRows<CommercialCampaign>(credentials, "ad_campaigns", {
-      select: "id,title,slot,target_url,banner_desktop_url,banner_mobile_url,status,payment_status,creative_approved_at,creative_approved_by,payment_verified_at,payment_verified_by,approved_at,approved_by,start_date,end_date,pricing_model",
+      select: "id,title,slot,target_url,banner_desktop_url,banner_mobile_url,status,payment_status,creative_approved_at,payment_verified_at,approved_at,start_date,end_date,pricing_model",
       id: `eq.${claims.campaignId}`,
       status: "eq.active",
       payment_status: "eq.verified",
