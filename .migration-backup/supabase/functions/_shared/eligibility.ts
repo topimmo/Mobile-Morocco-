@@ -75,7 +75,7 @@ export function isEligibleCommercialDelivery(
     Boolean(slot.verified_by) &&
     booking.page === slot.page &&
     booking.slot === slot.slot &&
-    booking.status === "confirmed" &&
+    booking.status === "approved" &&
     Boolean(booking.approved_at) &&
     Boolean(booking.approved_by) &&
     holdIsValid &&
