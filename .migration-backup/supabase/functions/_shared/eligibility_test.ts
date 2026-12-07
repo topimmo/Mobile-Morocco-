@@ -93,3 +93,12 @@ Deno.test("commercial event ingestion is disabled unless explicitly enabled", ()
     throw new Error("Explicit true event flag should enable the gate");
   }
 });
+
+Deno.test("requires the database-supported confirmed booking state and final approval actor", () => {
+  if (isEligibleCommercialDelivery(slot, { ...booking, status: "approved" }, campaign, now)) {
+    throw new Error("Unsupported booking status was accepted");
+  }
+  if (isEligibleCommercialDelivery(slot, booking, { ...campaign, approved_by: null }, now)) {
+    throw new Error("Campaign without final publication approver was accepted");
+  }
+});
