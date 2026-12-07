@@ -170,6 +170,7 @@ export function CommercialCampaignManager({ language }: Props) {
       active: { ar: 'نشطة', fr: 'Active' },
       rejected: { ar: 'مرفوضة', fr: 'Rejetée' },
       paused: { ar: 'متوقفة', fr: 'En pause' },
+      uploaded: { ar: 'تم رفع الإثبات بانتظار التحقق', fr: 'Preuve reçue, en attente de vérification' },
       verified: { ar: 'تم التحقق', fr: 'Vérifié' },
       unverified: { ar: 'غير متحقق', fr: 'Non vérifié' },
     };
