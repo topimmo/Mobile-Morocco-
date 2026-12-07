@@ -38,7 +38,10 @@ Deno.test("rejects an unverified slot", () => {
   }
 });
 
-Deno.test("rejects unconfirmed or unapproved booking", () => {
+Deno.test("rejects mismatched campaign slot and unconfirmed or unapproved booking", () => {
+  if (isEligibleCommercialDelivery(slot, booking, { ...campaign, slot: "bottom" }, now)) {
+    throw new Error("Campaign assigned to another slot was accepted");
+  }
   if (isEligibleCommercialDelivery(slot, { ...booking, status: "pending" }, campaign, now)) {
     throw new Error("Pending booking was accepted");
   }
