@@ -158,3 +158,30 @@ Gate 5 — run RLS, concurrent-booking, payment-state, rendering and regression 
 Gate 6 — enable CPM only after server-side event integrity and fraud controls pass.
 
 No DDL has been executed and no production database objects or frontend code have been changed in this design phase.
+
+
+## Follow-up live security check (2026-12-07)
+
+A fresh Supabase Security Advisor query still reports these public-schema SECURITY DEFINER functions callable by `anon` and/or `authenticated`:
+- `increment_ad_click(uuid)`
+- `increment_ad_impression(uuid)`
+- `increment_item_counter(uuid, text)`
+- `increment_listing_view(uuid)`
+- `increment_service_counter(uuid, text)`
+- `increment_shop_counter(uuid, text)`
+- `increment_store_counter(uuid, text)`
+- `owns_store(uuid)`
+- `is_admin()` (authenticated role)
+
+This is broader than the two ad counters. Do not revoke grants indiscriminately: some functions may be used by live marketplace pages, stores, services, or admin UI. A function-by-function call-site and policy review is required before changing production grants.
+
+Frontend source review:
+- `AdPlaceholder.tsx` uses `useAds().recordView/recordClick`, not direct Supabase RPC calls.
+- `ads-context.tsx` implements these counters as local React state over mock campaigns, not durable database events.
+- `AdsManager.tsx` reads advertiser-owned rows from `public.ads` and shows impression/click columns; it does not establish a safe server-side event path.
+
+Therefore, the current source reviewed does not demonstrate a dependency on the two RPC functions for the visible legacy sponsored component, but it also does not prove no other production route uses them. No execute privileges were revoked in this pass.
+
+## No paid development branch
+
+The owner asked to proceed without creating a paid Supabase development branch. Continue with read-only inspection, repository-side design and tests that do not touch production data. Do not apply unverified DDL, storage policies, grants, or booking functions directly to production merely to avoid branch cost. Production changes require a reviewed migration and a safe rollback plan.
