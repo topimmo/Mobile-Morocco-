@@ -164,7 +164,7 @@ export function CommercialAdsManager({ language }: Props) {
       }
 
       if (action === 'publish') {
-        if (!booking || booking.status !== 'confirmed' || !booking.approved_at || !booking.approved_by) {
+        if (!booking || booking.status !== 'approved' || !booking.approved_at || !booking.approved_by) {
           throw new Error('Booking must be approved first');
         }
         if (!campaign.creative_approved_at || !campaign.creative_approved_by) {
@@ -202,7 +202,7 @@ export function CommercialAdsManager({ language }: Props) {
       if (authError || !authData.user?.id) throw authError || new Error('Admin session unavailable');
       const db = supabase as any;
       const { data, error } = await db.from('ad_bookings')
-        .update({ status: 'confirmed', approved_at: new Date().toISOString(), approved_by: authData.user.id })
+        .update({ status: 'approved', approved_at: new Date().toISOString(), approved_by: authData.user.id, hold_expires_at: null })
         .eq('id', booking.id).select('id').maybeSingle();
       if (error) throw error;
       if (!data) throw new Error('No booking updated; check admin RLS policy');
@@ -255,7 +255,7 @@ export function CommercialAdsManager({ language }: Props) {
             const booking = campaignBookings[0];
             const creativeApproved = Boolean(campaign.creative_approved_at && campaign.creative_approved_by);
             const paymentVerified = campaign.payment_status === 'verified' && Boolean(campaign.payment_verified_at && campaign.payment_verified_by);
-            const bookingApproved = Boolean(booking && booking.status === 'confirmed' && booking.approved_at && booking.approved_by);
+            const bookingApproved = Boolean(booking && booking.status === 'approved' && booking.approved_at && booking.approved_by);
             const published = campaign.status === 'active' && Boolean(campaign.approved_at && campaign.approved_by);
             const busy = busyId === campaign.id;
 
@@ -287,7 +287,7 @@ export function CommercialAdsManager({ language }: Props) {
                 {campaignBookings.map((item) => (
                   <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm">
                     <span>{ar ? 'الحجز:' : 'Réservation :'} {item.page} / {item.slot} · {date(item.start_date)} – {date(item.end_date)} · {status(item.status)}</span>
-                    {!(item.status === 'confirmed' && item.approved_at && item.approved_by) && <Button size="sm" variant="outline" disabled={!schemaReady || busy} onClick={() => void approveBooking(item)}>{ar ? 'الموافقة على الحجز' : 'Approuver la réservation'}</Button>}
+                    {!(item.status === 'approved' && item.approved_at && item.approved_by) && <Button size="sm" variant="outline" disabled={!schemaReady || busy} onClick={() => void approveBooking(item)}>{ar ? 'الموافقة على الحجز' : 'Approuver la réservation'}</Button>}
                   </div>
                 ))}
 
