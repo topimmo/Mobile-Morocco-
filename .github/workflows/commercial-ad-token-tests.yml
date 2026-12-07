@@ -1,0 +1,29 @@
+name: Commercial ad token tests
+
+on:
+  pull_request:
+    paths:
+      - ".migration-backup/supabase/functions/_shared/**"
+      - ".github/workflows/commercial-ad-token-tests.yml"
+  push:
+    branches:
+      - research/commercial-ad-inventory
+    paths:
+      - ".migration-backup/supabase/functions/_shared/**"
+      - ".github/workflows/commercial-ad-token-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  token-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Run signed event token tests
+        run: deno test .migration-backup/supabase/functions/_shared/event-token_test.ts
