@@ -292,7 +292,7 @@ export function CommercialAdsManager({ language }: Props) {
 
   const approveBooking = async (booking: Booking) => {
     if (!schemaReady) return;
-    if (booking.hold_expires_at && Date.parse(booking.hold_expires_at) <= Date.now()) {
+    if (!booking.hold_expires_at || Date.parse(booking.hold_expires_at) <= Date.now()) {
       toast({ title: ar ? 'انتهت مهلة الحجز؛ اطلب حجزاً جديداً.' : 'La réservation a expiré. Soumettez une nouvelle demande.', variant: 'destructive' });
       return;
     }
@@ -418,14 +418,14 @@ export function CommercialAdsManager({ language }: Props) {
                 {campaignBookings.map((item) => (
                   <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm">
                     <span>{ar ? 'الحجز:' : 'Réservation :'} {item.page} / {item.slot} · {date(item.start_date)} – {date(item.end_date)} · {status(item.status)}</span>
-                    {!(item.status === 'confirmed' && item.approved_at) && <Button size="sm" variant="outline" disabled={!schemaReady || busy || Boolean(item.hold_expires_at && Date.parse(item.hold_expires_at) <= Date.now())} onClick={() => void approveBooking(item)}>{ar ? 'الموافقة على الحجز' : 'Approuver la réservation'}</Button>}
+                    {!(item.status === 'confirmed' && item.approved_at) && <Button size="sm" variant="outline" disabled={!schemaReady || busy || (!item.hold_expires_at || Date.parse(item.hold_expires_at) <= Date.now())} onClick={() => void approveBooking(item)}>{ar ? 'الموافقة على الحجز' : 'Approuver la réservation'}</Button>}
                   </div>
                 ))}
 
                 <div className="flex flex-wrap gap-2 border-t pt-3">
                   {!creativeApproved && <Button size="sm" variant="outline" disabled={!schemaReady || busy} onClick={() => void runAction(campaign, 'creative')}><CheckCircle2 className="h-4 w-4 me-1" />{ar ? 'قبول التصميم' : 'Valider la création'}</Button>}
                   {!paymentVerified && <Button size="sm" variant="outline" disabled={!schemaReady || busy || !campaign.payment_proof_url || !proofLinks[campaign.id]} onClick={() => void runAction(campaign, 'payment')}><CheckCircle2 className="h-4 w-4 me-1" />{ar ? 'تأكيد التحويل' : 'Vérifier le paiement'}</Button>}
-                  {!published && <Button size="sm" disabled={!schemaReady || busy || !creativeApproved || !paymentVerified || !bookingApproved} onClick={() => void runAction(campaign, 'publish')}><CheckCircle2 className="h-4 w-4 me-1" />{ar ? 'الموافقة النهائية والنشر' : 'Approuver et publier'}</Button>}
+                  {!published && <Button size="sm" disabled={!schemaReady || busy || !creativeApproved || !paymentVerified || !bookingApproved} onClick={() => void runAction(campaign, 'publish', booking)}><CheckCircle2 className="h-4 w-4 me-1" />{ar ? 'الموافقة النهائية والنشر' : 'Approuver et publier'}</Button>}
                   {busy && <span className="text-xs text-muted-foreground self-center">{ar ? 'جارٍ الحفظ...' : 'Enregistrement...'}</span>}
                 </div>
               </article>
