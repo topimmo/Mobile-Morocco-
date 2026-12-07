@@ -16,6 +16,12 @@ create unique index if not exists banner_slots_inventory_key_uidx
   on public.banner_slots (inventory_key)
   where inventory_key is not null;
 
+-- Enforce one commercial inventory row per existing page/slot at the database level.
+-- This closes the race that a frontend-only duplicate check cannot prevent.
+create unique index if not exists banner_slots_one_sellable_page_slot_uidx
+  on public.banner_slots (page, slot)
+  where sales_enabled is true;
+
 -- Explicit evidence of separate creative and payment approvals.
 alter table public.ad_campaigns
   add column if not exists creative_approved_at timestamptz,
