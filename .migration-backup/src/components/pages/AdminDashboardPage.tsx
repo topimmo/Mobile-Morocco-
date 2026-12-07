@@ -14,6 +14,7 @@ import NeighborhoodList from '@/components/admin/NeighborhoodList';
 import SubscriptionList from '@/components/admin/SubscriptionList';
 import { AdminModerationQueue } from '@/components/admin/AdminModerationQueue';
 import { AdminUsersManagement } from '@/components/admin/AdminUsersManagement';
+import { CommercialAdsManager } from '@/components/admin/CommercialAdsManager';
 import { getPendingNeighborhoods, type PendingNeighborhood } from '@/lib/supabase/admin';
 
 export function AdminDashboardPage() {
@@ -74,9 +75,10 @@ export function AdminDashboardPage() {
           </div>
 
           <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-            <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-6" dir={ar ? 'rtl' : 'ltr'}>
+            <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-7" dir={ar ? 'rtl' : 'ltr'}>
               <TabsTrigger value="stats">{ar ? 'الإحصائيات' : 'Statistiques'}</TabsTrigger>
               <TabsTrigger value="ads">{ar ? 'الإعلانات' : 'Publicités'}</TabsTrigger>
+              <TabsTrigger value="commercial-ads">{ar ? 'الإعلانات التجارية' : 'Campagnes commerciales'}</TabsTrigger>
               <TabsTrigger value="neighborhoods">{ar ? 'الأحياء' : 'Quartiers'}</TabsTrigger>
               <TabsTrigger value="subscriptions">{ar ? 'الاشتراكات' : 'Abonnements'}</TabsTrigger>
               <TabsTrigger value="moderation">{ar ? 'المراجعة' : 'Modération'}</TabsTrigger>
@@ -101,6 +103,14 @@ export function AdminDashboardPage() {
                 </CardHeader>
                 <CardContent>
                   <AdList isRTL={ar} />
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="commercial-ads">
+              <Card>
+                <CardContent className="pt-6">
+                  <CommercialAdsManager language={panelLanguage} />
                 </CardContent>
               </Card>
             </TabsContent>
