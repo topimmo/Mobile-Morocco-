@@ -1,5 +1,13 @@
 -- DRAFT ONLY — do not apply to production.
 -- Atomic advertiser submission for a verified, sellable commercial inventory slot.
+-- RELEASE BLOCKER / SECURITY REVIEW:
+-- Existing public SELECT policies expose rows from banner_slots, ad_campaigns,
+-- and ad_bookings. Do not apply this draft until the public API projection is
+-- redesigned so internal fields (inventory_key, sales_enabled, verified_by,
+-- creative_approved_by, payment_verified_by, approved_by, and booking actor
+-- IDs) are not returned to anon/public readers. RLS policies do not hide
+-- individual columns. Keep approval/audit actor IDs in a private schema/table
+-- or expose a deliberately limited security-invoker view/API instead.
 -- Depends on commercial-ad-event-hardening.sql.draft being reviewed and applied first.
 
 begin;
@@ -46,6 +54,12 @@ on storage.objects for delete to authenticated
 using (
   bucket_id = 'commercial-ad-payment-proofs'
   and (storage.foldername(name))[1] = (select auth.uid())::text
+  -- Once a proof is attached to a submitted campaign, keep the evidence immutable.
+  and not exists (
+    select 1
+    from public.ad_campaigns c
+    where c.payment_proof_url = name
+  )
 );
 
 create or replace function public.submit_commercial_ad_booking(
