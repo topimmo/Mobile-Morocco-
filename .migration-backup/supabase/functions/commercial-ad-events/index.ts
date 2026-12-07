@@ -74,7 +74,7 @@ Deno.serve(async (request: Request) => {
     }
 
     const campaigns = await selectRows<CommercialCampaign>(credentials, "ad_campaigns", {
-      select: "id,title,target_url,banner_desktop_url,banner_mobile_url,status,payment_status,creative_approved_at,payment_verified_at,start_date,end_date,pricing_model",
+      select: "id,title,slot,target_url,banner_desktop_url,banner_mobile_url,status,payment_status,creative_approved_at,payment_verified_at,start_date,end_date,pricing_model",
       id: `eq.${claims.campaignId}`,
       status: "eq.active",
       payment_status: "eq.verified",
