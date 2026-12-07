@@ -80,11 +80,11 @@ Deno.serve(async (request: Request) => {
       limit: "20",
     });
 
-    const eligible: Array<{ booking: CommercialBooking; campaign: CommercialCampaign; slot: CommercialSlot }> = [];
-    for (const booking of bookings) {
-      const campaigns = await selectRows<CommercialCampaign>(credentials, "ad_campaigns", {
+    const campaignIds = [...new Set(bookings.map((booking) => booking.campaign_id))];
+    const campaigns = campaignIds.length
+      ? await selectRows<CommercialCampaign>(credentials, "ad_campaigns", {
         select: "id,title,slot,target_url,banner_desktop_url,banner_mobile_url,status,payment_status,creative_approved_at,payment_verified_at,start_date,end_date,pricing_model",
-        id: `eq.${booking.campaign_id}`,
+        id: `in.(${campaignIds.join(",")})`,
         status: "eq.active",
         payment_status: "eq.verified",
         creative_approved_at: "not.is.null",
@@ -92,9 +92,14 @@ Deno.serve(async (request: Request) => {
         pricing_model: "eq.fixed",
         start_date: `lte.${today}`,
         end_date: `gte.${today}`,
-        limit: "1",
-      });
-      const campaign = campaigns[0];
+        limit: "20",
+      })
+      : [];
+    const campaignsById = new Map(campaigns.map((campaign) => [campaign.id, campaign]));
+
+    const eligible: Array<{ booking: CommercialBooking; campaign: CommercialCampaign; slot: CommercialSlot }> = [];
+    for (const booking of bookings) {
+      const campaign = campaignsById.get(booking.campaign_id);
       if (campaign && isEligibleCommercialDelivery(slots[0], booking, campaign)) {
         const creative = device === "mobile" ? campaign.banner_mobile_url : campaign.banner_desktop_url;
         if (isSafeHttpsUrl(creative) && isSafeHttpsUrl(campaign.target_url)) {
