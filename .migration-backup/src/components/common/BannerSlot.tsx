@@ -1,6 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getActiveBanner, getAdsenseUnit, logAdImpression, logAdClick } from '@/lib/supabase/ads';
 import type { PageKey, SlotType } from '@/lib/supabase/ads';
+import {
+  getCommercialEdgeBanner,
+  isCommercialAdEdgeEnabled,
+  recordCommercialEdgeEvent,
+  type CommercialEdgeBanner,
+} from '@/lib/supabase/commercialAdsEdge';
 import { cn } from '@/lib/utils';
 import { Megaphone } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -37,8 +43,11 @@ const getPlaceholderBanners = (isRTL: boolean) => ({
 
 export function BannerSlot({ page, slot, showPlaceholder = true }: BannerSlotProps) {
   const [banner, setBanner] = useState<any>(null);
+  const [edgeBanner, setEdgeBanner] = useState<CommercialEdgeBanner | null>(null);
   const [adsenseUnit, setAdsenseUnit] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const edgeBannerRef = useRef<HTMLDivElement | null>(null);
+  const edgeEnabled = isCommercialAdEdgeEnabled();
 
   // Get language context with fallback
   let language = 'fr';
@@ -52,33 +61,84 @@ export function BannerSlot({ page, slot, showPlaceholder = true }: BannerSlotPro
   const PLACEHOLDER_BANNERS = getPlaceholderBanners(isRTL);
 
   useEffect(() => {
+    let cancelled = false;
     const loadBanner = async () => {
+      setLoading(true);
+      setBanner(null);
+      setEdgeBanner(null);
+      setAdsenseUnit(null);
       try {
-        // Try to get active paid banner
+        if (edgeEnabled) {
+          const device = window.innerWidth < 768 ? 'mobile' : 'desktop';
+          const trustedBanner = await getCommercialEdgeBanner(page, slot, device);
+          if (!cancelled && trustedBanner) {
+            setEdgeBanner(trustedBanner);
+            return;
+          }
+
+          // Keep the existing AdSense fallback; no commercial placeholder is reserved.
+          const unit = await getAdsenseUnit(page, slot);
+          if (!cancelled && unit?.data) setAdsenseUnit(unit.data);
+          return;
+        }
+
+        // Legacy path remains unchanged unless the opt-in flag is enabled.
         const activeBanner = await getActiveBanner(page, slot);
         if (activeBanner) {
+          if (cancelled) return;
           setBanner(activeBanner);
-          // Log impression
           await logAdImpression(activeBanner.campaign.id, activeBanner.booking.id, page, slot);
         } else {
-          // Fallback to AdSense
           const unit = await getAdsenseUnit(page, slot);
-          if (unit?.data) {
-            setAdsenseUnit(unit.data);
-          }
+          if (!cancelled && unit?.data) setAdsenseUnit(unit.data);
         }
       } catch (error) {
-        // Silently handle error - show placeholder instead
+        // Commercial delivery failure must not interrupt the page or ordinary ads.
         console.error('Error loading banner:', error);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
-    loadBanner();
-  }, [page, slot]);
+    void loadBanner();
+    return () => {
+      cancelled = true;
+    };
+  }, [page, slot, edgeEnabled]);
+
+  // Count a trusted impression only after at least 50% visibility for one second.
+  useEffect(() => {
+    if (!edgeEnabled || !edgeBanner || !edgeBannerRef.current) return;
+    const element = edgeBannerRef.current;
+    let dwellTimer: ReturnType<typeof setTimeout> | null = null;
+    let sent = false;
+
+    const observer = new IntersectionObserver((entries) => {
+      const entry = entries[0];
+      if (entry?.isIntersecting && entry.intersectionRatio >= 0.5) {
+        if (!sent && !dwellTimer) {
+          dwellTimer = setTimeout(() => {
+            sent = true;
+            void recordCommercialEdgeEvent(edgeBanner.impressionToken).catch((error) => {
+              console.error('Commercial impression event rejected:', error);
+            });
+          }, 1000);
+        }
+      } else if (dwellTimer) {
+        clearTimeout(dwellTimer);
+        dwellTimer = null;
+      }
+    }, { threshold: [0, 0.5, 1] });
+
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      if (dwellTimer) clearTimeout(dwellTimer);
+    };
+  }, [edgeEnabled, edgeBanner?.impressionToken]);
 
   if (loading) {
+    if (edgeEnabled) return null;
     return (
       <div className={cn(
         'w-full animate-pulse',
@@ -93,7 +153,39 @@ export function BannerSlot({ page, slot, showPlaceholder = true }: BannerSlotPro
   const bannerUrl = isMobile ? banner?.campaign.banner_mobile_url : banner?.campaign.banner_desktop_url;
   const placeholderConfig = PLACEHOLDER_BANNERS[slot] || PLACEHOLDER_BANNERS.middle;
 
-  // If we have a real banner, show it
+  // Trusted commercial campaign; dimensions and wrapper remain the existing placement.
+  if (edgeBanner) {
+    return (
+      <div
+        ref={edgeBannerRef}
+        className={cn(
+          'banner-slot w-full overflow-hidden rounded-lg',
+          slot === 'sidebar' ? 'h-auto' : ''
+        )}
+      >
+        <a
+          href={edgeBanner.destinationUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => {
+            void recordCommercialEdgeEvent(edgeBanner.clickToken).catch((error) => {
+              console.error('Commercial click event rejected:', error);
+            });
+          }}
+          className="block w-full"
+        >
+          <img
+            src={edgeBanner.imageUrl}
+            alt={edgeBanner.alt}
+            className="w-full h-auto object-cover"
+            loading="lazy"
+          />
+        </a>
+      </div>
+    );
+  }
+
+  // Legacy paid banner path, unchanged while the edge feature flag is disabled.
   if (banner && bannerUrl) {
     return (
       <div className={cn(
@@ -124,7 +216,7 @@ export function BannerSlot({ page, slot, showPlaceholder = true }: BannerSlotPro
     );
   }
 
-  // If we have AdSense, show it
+  // Existing AdSense fallback is retained.
   if (adsenseUnit) {
     return (
       <div className={cn(
@@ -138,8 +230,8 @@ export function BannerSlot({ page, slot, showPlaceholder = true }: BannerSlotPro
     );
   }
 
-  // Show styled placeholder (like Maroc Telecom banner style)
-  if (showPlaceholder) {
+  // The trusted mode does not reserve a placeholder when no campaign is eligible.
+  if (showPlaceholder && !edgeEnabled) {
     return (
       <div className={cn(
         'banner-slot w-full overflow-hidden rounded-lg',
