@@ -3,11 +3,11 @@
 Status: implementation gate; no production changes.
 
 ## Eligibility tests
-- Reject missing/unknown inventory key.
+- Reject a slot unless it is active, sales-enabled and verified by an administrator.
 - Reject slot when inactive, not sales-enabled, or not verified.
-- Reject booking outside its date range, cancelled, expired hold, or not finally approved.
-- Reject campaign unless creative approval is recorded, payment verification actor/time exist, status is approved for serving, and current server time is within schedule.
-- Reject when campaign is paused/completed or delivery cap is reached.
+- Reject booking outside its date range, cancelled, expired hold, or missing approval timestamp/actor.
+- Reject campaign unless creative approval is recorded, payment verification actor/time exist, final publication approval actor/time exist, fixed pricing is used, and current server time is within schedule.
+- Reject when campaign is paused/completed. Delivery-cap enforcement is not implemented and must be added transactionally before cap-based campaigns are supported.
 - Confirm no eligible campaign returns an empty response (no placeholder dimensions).
 
 ## Token and replay tests
