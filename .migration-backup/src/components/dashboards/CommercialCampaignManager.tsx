@@ -115,7 +115,7 @@ export function CommercialCampaignManager({ language }: Props) {
     setSaving(true);
     const campaignId = crypto.randomUUID();
     const bookingId = crypto.randomUUID();
-    const extension = proof.name.split('.').pop()?.toLowerCase() || 'bin';
+    const extension = proof.type === 'application/pdf' ? 'pdf' : proof.type === 'image/png' ? 'png' : 'jpg';
     const proofPath = `${userId}/${campaignId}/proof.${extension}`;
 
     try {
@@ -124,7 +124,8 @@ export function CommercialCampaignManager({ language }: Props) {
         .upload(proofPath, proof, { contentType: proof.type, cacheControl: '3600', upsert: false });
       if (uploadError) throw uploadError;
 
-      const { error: submitError } = await supabase.rpc('submit_commercial_ad_booking' as never, {
+      const db = supabase as any;
+      const { error: submitError } = await db.rpc('submit_commercial_ad_booking', {
         p_campaign_id: campaignId,
         p_booking_id: bookingId,
         p_title: form.title.trim(),
@@ -138,7 +139,7 @@ export function CommercialCampaignManager({ language }: Props) {
         p_end_date: form.endDate,
         p_fixed_total: Number(form.amount),
         p_payment_proof_path: proofPath,
-      } as never);
+      });
       if (submitError) {
         await supabase.storage.from(proofBucket).remove([proofPath]);
         throw submitError;
