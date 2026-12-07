@@ -1,4 +1,9 @@
 -- NON-EXECUTABLE REVIEW DRAFT
+-- SUPERSEDED DESIGN REFERENCE: do not apply. The implementation-oriented
+-- drafts are commercial-ad-event-hardening.sql.draft and
+-- commercial-ad-submission-and-payment-storage.sql.draft. This file records
+-- earlier architecture options and intentionally contains fields/policies
+-- that are not the current agreed implementation contract.
 -- Mobile Morocco commercial advertising schema extension.
 -- DO NOT run this file directly. Reconcile migration history, review RLS,
 -- storage policies, app call-sites, and production deployment strategy first.
