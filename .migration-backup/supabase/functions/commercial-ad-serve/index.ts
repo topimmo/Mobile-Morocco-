@@ -72,7 +72,7 @@ Deno.serve(async (request: Request) => {
       select: "id,campaign_id,page,slot,start_date,end_date,status,approved_at,approved_by,hold_expires_at",
       page: `eq.${page}`,
       slot: `eq.${slotName}`,
-      status: "eq.approved",
+      status: "eq.confirmed",
       approved_at: "not.is.null",
       start_date: `lte.${today}`,
       end_date: `gte.${today}`,
