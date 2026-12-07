@@ -144,3 +144,23 @@ Required remediation sequence:
 5. Enable leaked-password protection in Supabase Auth after reviewing the project's sign-in requirements.
 
 No production SQL, policies, data, functions, Auth settings, Vercel settings, or deployments were changed during this re-check.
+
+
+## Legacy marketplace ad-counter remediation (2026-12-07)
+
+A compatible replacement path has now been added on the research branch:
+
+- Edge Function: `.migration-backup/supabase/functions/legacy-ad-events/index.ts`.
+- Tokens are HMAC-SHA256 signed, bound to the ad UUID, event type and a keyed hash of the edge-provided `cf-connecting-ip`, and expire after 120 seconds.
+- The function rechecks that the ad is active and within its start/end dates before issuing a token; the database RPC rechecks eligibility again when consuming it.
+- The database draft uses a private rate-bucket table and one-time nonce table. It limits each IP to 120 events/minute globally and 20 impressions or 8 clicks per ad/type/minute. Only a keyed IP digest is stored.
+- The client adapter is gated by `VITE_LEGACY_AD_EVENTS_ENABLED=true`; the Edge Function separately requires `LEGACY_AD_EVENTS_ENABLED=true` and `LEGACY_AD_EVENT_HMAC_SECRET` (at least 32 bytes). Both remain disabled/unconfigured until staging tests and deployment readiness are confirmed.
+- Client-side `updateAd` no longer writes impressions or clicks to the database; counters are server-owned.
+- The legacy RPC path remains the default while the new path is disabled. Do not revoke the old RPC grants until the Edge Function, SQL draft and frontend are tested together in staging and the feature flag is deliberately enabled.
+
+### Known rollout blockers
+
+1. The live `public.ads` schema was verified read-only and contains the expected UUID, active/date and counter columns.
+2. The live `public.ad_events` table does not contain `event_key`, although the existing commercial `insertEvent` helper currently posts that field. This is a separate schema mismatch that must be resolved before commercial event ingestion can be enabled.
+3. The new endpoint requires a staging verification that the Supabase Edge gateway supplies a trustworthy `cf-connecting-ip` header. It fails closed if that header is absent; it does not trust a client-supplied IP.
+4. The SQL remains a draft. No production schema, RPC grants, Edge Function secrets, or feature flags were changed.
