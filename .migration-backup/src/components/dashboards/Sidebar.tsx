@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { USER_TYPES, type UserType } from '@/types/user';
 
-export type DashboardView = 'dashboard' | 'products' | 'store' | 'analytics' | 'subscription' | 'support' | 'ads';
+export type DashboardView = 'dashboard' | 'products' | 'store' | 'analytics' | 'subscription' | 'support' | 'ads' | 'commercial';
 
 interface SidebarProps {
   collapsed: boolean;
@@ -20,6 +20,7 @@ const baseItems = {
     { icon: LayoutDashboard, label: 'Tableau de bord', view: 'dashboard' as DashboardView },
     { icon: Package, label: 'Produits', view: 'products' as DashboardView },
     { icon: Megaphone, label: 'Publicités', view: 'ads' as DashboardView },
+    { icon: Megaphone, label: 'Campagnes commerciales', view: 'commercial' as DashboardView },
     { icon: Store, label: 'Profil du magasin', view: 'store' as DashboardView },
         { icon: CreditCard, label: 'Abonnement', view: 'subscription' as DashboardView },
     { icon: MessageSquare, label: 'Notifications', view: 'support' as DashboardView },
@@ -28,6 +29,7 @@ const baseItems = {
     { icon: LayoutDashboard, label: 'لوحة القيادة', view: 'dashboard' as DashboardView },
     { icon: Package, label: 'المنتجات', view: 'products' as DashboardView },
     { icon: Megaphone, label: 'الإعلانات', view: 'ads' as DashboardView },
+    { icon: Megaphone, label: 'الحملات التجارية', view: 'commercial' as DashboardView },
     { icon: Store, label: 'ملف المتجر', view: 'store' as DashboardView },
         { icon: CreditCard, label: 'الاشتراك', view: 'subscription' as DashboardView },
     { icon: MessageSquare, label: 'الإشعارات', view: 'support' as DashboardView },
@@ -38,7 +40,7 @@ const viewsByAccountType: Record<UserType, DashboardView[]> = {
   repair_shop: ['dashboard', 'products', 'subscription', 'support'],
   seller: ['dashboard', 'products', 'store', 'subscription', 'support'],
   technician: ['dashboard', 'subscription', 'support'],
-  advertiser: ['dashboard', 'ads', 'subscription', 'support'],
+  advertiser: ['dashboard', 'ads', 'commercial', 'subscription', 'support'],
   visitor: ['dashboard', 'support'],
 };
 
