@@ -30,7 +30,6 @@ const pages: { value: PageKey; ar: string; fr: string }[] = [
   { value: 'listings', ar: 'قائمة الإعلانات', fr: 'Liste des annonces' },
   { value: 'listing_details', ar: 'تفاصيل الإعلان', fr: 'Détail d’annonce' },
   { value: 'phones', ar: 'الهواتف', fr: 'Téléphones' },
-  { value: 'computers', ar: 'الحواسيب', fr: 'Ordinateurs' },
   { value: 'stores', ar: 'المتاجر', fr: 'Boutiques' },
 ];
 
@@ -96,15 +95,15 @@ export function CommercialCampaignManager({ language }: Props) {
       try { return new URL(value).protocol === 'https:'; } catch { return false; }
     };
     const start = new Date(form.startDate);
-    const end = new Date(form.endDate);
+    const durationDays = Math.round((Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate()) - Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate())) / 86400000);
     if (
       !schemaReady || !form.title.trim() ||
       !validHttps(form.targetUrl) || !validHttps(form.desktopUrl) ||
       !validHttps(form.mobileUrl) || form.startDate < today ||
-      form.endDate < form.startDate || !Number.isFinite(Number(form.amount)) ||
+      form.endDate < form.startDate || ![7, 15, 30].includes(durationDays) || !Number.isFinite(Number(form.amount)) ||
       Number(form.amount) <= 0 || !proof
     ) {
-      toast({ title: ar ? 'أكمل البيانات وتأكد من الروابط والتواريخ والمبلغ وإثبات التحويل.' : 'Vérifiez les champs, les liens HTTPS, les dates, le montant et la preuve de virement.', variant: 'destructive' });
+      toast({ title: ar ? 'أكمل البيانات وتأكد من الروابط والتواريخ والمبلغ وإثبات التحويل.' : 'Vérifiez les champs, les liens HTTPS, une durée de 7, 15 ou 30 jours, le montant et la preuve de virement.', variant: 'destructive' });
       return;
     }
     if (!['image/jpeg', 'image/png', 'application/pdf'].includes(proof.type) || proof.size > 10 * 1024 * 1024) {
