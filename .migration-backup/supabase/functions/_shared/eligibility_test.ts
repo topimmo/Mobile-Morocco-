@@ -14,7 +14,7 @@ const slot: CommercialSlot = {
 };
 const booking: CommercialBooking = {
   id: "booking-1", campaign_id: "campaign-1", page: "home", slot: "top",
-  start_date: "2026-12-01", end_date: "2026-12-31", status: "confirmed",
+  start_date: "2026-12-01", end_date: "2026-12-31", status: "approved",
   approved_at: "2026-12-01T00:00:00Z", approved_by: "admin-1", hold_expires_at: null,
 };
 const campaign: CommercialCampaign = {
@@ -40,7 +40,7 @@ Deno.test("rejects an unverified slot", () => {
   }
 });
 
-Deno.test("rejects mismatched campaign slot and unconfirmed or unapproved booking", () => {
+Deno.test("rejects mismatched campaign slot and unapproved booking", () => {
   if (isEligibleCommercialDelivery(slot, booking, { ...campaign, slot: "bottom" }, now)) {
     throw new Error("Campaign assigned to another slot was accepted");
   }
