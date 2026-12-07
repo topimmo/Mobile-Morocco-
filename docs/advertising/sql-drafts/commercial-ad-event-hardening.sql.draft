@@ -87,6 +87,9 @@ create table if not exists private.commercial_ad_admin_audit (
   created_at timestamptz not null default now()
 );
 revoke all on table private.commercial_ad_admin_audit from public, anon, authenticated;
+-- Defense in depth: even an accidental future grant cannot expose audit rows
+-- without an explicit policy. The SECURITY DEFINER trigger owner can still write.
+alter table private.commercial_ad_admin_audit enable row level security;
 create index if not exists commercial_ad_admin_audit_entity_created_idx
   on private.commercial_ad_admin_audit (entity_type, entity_id, created_at desc);
 
@@ -104,7 +107,9 @@ declare
 begin
   if v_actor_id is null or not exists (
     select 1 from public.profiles p
-    where p.id = v_actor_id and (p.role = 'admin' or p.is_admin is true)
+    where p.id = v_actor_id
+      and p.is_active is true
+      and (p.role = 'admin' or p.is_admin is true)
   ) then
     raise exception 'Administrator identity required for commercial approval changes';
   end if;
