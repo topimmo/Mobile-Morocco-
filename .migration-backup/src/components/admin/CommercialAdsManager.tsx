@@ -268,8 +268,16 @@ export function CommercialAdsManager({ language }: Props) {
   };
 
   const savePrice = async (campaign: Campaign) => {
-    const amount = Number(priceDrafts[campaign.id]);
-    if (!Number.isFinite(amount) || amount <= 0 || !['pending_review', 'approved'].includes(campaign.status || '')) {
+    if (!schemaReady || !campaign.id) return;
+    const rawAmount = (priceDrafts[campaign.id] ?? '').trim();
+    const amount = Number(rawAmount);
+    if (
+      !/^\\d+(?:\\.\\d{1,2})?$/.test(rawAmount) ||
+      !Number.isFinite(amount) ||
+      amount <= 0 ||
+      amount > 9999999999.99 ||
+      !['pending_review', 'approved'].includes(campaign.status || '')
+    ) {
       toast({ title: ar ? 'أدخل سعراً موجباً لحملة غير منشورة.' : 'Saisissez un montant positif pour une campagne non publiée.', variant: 'destructive' });
       return;
     }
@@ -397,8 +405,8 @@ export function CommercialAdsManager({ language }: Props) {
                       <p className="text-xs text-muted-foreground">{ar ? 'حالة الحملة:' : 'Statut :'} {status(campaign.status)} · {ar ? 'الدفع:' : 'Paiement :'} {status(campaign.payment_status)}</p>
                       <div className="flex flex-wrap items-center gap-2 text-sm">
                         <span>{ar ? 'السعر الثابت (MAD):' : 'Tarif fixe (MAD) :'}</span>
-                        <Input className="h-8 w-28" type="number" min="0.01" step="0.01" value={priceDrafts[campaign.id] ?? ''} disabled={!['pending_review', 'approved'].includes(campaign.status || '') || busy} onChange={(event) => setPriceDrafts((current) => ({ ...current, [campaign.id]: event.target.value }))} />
-                        {Number(priceDrafts[campaign.id]) !== Number(campaign.fixed_total) && <Button size="sm" variant="outline" disabled={busy || !['pending_review', 'approved'].includes(campaign.status || '')} onClick={() => void savePrice(campaign)}>{ar ? 'حفظ السعر' : 'Enregistrer le tarif'}</Button>}
+                        <Input className="h-8 w-28" type="number" min="0.01" max="9999999999.99" step="0.01" value={priceDrafts[campaign.id] ?? ''} disabled={!schemaReady || !['pending_review', 'approved'].includes(campaign.status || '') || busy} onChange={(event) => setPriceDrafts((current) => ({ ...current, [campaign.id]: event.target.value }))} />
+                        {Number(priceDrafts[campaign.id]) !== Number(campaign.fixed_total) && <Button size="sm" variant="outline" disabled={!schemaReady || busy || !['pending_review', 'approved'].includes(campaign.status || '')} onClick={() => void savePrice(campaign)}>{ar ? 'حفظ السعر' : 'Enregistrer le tarif'}</Button>}
                       </div>
                     </div>
                   </div>
