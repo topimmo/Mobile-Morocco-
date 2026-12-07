@@ -14,7 +14,7 @@ const slot: CommercialSlot = {
 };
 const booking: CommercialBooking = {
   id: "booking-1", campaign_id: "campaign-1", page: "home", slot: "top",
-  start_date: "2026-12-01", end_date: "2026-12-31", status: "approved",
+  start_date: "2026-12-01", end_date: "2026-12-31", status: "confirmed",
   approved_at: "2026-12-01T00:00:00Z", approved_by: "admin-1", hold_expires_at: null,
 };
 const campaign: CommercialCampaign = {
