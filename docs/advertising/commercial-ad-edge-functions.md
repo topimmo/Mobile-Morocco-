@@ -39,7 +39,7 @@ Do not commit secrets. Do not enable the feature flag or deploy these functions 
 - The event ledger is idempotent per signed token, but there is not yet a distributed per-session/IP rate limiter.
 - The endpoints do not update legacy aggregate counters. A transactional aggregation mechanism and reconciliation job are required before reporting event totals as billable.
 - A token is single-use for its exact event payload through the unique event key; multiple fresh tokens can still be minted by repeated serve requests. This is another reason CPM remains disabled.
-- No production frontend code calls these endpoints yet.
+- The existing \`BannerSlot\` placement has an opt-in adapter controlled by \`VITE_COMMERCIAL_AD_EDGE_ENABLED=true\`. The flag is not set in Vercel, so the existing legacy path remains the default. When enabled after backend rollout, it uses the trusted serving endpoint, records impressions only after 50% visibility for one second, and returns no commercial placeholder when no eligible campaign exists; the existing AdSense fallback remains.
 - No existing public event INSERT policy has been removed. That change must happen in the same release after the client has switched and regression tests pass.
 - The current SQL draft adds columns these endpoints require (`sales_enabled`, `verified_at`, approval/payment timestamps, `pricing_model`, `event_key`, `validated_at`, `event_source`, `risk_class`). Until the migration is reviewed and applied, the feature flag must remain off.
 
