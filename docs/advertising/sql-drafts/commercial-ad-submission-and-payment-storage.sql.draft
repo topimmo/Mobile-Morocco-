@@ -122,7 +122,7 @@ begin
     from storage.objects o
     where o.bucket_id = 'commercial-ad-payment-proofs'
       and o.name = p_payment_proof_path
-      and o.owner = v_user_id
+      and o.owner_id = v_user_id::text
   ) then
     raise exception 'A payment proof uploaded by this advertiser is required';
   end if;
