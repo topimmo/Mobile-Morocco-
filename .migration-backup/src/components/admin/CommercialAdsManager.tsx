@@ -168,7 +168,10 @@ export function CommercialAdsManager({ language }: Props) {
       }
 
       if (action === 'publish') {
-        if (campaign.pricing_model !== 'fixed' || !campaign.start_date || !campaign.end_date || campaign.end_date < campaign.start_date) {
+        if (!['pending_review', 'approved'].includes(campaign.status || '')) {
+          throw new Error('Campaign is not in a publishable review state');
+        }
+        if (campaign.pricing_model !== 'fixed' || !campaign.start_date || !campaign.end_date || campaign.end_date < campaign.start_date || campaign.end_date < new Date().toISOString().slice(0, 10)) {
           throw new Error('Only valid fixed-price campaigns can be published');
         }
         if (!booking || booking.status !== 'confirmed' || !booking.approved_at || !booking.approved_by) {
