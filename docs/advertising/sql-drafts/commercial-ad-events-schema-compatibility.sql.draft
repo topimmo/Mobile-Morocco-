@@ -1,0 +1,74 @@
+-- DRAFT ONLY. Apply only to a verified staging database after comparing its schema.
+-- Repairs the live ad_events schema mismatch used by commercial-ad-events.
+-- Existing event rows are preserved: new columns remain nullable for backward compatibility.
+-- No production migration or deployment is performed by this change.
+
+alter table public.ad_events
+  add column if not exists event_key text,
+  add column if not exists validated_at timestamptz,
+  add column if not exists event_source text,
+  add column if not exists risk_class text;
+
+-- The Edge Function stores SHA-256 hex digests and relies on this index for
+-- idempotent inserts (ON CONFLICT (event_key) DO NOTHING).
+create unique index if not exists ad_events_event_key_unique_idx
+  on public.ad_events(event_key)
+  where event_key is not null;
+
+-- Add constraints without scanning/rejecting historical rows immediately.
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'ad_events_event_key_format_check'
+      and conrelid = 'public.ad_events'::regclass
+  ) then
+    alter table public.ad_events
+      add constraint ad_events_event_key_format_check
+      check (event_key is null or event_key ~ '^[0-9a-f]{64}$') not valid;
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'ad_events_event_source_check'
+      and conrelid = 'public.ad_events'::regclass
+  ) then
+    alter table public.ad_events
+      add constraint ad_events_event_source_check
+      check (event_source is null or event_source in ('trusted_edge')) not valid;
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'ad_events_risk_class_check'
+      and conrelid = 'public.ad_events'::regclass
+  ) then
+    alter table public.ad_events
+      add constraint ad_events_risk_class_check
+      check (risk_class is null or risk_class in ('unscored', 'low', 'medium', 'high')) not valid;
+  end if;
+end
+$$;
+
+-- Verify before enabling commercial event ingestion:
+-- select column_name, data_type, is_nullable
+-- from information_schema.columns
+-- where table_schema = 'public' and table_name = 'ad_events'
+--   and column_name in ('event_key','validated_at','event_source','risk_class')
+-- order by column_name;
+--
+-- select indexname, indexdef
+-- from pg_indexes
+-- where schemaname = 'public' and tablename = 'ad_events'
+--   and indexname = 'ad_events_event_key_unique_idx';
+--
+-- After confirming historical data is compatible, validate constraints:
+-- alter table public.ad_events validate constraint ad_events_event_key_format_check;
+-- alter table public.ad_events validate constraint ad_events_event_source_check;
+-- alter table public.ad_events validate constraint ad_events_risk_class_check;
+--
+-- Never enable COMMERCIAL_AD_EVENTS_ENABLED until staging verifies:
+-- 1) one valid event inserts exactly one row;
+-- 2) replaying the same token inserts no second row;
+-- 3) invalid/expired tokens insert no row;
+-- 4) normal marketplace and legacy ad delivery remains unaffected.
