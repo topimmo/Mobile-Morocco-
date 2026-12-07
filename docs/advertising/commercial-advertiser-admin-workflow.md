@@ -6,7 +6,7 @@ This workflow is implemented in the isolated branch only. It is not enabled on p
 - New separate "Commercial campaigns" dashboard view; existing ordinary "Publicités / الإعلانات" workflow remains unchanged.
 - Fixed-price requests in MAD only; CPM is not offered.
 - Only existing top/bottom placements are selectable. The database RPC verifies that exactly one matching inventory row is active, sales-enabled and administrator-verified.
-- Advertiser supplies HTTPS creative and destination URLs, a supported booking period (7, 15 or 30 days), fixed amount and proof of manual bank transfer.
+- Advertiser supplies HTTPS creative and destination URLs, a requested booking period, fixed amount and proof of manual bank transfer.
 - Proof files are intended for a private Storage bucket; only JPG, PNG and PDF up to 10 MB are accepted.
 - Campaign and booking submission is delegated to a single transaction RPC so concurrent requests cannot both reserve the same inventory/date range.
 
