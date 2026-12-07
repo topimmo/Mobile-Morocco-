@@ -38,10 +38,9 @@ do $ begin
   if not exists (select 1 from pg_constraint where conname = 'ad_campaigns_commercial_amounts_check') then
     alter table public.ad_campaigns add constraint ad_campaigns_commercial_amounts_check
       check (
-        (fixed_total is null or fixed_total > 0) and
-        (cpm_rate is null or cpm_rate > 0) and
-        (budget_total is null or budget_total > 0) and
-        (impression_goal is null or impression_goal > 0)
+        pricing_model is null
+        or (pricing_model = 'fixed' and fixed_total > 0)
+        or (pricing_model = 'cpm' and cpm_rate > 0 and budget_total > 0 and impression_goal > 0)
       ) not valid;
   end if;
 end $;
