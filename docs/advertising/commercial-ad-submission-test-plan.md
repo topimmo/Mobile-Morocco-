@@ -33,7 +33,7 @@ Status: test plan for the SQL draft only. No production changes.
 - Only is_admin() can enable/disable sellable inventory or update campaigns/bookings through existing admin-all RLS policies.
 - Only active inventory with both desktop/mobile sizes can be enabled for sale.
 - Only one inventory row per page/slot may be sales-enabled.
-- Admin approval writes actor ID and timestamp for creative, booking, payment and final publication.
+- Admin approval timestamps are stored on commercial rows; private triggers capture authenticated actor IDs atomically in `private.commercial_ad_admin_audit`. Verify anon/public cannot query the private schema or table.
 - Payment cannot be verified until the private proof is readable by an admin.
 - Final publication requires confirmed booking, approved creative, verified payment, fixed pricing, and valid campaign schedule.
 - Expired holds cannot be approved.
