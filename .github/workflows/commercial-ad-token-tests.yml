@@ -1,22 +1,22 @@
-name: Commercial ad token tests
+name: Commercial ad security tests
 
 on:
   pull_request:
     paths:
-      - ".migration-backup/supabase/functions/_shared/**"
+      - ".migration-backup/supabase/functions/**"
       - ".github/workflows/commercial-ad-token-tests.yml"
   push:
     branches:
       - research/commercial-ad-inventory
     paths:
-      - ".migration-backup/supabase/functions/_shared/**"
+      - ".migration-backup/supabase/functions/**"
       - ".github/workflows/commercial-ad-token-tests.yml"
 
 permissions:
   contents: read
 
 jobs:
-  token-tests:
+  commercial-ad-tests:
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -24,6 +24,10 @@ jobs:
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
-          deno-version: v2.x
-      - name: Run signed event token tests
-        run: deno test .migration-backup/supabase/functions/_shared/event-token_test.ts
+          deno-version: "2.1.4"
+      - name: Check Edge Function TypeScript
+        run: |
+          deno check .migration-backup/supabase/functions/commercial-ad-serve/index.ts
+          deno check .migration-backup/supabase/functions/commercial-ad-events/index.ts
+      - name: Run security and eligibility tests
+        run: deno test .migration-backup/supabase/functions/_shared/
