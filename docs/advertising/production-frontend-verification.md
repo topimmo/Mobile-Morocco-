@@ -99,3 +99,24 @@ Current policy observations:
 - Reconcile the applied SQL and branch history before generating or applying another migration. Do not rename or replay by assumption.
 
 All Supabase inspection here was read-only. No SQL, policy, table, row, storage, Vercel setting or production deployment was changed.
+
+
+## Further call-site and migration verification (2026-12-07)
+
+### Existing counter RPC call sites
+A default-branch code search and full-file inspection found the production service `.migration-backup/src/services/adService.ts` calls:
+- `supabase.rpc('increment_ad_impression', { p_ad_id: id })`
+- `supabase.rpc('increment_ad_click', { p_ad_id: id })`
+
+These are used by the legacy `ads` table service, so removing anon/authenticated EXECUTE without a replacement would break legacy advertisement statistics. The separate commercial path in `.migration-backup/src/lib/supabase/ads.ts` inserts impression/click rows directly into `ad_events`; it does not call these counter RPCs.
+
+### Applied advertiser-hardening migration cross-check
+A read-only comparison of live policies on `ads`, `ad_campaigns`, and `ad_bookings` against the SQL file on `security/advertiser-account-hardening` confirms the key owner policies created by that SQL are present in production (owner SELECT/insert-pending/delete-pending for `ads`; owner SELECT/insert-draft/delete-draft for `ad_campaigns`; owner SELECT for `ad_bookings`). This provides strong functional evidence that the hardening SQL has been applied, despite the migration-history version/name timestamp mismatch. The mismatch remains a repository migration bookkeeping issue; do not replay the SQL.
+
+### Remaining confirmed gaps
+- `ad_campaigns_public_read` still permits public SELECT for `approved` or `active` without checking payment verification.
+- `ad_bookings_public_read` exposes bookings when their campaign is approved/active.
+- `ad_events_track` still accepts public impression/click INSERTs without idempotency or trusted eligibility checks.
+- `adService.ts` contains fallback-to-in-memory mock behavior for failed database reads/writes, so its mock counters/data must never be treated as authoritative or billable.
+
+No database or application code was changed in this verification. The SQL observations were read-only.
