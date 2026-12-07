@@ -126,7 +126,7 @@ begin
       and b.start_date <= p_end_date
       and b.end_date >= p_start_date
       and (
-        b.status in ('confirmed', 'active')
+        b.status in ('approved', 'active')
         or (b.status = 'pending' and (b.hold_expires_at is null or b.hold_expires_at > now()))
       )
   ) then
