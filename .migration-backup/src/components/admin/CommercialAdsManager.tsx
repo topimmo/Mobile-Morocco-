@@ -216,7 +216,7 @@ export function CommercialAdsManager({ language }: Props) {
       if (authError || !authData.user?.id) throw authError || new Error('Admin session unavailable');
       const db = supabase as any;
       const { data, error } = await db.from('ad_bookings')
-        .update({ status: 'approved', approved_at: new Date().toISOString(), approved_by: authData.user.id, hold_expires_at: null })
+        .update({ status: 'confirmed', approved_at: new Date().toISOString(), approved_by: authData.user.id, hold_expires_at: null })
         .eq('id', booking.id).select('id').maybeSingle();
       if (error) throw error;
       if (!data) throw new Error('No booking updated; check admin RLS policy');
