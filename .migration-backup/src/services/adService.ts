@@ -38,6 +38,27 @@ export interface Advertisement {
   };
 }
 
+const useSecureLegacyAdEvents = () =>
+  import.meta.env.VITE_LEGACY_AD_EVENTS_ENABLED === "true";
+
+async function recordSecureLegacyAdEvent(
+  adId: string,
+  eventType: "impression" | "click",
+): Promise<boolean> {
+  const issued = await supabase.functions.invoke("legacy-ad-events", {
+    body: { action: "issue", adId, eventType },
+  });
+  if (issued.error || typeof issued.data?.token !== "string") {
+    throw issued.error ?? new Error("Legacy ad event token was not issued");
+  }
+
+  const recorded = await supabase.functions.invoke("legacy-ad-events", {
+    body: { action: "record", token: issued.data.token },
+  });
+  if (recorded.error) throw recorded.error;
+  return recorded.data?.accepted === true;
+}
+
 export type AdPosition =
   | "header" // 728x90
   | "home_middle" // 970x250
@@ -352,8 +373,7 @@ export const updateAd = async (
     if (updates.startDate !== undefined) dbUpdates.start_date = updates.startDate;
     if (updates.endDate !== undefined) dbUpdates.end_date = updates.endDate;
     if (updates.isActive !== undefined) dbUpdates.is_active = updates.isActive;
-    if (updates.impressions !== undefined) dbUpdates.impressions = updates.impressions;
-    if (updates.clicks !== undefined) dbUpdates.clicks = updates.clicks;
+    // Impression/click counters are server-owned; never accept client counter updates.
 
     const { data, error } = await supabase
       .from('ads')
@@ -426,6 +446,16 @@ export const recordImpression = async (
     return recordMockImpression();
   }
 
+  if (useSecureLegacyAdEvents()) {
+    try {
+      const accepted = await recordSecureLegacyAdEvent(id, "impression");
+      return accepted ? await getAdById(id) : undefined;
+    } catch (error) {
+      console.error("Secure impression recording failed:", error);
+      return undefined;
+    }
+  }
+
   try {
     const { data: ad, error: getError } = await supabase
       .from('ads')
@@ -475,6 +505,16 @@ export const recordClick = async (
   // Use mock data if Supabase is not configured
   if (!isSupabaseConfigured()) {
     return recordMockClick();
+  }
+
+  if (useSecureLegacyAdEvents()) {
+    try {
+      const accepted = await recordSecureLegacyAdEvent(id, "click");
+      return accepted ? await getAdById(id) : undefined;
+    } catch (error) {
+      console.error("Secure click recording failed:", error);
+      return undefined;
+    }
   }
 
   try {
