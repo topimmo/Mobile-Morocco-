@@ -85,15 +85,24 @@ export function CommercialAdsManager({ language }: Props) {
     }
 
     const rows = (campaignResult.data || []) as Campaign[];
-    const signedProofs = await Promise.all(rows.filter((row) => row.payment_proof_url).map(async (row) => {
-      const { data, error } = await supabase.storage.from('commercial-ad-payment-proofs').createSignedUrl(row.payment_proof_url as string, 300);
-      if (error) {
-        console.error('Unable to create private payment proof URL:', error);
-        return null;
+    const proofRows = rows.filter((row) => row.payment_proof_url);
+    if (proofRows.length) {
+      const { data: signedProofs, error: signedProofError } = await supabase.storage
+        .from('commercial-ad-payment-proofs')
+        .createSignedUrls(proofRows.map((row) => row.payment_proof_url as string), 300);
+      if (signedProofError) {
+        console.error('Unable to create private payment proof URLs:', signedProofError);
+        setProofLinks({});
+      } else {
+        const campaignByPath = new Map(proofRows.map((row) => [row.payment_proof_url as string, row.id]));
+        setProofLinks(Object.fromEntries((signedProofs || []).flatMap((proof) => {
+          const campaignId = campaignByPath.get(proof.path);
+          return proof.signedUrl && campaignId ? [[campaignId, proof.signedUrl]] : [];
+        })));
       }
-      return [row.id, data.signedUrl] as const;
-    }));
-    setProofLinks(Object.fromEntries(signedProofs.filter((entry): entry is readonly [string, string] => Boolean(entry))));
+    } else {
+      setProofLinks({});
+    }
     const bookingResult = await db
       .from('ad_bookings')
       .select('id,campaign_id,page,slot,start_date,end_date,status,approved_at,approved_by,hold_expires_at')
