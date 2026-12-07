@@ -11,6 +11,7 @@ import { PublicLayout } from '@/components/layout';
 import { ListingCard, type ListingCardData } from '@/components/cards';
 import { AdBanner, SidebarAd } from '@/components/ads';
 import { supabase } from '@/lib/supabase/client';
+import { recordMarketplaceCounter } from '@/services/marketplaceCounterService';
 import { SEO, generateProductSchema } from '@/components/SEO';
 
 type ProductDetail = {
@@ -108,7 +109,7 @@ export function ProductPage() {
 
       const item = result.data;
       const store = item.store;
-      void supabase.rpc('increment_item_counter', { p_item_id: item.id, p_counter_type: 'view' });
+      void recordMarketplaceCounter('item', item.id, 'view');
       const location = [item.city?.name_fr, item.neighborhood?.name || item.neighborhood_custom].filter(Boolean).join(' · ') || store?.address_fr || 'Maroc';
       const images = [...(item.images || [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)).map(image => image.image_url);
       const specs = [
@@ -267,8 +268,8 @@ export function ProductPage() {
               <p className="text-3xl font-bold text-primary mb-3">{listing.price == null ? 'Prix sur demande' : `${listing.price.toLocaleString('fr-MA')} ${listing.currency}`}</p>
               <p className="text-sm text-muted-foreground mb-4">Contactez directement le vendeur pour confirmer la disponibilité et les conditions.</p>
               <div className="space-y-2">
-                {listing.seller.phone ? <a href={`tel:${listing.seller.phone}`} onClick={() => { void supabase.rpc('increment_item_counter', { p_item_id: listing.id, p_counter_type: 'phone' }); }} className="flex items-center justify-center rounded-lg bg-green-700 text-white h-12 font-medium"><Phone className="h-5 w-5 mr-2" />{listing.seller.phone}</a> : <Button disabled className="w-full h-12"><Phone className="h-5 w-5 mr-2" />Coordonnées non disponibles</Button>}
-                {whatsappNumber ? <a href={`https://wa.me/${whatsappNumber}`} onClick={() => { void supabase.rpc('increment_item_counter', { p_item_id: listing.id, p_counter_type: 'whatsapp' }); }} target="_blank" rel="noreferrer" className="flex items-center justify-center rounded-lg border border-green-700 text-green-700 h-12 font-medium"><MessageCircle className="h-5 w-5 mr-2" />WhatsApp</a> : <Button disabled variant="outline" className="w-full h-12"><MessageCircle className="h-5 w-5 mr-2" />WhatsApp non disponible</Button>}
+                {listing.seller.phone ? <a href={`tel:${listing.seller.phone}`} onClick={() => { void recordMarketplaceCounter('item', listing.id, 'phone'); }} className="flex items-center justify-center rounded-lg bg-green-700 text-white h-12 font-medium"><Phone className="h-5 w-5 mr-2" />{listing.seller.phone}</a> : <Button disabled className="w-full h-12"><Phone className="h-5 w-5 mr-2" />Coordonnées non disponibles</Button>}
+                {whatsappNumber ? <a href={`https://wa.me/${whatsappNumber}`} onClick={() => { void recordMarketplaceCounter('item', listing.id, 'whatsapp'); }} target="_blank" rel="noreferrer" className="flex items-center justify-center rounded-lg border border-green-700 text-green-700 h-12 font-medium"><MessageCircle className="h-5 w-5 mr-2" />WhatsApp</a> : <Button disabled variant="outline" className="w-full h-12"><MessageCircle className="h-5 w-5 mr-2" />WhatsApp non disponible</Button>}
               </div>
               <div className="flex gap-2 mt-4">
                 <Button onClick={handleFavorite} variant="outline" size="sm" className="flex-1"><Heart className={`h-4 w-4 mr-1 ${isFavorite(listing.id) ? 'fill-red-500 text-red-500' : ''}`} />{isFavorite(listing.id) ? 'En favoris' : 'Favoris'}</Button>
