@@ -5,6 +5,7 @@ This workflow is implemented in the isolated branch only. It is not enabled on p
 ## Advertiser workspace
 - New separate "Commercial campaigns" dashboard view; existing ordinary "Publicités / الإعلانات" workflow remains unchanged.
 - Fixed-price requests in MAD only; CPM is not offered.
+- Advertisers can select only inventory already verified and enabled for sale by an administrator.
 - Only existing top/bottom placements are selectable. The database RPC verifies that exactly one matching inventory row is active, sales-enabled and administrator-verified.
 - Advertiser supplies HTTPS creative and destination URLs, a requested booking period, fixed amount and proof of manual bank transfer.
 - Proof files are intended for a private Storage bucket; only JPG, PNG and PDF up to 10 MB are accepted.
@@ -12,6 +13,7 @@ This workflow is implemented in the isolated branch only. It is not enabled on p
 
 ## Administrator workspace
 - New separate tab in /admin, distinct from ordinary ad management.
+- Lists only existing banner slots; an administrator can verify and enable one existing active slot per page/position for sale, or disable sales. This does not create or resize placements.
 - Lists commercial campaigns and their booking records.
 - Provides separate actions for creative approval, booking approval, payment verification and final publication approval.
 - Payment proof is opened using a short-lived signed URL from the private bucket.
