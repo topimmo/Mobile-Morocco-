@@ -40,6 +40,28 @@ For each of repair_shop, seller, technician, advertiser, and visitor, create a f
 - Account A cannot read or mutate Account B's private profile, store, repair shop, listings, services, or campaign data.
 - Sign-out, expired sessions, suspended accounts, and mobile refresh/navigation do not expose a stale dashboard.
 
+## Account-type content policy matrix
+
+Verify these writes through the authenticated Supabase API, not only through the UI.
+Admin-all policies remain a separate, privileged path.
+
+| Account type | Stores | Items | Repair shops | Repair services | Listings | Commercial campaigns |
+| --- | --- | --- | --- | --- | --- | --- |
+| repair_shop | Deny | Deny | Allow own | Deny store-backed services | Allow own | Deny |
+| seller | Allow own | Allow own | Deny | Deny | Allow own | Deny |
+| technician | Allow own | Deny | Deny | Allow own | Deny | Deny |
+| advertiser | Deny | Deny | Deny | Deny | Allow own | Allow draft only |
+| visitor | Deny | Deny | Deny | Deny | Deny | Deny |
+
+For each table, verify both INSERT and UPDATE/DELETE ownership checks, including
+attempts to change the owner ID to another account. Public SELECT must continue
+to expose approved content only. Legacy rows with NULL user_type retain only
+the explicitly documented role-based compatibility paths in the migration.
+
+The repair-shop account manages its public repair-shop profile through
+`repair_shops`; store-backed `repair_services` are reserved for technician
+accounts in the current application flow.
+
 ## Verification limitation
 
 The repository's application source is under .migration-backup/, while the root package is a workspace shell. Confirm the Vercel project root/build configuration before relying on a preview build. This test plan and migration do not modify production SQL, users, storage, or authentication settings.
