@@ -28,10 +28,20 @@ const proofBucket = 'commercial-ad-payment-proofs';
 const pages: { value: PageKey; ar: string; fr: string }[] = [
   { value: 'home', ar: 'الرئيسية', fr: 'Accueil' },
   { value: 'categories', ar: 'التصنيفات', fr: 'Catégories' },
+  { value: 'category', ar: 'صفحة التصنيف', fr: 'Page de catégorie' },
+  { value: 'city', ar: 'صفحة المدينة', fr: 'Page de ville' },
   { value: 'listings', ar: 'قائمة الإعلانات', fr: 'Liste des annonces' },
   { value: 'listing_details', ar: 'تفاصيل الإعلان', fr: 'Détail d’annonce' },
+  { value: 'repair_shops', ar: 'محلات الإصلاح', fr: 'Ateliers de réparation' },
+  { value: 'repair_shop_details', ar: 'تفاصيل محل الإصلاح', fr: 'Détail atelier' },
+  { value: 'services', ar: 'الخدمات', fr: 'Services' },
   { value: 'phones', ar: 'الهواتف', fr: 'Téléphones' },
   { value: 'stores', ar: 'المتاجر', fr: 'Boutiques' },
+  { value: 'store_details', ar: 'تفاصيل المتجر', fr: 'Détail boutique' },
+  { value: 'spare_parts', ar: 'قطع الغيار', fr: 'Pièces détachées' },
+  { value: 'equipment', ar: 'المعدات', fr: 'Équipements' },
+  { value: 'advertise', ar: 'صفحة الإعلان', fr: 'Page publicitaire' },
+  { value: 'item_details', ar: 'تفاصيل المنتج', fr: 'Détail produit' },
 ];
 
 export function CommercialCampaignManager({ language }: Props) {
