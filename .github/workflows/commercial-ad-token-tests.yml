@@ -32,6 +32,18 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: .migration-backup/package-lock.json
+      - name: Install frontend dependencies
+        run: npm ci --legacy-peer-deps
+        working-directory: .migration-backup
+      - name: Type-check and build frontend
+        run: npm run build
+        working-directory: .migration-backup
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
