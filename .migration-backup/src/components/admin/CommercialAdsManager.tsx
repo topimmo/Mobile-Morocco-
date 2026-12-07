@@ -315,8 +315,6 @@ export function CommercialAdsManager({ language }: Props) {
     }
     setBusyId(booking.campaign_id);
     try {
-      const { data: authData, error: authError } = await supabase.auth.getUser();
-      if (authError || !authData.user?.id) throw authError || new Error('Admin session unavailable');
       const db = supabase as any;
       const { data, error } = await db.from('ad_bookings')
         .update({ status: 'confirmed', approved_at: new Date().toISOString(), hold_expires_at: null })
