@@ -1,6 +1,7 @@
 import { supabase } from './client';
 import type { Database } from '@/types/supabase';
 import { invalidateHomepageCache } from '@/lib/cache';
+import { recordMarketplaceCounter } from '@/services/marketplaceCounterService';
 
 export type ListingStatus = 'pending' | 'approved' | 'rejected' | 'hidden';
 export type StoreType = 'shop' | 'individual';
@@ -314,10 +315,7 @@ export async function updateStore(id: string, update: StoreUpdate): Promise<Stor
 }
 
 export async function incrementStoreClicks(id: string, type: 'whatsapp' | 'phone' | 'view'): Promise<void> {
-  await supabase.rpc('increment_store_counter', { 
-    p_store_id: id,
-    p_counter_type: type
-  });
+  await recordMarketplaceCounter('store', id, type);
 }
 
 // ============ ITEM FUNCTIONS ============
@@ -669,10 +667,7 @@ export async function deleteItem(id: string): Promise<boolean> {
 }
 
 export async function incrementItemClicks(id: string, type: 'whatsapp' | 'phone' | 'view'): Promise<void> {
-  await supabase.rpc('increment_item_counter', { 
-    p_item_id: id,
-    p_counter_type: type
-  });
+  await recordMarketplaceCounter('item', id, type);
 }
 
 // ============ REPAIR SERVICE FUNCTIONS ============
@@ -858,10 +853,7 @@ export async function deleteService(id: string): Promise<boolean> {
 }
 
 export async function incrementServiceClicks(id: string, type: 'whatsapp' | 'phone' | 'view'): Promise<void> {
-  await supabase.rpc('increment_service_counter', { 
-    p_service_id: id,
-    p_counter_type: type
-  });
+  await recordMarketplaceCounter('service', id, type);
 }
 
 // ============ IMAGE UPLOAD HELPERS ============
