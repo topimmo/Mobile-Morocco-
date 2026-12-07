@@ -120,7 +120,8 @@ begin
     if old.creative_approved_at is distinct from new.creative_approved_at
        and new.creative_approved_at is not null then
       v_action := 'creative_approved';
-    elsif old.payment_status is distinct from new.payment_status
+    elsif (old.payment_status is distinct from new.payment_status
+       or old.payment_verified_at is distinct from new.payment_verified_at)
        and new.payment_status = 'verified'
        and new.payment_verified_at is not null then
       v_action := 'payment_verified';
