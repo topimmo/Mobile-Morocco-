@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CalendarDays, FileCheck2, Megaphone, Plus, RefreshCw } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -35,6 +36,7 @@ const pages: { value: PageKey; ar: string; fr: string }[] = [
 
 export function CommercialCampaignManager({ language }: Props) {
   const ar = language === 'ar';
+  const { user } = useAuth();
   const today = new Date().toISOString().slice(0, 10);
   const defaultStart = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
   const defaultEnd = new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10);
@@ -63,6 +65,7 @@ export function CommercialCampaignManager({ language }: Props) {
     const { data, error } = await (supabase as any)
       .from('ad_campaigns')
       .select('id,title,slot,start_date,end_date,status,payment_status,pricing_model,fixed_total,currency,payment_proof_url')
+      .eq('advertiser_id', user?.id || '')
       .order('created_at', { ascending: false })
       .limit(50);
     if (error) {
