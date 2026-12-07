@@ -92,7 +92,10 @@ export function CommercialCampaignManager({ language }: Props) {
     }
 
     const validHttps = (value: string) => {
-      try { return new URL(value).protocol === 'https:'; } catch { return false; }
+      try {
+        const url = new URL(value);
+        return url.protocol === 'https:' && !url.username && !url.password;
+      } catch { return false; }
     };
     if (
       !schemaReady || !form.title.trim() ||
