@@ -9,8 +9,7 @@ begin;
 alter table public.banner_slots
   add column if not exists inventory_key text,
   add column if not exists sales_enabled boolean not null default false,
-  add column if not exists verified_at timestamptz,
-  add column if not exists verified_by uuid;
+  add column if not exists verified_at timestamptz;
 
 create unique index if not exists banner_slots_inventory_key_uidx
   on public.banner_slots (inventory_key)
@@ -40,11 +39,8 @@ create unique index if not exists banner_slots_one_sellable_page_slot_uidx
 -- Explicit evidence of separate creative and payment approvals.
 alter table public.ad_campaigns
   add column if not exists creative_approved_at timestamptz,
-  add column if not exists creative_approved_by uuid,
   add column if not exists payment_verified_at timestamptz,
-  add column if not exists payment_verified_by uuid,
   add column if not exists approved_at timestamptz,
-  add column if not exists approved_by uuid,
   add column if not exists pricing_model text,
   add column if not exists currency text not null default 'MAD',
   add column if not exists fixed_total numeric(12,2),
@@ -75,8 +71,68 @@ alter table public.ad_bookings
   add column if not exists approved_at timestamptz,
   add column if not exists approved_by uuid,
   add column if not exists hold_expires_at timestamptz,
-  add column if not exists cancelled_at timestamptz,
-  add column if not exists cancelled_by uuid;
+  add column if not exists cancelled_at timestamptz;
+
+-- Administrator identities stay outside exposed public tables.
+-- The private schema is not exposed through the Supabase Data API.
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+
+create table if not exists private.commercial_ad_admin_audit (
+  id bigint generated always as identity primary key,
+  actor_id uuid not null,
+  entity_type text not null check (entity_type in ('inventory', 'campaign', 'booking')),
+  entity_id uuid not null,
+  action text not null check (action in (
+    'inventory_enabled', 'inventory_disabled',
+    'creative_approved', 'payment_verified', 'campaign_published',
+    'price_changed', 'booking_confirmed'
+  )),
+  created_at timestamptz not null default now()
+);
+revoke all on table private.commercial_ad_admin_audit from public, anon, authenticated;
+create index if not exists commercial_ad_admin_audit_entity_created_idx
+  on private.commercial_ad_admin_audit (entity_type, entity_id, created_at desc);
+
+-- Actor identity is derived from the authenticated session, never accepted from the client.
+create or replace function public.record_commercial_ad_admin_action(
+  p_entity_type text,
+  p_entity_id uuid,
+  p_action text
+)
+returns void
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $audit$
+declare
+  v_actor_id uuid := auth.uid();
+begin
+  if v_actor_id is null or p_entity_id is null
+     or p_entity_type not in ('inventory', 'campaign', 'booking')
+     or p_action not in (
+       'inventory_enabled', 'inventory_disabled',
+       'creative_approved', 'payment_verified', 'campaign_published',
+       'price_changed', 'booking_confirmed'
+     )
+  then
+    raise exception 'Invalid commercial admin audit request';
+  end if;
+
+  if not exists (
+    select 1 from public.profiles p
+    where p.id = v_actor_id and (p.role = 'admin' or p.is_admin is true)
+  ) then
+    raise exception 'Administrator access required';
+  end if;
+
+  insert into private.commercial_ad_admin_audit(actor_id, entity_type, entity_id, action)
+  values (v_actor_id, p_entity_type, p_entity_id, p_action);
+end
+$audit$;
+
+revoke all on function public.record_commercial_ad_admin_action(text, uuid, text) from public, anon;
+grant execute on function public.record_commercial_ad_admin_action(text, uuid, text) to authenticated;
 
 -- Server-validated, deduplicated event ledger fields.
 alter table public.ad_events
