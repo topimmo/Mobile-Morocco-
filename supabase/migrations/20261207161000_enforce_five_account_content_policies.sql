@@ -120,8 +120,8 @@ using (
     where p.id = (select auth.uid())
       and p.is_active is true
       and (
-        p.user_type in ('repair_shop', 'technician')
-        or (p.user_type is null and p.role in ('merchant', 'agent'))
+        p.user_type = 'technician'
+        or (p.user_type is null and p.role = 'agent')
       )
   )
 )
@@ -133,8 +133,8 @@ with check (
     where p.id = (select auth.uid())
       and p.is_active is true
       and (
-        p.user_type in ('repair_shop', 'technician')
-        or (p.user_type is null and p.role in ('merchant', 'agent'))
+        p.user_type = 'technician'
+        or (p.user_type is null and p.role = 'agent')
       )
   )
 );
@@ -198,7 +198,7 @@ comment on policy items_owner_all on public.items is
 comment on policy repair_shops_owner_all on public.repair_shops is
   'Only active repair-shop accounts may manage repair shop profiles; legacy NULL-type merchant accounts remain compatible.';
 comment on policy repair_services_owner_all on public.repair_services is
-  'Only active repair-shop/technician accounts may manage repair services; legacy NULL-type merchant/agent accounts remain compatible.';
+  'Only active technician accounts may manage store-backed repair services; legacy NULL-type agent accounts remain compatible.';
 comment on policy listings_owner_all on public.listings is
   'Only active repair-shop/seller/advertiser accounts may manage marketplace listings; legacy NULL-type accounts remain compatible.';
 comment on policy ad_campaigns_owner_insert_draft on public.ad_campaigns is
