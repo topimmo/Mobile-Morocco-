@@ -58,15 +58,6 @@ const requiredCampaignColumns = [
   'currency',
 ];
 
-async function recordAdminAction(entityType: 'inventory' | 'campaign' | 'booking', entityId: string, action: string) {
-  const { error } = await (supabase as any).rpc('record_commercial_ad_admin_action', {
-    p_entity_type: entityType,
-    p_entity_id: entityId,
-    p_action: action,
-  });
-  if (error) throw error;
-}
-
 export function CommercialAdsManager({ language }: Props) {
   const ar = language === 'ar';
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
@@ -201,7 +192,6 @@ export function CommercialAdsManager({ language }: Props) {
         .eq('id', slot.id).select('id').maybeSingle();
       if (error) throw error;
       if (!data) throw new Error('No inventory row updated; check admin RLS policy');
-      await recordAdminAction('inventory', slot.id, enabling ? 'inventory_enabled' : 'inventory_disabled');
       toast({ title: enabling ? (ar ? 'تم التحقق من الموضع وتفعيله للبيع.' : 'Emplacement vérifié et activé à la vente.') : (ar ? 'تم إيقاف بيع هذا الموضع.' : 'Vente de cet emplacement désactivée.') });
       await load();
     } catch (error) {
@@ -230,7 +220,6 @@ export function CommercialAdsManager({ language }: Props) {
           .eq('id', campaign.id).select('id').maybeSingle();
         if (error) throw error;
         if (!data) throw new Error('No campaign updated; check admin RLS policy');
-        await recordAdminAction('campaign', campaign.id, 'creative_approved');
       }
 
       if (action === 'payment') {
@@ -240,7 +229,6 @@ export function CommercialAdsManager({ language }: Props) {
           .eq('id', campaign.id).select('id').maybeSingle();
         if (error) throw error;
         if (!data) throw new Error('No campaign updated; check admin RLS policy');
-        await recordAdminAction('campaign', campaign.id, 'payment_verified');
       }
 
       if (action === 'publish') {
@@ -264,7 +252,6 @@ export function CommercialAdsManager({ language }: Props) {
           .eq('id', campaign.id).select('id').maybeSingle();
         if (error) throw error;
         if (!data) throw new Error('No campaign updated; check admin RLS policy');
-        await recordAdminAction('campaign', campaign.id, 'campaign_published');
       }
 
       toast({ title: ar ? 'تم حفظ الإجراء بنجاح' : 'Action enregistrée' });
@@ -294,7 +281,6 @@ export function CommercialAdsManager({ language }: Props) {
         .eq('id', campaign.id).select('id').maybeSingle();
       if (error) throw error;
       if (!data) throw new Error('No campaign updated; check admin RLS policy');
-      await recordAdminAction('campaign', campaign.id, 'price_changed');
       toast({ title: ar ? 'تم تحديث السعر الثابت بالدرهم.' : 'Tarif fixe en MAD mis à jour.' });
       await load();
     } catch (error) {
@@ -319,7 +305,6 @@ export function CommercialAdsManager({ language }: Props) {
         .eq('id', booking.id).select('id').maybeSingle();
       if (error) throw error;
       if (!data) throw new Error('No booking updated; check admin RLS policy');
-      await recordAdminAction('booking', booking.id, 'booking_confirmed');
       toast({ title: ar ? 'تمت الموافقة على الحجز' : 'Réservation approuvée' });
       await load();
     } catch (error) {
