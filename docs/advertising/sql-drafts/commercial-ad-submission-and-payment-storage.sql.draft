@@ -67,7 +67,7 @@ set search_path = public, pg_temp
 as $$
 declare
   v_user_id uuid := auth.uid();
-  v_slot_id uuid;
+  v_slot_count integer;
 begin
   if v_user_id is null then
     raise exception 'Authentication required';
@@ -83,31 +83,38 @@ begin
   if p_campaign_id is null or p_booking_id is null
      or nullif(trim(p_title), '') is null
      or p_page is null
-     or p_slot not in ('top', 'bottom')
-     or p_start_date < current_date
-     or p_end_date < p_start_date
+     or p_slot is null or p_slot not in ('top', 'bottom')
+     or p_start_date is null or p_start_date < current_date
+     or p_end_date is null or p_end_date < p_start_date
      or p_fixed_total is null or p_fixed_total <= 0
-     or p_target_url !~* '^https://'
-     or p_banner_desktop_url !~* '^https://'
-     or p_banner_mobile_url !~* '^https://'
-     or p_payment_proof_path !~ ('^' || v_user_id::text || '/' || p_campaign_id::text || '/')
+     or p_target_url is null or p_target_url !~* '^https://'
+     or p_banner_desktop_url is null or p_banner_desktop_url !~* '^https://'
+     or p_banner_mobile_url is null or p_banner_mobile_url !~* '^https://'
+     or p_payment_proof_path is null or p_payment_proof_path !~ ('^' || v_user_id::text || '/' || p_campaign_id::text || '/')
   then
     raise exception 'Invalid commercial campaign details';
   end if;
 
   -- Lock the inventory row to serialize competing booking submissions.
-  select bs.id into v_slot_id
+  -- Lock every row for this page/slot in a deterministic order so two
+  -- concurrent submissions cannot pass the overlap check simultaneously.
+  perform 1
+  from public.banner_slots bs
+  where bs.page = p_page and bs.slot = p_slot
+  order by bs.id
+  for update;
+
+  select count(*) into v_slot_count
   from public.banner_slots bs
   where bs.page = p_page
     and bs.slot = p_slot
     and bs.is_active is true
     and bs.sales_enabled is true
     and bs.verified_at is not null
-    and bs.verified_by is not null
-  for update;
+    and bs.verified_by is not null;
 
-  if v_slot_id is null then
-    raise exception 'This commercial inventory is not available for sale';
+  if v_slot_count <> 1 then
+    raise exception 'This commercial inventory is not uniquely verified for sale';
   end if;
 
   if exists (
