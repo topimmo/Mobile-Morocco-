@@ -1,0 +1,63 @@
+-- DRAFT ONLY — do not apply to production.
+-- Commercial ad event hardening, additive schema extension.
+-- Reviewed against the current live column inventory on 2026-12-07.
+-- Existing marketplace ads and legacy counter RPCs are intentionally untouched.
+
+begin;
+
+-- Inventory is opt-in: no existing slot becomes sellable by default.
+alter table public.banner_slots
+  add column if not exists inventory_key text,
+  add column if not exists sales_enabled boolean not null default false,
+  add column if not exists verified_at timestamptz,
+  add column if not exists verified_by uuid;
+
+create unique index if not exists banner_slots_inventory_key_uidx
+  on public.banner_slots (inventory_key)
+  where inventory_key is not null;
+
+-- Explicit evidence of separate creative and payment approvals.
+alter table public.ad_campaigns
+  add column if not exists creative_approved_at timestamptz,
+  add column if not exists creative_approved_by uuid,
+  add column if not exists payment_verified_at timestamptz,
+  add column if not exists payment_verified_by uuid,
+  add column if not exists pricing_model text,
+  add column if not exists fixed_total numeric(12,2),
+  add column if not exists cpm_rate numeric(12,2),
+  add column if not exists impression_goal bigint;
+
+-- Booking approval is distinct from campaign/payment approval.
+alter table public.ad_bookings
+  add column if not exists approved_at timestamptz,
+  add column if not exists approved_by uuid,
+  add column if not exists hold_expires_at timestamptz,
+  add column if not exists cancelled_at timestamptz,
+  add column if not exists cancelled_by uuid;
+
+-- Server-validated, deduplicated event ledger fields.
+alter table public.ad_events
+  add column if not exists event_key text,
+  add column if not exists validated_at timestamptz,
+  add column if not exists event_source text,
+  add column if not exists risk_class text;
+
+create unique index if not exists ad_events_event_key_uidx
+  on public.ad_events (event_key)
+  where event_key is not null;
+
+create index if not exists ad_events_campaign_created_idx
+  on public.ad_events (campaign_id, created_at desc);
+
+create index if not exists ad_bookings_campaign_dates_idx
+  on public.ad_bookings (campaign_id, start_date, end_date);
+
+-- Deliberately NOT included in this draft:
+-- * dropping/replacing ad_events_track or public campaign/booking read policies;
+-- * revoking increment_ad_click / increment_ad_impression (legacy ads still call them);
+-- * enabling any inventory slot for sale;
+-- * setting historical events to validated;
+-- * backfilling payment verification from legacy payment_status values.
+-- Those require separate compatibility checks and trusted server endpoint rollout.
+
+commit;
