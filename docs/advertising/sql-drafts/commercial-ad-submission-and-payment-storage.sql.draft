@@ -42,6 +42,7 @@ using (
     or exists (
       select 1 from public.profiles p
       where p.id = (select auth.uid())
+        and p.is_active is true
         and (p.role = 'admin' or p.is_admin is true)
     )
   )
