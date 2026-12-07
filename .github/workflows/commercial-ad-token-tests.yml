@@ -6,12 +6,22 @@ on:
     paths:
       - ".migration-backup/supabase/functions/**"
       - ".github/workflows/commercial-ad-token-tests.yml"
+      - ".migration-backup/src/components/admin/CommercialAdsManager.tsx"
+      - ".migration-backup/src/components/dashboards/CommercialCampaignManager.tsx"
+      - ".migration-backup/src/components/dashboards/Sidebar.tsx"
+      - ".migration-backup/src/components/dashboards/VendorDashboard.tsx"
+      - ".migration-backup/src/components/pages/AdminDashboardPage.tsx"
   push:
     branches:
       - research/commercial-ad-inventory
     paths:
       - ".migration-backup/supabase/functions/**"
       - ".github/workflows/commercial-ad-token-tests.yml"
+      - ".migration-backup/src/components/admin/CommercialAdsManager.tsx"
+      - ".migration-backup/src/components/dashboards/CommercialCampaignManager.tsx"
+      - ".migration-backup/src/components/dashboards/Sidebar.tsx"
+      - ".migration-backup/src/components/dashboards/VendorDashboard.tsx"
+      - ".migration-backup/src/components/pages/AdminDashboardPage.tsx"
 
 permissions:
   contents: read
