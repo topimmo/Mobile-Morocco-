@@ -59,3 +59,16 @@ Before touching the existing frontend, obtain explicit read-only confirmation of
 ## Change status
 
 This document is a verification record only. It does not change the app, database, Vercel settings, or production deployment.
+
+
+## Owner-confirmed Vercel build settings (2026-12-07)
+
+The project owner supplied screenshots from Vercel Project Settings → Build and Deployment. The screenshots visibly confirm:
+
+- Framework Preset: Vite.
+- Root Directory: `.migration-backup`.
+- Build Command override: disabled; the field displays Vercel's default placeholder (`npm run build` or `vite build`).
+- Output Directory override: disabled; default `dist`.
+- Install Command override: enabled; the visible value begins `npm install --legacy-peer-d...` (the screenshot truncates the remainder, so the full command is not transcribed here).
+
+The GitHub/Vercel integration also posted a READY preview for this branch with rootDirectory `.migration-backup` in its deployment metadata. This corroborates that the preview was built from the intended app root. The screenshot does not show the complete install command, so do not claim its full exact value. No Vercel settings were changed.
