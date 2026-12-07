@@ -66,3 +66,12 @@ Release remains blocked until the drafts are exercised in a non-production Supab
 - Enabled RLS on the private administrator audit table with no client-facing policies as defense in depth. The trigger now rejects disabled/inactive administrator profiles in addition to requiring an admin role/flag.
 - Removed a duplicate React state update in the commercial admin manager.
 - These are branch-only changes. The SQL draft remains unapplied and no production data, schema, policy, Storage bucket, Edge Function, or Vercel setting was changed.
+
+
+## Follow-up hardening (2026-12-07, branch-only)
+
+- The private audit trigger now writes independent audit rows for every inventory, campaign and booking transition in a compound UPDATE. Inventory verification and activation changes are explicitly audited, not only sale enable/disable.
+- The inventory audit trigger now watches `sales_enabled`, `verified_at` and `is_active`.
+- The booking approval trigger rejects confirmation when the prior pending hold is missing or has expired, even if the UPDATE attempts to clear the hold timestamp.
+- Payment-proof reads by administrators now require an active admin profile, matching the active-admin checks used for audit actions.
+- These changes remain SQL drafts on the research branch. They have not been executed against production or a test database; PostgreSQL behavior, concurrent booking approval and RLS/Storage integration still require non-production validation.
