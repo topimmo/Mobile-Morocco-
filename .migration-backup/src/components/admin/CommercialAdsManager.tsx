@@ -266,7 +266,7 @@ export function CommercialAdsManager({ language }: Props) {
             const booking = campaignBookings[0];
             const creativeApproved = Boolean(campaign.creative_approved_at && campaign.creative_approved_by);
             const paymentVerified = campaign.payment_status === 'verified' && Boolean(campaign.payment_verified_at && campaign.payment_verified_by);
-            const bookingApproved = Boolean(booking && booking.status === 'approved' && booking.approved_at && booking.approved_by);
+            const bookingApproved = Boolean(booking && booking.status === 'confirmed' && booking.approved_at && booking.approved_by);
             const published = campaign.status === 'active' && Boolean(campaign.approved_at && campaign.approved_by);
             const busy = busyId === campaign.id;
 
@@ -298,7 +298,7 @@ export function CommercialAdsManager({ language }: Props) {
                 {campaignBookings.map((item) => (
                   <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm">
                     <span>{ar ? 'الحجز:' : 'Réservation :'} {item.page} / {item.slot} · {date(item.start_date)} – {date(item.end_date)} · {status(item.status)}</span>
-                    {!(item.status === 'approved' && item.approved_at && item.approved_by) && <Button size="sm" variant="outline" disabled={!schemaReady || busy || Boolean(item.hold_expires_at && Date.parse(item.hold_expires_at) <= Date.now())} onClick={() => void approveBooking(item)}>{ar ? 'الموافقة على الحجز' : 'Approuver la réservation'}</Button>}
+                    {!(item.status === 'confirmed' && item.approved_at && item.approved_by) && <Button size="sm" variant="outline" disabled={!schemaReady || busy || Boolean(item.hold_expires_at && Date.parse(item.hold_expires_at) <= Date.now())} onClick={() => void approveBooking(item)}>{ar ? 'الموافقة على الحجز' : 'Approuver la réservation'}</Button>}
                   </div>
                 ))}
 
