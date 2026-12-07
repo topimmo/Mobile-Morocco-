@@ -1,0 +1,146 @@
+import { signCommercialAdEventToken } from "../_shared/event-token.ts";
+import {
+  isEligibleCommercialDelivery,
+  isSafeHttpsUrl,
+  type CommercialBooking,
+  type CommercialCampaign,
+  type CommercialSlot,
+} from "../_shared/eligibility.ts";
+import {
+  jsonResponse,
+  originAllowed,
+  serviceCredentials,
+  selectRows,
+} from "../_shared/http.ts";
+
+const PAGES = new Set([
+  "home", "categories", "listings", "listing_details", "repair_shops",
+  "repair_shop_details", "advertise", "services", "stores", "store_details",
+  "phones", "spare_parts", "equipment", "item_details", "category", "city",
+  "computers", "computer-parts", "computer-repair",
+]);
+
+function nonce(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(24));
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+Deno.serve(async (request: Request) => {
+  const origin = request.headers.get("Origin");
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: {
+      "Access-Control-Allow-Origin": originAllowed(origin) ? (origin ?? "") : "",
+      "Access-Control-Allow-Methods": "GET,OPTIONS",
+      "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+      "Vary": "Origin",
+    } });
+  }
+  if (!originAllowed(origin)) return jsonResponse({ campaign: null }, 403, origin);
+  if (request.method !== "GET") return jsonResponse({ campaign: null }, 405, origin);
+  if (Deno.env.get("COMMERCIAL_ADS_ENABLED") !== "true") {
+    return jsonResponse({ campaign: null }, 503, origin);
+  }
+
+  const secret = Deno.env.get("COMMERCIAL_AD_HMAC_SECRET");
+  const credentials = serviceCredentials();
+  if (!secret || new TextEncoder().encode(secret).length < 32 || !credentials) {
+    return jsonResponse({ campaign: null }, 503, origin);
+  }
+
+  try {
+    const url = new URL(request.url);
+    const page = url.searchParams.get("page") ?? "";
+    const slotName = url.searchParams.get("slot") ?? "";
+    const device = url.searchParams.get("device") === "mobile" ? "mobile" : "desktop";
+    if (!PAGES.has(page) || !["top", "bottom"].includes(slotName)) {
+      return jsonResponse({ campaign: null }, 400, origin);
+    }
+
+    const today = new Date().toISOString().slice(0, 10);
+    const slots = await selectRows<CommercialSlot>(credentials, "banner_slots", {
+      select: "id,page,slot,is_active,sales_enabled,verified_at",
+      page: `eq.${page}`,
+      slot: `eq.${slotName}`,
+      is_active: "eq.true",
+      sales_enabled: "eq.true",
+      verified_at: "not.is.null",
+      limit: "2",
+    });
+    if (slots.length !== 1) return jsonResponse({ campaign: null }, 200, origin);
+
+    const bookings = await selectRows<CommercialBooking>(credentials, "ad_bookings", {
+      select: "id,campaign_id,page,slot,start_date,end_date,status,approved_at,hold_expires_at",
+      page: `eq.${page}`,
+      slot: `eq.${slotName}`,
+      status: "eq.confirmed",
+      approved_at: "not.is.null",
+      start_date: `lte.${today}`,
+      end_date: `gte.${today}`,
+      order: "created_at.asc",
+      limit: "20",
+    });
+
+    const eligible: Array<{ booking: CommercialBooking; campaign: CommercialCampaign; slot: CommercialSlot }> = [];
+    for (const booking of bookings) {
+      const campaigns = await selectRows<CommercialCampaign>(credentials, "ad_campaigns", {
+        select: "id,title,target_url,banner_desktop_url,banner_mobile_url,status,payment_status,creative_approved_at,payment_verified_at,start_date,end_date,pricing_model",
+        id: `eq.${booking.campaign_id}`,
+        status: "eq.active",
+        payment_status: "eq.verified",
+        creative_approved_at: "not.is.null",
+        payment_verified_at: "not.is.null",
+        pricing_model: "eq.fixed",
+        start_date: `lte.${today}`,
+        end_date: `gte.${today}`,
+        limit: "1",
+      });
+      const campaign = campaigns[0];
+      if (campaign && isEligibleCommercialDelivery(slots[0], booking, campaign)) {
+        const creative = device === "mobile" ? campaign.banner_mobile_url : campaign.banner_desktop_url;
+        if (isSafeHttpsUrl(creative) && isSafeHttpsUrl(campaign.target_url)) {
+          eligible.push({ booking, campaign, slot: slots[0] });
+        }
+      }
+      if (eligible.length > 1) break;
+    }
+
+    // Capacity/rotation is not yet transactionally modelled. Fail closed on overlap.
+    if (eligible.length !== 1) return jsonResponse({ campaign: null }, 200, origin);
+
+    const selected = eligible[0];
+    const issuedAt = Math.floor(Date.now() / 1000);
+    const makeToken = (eventType: "impression" | "click") =>
+      signCommercialAdEventToken({
+        v: 1,
+        campaignId: selected.campaign.id,
+        bookingId: selected.booking.id,
+        page,
+        slot: slotName,
+        eventType,
+        issuedAt,
+        expiresAt: issuedAt + 180,
+        nonce: nonce(),
+      }, secret);
+
+    const [impressionToken, clickToken] = await Promise.all([
+      makeToken("impression"),
+      makeToken("click"),
+    ]);
+    const creativeUrl = device === "mobile"
+      ? selected.campaign.banner_mobile_url
+      : selected.campaign.banner_desktop_url;
+
+    return jsonResponse({
+      campaign: {
+        imageUrl: creativeUrl,
+        destinationUrl: selected.campaign.target_url,
+        alt: selected.campaign.title,
+        impressionToken,
+        clickToken,
+      },
+    }, 200, origin);
+  } catch {
+    // Commercial delivery must never break the marketplace page.
+    return jsonResponse({ campaign: null }, 503, origin);
+  }
+});
