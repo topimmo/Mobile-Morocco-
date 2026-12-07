@@ -216,7 +216,7 @@ export function CommercialAdsManager({ language }: Props) {
           if (!creativeUrl || new URL(creativeUrl).protocol !== 'https:') throw new Error('All creative and destination URLs must be valid HTTPS links');
         }
         const { data, error } = await db.from('ad_campaigns')
-          .update({ creative_approved_at: new Date().toISOString(),  })
+          .update({ creative_approved_at: new Date().toISOString() })
           .eq('id', campaign.id).select('id').maybeSingle();
         if (error) throw error;
         if (!data) throw new Error('No campaign updated; check admin RLS policy');
@@ -225,7 +225,7 @@ export function CommercialAdsManager({ language }: Props) {
       if (action === 'payment') {
         if (!campaign.payment_proof_url) throw new Error('Payment proof is missing');
         const { data, error } = await db.from('ad_campaigns')
-          .update({ payment_status: 'verified', payment_verified_at: new Date().toISOString(),  })
+          .update({ payment_status: 'verified', payment_verified_at: new Date().toISOString() })
           .eq('id', campaign.id).select('id').maybeSingle();
         if (error) throw error;
         if (!data) throw new Error('No campaign updated; check admin RLS policy');
@@ -248,7 +248,7 @@ export function CommercialAdsManager({ language }: Props) {
           throw new Error('Payment must be verified first');
         }
         const { data, error } = await db.from('ad_campaigns')
-          .update({ status: 'active', approved_at: new Date().toISOString(),  })
+          .update({ status: 'active', approved_at: new Date().toISOString() })
           .eq('id', campaign.id).select('id').maybeSingle();
         if (error) throw error;
         if (!data) throw new Error('No campaign updated; check admin RLS policy');
