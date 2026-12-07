@@ -79,7 +79,7 @@ export function CommercialCampaignManager({ language }: Props) {
       setSchemaUnavailable(false);
     }
     setLoading(false);
-  }, []);
+  }, [user?.id]);
 
   useEffect(() => { void load(); }, [load]);
 
