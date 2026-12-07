@@ -272,7 +272,7 @@ export function CommercialAdsManager({ language }: Props) {
     const rawAmount = (priceDrafts[campaign.id] ?? '').trim();
     const amount = Number(rawAmount);
     if (
-      !/^\\d+(?:\\.\\d{1,2})?$/.test(rawAmount) ||
+      !/^[0-9]+(?:[.][0-9]{1,2})?$/.test(rawAmount) ||
       !Number.isFinite(amount) ||
       amount <= 0 ||
       amount > 9999999999.99 ||
