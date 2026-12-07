@@ -9,11 +9,11 @@ alter table public.ad_events
   add column if not exists event_source text,
   add column if not exists risk_class text;
 
--- The Edge Function stores SHA-256 hex digests and relies on this index for
--- idempotent inserts (ON CONFLICT (event_key) DO NOTHING).
+-- The Edge Function stores SHA-256 hex digests and relies on a non-partial
+-- unique index so PostgREST ON CONFLICT (event_key) can infer it. PostgreSQL
+-- permits multiple NULL values in a normal unique index, preserving old rows.
 create unique index if not exists ad_events_event_key_unique_idx
-  on public.ad_events(event_key)
-  where event_key is not null;
+  on public.ad_events(event_key);
 
 -- Add constraints without scanning/rejecting historical rows immediately.
 do $$
