@@ -34,7 +34,6 @@ type InventorySlot = {
   is_active: boolean | null;
   desktop_sizes: string[];
   mobile_sizes: string[];
-  inventory_key: string | null;
   sales_enabled: boolean;
   verified_at: string | null;
 };
@@ -123,7 +122,7 @@ export function CommercialAdsManager({ language }: Props) {
     }
     const inventoryResult = await db
       .from('banner_slots')
-      .select('id,page,slot,is_active,desktop_sizes,mobile_sizes,inventory_key,sales_enabled,verified_at')
+      .select('id,page,slot,is_active,desktop_sizes,mobile_sizes,sales_enabled,verified_at')
       .order('page', { ascending: true })
       .order('slot', { ascending: true });
     if (inventoryResult.error) {
@@ -194,11 +193,10 @@ export function CommercialAdsManager({ language }: Props) {
 
     setBusyId(slot.id);
     try {
-      const inventoryKey = slot.inventory_key || `${slot.page}:${slot.slot}:${slot.id}`;
       const { data, error } = await (supabase as any).from('banner_slots')
         .update({
           sales_enabled: enabling,
-          ...(enabling ? { inventory_key: inventoryKey, verified_at: new Date().toISOString(),  } : {}),
+          ...(enabling ? { verified_at: new Date().toISOString() } : {}),
         })
         .eq('id', slot.id).select('id').maybeSingle();
       if (error) throw error;
