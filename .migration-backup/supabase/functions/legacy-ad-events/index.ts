@@ -7,16 +7,8 @@ import {
 import {
   jsonResponse,
   originAllowed,
-  selectRows,
   serviceCredentials,
 } from "../_shared/http.ts";
-
-interface LegacyAd {
-  id: string;
-  is_active: boolean;
-  start_date: string;
-  end_date: string;
-}
 
 function clientIp(request: Request): string | null {
   // Cloudflare's edge-provided address is preferred. Never trust a body/query IP.
@@ -32,6 +24,24 @@ async function sha256(value: string): Promise<string> {
 
 function randomNonce(): string {
   return Array.from(crypto.getRandomValues(new Uint8Array(24)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function callBooleanRpc(
+  credentials: { url: string; key: string },
+  rpcName: string,
+  body: Record<string, unknown>,
+): Promise<boolean> {
+  const response = await fetch(`${credentials.url}/rest/v1/rpc/${rpcName}`, {
+    method: "POST",
+    headers: {
+      apikey: credentials.key,
+      Authorization: `Bearer ${credentials.key}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) throw new Error("Legacy event database RPC failed");
+  return await response.json() as boolean;
 }
 
 async function recordWithDatabase(
@@ -85,8 +95,17 @@ Deno.serve(async (request: Request) => {
   try {
     const contentLength = Number(request.headers.get("content-length") ?? "0");
     if (contentLength > 4096) return jsonResponse({ accepted: false }, 413, origin);
-    const body = await request.json();
-    if (!body || typeof body !== "object") return jsonResponse({ accepted: false }, 400, origin);
+    const rawBody = await request.text();
+    if (rawBody.length > 4096) return jsonResponse({ accepted: false }, 413, origin);
+    let body: Record<string, unknown>;
+    try {
+      body = JSON.parse(rawBody) as Record<string, unknown>;
+    } catch {
+      return jsonResponse({ accepted: false }, 400, origin);
+    }
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return jsonResponse({ accepted: false }, 400, origin);
+    }
 
     if (body.action === "issue") {
       const adId = typeof body.adId === "string" ? body.adId : "";
@@ -95,16 +114,11 @@ Deno.serve(async (request: Request) => {
         !["impression", "click"].includes(eventType)) {
         return jsonResponse({ accepted: false }, 400, origin);
       }
-      const now = new Date();
-      const ads = await selectRows<LegacyAd>(credentials, "ads", {
-        select: "id,is_active,start_date,end_date",
-        id: `eq.${adId}`,
-        is_active: "eq.true",
-        start_date: `lte.${now.toISOString()}`,
-        end_date: `gte.${now.toISOString()}`,
-        limit: "1",
+      const issueAllowed = await callBooleanRpc(credentials, "allow_legacy_ad_event_issue", {
+        p_ad_id: adId,
+        p_ip_hash: ipHash,
       });
-      if (ads.length !== 1) return jsonResponse({ accepted: false }, 202, origin);
+      if (!issueAllowed) return jsonResponse({ accepted: false }, 202, origin);
 
       const issuedAt = Math.floor(Date.now() / 1000);
       const claims: LegacyAdEventClaims = {
