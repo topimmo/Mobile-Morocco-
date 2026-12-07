@@ -91,8 +91,14 @@ begin
      or p_end_date is null or p_end_date < p_start_date
      or p_fixed_total is null or p_fixed_total <= 0
      or p_target_url is null or p_target_url !~* '^https://'
+     or split_part(split_part(p_target_url, '/', 3), '?', 1) = ''
+     or position('@' in split_part(p_target_url, '/', 3)) > 0
      or p_banner_desktop_url is null or p_banner_desktop_url !~* '^https://'
+     or split_part(split_part(p_banner_desktop_url, '/', 3), '?', 1) = ''
+     or position('@' in split_part(p_banner_desktop_url, '/', 3)) > 0
      or p_banner_mobile_url is null or p_banner_mobile_url !~* '^https://'
+     or split_part(split_part(p_banner_mobile_url, '/', 3), '?', 1) = ''
+     or position('@' in split_part(p_banner_mobile_url, '/', 3)) > 0
      or p_payment_proof_path is null or p_payment_proof_path !~ ('^' || v_user_id::text || '/' || p_campaign_id::text || '/')
   then
     raise exception 'Invalid commercial campaign details';
