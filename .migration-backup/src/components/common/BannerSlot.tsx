@@ -107,8 +107,9 @@ export function BannerSlot({ page, slot, showPlaceholder = true }: BannerSlotPro
   }, [page, slot, edgeEnabled]);
 
   // Count a trusted impression only after at least 50% visibility for one second.
+  const impressionToken = edgeBanner?.impressionToken;
   useEffect(() => {
-    if (!edgeEnabled || !edgeBanner || !edgeBannerRef.current) return;
+    if (!edgeEnabled || !impressionToken || !edgeBannerRef.current) return;
     const element = edgeBannerRef.current;
     let dwellTimer: ReturnType<typeof setTimeout> | null = null;
     let sent = false;
@@ -119,7 +120,7 @@ export function BannerSlot({ page, slot, showPlaceholder = true }: BannerSlotPro
         if (!sent && !dwellTimer) {
           dwellTimer = setTimeout(() => {
             sent = true;
-            void recordCommercialEdgeEvent(edgeBanner.impressionToken).catch((error) => {
+            void recordCommercialEdgeEvent(impressionToken).catch((error) => {
               console.error('Commercial impression event rejected:', error);
             });
           }, 1000);
@@ -135,7 +136,7 @@ export function BannerSlot({ page, slot, showPlaceholder = true }: BannerSlotPro
       observer.disconnect();
       if (dwellTimer) clearTimeout(dwellTimer);
     };
-  }, [edgeEnabled, edgeBanner?.impressionToken]);
+  }, [edgeEnabled, impressionToken]);
 
   if (loading) {
     if (edgeEnabled) return null;
