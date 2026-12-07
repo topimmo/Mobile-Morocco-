@@ -92,8 +92,7 @@ export function CommercialCampaignManager({ language }: Props) {
         .select('page,slot')
         .eq('is_active', true)
         .eq('sales_enabled', true)
-        .not('verified_at', 'is', null)
-        .not('verified_by', 'is', null);
+        .not('verified_at', 'is', null);
       if (inventoryResult.error) {
         console.error('Commercial sellable inventory read failed:', inventoryResult.error);
         setInventory([]);
