@@ -1,0 +1,37 @@
+# Commercial Ad Event Ingestion — Test Plan
+
+Status: implementation gate; no production changes.
+
+## Eligibility tests
+- Reject missing/unknown inventory key.
+- Reject slot when inactive, not sales-enabled, or not verified.
+- Reject booking outside its date range, cancelled, expired hold, or not finally approved.
+- Reject campaign unless creative approval is recorded, payment verification actor/time exist, status is approved for serving, and current server time is within schedule.
+- Reject when campaign is paused/completed or delivery cap is reached.
+- Confirm no eligible campaign returns an empty response (no placeholder dimensions).
+
+## Token and replay tests
+- Reject malformed token, invalid HMAC, expired token, unsupported event type and wrong slot/campaign binding.
+- Reject a token after payment reversal, pause, cancellation or schedule expiry by rechecking database eligibility at ingestion time.
+- Submit the same event key twice; only one event may be accepted.
+- Submit duplicate requests concurrently; aggregate count must increase exactly once.
+- Reject rate-limit violations without exposing internal fraud signals.
+
+## Data integrity tests
+- Client cannot provide authoritative timestamps, IP, event key, validation state, source or aggregate totals.
+- Server creates the event key and timestamp.
+- Aggregate counters can be rebuilt from accepted, deduplicated events.
+- Failed aggregate update is recoverable and does not duplicate the event.
+
+## Regression tests
+- Legacy ads still use their existing counter RPCs.
+- Existing ordinary ads, placement order, ranking, responsive dimensions, labels and layout remain unchanged.
+- Commercial endpoint timeout/database failure/missing creative renders no commercial element and does not interrupt ordinary ads or page rendering.
+- No new placement, wrapper, reserved blank space or layout shift.
+
+## Release gate
+Do not remove public ad_events INSERT or tighten public campaign/booking reads until:
+1. The trusted Edge Function is deployed and verified.
+2. All commercial frontend event writers have switched to it.
+3. Integration tests pass against a non-production environment.
+4. A rollback plan is reviewed.
