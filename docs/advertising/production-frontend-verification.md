@@ -164,3 +164,34 @@ A compatible replacement path has now been added on the research branch:
 2. The live `public.ad_events` table does not contain `event_key`, although the existing commercial `insertEvent` helper currently posts that field. This is a separate schema mismatch that must be resolved before commercial event ingestion can be enabled.
 3. The new endpoint requires a staging verification that the Supabase Edge gateway supplies a trustworthy `cf-connecting-ip` header. It fails closed if that header is absent; it does not trust a client-supplied IP.
 4. The SQL remains a draft. No production schema, RPC grants, Edge Function secrets, or feature flags were changed.
+
+
+## Marketplace counters beyond paid ads (2026-12-07)
+
+The live privilege query confirms these public `SECURITY DEFINER` RPCs are executable by both `anon` and `authenticated`:
+- `increment_item_counter(uuid,text)`
+- `increment_listing_view(uuid)`
+- `increment_service_counter(uuid,text)`
+- `increment_shop_counter(uuid,text)`
+- `increment_store_counter(uuid,text)`
+- `increment_ad_impression(uuid)`
+- `increment_ad_click(uuid)`
+
+The separate helpers `public.bump_counter(text,uuid,text)` and `public.increment_counter(text,text,uuid)` are not executable by anon/authenticated; keep them closed. `public.owns_store(uuid)` is currently executable by anon and authenticated, but live RLS policies call it only for authenticated owners on `items` and `repair_services`; the staging SQL draft revokes only its anon grant and preserves authenticated execution. `public.is_admin()` is authenticated-only.
+
+A separate signed, rate-limited adapter now covers the marketplace entities:
+- `listing`: views only.
+- `item`, `service`, `shop`, `store`: views, phone clicks and WhatsApp clicks.
+- Edge Function: `.migration-backup/supabase/functions/marketplace-counter-events/index.ts`.
+- Frontend adapter: `.migration-backup/src/services/marketplaceCounterService.ts`; existing service wrappers and the direct Product, Search Results and Vendor Profile page call sites now route through it.
+- Signed tokens bind entity type/id, counter type, IP digest and a 120-second expiry. Database RPCs recheck `status='approved'`, apply atomic allowlisted updates, enforce global and per-entity rate buckets, and consume each nonce once.
+- Limits in the draft: 60 token issues/IP/minute, 20 issues/IP/entity/minute, 120 recorded events/IP/minute, and 20 views or 8 contact clicks/IP/entity/type/minute.
+- `VITE_MARKETPLACE_COUNTER_EVENTS_ENABLED` and `MARKETPLACE_COUNTER_EVENTS_ENABLED` must both be explicitly set to `true` only after staging verification. Until then, the legacy RPC adapter remains the default; when the secure flag is enabled, failures fail closed and do not fall back to legacy RPCs.
+
+SQL draft: `docs/advertising/sql-drafts/marketplace-counter-hardening.sql.draft`. It includes service-role-only RPC grants and staged revocation statements for the five legacy marketplace counter wrappers. Do not apply it to production before integration tests confirm all counter call sites and the trusted `cf-connecting-ip` header.
+
+### Current live-data caveats
+
+- Live `listings`, `repair_services` and `repair_shops` had no rows at the time of the status-value sample; the existing RPC definitions and UI paths assume `status='approved'`. Confirm status semantics with representative staging fixtures before enabling.
+- The legacy ads replacement is separate and uses `VITE_LEGACY_AD_EVENTS_ENABLED` plus `LEGACY_AD_EVENTS_ENABLED`; keep it disabled until its own SQL draft and Edge Function are staged.
+- No RPC privileges, production schema, Edge Functions, secrets or Vercel environment flags have been changed.
