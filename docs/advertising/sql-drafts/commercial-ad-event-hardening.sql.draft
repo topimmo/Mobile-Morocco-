@@ -228,7 +228,25 @@ alter table public.ad_events
 
 -- A full unique index still permits multiple NULL values and is inferable by
 -- PostgREST ON CONFLICT (event_key) for idempotent event insertion.
-create unique index if not exists ad_events_event_key_uidx
+-- Refuse to create a uniqueness guarantee if a partially completed prior
+-- rollout already populated duplicate non-null keys.
+do $event_key_preflight$
+begin
+  if exists (
+    select event_key
+    from public.ad_events
+    where event_key is not null
+    group by event_key
+    having count(*) > 1
+  ) then
+    raise exception 'Duplicate ad_events.event_key values exist; reconcile them before enabling idempotent ingestion';
+  end if;
+end
+$event_key_preflight$;
+
+-- Use a dedicated full unique index. It remains inferable by PostgREST
+-- ON CONFLICT (event_key); multiple historical NULL values are allowed.
+create unique index if not exists ad_events_event_key_conflict_uidx
   on public.ad_events (event_key);
 -- Guard the trusted Edge Function's event metadata while preserving all
 -- pre-existing rows (the new columns remain nullable for legacy compatibility).
