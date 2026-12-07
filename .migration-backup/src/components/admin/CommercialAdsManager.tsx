@@ -100,7 +100,7 @@ export function CommercialAdsManager({ language }: Props) {
         const campaignByPath = new Map(proofRows.map((row) => [row.payment_proof_url as string, row.id]));
         setProofLinks(Object.fromEntries((signedProofs || []).flatMap((proof) => {
           const campaignId = campaignByPath.get(proof.path);
-          return proof.signedUrl && campaignId ? [[campaignId, proof.signedUrl]] : [];
+          return proof.signedUrl && campaignId ? [[campaignId, proof.signedUrl] as const] : [];
         })));
       }
     } else {
