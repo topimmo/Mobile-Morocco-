@@ -92,6 +92,9 @@ Deno.test("commercial event ingestion is disabled unless explicitly enabled", ()
   if (!isCommercialAdEventIngestionEnabled("true")) {
     throw new Error("Explicit true event flag should enable the gate");
   }
+  if (isCommercialAdEventIngestionEnabled("TRUE")) {
+    throw new Error("Event flag must require the exact lowercase true value");
+  }
 });
 
 Deno.test("requires the database-supported confirmed booking state and final approval actor", () => {
