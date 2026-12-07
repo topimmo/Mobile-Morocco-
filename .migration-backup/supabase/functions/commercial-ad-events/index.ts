@@ -1,5 +1,6 @@
 import { verifyCommercialAdEventToken } from "../_shared/event-token.ts";
 import {
+  isCommercialAdEventIngestionEnabled,
   isEligibleCommercialDelivery,
   type CommercialBooking,
   type CommercialCampaign,
@@ -30,7 +31,10 @@ Deno.serve(async (request: Request) => {
   }
   if (!originAllowed(origin)) return jsonResponse({ accepted: false }, 403, origin);
   if (request.method !== "POST") return jsonResponse({ accepted: false }, 405, origin);
-  if (Deno.env.get("COMMERCIAL_ADS_ENABLED") !== "true") {
+  if (
+    Deno.env.get("COMMERCIAL_ADS_ENABLED") !== "true" ||
+    !isCommercialAdEventIngestionEnabled(Deno.env.get("COMMERCIAL_AD_EVENTS_ENABLED"))
+  ) {
     return jsonResponse({ accepted: false }, 503, origin);
   }
 
