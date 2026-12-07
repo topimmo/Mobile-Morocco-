@@ -68,7 +68,7 @@ alter table public.ad_bookings
   add column if not exists cancelled_at timestamptz;
 
 -- Administrator identities stay outside exposed public tables.
--- The private schema is not exposed through the Supabase Data API.
+-- Trigger-based audit writes are part of the same transaction as each admin update.
 create schema if not exists private;
 revoke all on schema private from public, anon, authenticated;
 
@@ -88,45 +88,84 @@ revoke all on table private.commercial_ad_admin_audit from public, anon, authent
 create index if not exists commercial_ad_admin_audit_entity_created_idx
   on private.commercial_ad_admin_audit (entity_type, entity_id, created_at desc);
 
--- Actor identity is derived from the authenticated session, never accepted from the client.
-create or replace function public.record_commercial_ad_admin_action(
-  p_entity_type text,
-  p_entity_id uuid,
-  p_action text
-)
-returns void
+create or replace function private.capture_commercial_ad_admin_audit()
+returns trigger
 language plpgsql
 security definer
 set search_path = pg_catalog
 as $audit$
 declare
   v_actor_id uuid := auth.uid();
+  v_action text;
+  v_entity_type text;
+  v_entity_id uuid;
 begin
-  if v_actor_id is null or p_entity_id is null or p_entity_type is null or p_action is null
-     or p_entity_type not in ('inventory', 'campaign', 'booking')
-     or p_action not in (
-       'inventory_enabled', 'inventory_disabled',
-       'creative_approved', 'payment_verified', 'campaign_published',
-       'price_changed', 'booking_confirmed'
-     )
-  then
-    raise exception 'Invalid commercial admin audit request';
-  end if;
-
-  if not exists (
+  if v_actor_id is null or not exists (
     select 1 from public.profiles p
     where p.id = v_actor_id and (p.role = 'admin' or p.is_admin is true)
   ) then
-    raise exception 'Administrator access required';
+    raise exception 'Administrator identity required for commercial approval changes';
   end if;
 
-  insert into private.commercial_ad_admin_audit(actor_id, entity_type, entity_id, action)
-  values (v_actor_id, p_entity_type, p_entity_id, p_action);
+  if tg_table_name = 'banner_slots' then
+    if old.sales_enabled is distinct from new.sales_enabled then
+      v_entity_type := 'inventory';
+      v_entity_id := new.id;
+      v_action := case when new.sales_enabled is true
+        then 'inventory_enabled' else 'inventory_disabled' end;
+    end if;
+  elsif tg_table_name = 'ad_campaigns' then
+    v_entity_type := 'campaign';
+    v_entity_id := new.id;
+    if old.creative_approved_at is distinct from new.creative_approved_at
+       and new.creative_approved_at is not null then
+      v_action := 'creative_approved';
+    elsif old.payment_status is distinct from new.payment_status
+       and new.payment_status = 'verified'
+       and new.payment_verified_at is not null then
+      v_action := 'payment_verified';
+    elsif old.status is distinct from new.status
+       and new.status = 'active'
+       and new.approved_at is not null then
+      v_action := 'campaign_published';
+    elsif old.fixed_total is distinct from new.fixed_total
+       and new.pricing_model = 'fixed' then
+      v_action := 'price_changed';
+    end if;
+  elsif tg_table_name = 'ad_bookings' then
+    if old.status is distinct from new.status
+       and new.status = 'confirmed'
+       and new.approved_at is not null then
+      v_entity_type := 'booking';
+      v_entity_id := new.id;
+      v_action := 'booking_confirmed';
+    end if;
+  end if;
+
+  if v_action is not null then
+    insert into private.commercial_ad_admin_audit(actor_id, entity_type, entity_id, action)
+    values (v_actor_id, v_entity_type, v_entity_id, v_action);
+  end if;
+  return new;
 end
 $audit$;
 
-revoke all on function public.record_commercial_ad_admin_action(text, uuid, text) from public, anon;
-grant execute on function public.record_commercial_ad_admin_action(text, uuid, text) to authenticated;
+revoke all on function private.capture_commercial_ad_admin_audit() from public, anon, authenticated;
+
+drop trigger if exists commercial_ad_inventory_audit on public.banner_slots;
+create trigger commercial_ad_inventory_audit
+after update of sales_enabled on public.banner_slots
+for each row execute function private.capture_commercial_ad_admin_audit();
+
+drop trigger if exists commercial_ad_campaign_audit on public.ad_campaigns;
+create trigger commercial_ad_campaign_audit
+after update of creative_approved_at, payment_status, status, fixed_total on public.ad_campaigns
+for each row execute function private.capture_commercial_ad_admin_audit();
+
+drop trigger if exists commercial_ad_booking_audit on public.ad_bookings;
+create trigger commercial_ad_booking_audit
+after update of status on public.ad_bookings
+for each row execute function private.capture_commercial_ad_admin_audit();
 
 -- Server-validated, deduplicated event ledger fields.
 alter table public.ad_events
