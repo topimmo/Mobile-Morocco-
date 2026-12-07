@@ -1,0 +1,52 @@
+# Production frontend and sponsored-slot verification
+
+Date: 2026-12-07
+Repository: `topimmo/Mobile-Morocco-`
+Vercel project: `mobile-mohamed`
+Scope: source/deployment inspection only. No application code, Vercel settings, Supabase objects, or production deployment changed.
+
+## Vercel deployment facts
+
+- The Vercel project reports framework `vite` and is connected to `topimmo/Mobile-Morocco-`.
+- Latest inspected production deployment: `dpl_D7cDd71DNg5SEU9MV5Ewx8qBLiF7`, READY, branch `main`, commit `4f5784642793c5b0ed554135e2bfb0dfee518933`.
+- Latest deployment record at the time of inspection: `dpl_5ckjvYwqSwXhrETLXnMekf67uREp`, READY but `target: null`, branch `research/commercial-ad-inventory`, commit `3480366e8d39ff08ff527f83d9b80960d8840016`. This is a preview, not production.
+- The project metadata returned by the available read endpoint does not include `rootDirectory`, `buildCommand`, or `outputDirectory`. The deployment file-tree endpoint returned 404 (no file tree available for this Git deployment). Therefore the exact Vercel root-directory setting remains unverified and must not be guessed.
+
+## Repository structure and likely frontend root
+
+- The repository root `package.json` is a pnpm workspace. Its build runs library typechecks and recursive builds for configured workspace packages.
+- `pnpm-workspace.yaml` includes `artifacts/*`, `lib/*`, `lib/integrations/*`, and `scripts`; it does not include `.migration-backup`.
+- The Vite React app package is `.migration-backup/package.json`, with `vite`, React 18, and a conventional `vite build` script.
+- `.migration-backup/vite.config.ts`, `.migration-backup/index.html`, and `.migration-backup/vercel.json` are present. Its Vercel config specifies `npm run build` and output directory `dist`.
+- Other workspace applications include `artifacts/mockup-sandbox` and `artifacts/api-server`; the mockup sandbox has its own Vite config and requires `PORT` and `BASE_PATH`.
+- Since Vercel reports the project framework as Vite and the known full marketplace frontend is under `.migration-backup`, that directory is the strongest source candidate. However, only the Vercel project's explicit root-directory/build settings or a successful reproducible deployment build can confirm it. Do not edit production-facing frontend files until this is confirmed.
+
+## Existing sponsored component path
+
+The marketplace app's `App.tsx` wraps the application in `AdsProvider`. The existing page components use these ad wrappers:
+
+| Page | Existing placements in source |
+|---|---|
+| Home | `AdBanner(homepage)`, `SidebarAd`, `FooterAd` |
+| Category | `AdBanner(category)`, `SidebarAd`, `FooterAd` |
+| Product detail | `AdBanner(product)`, `SidebarAd` |
+| Search results | `AdBanner(search)`, `SidebarAd`, `FooterAd` |
+
+These are existing source placements only. They are not authorization to add inventory, assume all placements are visible on production, or sell each one.
+
+## Important current implementation behavior
+
+- `AdBanner`, `SidebarAd`, and `FooterAd` all delegate to `AdPlaceholder`.
+- `AdPlaceholder` gets campaigns from `useAds()`, records a view on component render, records clicks in the browser, and renders image or video creative.
+- `AdsProvider` initializes from hard-coded `mockAds` in local React state. The sample records include `example.com` destinations and old sample dates.
+- `getApprovedAdsByPlacement` filters only placement, approved status, and enabled flag; it does not enforce start/end dates.
+- Impression and click increments in this provider are local state changes, not durable or billable server events.
+- Consequently, this provider must not become the commercial campaign source or CPM evidence. A separate database-backed serving adapter is required.
+
+## Implementation gate
+
+Before touching the existing frontend, obtain explicit read-only confirmation of the Vercel project's `rootDirectory`, install command, build command, and output directory. Then run the build/typecheck against that exact application root on the research branch. Keep existing ad wrappers and CSS/layout unchanged; add no new slots. Commercial serving must return no element when no eligible paid/approved campaign exists, and failure must leave ordinary listings and the rest of the page operational.
+
+## Change status
+
+This document is a verification record only. It does not change the app, database, Vercel settings, or production deployment.
