@@ -61,9 +61,10 @@ alter table public.ad_events
   add column if not exists event_source text,
   add column if not exists risk_class text;
 
+-- A full unique index still permits multiple NULL values and is inferable by
+-- PostgREST ON CONFLICT (event_key) for idempotent event insertion.
 create unique index if not exists ad_events_event_key_uidx
-  on public.ad_events (event_key)
-  where event_key is not null;
+  on public.ad_events (event_key);
 
 create index if not exists ad_events_campaign_created_idx
   on public.ad_events (campaign_id, created_at desc);
