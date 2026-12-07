@@ -10,7 +10,6 @@ on:
       - ".migration-backup/src/**"
       - "docs/advertising/sql-drafts/legacy-ad-event-hardening.sql.draft"
       - "docs/advertising/sql-drafts/marketplace-counter-hardening.sql.draft"
-      - "docs/advertising/sql-drafts/commercial-ad-events-schema-compatibility.sql.draft"
       - ".github/workflows/commercial-ad-token-tests.yml"
       - ".migration-backup/src/components/admin/CommercialAdsManager.tsx"
       - ".migration-backup/src/components/dashboards/CommercialCampaignManager.tsx"
