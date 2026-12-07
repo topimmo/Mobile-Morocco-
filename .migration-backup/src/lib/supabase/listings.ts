@@ -2,6 +2,7 @@ import { supabase } from './client';
 import type { Tables, TablesInsert, TablesUpdate } from '@/types/supabase';
 import { apiCache, CACHE_KEYS, SimpleCache, invalidateListingsCache } from '@/lib/cache';
 import { generateSlug } from '@/lib/utils';
+import { recordMarketplaceCounter } from '@/services/marketplaceCounterService';
 
 export type ListingStatus = 'pending' | 'approved' | 'rejected' | 'hidden';
 
@@ -293,8 +294,7 @@ export const deleteListingImage = async (imageId: string) => {
 };
 
 export const incrementViewCount = async (id: string) => {
-  // Use atomic RPC function to prevent race conditions
-  await supabase.rpc('increment_listing_view', { p_listing_id: id });
+  await recordMarketplaceCounter('listing', id, 'view');
 };
 
 export const trackContactClick = async (
