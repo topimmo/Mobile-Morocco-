@@ -23,9 +23,28 @@ alter table public.ad_campaigns
   add column if not exists payment_verified_at timestamptz,
   add column if not exists payment_verified_by uuid,
   add column if not exists pricing_model text,
+  add column if not exists currency text not null default 'MAD',
   add column if not exists fixed_total numeric(12,2),
   add column if not exists cpm_rate numeric(12,2),
+  add column if not exists budget_total numeric(12,2),
   add column if not exists impression_goal bigint;
+
+-- Preserve legacy rows (NULL pricing_model) while validating new commercial records.
+do $ begin
+  if not exists (select 1 from pg_constraint where conname = 'ad_campaigns_pricing_model_check') then
+    alter table public.ad_campaigns add constraint ad_campaigns_pricing_model_check
+      check (pricing_model is null or pricing_model in ('fixed', 'cpm')) not valid;
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'ad_campaigns_commercial_amounts_check') then
+    alter table public.ad_campaigns add constraint ad_campaigns_commercial_amounts_check
+      check (
+        (fixed_total is null or fixed_total > 0) and
+        (cpm_rate is null or cpm_rate > 0) and
+        (budget_total is null or budget_total > 0) and
+        (impression_goal is null or impression_goal > 0)
+      ) not valid;
+  end if;
+end $;
 
 -- Booking approval is distinct from campaign/payment approval.
 alter table public.ad_bookings
