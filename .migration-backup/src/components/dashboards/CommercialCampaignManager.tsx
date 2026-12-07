@@ -9,6 +9,7 @@ import { toast } from '@/components/ui/use-toast';
 import type { PageKey } from '@/lib/supabase/ads';
 
 type Props = { language: 'ar' | 'fr' };
+type SellableInventory = { page: PageKey; slot: 'top' | 'bottom' };
 type Campaign = {
   id: string;
   title: string;
@@ -40,6 +41,7 @@ export function CommercialCampaignManager({ language }: Props) {
   const defaultStart = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
   const defaultEnd = new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [inventory, setInventory] = useState<SellableInventory[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -70,17 +72,41 @@ export function CommercialCampaignManager({ language }: Props) {
     if (error) {
       console.error('Commercial advertiser schema/read failed:', error);
       setCampaigns([]);
+      setInventory([]);
       setSchemaReady(false);
       setSchemaUnavailable(true);
     } else {
       setCampaigns((data || []) as Campaign[]);
-      setSchemaReady(true);
-      setSchemaUnavailable(false);
+      const inventoryResult = await (supabase as any)
+        .from('banner_slots')
+        .select('page,slot')
+        .eq('is_active', true)
+        .eq('sales_enabled', true)
+        .not('verified_at', 'is', null)
+        .not('verified_by', 'is', null);
+      if (inventoryResult.error) {
+        console.error('Commercial sellable inventory read failed:', inventoryResult.error);
+        setInventory([]);
+        setSchemaReady(false);
+        setSchemaUnavailable(true);
+      } else {
+        setInventory((inventoryResult.data || []) as SellableInventory[]);
+        setSchemaReady(true);
+        setSchemaUnavailable(false);
+      }
     }
     setLoading(false);
   }, [user?.id]);
 
   useEffect(() => { void load(); }, [load]);
+
+  useEffect(() => {
+    if (!inventory.length) return;
+    const currentAvailable = inventory.some((item) => item.page === form.page && item.slot === form.slot);
+    if (!currentAvailable) {
+      setForm((current) => ({ ...current, page: inventory[0].page, slot: inventory[0].slot }));
+    }
+  }, [inventory, form.page, form.slot]);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -186,7 +212,7 @@ export function CommercialCampaignManager({ language }: Props) {
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="icon" onClick={() => void load()} disabled={loading} aria-label={ar ? 'تحديث' : 'Actualiser'}><RefreshCw className="h-4 w-4" /></Button>
-          <Button onClick={() => setShowForm(value => !value)} disabled={!schemaReady}><Plus className="h-4 w-4 me-2" />{ar ? 'طلب حملة' : 'Nouvelle campagne'}</Button>
+          <Button onClick={() => setShowForm(value => !value)} disabled={!schemaReady || inventory.length === 0}><Plus className="h-4 w-4 me-2" />{ar ? 'طلب حملة' : 'Nouvelle campagne'}</Button>
         </div>
       </div>
 
@@ -196,13 +222,15 @@ export function CommercialCampaignManager({ language }: Props) {
         </div>
       )}
 
-      {showForm && schemaReady && (
+      {schemaReady && inventory.length === 0 && <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">{ar ? 'لا توجد حالياً مواضع موجودة تم التحقق منها وتفعيلها للبيع. لن يتم إنشاء أي موضع جديد.' : 'Aucun emplacement existant n’est actuellement vérifié et activé à la vente. Aucun nouvel emplacement ne sera créé.'}</p>}
+
+      {showForm && schemaReady && inventory.length > 0 && (
         <form onSubmit={submit} className="rounded-xl border bg-card p-4 sm:p-6 space-y-4">
           <div className="grid sm:grid-cols-2 gap-4">
             <div className="space-y-2"><Label>{ar ? 'اسم الحملة *' : 'Nom de la campagne *'}</Label><Input required maxLength={120} value={form.title} onChange={e => setForm(v => ({ ...v, title: e.target.value }))} /></div>
             <div className="space-y-2"><Label>{ar ? 'المبلغ المقترح (MAD) *' : 'Montant proposé (MAD) *'}</Label><Input required type="number" min="1" step="0.01" value={form.amount} onChange={e => setForm(v => ({ ...v, amount: e.target.value }))} /></div>
-            <div className="space-y-2"><Label>{ar ? 'صفحة العرض' : 'Page'}</Label><select className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm" value={form.page} onChange={e => setForm(v => ({ ...v, page: e.target.value as PageKey }))}>{pages.map(page => <option key={page.value} value={page.value}>{ar ? page.ar : page.fr}</option>)}</select></div>
-            <div className="space-y-2"><Label>{ar ? 'الموضع الموجود' : 'Emplacement existant'}</Label><select className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm" value={form.slot} onChange={e => setForm(v => ({ ...v, slot: e.target.value }))}><option value="top">{ar ? 'أعلى الصفحة' : 'Haut de page'}</option><option value="bottom">{ar ? 'أسفل الصفحة' : 'Bas de page'}</option></select></div>
+            <div className="space-y-2"><Label>{ar ? 'صفحة العرض' : 'Page'}</Label><select className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm" value={form.page} onChange={e => { const page = e.target.value as PageKey; const firstSlot = inventory.find(item => item.page === page)?.slot || 'top'; setForm(v => ({ ...v, page, slot: firstSlot })); }}>{pages.filter(page => inventory.some(item => item.page === page.value)).map(page => <option key={page.value} value={page.value}>{ar ? page.ar : page.fr}</option>)}</select></div>
+            <div className="space-y-2"><Label>{ar ? 'الموضع الموجود' : 'Emplacement existant'}</Label><select className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm" value={form.slot} onChange={e => setForm(v => ({ ...v, slot: e.target.value as 'top' | 'bottom' }))}>{inventory.filter(item => item.page === form.page).map(item => <option key={item.slot} value={item.slot}>{item.slot === 'top' ? (ar ? 'أعلى الصفحة' : 'Haut de page') : (ar ? 'أسفل الصفحة' : 'Bas de page')}</option>)}</select></div>
             <div className="space-y-2"><Label>{ar ? 'تاريخ البداية' : 'Date de début'}</Label><Input required type="date" min={today} value={form.startDate} onChange={e => setForm(v => ({ ...v, startDate: e.target.value }))} /></div>
             <div className="space-y-2"><Label>{ar ? 'تاريخ النهاية' : 'Date de fin'}</Label><Input required type="date" min={form.startDate} value={form.endDate} onChange={e => setForm(v => ({ ...v, endDate: e.target.value }))} /></div>
             <div className="space-y-2 sm:col-span-2"><Label>{ar ? 'وصف مختصر' : 'Description'}</Label><Input maxLength={500} value={form.description} onChange={e => setForm(v => ({ ...v, description: e.target.value }))} /></div>
