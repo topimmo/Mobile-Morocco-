@@ -1,0 +1,142 @@
+-- NON-EXECUTABLE REVIEW DRAFT
+-- Mobile Morocco commercial advertising schema extension.
+-- DO NOT run this file directly. Reconcile migration history, review RLS,
+-- storage policies, app call-sites, and production deployment strategy first.
+-- Target: existing public.ad_campaigns / ad_bookings / banner_slots / ad_events.
+-- Ordinary marketplace ads in public.ads are intentionally untouched.
+
+begin;
+
+-- Commercial pricing fields. Existing status/payment_status columns and checks
+-- remain unchanged for backward compatibility.
+alter table public.ad_campaigns
+  add column if not exists pricing_model text,
+  add column if not exists currency text not null default 'MAD',
+  add column if not exists fixed_total numeric(12,2),
+  add column if not exists cpm_rate numeric(12,4),
+  add column if not exists budget numeric(12,2),
+  add column if not exists impression_goal bigint,
+  add column if not exists creative_status text not null default 'pending',
+  add column if not exists booking_status text not null default 'pending',
+  add column if not exists payment_due_at timestamptz,
+  add column if not exists payment_verified_at timestamptz,
+  add column if not exists payment_verified_by uuid references auth.users(id),
+  add column if not exists approved_at timestamptz,
+  add column if not exists approved_by uuid references auth.users(id),
+  add column if not exists scheduled_at timestamptz,
+  add column if not exists completed_at timestamptz,
+  add column if not exists paused_at timestamptz,
+  add column if not exists pause_reason text;
+
+-- Do not seed or activate any slot. Existing UI placement dimensions are not
+-- verified production inventory and must not be converted into sellable units.
+alter table public.banner_slots
+  add column if not exists inventory_key text,
+  add column if not exists display_name text,
+  add column if not exists format text,
+  add column if not exists device_support text[] not null default array['mobile','desktop']::text[],
+  add column if not exists capacity integer not null default 1,
+  add column if not exists sales_enabled boolean not null default false,
+  add column if not exists verified_at timestamptz,
+  add column if not exists verified_by uuid references auth.users(id),
+  add column if not exists sort_order integer not null default 0,
+  add column if not exists notes text;
+
+-- Booking metadata only; current page/slot/date/status contract remains intact.
+alter table public.ad_bookings
+  add column if not exists inventory_id uuid references public.banner_slots(id),
+  add column if not exists hold_expires_at timestamptz,
+  add column if not exists reserved_capacity integer not null default 1,
+  add column if not exists approved_at timestamptz,
+  add column if not exists approved_by uuid references auth.users(id),
+  add column if not exists cancelled_at timestamptz,
+  add column if not exists cancellation_reason text;
+
+-- Event deduplication and server-side validation metadata.
+-- This draft deliberately does not grant public INSERT or create a client
+-- callable SECURITY DEFINER event function.
+alter table public.ad_events
+  add column if not exists event_key text,
+  add column if not exists source text,
+  add column if not exists session_hash text,
+  add column if not exists referrer_host text,
+  add column if not exists risk_class text;
+
+create unique index if not exists ad_events_event_key_uidx
+  on public.ad_events(event_key) where event_key is not null;
+
+create index if not exists banner_slots_sales_lookup_idx
+  on public.banner_slots(sales_enabled, page, slot);
+
+create index if not exists ad_bookings_inventory_dates_idx
+  on public.ad_bookings(inventory_id, start_date, end_date)
+  where inventory_id is not null;
+
+-- Versioned approved creatives. No HTML/JS creatives in phase one.
+create table if not exists public.ad_creatives (
+  id uuid primary key default gen_random_uuid(),
+  campaign_id uuid not null references public.ad_campaigns(id) on delete cascade,
+  advertiser_id uuid not null references auth.users(id) on delete cascade,
+  asset_url text not null,
+  asset_type text not null check (asset_type in ('image/jpeg','image/png','image/webp')),
+  alt_text text,
+  version integer not null default 1 check (version > 0),
+  status text not null default 'pending'
+    check (status in ('pending','approved','changes_requested','rejected','superseded')),
+  reviewed_at timestamptz,
+  reviewed_by uuid references auth.users(id),
+  created_at timestamptz not null default now(),
+  unique (campaign_id, version)
+);
+alter table public.ad_creatives enable row level security;
+
+-- Payment proof metadata only. Actual files belong in a private Storage bucket
+-- with separately reviewed object policies; never expose public proof URLs.
+create table if not exists public.ad_payment_proofs (
+  id uuid primary key default gen_random_uuid(),
+  campaign_id uuid not null references public.ad_campaigns(id) on delete cascade,
+  advertiser_id uuid not null references auth.users(id) on delete cascade,
+  storage_path text not null,
+  amount numeric(12,2),
+  currency text not null default 'MAD',
+  reference text,
+  status text not null default 'submitted'
+    check (status in ('submitted','verified','rejected')),
+  submitted_at timestamptz not null default now(),
+  reviewed_at timestamptz,
+  reviewed_by uuid references auth.users(id),
+  review_note text
+);
+alter table public.ad_payment_proofs enable row level security;
+
+-- Append-only audit trail. Inserts should be performed by trusted server-side
+-- code/service role after actor and action validation.
+create table if not exists public.ad_audit_logs (
+  id bigint generated always as identity primary key,
+  campaign_id uuid references public.ad_campaigns(id) on delete set null,
+  booking_id uuid references public.ad_bookings(id) on delete set null,
+  actor_id uuid references auth.users(id) on delete set null,
+  action text not null,
+  from_state text,
+  to_state text,
+  details jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+alter table public.ad_audit_logs enable row level security;
+
+-- IMPORTANT SECURITY TODO before implementation:
+-- 1) Add explicit advertiser SELECT/INSERT and admin policies for creatives/proofs.
+-- 2) Add admin SELECT policy and server-only INSERT for audit logs.
+-- 3) Remove public ad_events INSERT only after all production call sites have
+--    been replaced with a validated, idempotent server-side event endpoint.
+-- 4) Harden campaign public-read to require verified payment + approved creative
+--    + valid schedule, but only after verifying frontend compatibility.
+-- 5) Replace public booking read with a safe campaign/booking projection.
+-- 6) Implement transactional capacity reservation (row locks/exclusion strategy),
+--    event rate limits, deduplication, fraud checks, and server-side counters.
+-- 7) Reconcile live migration history, especially the already-applied advertiser
+--    permissions hardening migration, before generating a real migration.
+-- 8) Never enable sales_enabled or create inventory records until real placements
+--    are measured and approved. Fail open: ad service errors must not affect listings.
+
+commit;

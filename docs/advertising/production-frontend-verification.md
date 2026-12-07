@@ -1,0 +1,101 @@
+# Production frontend and sponsored-slot verification
+
+Date: 2026-12-07
+Repository: `topimmo/Mobile-Morocco-`
+Vercel project: `mobile-mohamed`
+Scope: source/deployment inspection only. No application code, Vercel settings, Supabase objects, or production deployment changed.
+
+## Vercel deployment facts
+
+- The Vercel project reports framework `vite` and is connected to `topimmo/Mobile-Morocco-`.
+- Latest inspected production deployment: `dpl_D7cDd71DNg5SEU9MV5Ewx8qBLiF7`, READY, branch `main`, commit `4f5784642793c5b0ed554135e2bfb0dfee518933`.
+- Latest deployment record at the time of inspection: `dpl_5ckjvYwqSwXhrETLXnMekf67uREp`, READY but `target: null`, branch `research/commercial-ad-inventory`, commit `3480366e8d39ff08ff527f83d9b80960d8840016`. This is a preview, not production.
+- The project metadata returned by the available read endpoint does not include `rootDirectory`, `buildCommand`, or `outputDirectory`. The deployment file-tree endpoint returned 404 (no file tree available for this Git deployment). Therefore the exact Vercel root-directory setting remains unverified and must not be guessed.
+
+## Repository structure and likely frontend root
+
+- The repository root `package.json` is a pnpm workspace. Its build runs library typechecks and recursive builds for configured workspace packages.
+- `pnpm-workspace.yaml` includes `artifacts/*`, `lib/*`, `lib/integrations/*`, and `scripts`; it does not include `.migration-backup`.
+- The Vite React app package is `.migration-backup/package.json`, with `vite`, React 18, and a conventional `vite build` script.
+- `.migration-backup/vite.config.ts`, `.migration-backup/index.html`, and `.migration-backup/vercel.json` are present. Its Vercel config specifies `npm run build` and output directory `dist`.
+- Other workspace applications include `artifacts/mockup-sandbox` and `artifacts/api-server`; the mockup sandbox has its own Vite config and requires `PORT` and `BASE_PATH`.
+- Since Vercel reports the project framework as Vite and the known full marketplace frontend is under `.migration-backup`, that directory is the strongest source candidate. However, only the Vercel project's explicit root-directory/build settings or a successful reproducible deployment build can confirm it. Do not edit production-facing frontend files until this is confirmed.
+
+## Additional build-boundary finding
+
+The root workspace build does not include `.migration-backup`:
+- Root `pnpm-workspace.yaml` lists only `artifacts/*`, `lib/*`, `lib/integrations/*`, and `scripts`.
+- Root `package.json` build runs root library typechecks and recursive workspace package builds.
+- Therefore, if Vercel were building from repository root with only the root package scripts, that command would not build the marketplace app under `.migration-backup`.
+- The full marketplace app has its own package scripts (`tsc && vite build`) and its own `.migration-backup/vercel.json` specifying `npm run build` and `dist`. This makes `.migration-backup` the likely Vercel root directory, but the Vercel read response still does not expose the configured value.
+- Do not change Vercel settings based on inference. A wrong root-directory change can replace the deployed application with an unrelated workspace package or break the production build.
+
+## Existing sponsored component path
+
+The marketplace app's `App.tsx` wraps the application in `AdsProvider`. The existing page components use these ad wrappers:
+
+| Page | Existing placements in source |
+|---|---|
+| Home | `AdBanner(homepage)`, `SidebarAd`, `FooterAd` |
+| Category | `AdBanner(category)`, `SidebarAd`, `FooterAd` |
+| Product detail | `AdBanner(product)`, `SidebarAd` |
+| Search results | `AdBanner(search)`, `SidebarAd`, `FooterAd` |
+
+These are existing source placements only. They are not authorization to add inventory, assume all placements are visible on production, or sell each one.
+
+## Important current implementation behavior
+
+- `AdBanner`, `SidebarAd`, and `FooterAd` all delegate to `AdPlaceholder`.
+- `AdPlaceholder` gets campaigns from `useAds()`, records a view on component render, records clicks in the browser, and renders image or video creative.
+- `AdsProvider` initializes from hard-coded `mockAds` in local React state. The sample records include `example.com` destinations and old sample dates.
+- `getApprovedAdsByPlacement` filters only placement, approved status, and enabled flag; it does not enforce start/end dates.
+- Impression and click increments in this provider are local state changes, not durable or billable server events.
+- Consequently, this provider must not become the commercial campaign source or CPM evidence. A separate database-backed serving adapter is required.
+
+## Implementation gate
+
+Before touching the existing frontend, obtain explicit read-only confirmation of the Vercel project's `rootDirectory`, install command, build command, and output directory. Then run the build/typecheck against that exact application root on the research branch. Keep existing ad wrappers and CSS/layout unchanged; add no new slots. Commercial serving must return no element when no eligible paid/approved campaign exists, and failure must leave ordinary listings and the rest of the page operational.
+
+## Change status
+
+This document is a verification record only. It does not change the app, database, Vercel settings, or production deployment.
+
+
+## Owner-confirmed Vercel build settings (2026-12-07)
+
+The project owner supplied screenshots from Vercel Project Settings → Build and Deployment. The screenshots visibly confirm:
+
+- Framework Preset: Vite.
+- Root Directory: `.migration-backup`.
+- Build Command override: disabled; the field displays Vercel's default placeholder (`npm run build` or `vite build`).
+- Output Directory override: disabled; default `dist`.
+- Install Command override: enabled; the visible value begins `npm install --legacy-peer-d...` (the screenshot truncates the remainder, so the full command is not transcribed here).
+
+The GitHub/Vercel integration also posted a READY preview for this branch with rootDirectory `.migration-backup` in its deployment metadata. This corroborates that the preview was built from the intended app root. The screenshot does not show the complete install command, so do not claim its full exact value. No Vercel settings were changed.
+
+
+## Follow-up verification after owner approval (2026-12-07)
+
+### Vercel preview check
+- The current PR head `e9c63db8675f5b15d8db9688fb949f955d58dee9` reports a successful Vercel commit status.
+- This is a preview check only; it is not a production deployment and does not authorize promotion.
+
+### Live Supabase schema and policy observations
+Read-only queries against project `xijqpcpsalqgnwbqvpho` confirmed:
+- `ad_campaigns` has legacy status/payment status, creative URLs, dates and counters, but not the proposed pricing, separate approval, payment verification actor/timestamp or lifecycle columns.
+- `ad_bookings` has campaign, page, slot, date range and status, but no inventory FK, capacity reservation or hold expiry.
+- `banner_slots` has page, slot, desktop/mobile sizes and active flag, but no stable inventory key or explicit sales enablement/verification fields.
+- `ad_events` has campaign/booking, event type, page/slot, user agent, IP and timestamp, but no idempotency key or validation/source fields.
+
+Current policy observations:
+- `ad_events_track` permits public INSERT for impression/click event types without validating payment, schedule, booking eligibility or event uniqueness.
+- `ad_campaigns_public_read` checks approved/active status but not verified payment.
+- `ad_bookings_public_read` exposes booking rows for approved/active campaigns.
+- `increment_ad_click(uuid)` and `increment_ad_impression(uuid)` are SECURITY DEFINER and grant EXECUTE to `anon` and `authenticated`. Do not revoke them blindly: trace every frontend/RPC call site and provide a compatible trusted replacement so ordinary ad counters are not broken.
+
+### Migration-history reconciliation blocker
+- Supabase history contains version `20261207000014`, name `harden_advertiser_campaign_permissions`.
+- The corresponding SQL is present on branch `security/advertiser-account-hardening` as `20261207090000_harden_advertiser_permissions.sql`, but not on `main` at that path.
+- Reconcile the applied SQL and branch history before generating or applying another migration. Do not rename or replay by assumption.
+
+All Supabase inspection here was read-only. No SQL, policy, table, row, storage, Vercel setting or production deployment was changed.
