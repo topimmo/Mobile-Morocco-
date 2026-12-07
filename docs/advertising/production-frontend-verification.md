@@ -120,3 +120,27 @@ A read-only comparison of live policies on `ads`, `ad_campaigns`, and `ad_bookin
 - `adService.ts` contains fallback-to-in-memory mock behavior for failed database reads/writes, so its mock counters/data must never be treated as authoritative or billable.
 
 No database or application code was changed in this verification. The SQL observations were read-only.
+
+
+## Live privilege re-check (2026-12-07, read-only)
+
+A second direct PostgreSQL check inspected `pg_proc.proacl`, `has_function_privilege`, and the live migration history. It found a material discrepancy with the earlier source-level revocation:
+
+- The live ACL for each of the following functions explicitly grants `EXECUTE` to `anon` and `authenticated`: `increment_ad_click(uuid)`, `increment_ad_impression(uuid)`, `increment_item_counter(uuid,text)`, `increment_listing_view(uuid)`, `increment_service_counter(uuid,text)`, `increment_shop_counter(uuid,text)`, and `increment_store_counter(uuid,text)`.
+- `owns_store(uuid)` also explicitly grants `EXECUTE` to `anon` and `authenticated`. `is_admin()` is executable by `authenticated` but not `anon`.
+- The database's current migration history starts at 2026-10-30 and does not contain the older source migration `20261007214417_20261007000001_fix_functions_and_storage.sql`, which contains the earlier `REVOKE ... FROM anon` statements. Therefore those source revocations cannot be treated as applied production controls.
+- The live `bump_counter(text,uuid,text)` helper is also `SECURITY DEFINER`; it maps caller-supplied counter types to a limited set of counter columns and updates approved records, but the public-facing wrapper functions remain directly executable by anonymous clients.
+- Supabase Security Advisors currently reports 8 anonymous-callable SECURITY DEFINER findings, 9 authenticated-callable findings, and leaked-password protection disabled.
+
+### Safety decision
+
+Do not apply a blanket revoke to the legacy ad counter RPCs yet. `adService.ts` calls `increment_ad_impression` and `increment_ad_click` from the client; removing anonymous execution before replacing this path would silently stop ordinary public ad statistics. The commercial-ad token path is separate and is not a drop-in replacement for legacy ads.
+
+Required remediation sequence:
+1. Implement a compatible server-side event endpoint for legacy ad impressions/clicks with strict input validation, idempotency and distributed rate limiting; do not accept client-supplied counter values.
+2. Move the frontend call sites to that endpoint and verify ordinary public ad rendering/statistics still work.
+3. In a versioned migration, revoke `EXECUTE` from `anon` (and remove any unnecessary authenticated grants) on the legacy counter wrappers; review `owns_store` separately because it may be referenced by RLS policies.
+4. Verify the resulting live ACLs with `has_function_privilege` and test both anonymous and authenticated application flows.
+5. Enable leaked-password protection in Supabase Auth after reviewing the project's sign-in requirements.
+
+No production SQL, policies, data, functions, Auth settings, Vercel settings, or deployments were changed during this re-check.
