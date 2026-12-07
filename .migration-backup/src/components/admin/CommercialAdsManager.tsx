@@ -61,6 +61,7 @@ export function CommercialAdsManager({ language }: Props) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [schemaReady, setSchemaReady] = useState(false);
   const [schemaError, setSchemaError] = useState(false);
+  const [proofLinks, setProofLinks] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -83,6 +84,15 @@ export function CommercialAdsManager({ language }: Props) {
     }
 
     const rows = (campaignResult.data || []) as Campaign[];
+    const signedProofs = await Promise.all(rows.filter((row) => row.payment_proof_url).map(async (row) => {
+      const { data, error } = await supabase.storage.from('commercial-ad-payment-proofs').createSignedUrl(row.payment_proof_url as string, 300);
+      if (error) {
+        console.error('Unable to create private payment proof URL:', error);
+        return null;
+      }
+      return [row.id, data.signedUrl] as const;
+    }));
+    setProofLinks(Object.fromEntries(signedProofs.filter((entry): entry is readonly [string, string] => Boolean(entry))));
     const bookingResult = await db
       .from('ad_bookings')
       .select('id,campaign_id,page,slot,start_date,end_date,status,approved_at,approved_by')
@@ -262,7 +272,7 @@ export function CommercialAdsManager({ language }: Props) {
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {campaign.payment_proof_url && <a href={campaign.payment_proof_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm underline"><ExternalLink className="h-3.5 w-3.5" />{ar ? 'إثبات التحويل' : 'Preuve de paiement'}</a>}
+                    {campaign.payment_proof_url && proofLinks[campaign.id] && <a href={proofLinks[campaign.id]} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm underline"><ExternalLink className="h-3.5 w-3.5" />{ar ? 'إثبات التحويل' : 'Preuve de paiement'}</a>}
                     {campaign.target_url && <a href={campaign.target_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm underline"><ExternalLink className="h-3.5 w-3.5" />{ar ? 'رابط الوجهة' : 'Destination'}</a>}
                   </div>
                 </div>
