@@ -39,6 +39,7 @@ type Booking = {
   status: string | null;
   approved_at: string | null;
   approved_by: string | null;
+  hold_expires_at: string | null;
 };
 
 const requiredCampaignColumns = [
@@ -95,7 +96,7 @@ export function CommercialAdsManager({ language }: Props) {
     setProofLinks(Object.fromEntries(signedProofs.filter((entry): entry is readonly [string, string] => Boolean(entry))));
     const bookingResult = await db
       .from('ad_bookings')
-      .select('id,campaign_id,page,slot,start_date,end_date,status,approved_at,approved_by')
+      .select('id,campaign_id,page,slot,start_date,end_date,status,approved_at,approved_by,hold_expires_at')
       .order('created_at', { ascending: false })
       .limit(200);
 
@@ -202,6 +203,10 @@ export function CommercialAdsManager({ language }: Props) {
 
   const approveBooking = async (booking: Booking) => {
     if (!schemaReady) return;
+    if (booking.hold_expires_at && Date.parse(booking.hold_expires_at) <= Date.now()) {
+      toast({ title: ar ? 'انتهت مهلة الحجز؛ اطلب حجزاً جديداً.' : 'La réservation a expiré. Soumettez une nouvelle demande.', variant: 'destructive' });
+      return;
+    }
     setBusyId(booking.campaign_id);
     try {
       const { data: authData, error: authError } = await supabase.auth.getUser();
@@ -293,7 +298,7 @@ export function CommercialAdsManager({ language }: Props) {
                 {campaignBookings.map((item) => (
                   <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm">
                     <span>{ar ? 'الحجز:' : 'Réservation :'} {item.page} / {item.slot} · {date(item.start_date)} – {date(item.end_date)} · {status(item.status)}</span>
-                    {!(item.status === 'approved' && item.approved_at && item.approved_by) && <Button size="sm" variant="outline" disabled={!schemaReady || busy} onClick={() => void approveBooking(item)}>{ar ? 'الموافقة على الحجز' : 'Approuver la réservation'}</Button>}
+                    {!(item.status === 'approved' && item.approved_at && item.approved_by) && <Button size="sm" variant="outline" disabled={!schemaReady || busy || Boolean(item.hold_expires_at && Date.parse(item.hold_expires_at) <= Date.now())} onClick={() => void approveBooking(item)}>{ar ? 'الموافقة على الحجز' : 'Approuver la réservation'}</Button>}
                   </div>
                 ))}
 
