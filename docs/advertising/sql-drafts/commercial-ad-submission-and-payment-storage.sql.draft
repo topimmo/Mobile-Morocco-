@@ -150,7 +150,7 @@ begin
     p_campaign_id, v_user_id, trim(p_title), nullif(trim(p_description), ''),
     p_slot, p_target_url, p_banner_desktop_url, p_banner_mobile_url,
     p_start_date, p_end_date, (p_end_date - p_start_date) + 1,
-    'pending_review', 'pending', 'manual_transfer', p_payment_proof_path,
+    'pending_review', 'uploaded', 'manual_transfer', p_payment_proof_path,
     'fixed', 'MAD', p_fixed_total
   );
 
