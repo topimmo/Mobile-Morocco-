@@ -30,13 +30,13 @@ Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: {
       "Access-Control-Allow-Origin": originAllowed(origin) ? (origin ?? "") : "",
-      "Access-Control-Allow-Methods": "GET,OPTIONS",
+      "Access-Control-Allow-Methods": "POST,OPTIONS",
       "Access-Control-Allow-Headers": "authorization, apikey, content-type",
       "Vary": "Origin",
     } });
   }
   if (!originAllowed(origin)) return jsonResponse({ campaign: null }, 403, origin);
-  if (request.method !== "GET") return jsonResponse({ campaign: null }, 405, origin);
+  if (request.method !== "POST") return jsonResponse({ campaign: null }, 405, origin);
   if (Deno.env.get("COMMERCIAL_ADS_ENABLED") !== "true") {
     return jsonResponse({ campaign: null }, 503, origin);
   }
@@ -48,10 +48,10 @@ Deno.serve(async (request: Request) => {
   }
 
   try {
-    const url = new URL(request.url);
-    const page = url.searchParams.get("page") ?? "";
-    const slotName = url.searchParams.get("slot") ?? "";
-    const device = url.searchParams.get("device") === "mobile" ? "mobile" : "desktop";
+    const body = await request.json();
+    const page = typeof body?.page === "string" ? body.page : "";
+    const slotName = typeof body?.slot === "string" ? body.slot : "";
+    const device = body?.device === "mobile" ? "mobile" : "desktop";
     if (!PAGES.has(page) || !["top", "bottom"].includes(slotName)) {
       return jsonResponse({ campaign: null }, 400, origin);
     }
