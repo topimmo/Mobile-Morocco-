@@ -5,6 +5,9 @@ on:
   pull_request:
     paths:
       - ".migration-backup/supabase/functions/**"
+      - ".migration-backup/src/services/adService.ts"
+      - ".migration-backup/src/vite-env.d.ts"
+      - "docs/advertising/sql-drafts/legacy-ad-event-hardening.sql.draft"
       - ".github/workflows/commercial-ad-token-tests.yml"
       - ".migration-backup/src/components/admin/CommercialAdsManager.tsx"
       - ".migration-backup/src/components/dashboards/CommercialCampaignManager.tsx"
@@ -52,5 +55,6 @@ jobs:
         run: |
           deno check .migration-backup/supabase/functions/commercial-ad-serve/index.ts
           deno check .migration-backup/supabase/functions/commercial-ad-events/index.ts
+          deno check .migration-backup/supabase/functions/legacy-ad-events/index.ts
       - name: Run security and eligibility tests
         run: deno test .migration-backup/supabase/functions/_shared/
