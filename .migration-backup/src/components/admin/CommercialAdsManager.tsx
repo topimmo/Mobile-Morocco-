@@ -151,7 +151,6 @@ export function CommercialAdsManager({ language }: Props) {
     setBookings((bookingResult.data || []) as Booking[]);
     setSchemaReady(columnsExist);
     setSchemaError(!columnsExist);
-    setSchemaError(!columnsExist);
     setLoading(false);
   }, []);
 
