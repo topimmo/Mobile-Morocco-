@@ -1,6 +1,7 @@
 name: Commercial ad security tests
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - ".migration-backup/supabase/functions/**"
