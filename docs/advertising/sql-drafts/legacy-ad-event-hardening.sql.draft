@@ -209,3 +209,8 @@ grant execute on function public.record_legacy_ad_event(uuid, text, text, text) 
 -- select has_function_privilege('service_role','public.record_legacy_ad_event(uuid,text,text,text)','EXECUTE');
 -- Expected for both RPCs: false, false, true.
 -- Then review old increment_* RPC grants only after frontend rollout and staging validation.
+
+-- Revoke the legacy public ad counter RPCs only after the secure adapter has
+-- been enabled and validated on staging with the ordinary ad banner flows:
+-- revoke execute on function public.increment_ad_impression(uuid) from anon, authenticated;
+-- revoke execute on function public.increment_ad_click(uuid) from anon, authenticated;
