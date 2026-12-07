@@ -10,21 +10,21 @@ import {
 const now = new Date("2026-12-07T12:00:00.000Z");
 const slot: CommercialSlot = {
   id: "slot-1", page: "home", slot: "top",
-  is_active: true, sales_enabled: true, verified_at: "2026-12-01T00:00:00Z", verified_by: "admin-1",
+  is_active: true, sales_enabled: true, verified_at: "2026-12-01T00:00:00Z", ,
 };
 const booking: CommercialBooking = {
   id: "booking-1", campaign_id: "campaign-1", page: "home", slot: "top",
   start_date: "2026-12-01", end_date: "2026-12-31", status: "confirmed",
-  approved_at: "2026-12-01T00:00:00Z", approved_by: "admin-1", hold_expires_at: null,
+  approved_at: "2026-12-01T00:00:00Z", , hold_expires_at: null,
 };
 const campaign: CommercialCampaign = {
   id: "campaign-1", title: "Test", slot: "top", target_url: "https://example.com",
   banner_desktop_url: "https://cdn.example.com/banner.webp",
   banner_mobile_url: "https://cdn.example.com/banner-mobile.webp",
   status: "active", payment_status: "verified",
-  creative_approved_at: "2026-12-01T00:00:00Z", creative_approved_by: "admin-1",
-  payment_verified_at: "2026-12-01T00:00:00Z", payment_verified_by: "admin-1",
-  approved_at: "2026-12-01T00:00:00Z", approved_by: "admin-1",
+  creative_approved_at: "2026-12-01T00:00:00Z", ,
+  payment_verified_at: "2026-12-01T00:00:00Z", ,
+  approved_at: "2026-12-01T00:00:00Z", ,
   start_date: "2026-12-01", end_date: "2026-12-31", pricing_model: "fixed",
 };
 
