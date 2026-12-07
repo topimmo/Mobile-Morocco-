@@ -14,6 +14,30 @@ import {
   serviceCredentials,
 } from "../_shared/http.ts";
 
+async function readBoundedBody(request: Request, maxBytes: number): Promise<string | null> {
+  const reader = request.body?.getReader();
+  if (!reader) return "";
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    totalBytes += value.byteLength;
+    if (totalBytes > maxBytes) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
 async function eventKey(token: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -45,7 +69,19 @@ Deno.serve(async (request: Request) => {
   }
 
   try {
-    const body = await request.json();
+    const contentLength = Number(request.headers.get("content-length") ?? "0");
+    if (Number.isFinite(contentLength) && contentLength > 4096) {
+      return jsonResponse({ accepted: false }, 413, origin);
+    }
+    const rawBody = await readBoundedBody(request, 4096);
+    if (rawBody === null) return jsonResponse({ accepted: false }, 413, origin);
+
+    let body: { token?: unknown };
+    try {
+      body = JSON.parse(rawBody) as { token?: unknown };
+    } catch {
+      return jsonResponse({ accepted: false }, 400, origin);
+    }
     if (!body || typeof body.token !== "string" || body.token.length > 4096) {
       return jsonResponse({ accepted: false }, 400, origin);
     }
