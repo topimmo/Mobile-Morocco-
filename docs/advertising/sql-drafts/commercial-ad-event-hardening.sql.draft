@@ -7,13 +7,8 @@ begin;
 
 -- Inventory is opt-in: no existing slot becomes sellable by default.
 alter table public.banner_slots
-  add column if not exists inventory_key text,
   add column if not exists sales_enabled boolean not null default false,
   add column if not exists verified_at timestamptz;
-
-create unique index if not exists banner_slots_inventory_key_uidx
-  on public.banner_slots (inventory_key)
-  where inventory_key is not null;
 
 -- Enforce one commercial inventory row per existing page/slot at the database level.
 -- This closes the race that a frontend-only duplicate check cannot prevent.
