@@ -163,6 +163,8 @@ export function CommercialCampaignManager({ language }: Props) {
   const label = (value: string | null) => {
     const labels: Record<string, { ar: string; fr: string }> = {
       pending: { ar: 'قيد المراجعة', fr: 'En attente' },
+      pending_review: { ar: 'قيد المراجعة', fr: 'En attente de validation' },
+      submitted: { ar: 'تم الإرسال', fr: 'Soumise' },
       active: { ar: 'نشطة', fr: 'Active' },
       rejected: { ar: 'مرفوضة', fr: 'Rejetée' },
       paused: { ar: 'متوقفة', fr: 'En pause' },
