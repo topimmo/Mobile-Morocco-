@@ -1,4 +1,5 @@
 import {
+  isCommercialAdEventIngestionEnabled,
   isEligibleCommercialDelivery,
   isSafeHttpsUrl,
   type CommercialBooking,
@@ -79,4 +80,16 @@ Deno.test("accepts only HTTPS destinations without embedded credentials", () => 
   if (!isSafeHttpsUrl("https://example.com/path")) throw new Error("Valid HTTPS URL rejected");
   if (isSafeHttpsUrl("http://example.com")) throw new Error("HTTP URL accepted");
   if (isSafeHttpsUrl("https://user:pass@example.com")) throw new Error("Credential URL accepted");
+});
+
+Deno.test("commercial event ingestion is disabled unless explicitly enabled", () => {
+  if (isCommercialAdEventIngestionEnabled(undefined)) {
+    throw new Error("Missing event flag must remain disabled");
+  }
+  if (isCommercialAdEventIngestionEnabled("false")) {
+    throw new Error("False event flag must remain disabled");
+  }
+  if (!isCommercialAdEventIngestionEnabled("true")) {
+    throw new Error("Explicit true event flag should enable the gate");
+  }
 });
