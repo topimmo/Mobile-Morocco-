@@ -21,6 +21,15 @@ Scope: source/deployment inspection only. No application code, Vercel settings, 
 - Other workspace applications include `artifacts/mockup-sandbox` and `artifacts/api-server`; the mockup sandbox has its own Vite config and requires `PORT` and `BASE_PATH`.
 - Since Vercel reports the project framework as Vite and the known full marketplace frontend is under `.migration-backup`, that directory is the strongest source candidate. However, only the Vercel project's explicit root-directory/build settings or a successful reproducible deployment build can confirm it. Do not edit production-facing frontend files until this is confirmed.
 
+## Additional build-boundary finding
+
+The root workspace build does not include `.migration-backup`:
+- Root `pnpm-workspace.yaml` lists only `artifacts/*`, `lib/*`, `lib/integrations/*`, and `scripts`.
+- Root `package.json` build runs root library typechecks and recursive workspace package builds.
+- Therefore, if Vercel were building from repository root with only the root package scripts, that command would not build the marketplace app under `.migration-backup`.
+- The full marketplace app has its own package scripts (`tsc && vite build`) and its own `.migration-backup/vercel.json` specifying `npm run build` and `dist`. This makes `.migration-backup` the likely Vercel root directory, but the Vercel read response still does not expose the configured value.
+- Do not change Vercel settings based on inference. A wrong root-directory change can replace the deployed application with an unrelated workspace package or break the production build.
+
 ## Existing sponsored component path
 
 The marketplace app's `App.tsx` wraps the application in `AdsProvider`. The existing page components use these ad wrappers:
