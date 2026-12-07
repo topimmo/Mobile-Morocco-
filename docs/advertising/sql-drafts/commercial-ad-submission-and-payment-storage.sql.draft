@@ -86,6 +86,7 @@ begin
      or p_slot is null or p_slot not in ('top', 'bottom')
      or p_start_date is null or p_start_date < current_date
      or p_end_date is null or p_end_date < p_start_date
+     or (p_end_date - p_start_date) not in (7, 15, 30)
      or p_fixed_total is null or p_fixed_total <= 0
      or p_target_url is null or p_target_url !~* '^https://'
      or p_banner_desktop_url is null or p_banner_desktop_url !~* '^https://'
@@ -140,7 +141,7 @@ begin
   ) values (
     p_campaign_id, v_user_id, trim(p_title), nullif(trim(p_description), ''),
     p_slot, p_target_url, p_banner_desktop_url, p_banner_mobile_url,
-    p_start_date, p_end_date, (p_end_date - p_start_date) + 1,
+    p_start_date, p_end_date, (p_end_date - p_start_date),
     'pending', 'pending', 'manual_transfer', p_payment_proof_path,
     'fixed', 'MAD', p_fixed_total
   );
