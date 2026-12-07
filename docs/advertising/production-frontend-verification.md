@@ -72,3 +72,30 @@ The project owner supplied screenshots from Vercel Project Settings → Build an
 - Install Command override: enabled; the visible value begins `npm install --legacy-peer-d...` (the screenshot truncates the remainder, so the full command is not transcribed here).
 
 The GitHub/Vercel integration also posted a READY preview for this branch with rootDirectory `.migration-backup` in its deployment metadata. This corroborates that the preview was built from the intended app root. The screenshot does not show the complete install command, so do not claim its full exact value. No Vercel settings were changed.
+
+
+## Follow-up verification after owner approval (2026-12-07)
+
+### Vercel preview check
+- The current PR head `e9c63db8675f5b15d8db9688fb949f955d58dee9` reports a successful Vercel commit status.
+- This is a preview check only; it is not a production deployment and does not authorize promotion.
+
+### Live Supabase schema and policy observations
+Read-only queries against project `xijqpcpsalqgnwbqvpho` confirmed:
+- `ad_campaigns` has legacy status/payment status, creative URLs, dates and counters, but not the proposed pricing, separate approval, payment verification actor/timestamp or lifecycle columns.
+- `ad_bookings` has campaign, page, slot, date range and status, but no inventory FK, capacity reservation or hold expiry.
+- `banner_slots` has page, slot, desktop/mobile sizes and active flag, but no stable inventory key or explicit sales enablement/verification fields.
+- `ad_events` has campaign/booking, event type, page/slot, user agent, IP and timestamp, but no idempotency key or validation/source fields.
+
+Current policy observations:
+- `ad_events_track` permits public INSERT for impression/click event types without validating payment, schedule, booking eligibility or event uniqueness.
+- `ad_campaigns_public_read` checks approved/active status but not verified payment.
+- `ad_bookings_public_read` exposes booking rows for approved/active campaigns.
+- `increment_ad_click(uuid)` and `increment_ad_impression(uuid)` are SECURITY DEFINER and grant EXECUTE to `anon` and `authenticated`. Do not revoke them blindly: trace every frontend/RPC call site and provide a compatible trusted replacement so ordinary ad counters are not broken.
+
+### Migration-history reconciliation blocker
+- Supabase history contains version `20261207000014`, name `harden_advertiser_campaign_permissions`.
+- The corresponding SQL is present on branch `security/advertiser-account-hardening` as `20261207090000_harden_advertiser_permissions.sql`, but not on `main` at that path.
+- Reconcile the applied SQL and branch history before generating or applying another migration. Do not rename or replay by assumption.
+
+All Supabase inspection here was read-only. No SQL, policy, table, row, storage, Vercel setting or production deployment was changed.
