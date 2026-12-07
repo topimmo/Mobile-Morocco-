@@ -78,6 +78,7 @@ export async function verifyCommercialAdEventToken(
   nowSeconds = Math.floor(Date.now() / 1000),
 ): Promise<CommercialAdEventClaims | null> {
   try {
+    if (token.length > 4096) return null;
     const parts = token.split(".");
     if (parts.length !== 2) return null;
     const key = await importHmacKey(secret);
