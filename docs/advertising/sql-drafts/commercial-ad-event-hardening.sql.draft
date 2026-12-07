@@ -18,6 +18,19 @@ create unique index if not exists banner_slots_inventory_key_uidx
 
 -- Enforce one commercial inventory row per existing page/slot at the database level.
 -- This closes the race that a frontend-only duplicate check cannot prevent.
+-- Fail with an actionable message if pre-existing rows need manual reconciliation.
+do $ $
+begin
+  if exists (
+    select 1
+    from public.banner_slots
+    where sales_enabled is true
+    group by page, slot
+    having count(*) > 1
+  ) then
+    raise exception 'Duplicate sellable banner_slots rows exist; reconcile page/slot inventory before applying this migration';
+  end if;
+end $ $;
 create unique index if not exists banner_slots_one_sellable_page_slot_uidx
   on public.banner_slots (page, slot)
   where sales_enabled is true;
