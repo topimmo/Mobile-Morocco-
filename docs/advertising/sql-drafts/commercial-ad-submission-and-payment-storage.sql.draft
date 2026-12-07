@@ -1,0 +1,162 @@
+-- DRAFT ONLY — do not apply to production.
+-- Atomic advertiser submission for a verified, sellable commercial inventory slot.
+-- Depends on commercial-ad-event-hardening.sql.draft being reviewed and applied first.
+
+begin;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'commercial-ad-payment-proofs',
+  'commercial-ad-payment-proofs',
+  false,
+  10485760,
+  array['image/jpeg', 'image/png', 'application/pdf']
+)
+on conflict (id) do nothing;
+
+drop policy if exists "commercial proof owner upload" on storage.objects;
+create policy "commercial proof owner upload"
+on storage.objects for insert to authenticated
+with check (
+  bucket_id = 'commercial-ad-payment-proofs'
+  and (storage.foldername(name))[1] = (select auth.uid())::text
+);
+
+drop policy if exists "commercial proof owner or admin read" on storage.objects;
+create policy "commercial proof owner or admin read"
+on storage.objects for select to authenticated
+using (
+  bucket_id = 'commercial-ad-payment-proofs'
+  and (
+    (storage.foldername(name))[1] = (select auth.uid())::text
+    or exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid())
+        and (p.role = 'admin' or p.is_admin is true)
+    )
+  )
+);
+
+drop policy if exists "commercial proof owner delete" on storage.objects;
+create policy "commercial proof owner delete"
+on storage.objects for delete to authenticated
+using (
+  bucket_id = 'commercial-ad-payment-proofs'
+  and (storage.foldername(name))[1] = (select auth.uid())::text
+);
+
+create or replace function public.submit_commercial_ad_booking(
+  p_campaign_id uuid,
+  p_booking_id uuid,
+  p_title text,
+  p_description text,
+  p_page text,
+  p_slot text,
+  p_target_url text,
+  p_banner_desktop_url text,
+  p_banner_mobile_url text,
+  p_start_date date,
+  p_end_date date,
+  p_fixed_total numeric,
+  p_payment_proof_path text
+)
+returns table (campaign_id uuid, booking_id uuid)
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_user_id uuid := auth.uid();
+  v_slot_id uuid;
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required';
+  end if;
+
+  if not exists (
+    select 1 from public.profiles p
+    where p.id = v_user_id and p.user_type = 'advertiser' and p.is_active is distinct from false
+  ) then
+    raise exception 'Advertiser account required';
+  end if;
+
+  if p_campaign_id is null or p_booking_id is null
+     or nullif(trim(p_title), '') is null
+     or p_page is null
+     or p_slot not in ('top', 'bottom')
+     or p_start_date < current_date
+     or p_end_date < p_start_date
+     or p_fixed_total is null or p_fixed_total <= 0
+     or p_target_url !~* '^https://'
+     or p_banner_desktop_url !~* '^https://'
+     or p_banner_mobile_url !~* '^https://'
+     or p_payment_proof_path !~ ('^' || v_user_id::text || '/' || p_campaign_id::text || '/')
+  then
+    raise exception 'Invalid commercial campaign details';
+  end if;
+
+  -- Lock the inventory row to serialize competing booking submissions.
+  select bs.id into v_slot_id
+  from public.banner_slots bs
+  where bs.page = p_page
+    and bs.slot = p_slot
+    and bs.is_active is true
+    and bs.sales_enabled is true
+    and bs.verified_at is not null
+    and bs.verified_by is not null
+  for update;
+
+  if v_slot_id is null then
+    raise exception 'This commercial inventory is not available for sale';
+  end if;
+
+  if exists (
+    select 1
+    from public.ad_bookings b
+    where b.page = p_page
+      and b.slot = p_slot
+      and b.start_date <= p_end_date
+      and b.end_date >= p_start_date
+      and (
+        b.status in ('confirmed', 'active')
+        or (b.status = 'pending' and (b.hold_expires_at is null or b.hold_expires_at > now()))
+      )
+  ) then
+    raise exception 'The requested inventory dates are no longer available';
+  end if;
+
+  insert into public.ad_campaigns (
+    id, advertiser_id, title, description, slot, target_url,
+    banner_desktop_url, banner_mobile_url, start_date, end_date,
+    duration_days, status, payment_status, payment_method, payment_proof_url,
+    pricing_model, currency, fixed_total
+  ) values (
+    p_campaign_id, v_user_id, trim(p_title), nullif(trim(p_description), ''),
+    p_slot, p_target_url, p_banner_desktop_url, p_banner_mobile_url,
+    p_start_date, p_end_date, (p_end_date - p_start_date) + 1,
+    'pending', 'pending', 'manual_transfer', p_payment_proof_path,
+    'fixed', 'MAD', p_fixed_total
+  );
+
+  insert into public.ad_bookings (
+    id, campaign_id, page, slot, start_date, end_date, status, hold_expires_at
+  ) values (
+    p_booking_id, p_campaign_id, p_page, p_slot, p_start_date, p_end_date,
+    'pending', now() + interval '24 hours'
+  );
+
+  return query select p_campaign_id, p_booking_id;
+end;
+$$;
+
+revoke all on function public.submit_commercial_ad_booking(
+  uuid, uuid, text, text, text, text, text, text, text, date, date, numeric, text
+) from public;
+revoke all on function public.submit_commercial_ad_booking(
+  uuid, uuid, text, text, text, text, text, text, text, date, date, numeric, text
+) from anon;
+grant execute on function public.submit_commercial_ad_booking(
+  uuid, uuid, text, text, text, text, text, text, text, date, date, numeric, text
+) to authenticated;
+
+commit;
