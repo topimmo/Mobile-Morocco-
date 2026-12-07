@@ -1,13 +1,11 @@
 -- DRAFT ONLY — do not apply to production.
 -- Atomic advertiser submission for a verified, sellable commercial inventory slot.
--- RELEASE BLOCKER / SECURITY REVIEW:
--- Existing public SELECT policies expose rows from banner_slots, ad_campaigns,
--- and ad_bookings. Do not apply this draft until the public API projection is
--- redesigned so internal fields (inventory_key, sales_enabled, verified_by,
--- creative_approved_by, payment_verified_by, approved_by, and booking actor
--- IDs) are not returned to anon/public readers. RLS policies do not hide
--- individual columns. Keep approval/audit actor IDs in a private schema/table
--- or expose a deliberately limited security-invoker view/API instead.
+-- SECURITY DESIGN:
+-- Administrator actor IDs are never stored on publicly readable rows.
+-- They are written to private.commercial_ad_admin_audit by an authenticated,
+-- admin-checked SECURITY DEFINER RPC created in the prerequisite draft.
+-- sales_enabled and verified_at are deliberately public inventory state;
+-- they contain no administrator identity or private audit details.
 -- Depends on commercial-ad-event-hardening.sql.draft being reviewed and applied first.
 -- Approval actor IDs are written to private.commercial_ad_admin_audit, never public table columns.
 
