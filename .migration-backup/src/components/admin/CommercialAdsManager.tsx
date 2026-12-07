@@ -24,11 +24,8 @@ type Campaign = {
   currency: string | null;
   fixed_total: number | null;
   creative_approved_at: string | null;
-  creative_approved_by: string | null;
   payment_verified_at: string | null;
-  payment_verified_by: string | null;
   approved_at: string | null;
-  approved_by: string | null;
 };
 type InventorySlot = {
   id: string;
@@ -40,7 +37,6 @@ type InventorySlot = {
   inventory_key: string | null;
   sales_enabled: boolean;
   verified_at: string | null;
-  verified_by: string | null;
 };
 type Booking = {
   id: string;
@@ -51,21 +47,26 @@ type Booking = {
   end_date: string;
   status: string | null;
   approved_at: string | null;
-  approved_by: string | null;
   hold_expires_at: string | null;
 };
 
 const requiredCampaignColumns = [
   'creative_approved_at',
-  'creative_approved_by',
   'payment_verified_at',
-  'payment_verified_by',
   'approved_at',
-  'approved_by',
   'pricing_model',
   'fixed_total',
   'currency',
 ];
+
+async function recordAdminAction(entityType: 'inventory' | 'campaign' | 'booking', entityId: string, action: string) {
+  const { error } = await (supabase as any).rpc('record_commercial_ad_admin_action', {
+    p_entity_type: entityType,
+    p_entity_id: entityId,
+    p_action: action,
+  });
+  if (error) throw error;
+}
 
 export function CommercialAdsManager({ language }: Props) {
   const ar = language === 'ar';
@@ -85,7 +86,7 @@ export function CommercialAdsManager({ language }: Props) {
     const db = supabase as any;
     const campaignResult = await db
       .from('ad_campaigns')
-      .select('id,advertiser_id,title,description,slot,target_url,banner_desktop_url,banner_mobile_url,payment_status,payment_proof_url,status,start_date,end_date,pricing_model,currency,fixed_total,creative_approved_at,creative_approved_by,payment_verified_at,payment_verified_by,approved_at,approved_by')
+      .select('id,advertiser_id,title,description,slot,target_url,banner_desktop_url,banner_mobile_url,payment_status,payment_proof_url,status,start_date,end_date,pricing_model,currency,fixed_total,creative_approved_at,payment_verified_at,approved_at')
       .order('created_at', { ascending: false })
       .limit(100);
 
@@ -122,7 +123,7 @@ export function CommercialAdsManager({ language }: Props) {
     }
     const inventoryResult = await db
       .from('banner_slots')
-      .select('id,page,slot,is_active,desktop_sizes,mobile_sizes,inventory_key,sales_enabled,verified_at,verified_by')
+      .select('id,page,slot,is_active,desktop_sizes,mobile_sizes,inventory_key,sales_enabled,verified_at')
       .order('page', { ascending: true })
       .order('slot', { ascending: true });
     if (inventoryResult.error) {
@@ -139,7 +140,7 @@ export function CommercialAdsManager({ language }: Props) {
 
     const bookingResult = await db
       .from('ad_bookings')
-      .select('id,campaign_id,page,slot,start_date,end_date,status,approved_at,approved_by,hold_expires_at')
+      .select('id,campaign_id,page,slot,start_date,end_date,status,approved_at,hold_expires_at')
       .order('created_at', { ascending: false })
       .limit(200);
 
@@ -193,17 +194,16 @@ export function CommercialAdsManager({ language }: Props) {
 
     setBusyId(slot.id);
     try {
-      const { data: authData, error: authError } = await supabase.auth.getUser();
-      if (authError || !authData.user?.id) throw authError || new Error('Admin session unavailable');
       const inventoryKey = slot.inventory_key || `${slot.page}:${slot.slot}:${slot.id}`;
       const { data, error } = await (supabase as any).from('banner_slots')
         .update({
           sales_enabled: enabling,
-          ...(enabling ? { inventory_key: inventoryKey, verified_at: new Date().toISOString(), verified_by: authData.user.id } : {}),
+          ...(enabling ? { inventory_key: inventoryKey, verified_at: new Date().toISOString(),  } : {}),
         })
         .eq('id', slot.id).select('id').maybeSingle();
       if (error) throw error;
       if (!data) throw new Error('No inventory row updated; check admin RLS policy');
+      await recordAdminAction('inventory', slot.id, enabling ? 'inventory_enabled' : 'inventory_disabled');
       toast({ title: enabling ? (ar ? 'تم التحقق من الموضع وتفعيله للبيع.' : 'Emplacement vérifié et activé à la vente.') : (ar ? 'تم إيقاف بيع هذا الموضع.' : 'Vente de cet emplacement désactivée.') });
       await load();
     } catch (error) {
@@ -222,33 +222,27 @@ export function CommercialAdsManager({ language }: Props) {
     if (!schemaReady || !campaign.id) return;
     setBusyId(campaign.id);
     const db = supabase as any;
-    const { data: authData, error: authError } = await supabase.auth.getUser();
-    const adminId = authData.user?.id;
-    if (authError || !adminId) {
-      setBusyId(null);
-      toast({ title: ar ? 'تعذر التحقق من جلسة الإدارة' : 'Session administrateur indisponible', variant: 'destructive' });
-      return;
-    }
-
     try {
       if (action === 'creative') {
         for (const creativeUrl of [campaign.banner_desktop_url, campaign.banner_mobile_url, campaign.target_url]) {
           if (!creativeUrl || new URL(creativeUrl).protocol !== 'https:') throw new Error('All creative and destination URLs must be valid HTTPS links');
         }
         const { data, error } = await db.from('ad_campaigns')
-          .update({ creative_approved_at: new Date().toISOString(), creative_approved_by: adminId })
+          .update({ creative_approved_at: new Date().toISOString(),  })
           .eq('id', campaign.id).select('id').maybeSingle();
         if (error) throw error;
         if (!data) throw new Error('No campaign updated; check admin RLS policy');
+        await recordAdminAction('campaign', campaign.id, 'creative_approved');
       }
 
       if (action === 'payment') {
         if (!campaign.payment_proof_url) throw new Error('Payment proof is missing');
         const { data, error } = await db.from('ad_campaigns')
-          .update({ payment_status: 'verified', payment_verified_at: new Date().toISOString(), payment_verified_by: adminId })
+          .update({ payment_status: 'verified', payment_verified_at: new Date().toISOString(),  })
           .eq('id', campaign.id).select('id').maybeSingle();
         if (error) throw error;
         if (!data) throw new Error('No campaign updated; check admin RLS policy');
+        await recordAdminAction('campaign', campaign.id, 'payment_verified');
       }
 
       if (action === 'publish') {
@@ -258,20 +252,21 @@ export function CommercialAdsManager({ language }: Props) {
         if (campaign.pricing_model !== 'fixed' || !campaign.start_date || !campaign.end_date || campaign.end_date < campaign.start_date || campaign.end_date < new Date().toISOString().slice(0, 10)) {
           throw new Error('Only valid fixed-price campaigns can be published');
         }
-        if (!booking || booking.status !== 'confirmed' || !booking.approved_at || !booking.approved_by) {
+        if (!booking || booking.status !== 'confirmed' || !booking.approved_at) {
           throw new Error('Booking must be approved first');
         }
-        if (!campaign.creative_approved_at || !campaign.creative_approved_by) {
+        if (!campaign.creative_approved_at) {
           throw new Error('Creative must be approved first');
         }
-        if (campaign.payment_status !== 'verified' || !campaign.payment_verified_at || !campaign.payment_verified_by) {
+        if (campaign.payment_status !== 'verified' || !campaign.payment_verified_at) {
           throw new Error('Payment must be verified first');
         }
         const { data, error } = await db.from('ad_campaigns')
-          .update({ status: 'active', approved_at: new Date().toISOString(), approved_by: adminId })
+          .update({ status: 'active', approved_at: new Date().toISOString(),  })
           .eq('id', campaign.id).select('id').maybeSingle();
         if (error) throw error;
         if (!data) throw new Error('No campaign updated; check admin RLS policy');
+        await recordAdminAction('campaign', campaign.id, 'campaign_published');
       }
 
       toast({ title: ar ? 'تم حفظ الإجراء بنجاح' : 'Action enregistrée' });
@@ -301,6 +296,7 @@ export function CommercialAdsManager({ language }: Props) {
         .eq('id', campaign.id).select('id').maybeSingle();
       if (error) throw error;
       if (!data) throw new Error('No campaign updated; check admin RLS policy');
+      await recordAdminAction('campaign', campaign.id, 'price_changed');
       toast({ title: ar ? 'تم تحديث السعر الثابت بالدرهم.' : 'Tarif fixe en MAD mis à jour.' });
       await load();
     } catch (error) {
@@ -323,10 +319,11 @@ export function CommercialAdsManager({ language }: Props) {
       if (authError || !authData.user?.id) throw authError || new Error('Admin session unavailable');
       const db = supabase as any;
       const { data, error } = await db.from('ad_bookings')
-        .update({ status: 'confirmed', approved_at: new Date().toISOString(), approved_by: authData.user.id, hold_expires_at: null })
+        .update({ status: 'confirmed', approved_at: new Date().toISOString(), hold_expires_at: null })
         .eq('id', booking.id).select('id').maybeSingle();
       if (error) throw error;
       if (!data) throw new Error('No booking updated; check admin RLS policy');
+      await recordAdminAction('booking', booking.id, 'booking_confirmed');
       toast({ title: ar ? 'تمت الموافقة على الحجز' : 'Réservation approuvée' });
       await load();
     } catch (error) {
@@ -403,10 +400,10 @@ export function CommercialAdsManager({ language }: Props) {
           {campaigns.map((campaign) => {
             const campaignBookings = bookingByCampaign.get(campaign.id) || [];
             const booking = campaignBookings[0];
-            const creativeApproved = Boolean(campaign.creative_approved_at && campaign.creative_approved_by);
-            const paymentVerified = campaign.payment_status === 'verified' && Boolean(campaign.payment_verified_at && campaign.payment_verified_by);
-            const bookingApproved = Boolean(booking && booking.status === 'confirmed' && booking.approved_at && booking.approved_by);
-            const published = campaign.status === 'active' && Boolean(campaign.approved_at && campaign.approved_by);
+            const creativeApproved = Boolean(campaign.creative_approved_at);
+            const paymentVerified = campaign.payment_status === 'verified' && Boolean(campaign.payment_verified_at);
+            const bookingApproved = Boolean(booking && booking.status === 'confirmed' && booking.approved_at);
+            const published = campaign.status === 'active' && Boolean(campaign.approved_at);
             const busy = busyId === campaign.id;
 
             return (
@@ -441,7 +438,7 @@ export function CommercialAdsManager({ language }: Props) {
                 {campaignBookings.map((item) => (
                   <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm">
                     <span>{ar ? 'الحجز:' : 'Réservation :'} {item.page} / {item.slot} · {date(item.start_date)} – {date(item.end_date)} · {status(item.status)}</span>
-                    {!(item.status === 'confirmed' && item.approved_at && item.approved_by) && <Button size="sm" variant="outline" disabled={!schemaReady || busy || Boolean(item.hold_expires_at && Date.parse(item.hold_expires_at) <= Date.now())} onClick={() => void approveBooking(item)}>{ar ? 'الموافقة على الحجز' : 'Approuver la réservation'}</Button>}
+                    {!(item.status === 'confirmed' && item.approved_at) && <Button size="sm" variant="outline" disabled={!schemaReady || busy || Boolean(item.hold_expires_at && Date.parse(item.hold_expires_at) <= Date.now())} onClick={() => void approveBooking(item)}>{ar ? 'الموافقة على الحجز' : 'Approuver la réservation'}</Button>}
                   </div>
                 ))}
 
