@@ -17,7 +17,7 @@ const booking: CommercialBooking = {
   approved_at: "2026-12-01T00:00:00Z", hold_expires_at: null,
 };
 const campaign: CommercialCampaign = {
-  id: "campaign-1", title: "Test", target_url: "https://example.com",
+  id: "campaign-1", title: "Test", slot: "top", target_url: "https://example.com",
   banner_desktop_url: "https://cdn.example.com/banner.webp",
   banner_mobile_url: "https://cdn.example.com/banner-mobile.webp",
   status: "active", payment_status: "verified",
@@ -59,9 +59,12 @@ Deno.test("rejects unpaid, unapproved and CPM campaigns", () => {
   }
 });
 
-Deno.test("rejects expired booking holds and out-of-window schedules", () => {
+Deno.test("rejects expired or invalid booking holds and out-of-window schedules", () => {
   if (isEligibleCommercialDelivery(slot, { ...booking, hold_expires_at: "2026-12-07T11:00:00Z" }, campaign, now)) {
     throw new Error("Expired booking hold was accepted");
+  }
+  if (isEligibleCommercialDelivery(slot, { ...booking, hold_expires_at: "not-a-date" }, campaign, now)) {
+    throw new Error("Invalid booking hold expiry was accepted");
   }
   if (isEligibleCommercialDelivery(slot, { ...booking, end_date: "2026-12-06" }, campaign, now)) {
     throw new Error("Out-of-window booking was accepted");
