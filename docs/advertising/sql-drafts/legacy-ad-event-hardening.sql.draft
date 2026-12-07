@@ -182,6 +182,8 @@ begin
   get diagnostics v_updated = row_count;
 
   if v_updated <> 1 then
+    -- Do not permanently consume the nonce when the ad counter update did not occur.
+    delete from private.legacy_ad_event_nonces where nonce_hash = p_nonce_hash;
     return false;
   end if;
 
