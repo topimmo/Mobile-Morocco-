@@ -17,8 +17,8 @@ This workflow is implemented in the isolated branch only. It is not enabled on p
 - Lists commercial campaigns and their booking records.
 - Provides separate actions for creative approval, booking approval, payment verification and final publication approval.
 - Payment proof is opened using a short-lived signed URL from the private bucket.
-- Each approval records the authenticated administrator ID and timestamp.
-- Final publication is disabled until creative, booking and payment approval metadata are all present.
+- Approval timestamps remain on the public campaign/booking/inventory rows; authenticated administrator IDs are captured atomically by private database triggers in `private.commercial_ad_admin_audit` and are not exposed through public table reads.
+- Final publication is disabled until creative, booking and payment approval timestamps/state are all present; actor identities remain private.
 
 ## Database draft dependencies
 Apply only after review in a non-production environment, in this order:
