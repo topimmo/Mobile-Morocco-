@@ -10,6 +10,14 @@ Status: implementation gate; no production changes.
 - Reject when campaign is paused/completed. Delivery-cap enforcement is not implemented and must be added transactionally before cap-based campaigns are supported.
 - Confirm no eligible campaign returns an empty response (no placeholder dimensions).
 
+## Administrator audit and booking approval tests
+- A single inventory UPDATE that changes sale availability, verification and activation writes one audit row for each actual transition.
+- A single campaign UPDATE that changes creative approval, payment verification, publication and fixed price writes every applicable audit action; no transition is hidden by branch priority.
+- Revoking creative/payment approval and unpublishing each create their own audit entry.
+- Missing, inactive or non-admin auth identity cannot perform tracked approval updates.
+- A pending booking with a missing or expired hold cannot be confirmed, including when the client attempts to clear hold_expires_at in the same UPDATE.
+- Audit records are written in the same transaction and roll back if the business update fails.
+
 ## Token and replay tests
 - Reject malformed token, invalid HMAC, expired token, unsupported event type and wrong slot/campaign binding.
 - Reject a token after payment reversal, pause, cancellation or schedule expiry by rechecking database eligibility at ingestion time.
