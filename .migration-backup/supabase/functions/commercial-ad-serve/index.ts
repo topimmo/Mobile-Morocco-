@@ -58,7 +58,7 @@ Deno.serve(async (request: Request) => {
 
     const today = new Date().toISOString().slice(0, 10);
     const slots = await selectRows<CommercialSlot>(credentials, "banner_slots", {
-      select: "id,page,slot,is_active,sales_enabled,verified_at",
+      select: "id,page,slot,is_active,sales_enabled,verified_at,verified_by",
       page: `eq.${page}`,
       slot: `eq.${slotName}`,
       is_active: "eq.true",
@@ -69,7 +69,7 @@ Deno.serve(async (request: Request) => {
     if (slots.length !== 1) return jsonResponse({ campaign: null }, 200, origin);
 
     const bookings = await selectRows<CommercialBooking>(credentials, "ad_bookings", {
-      select: "id,campaign_id,page,slot,start_date,end_date,status,approved_at,hold_expires_at",
+      select: "id,campaign_id,page,slot,start_date,end_date,status,approved_at,approved_by,hold_expires_at",
       page: `eq.${page}`,
       slot: `eq.${slotName}`,
       status: "eq.confirmed",
@@ -83,7 +83,7 @@ Deno.serve(async (request: Request) => {
     const campaignIds = [...new Set(bookings.map((booking) => booking.campaign_id))];
     const campaigns = campaignIds.length
       ? await selectRows<CommercialCampaign>(credentials, "ad_campaigns", {
-        select: "id,title,slot,target_url,banner_desktop_url,banner_mobile_url,status,payment_status,creative_approved_at,payment_verified_at,start_date,end_date,pricing_model",
+        select: "id,title,slot,target_url,banner_desktop_url,banner_mobile_url,status,payment_status,creative_approved_at,creative_approved_by,payment_verified_at,payment_verified_by,approved_at,approved_by,start_date,end_date,pricing_model",
         id: `in.(${campaignIds.join(",")})`,
         status: "eq.active",
         payment_status: "eq.verified",
