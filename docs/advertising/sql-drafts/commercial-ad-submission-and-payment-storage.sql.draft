@@ -104,6 +104,16 @@ begin
     raise exception 'Invalid commercial campaign details';
   end if;
 
+  if not exists (
+    select 1
+    from storage.objects o
+    where o.bucket_id = 'commercial-ad-payment-proofs'
+      and o.name = p_payment_proof_path
+      and o.owner = v_user_id
+  ) then
+    raise exception 'A payment proof uploaded by this advertiser is required';
+  end if;
+
   -- Lock the inventory row to serialize competing booking submissions.
   -- Lock every row for this page/slot in a deterministic order so two
   -- concurrent submissions cannot pass the overlap check simultaneously.
