@@ -22,6 +22,7 @@ export interface CommercialBooking {
 export interface CommercialCampaign {
   id: string;
   title: string;
+  slot: string;
   target_url: string;
   banner_desktop_url: string | null;
   banner_mobile_url: string | null;
@@ -54,6 +55,8 @@ export function isEligibleCommercialDelivery(
   const holdExpiry = booking.hold_expires_at
     ? Date.parse(booking.hold_expires_at)
     : null;
+  const holdIsValid = holdExpiry === null ||
+    (Number.isFinite(holdExpiry) && holdExpiry > now.getTime());
 
   return slot.is_active &&
     slot.sales_enabled &&
@@ -62,9 +65,10 @@ export function isEligibleCommercialDelivery(
     booking.slot === slot.slot &&
     booking.status === "confirmed" &&
     Boolean(booking.approved_at) &&
-    (!holdExpiry || holdExpiry > now.getTime()) &&
+    holdIsValid &&
     booking.start_date <= today &&
     booking.end_date >= today &&
+    campaign.slot === slot.slot &&
     campaign.status === "active" &&
     campaign.payment_status === "verified" &&
     Boolean(campaign.creative_approved_at) &&
