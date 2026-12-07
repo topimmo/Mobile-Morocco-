@@ -69,7 +69,6 @@ $pricing$;
 -- Booking approval is distinct from campaign/payment approval.
 alter table public.ad_bookings
   add column if not exists approved_at timestamptz,
-  add column if not exists approved_by uuid,
   add column if not exists hold_expires_at timestamptz,
   add column if not exists cancelled_at timestamptz;
 
@@ -108,7 +107,7 @@ as $audit$
 declare
   v_actor_id uuid := auth.uid();
 begin
-  if v_actor_id is null or p_entity_id is null
+  if v_actor_id is null or p_entity_id is null or p_entity_type is null or p_action is null
      or p_entity_type not in ('inventory', 'campaign', 'booking')
      or p_action not in (
        'inventory_enabled', 'inventory_disabled',
