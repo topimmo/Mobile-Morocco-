@@ -7,6 +7,7 @@ on:
       - ".migration-backup/supabase/functions/**"
       - ".migration-backup/src/services/adService.ts"
       - ".migration-backup/src/vite-env.d.ts"
+      - ".migration-backup/src/**"
       - "docs/advertising/sql-drafts/legacy-ad-event-hardening.sql.draft"
       - ".github/workflows/commercial-ad-token-tests.yml"
       - ".migration-backup/src/components/admin/CommercialAdsManager.tsx"
@@ -20,6 +21,7 @@ on:
     paths:
       - ".migration-backup/src/services/adService.ts"
       - ".migration-backup/src/vite-env.d.ts"
+      - ".migration-backup/src/**"
       - "docs/advertising/sql-drafts/legacy-ad-event-hardening.sql.draft"
       - ".migration-backup/supabase/functions/**"
       - ".github/workflows/commercial-ad-token-tests.yml"
@@ -59,5 +61,6 @@ jobs:
           deno check .migration-backup/supabase/functions/commercial-ad-serve/index.ts
           deno check .migration-backup/supabase/functions/commercial-ad-events/index.ts
           deno check .migration-backup/supabase/functions/legacy-ad-events/index.ts
+          deno check .migration-backup/supabase/functions/marketplace-counter-events/index.ts
       - name: Run security and eligibility tests
         run: deno test .migration-backup/supabase/functions/_shared/
