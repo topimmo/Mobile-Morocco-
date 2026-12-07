@@ -66,7 +66,7 @@ create or replace function public.submit_commercial_ad_booking(
 returns table (campaign_id uuid, booking_id uuid)
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = pg_catalog
 as $$
 declare
   v_user_id uuid := auth.uid();
@@ -78,7 +78,7 @@ begin
 
   if not exists (
     select 1 from public.profiles p
-    where p.id = v_user_id and p.user_type = 'advertiser' and p.is_active is distinct from false
+    where p.id = v_user_id and p.user_type = 'advertiser' and p.is_active is true
   ) then
     raise exception 'Advertiser account required';
   end if;
