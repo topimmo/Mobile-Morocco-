@@ -125,7 +125,8 @@ begin
        and new.payment_status = 'verified'
        and new.payment_verified_at is not null then
       v_action := 'payment_verified';
-    elsif old.status is distinct from new.status
+    elsif (old.status is distinct from new.status
+       or old.approved_at is distinct from new.approved_at)
        and new.status = 'active'
        and new.approved_at is not null then
       v_action := 'campaign_published';
@@ -134,7 +135,8 @@ begin
       v_action := 'price_changed';
     end if;
   elsif tg_table_name = 'ad_bookings' then
-    if old.status is distinct from new.status
+    if (old.status is distinct from new.status
+       or old.approved_at is distinct from new.approved_at)
        and new.status = 'confirmed'
        and new.approved_at is not null then
       v_entity_type := 'booking';
@@ -160,12 +162,12 @@ for each row execute function private.capture_commercial_ad_admin_audit();
 
 drop trigger if exists commercial_ad_campaign_audit on public.ad_campaigns;
 create trigger commercial_ad_campaign_audit
-after update of creative_approved_at, payment_status, status, fixed_total on public.ad_campaigns
+after update of creative_approved_at, payment_status, payment_verified_at, status, approved_at, fixed_total on public.ad_campaigns
 for each row execute function private.capture_commercial_ad_admin_audit();
 
 drop trigger if exists commercial_ad_booking_audit on public.ad_bookings;
 create trigger commercial_ad_booking_audit
-after update of status on public.ad_bookings
+after update of status, approved_at on public.ad_bookings
 for each row execute function private.capture_commercial_ad_admin_audit();
 
 -- Server-validated, deduplicated event ledger fields.
