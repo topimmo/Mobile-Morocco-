@@ -79,6 +79,8 @@ create table if not exists private.commercial_ad_admin_audit (
   entity_id uuid not null,
   action text not null check (action in (
     'inventory_enabled', 'inventory_disabled',
+    'inventory_verified', 'inventory_verification_revoked',
+    'inventory_activated', 'inventory_deactivated',
     'creative_approved', 'creative_approval_revoked',
     'payment_verified', 'payment_verification_revoked',
     'campaign_published', 'campaign_unpublished',
@@ -101,7 +103,6 @@ set search_path = pg_catalog
 as $audit$
 declare
   v_actor_id uuid := auth.uid();
-  v_action text;
   v_entity_type text;
   v_entity_id uuid;
 begin
@@ -115,61 +116,76 @@ begin
   end if;
 
   if tg_table_name = 'banner_slots' then
+    v_entity_type := 'inventory';
+    v_entity_id := new.id;
+
+    -- Record every independently meaningful inventory transition. A single
+    -- UPDATE may change verification, sale availability and activation together.
     if old.sales_enabled is distinct from new.sales_enabled then
-      v_entity_type := 'inventory';
-      v_entity_id := new.id;
-      v_action := case when new.sales_enabled is true
-        then 'inventory_enabled' else 'inventory_disabled' end;
+      insert into private.commercial_ad_admin_audit(actor_id, entity_type, entity_id, action)
+      values (v_actor_id, v_entity_type, v_entity_id,
+        case when new.sales_enabled is true then 'inventory_enabled' else 'inventory_disabled' end);
     end if;
+    if old.verified_at is distinct from new.verified_at then
+      insert into private.commercial_ad_admin_audit(actor_id, entity_type, entity_id, action)
+      values (v_actor_id, v_entity_type, v_entity_id,
+        case when new.verified_at is not null then 'inventory_verified' else 'inventory_verification_revoked' end);
+    end if;
+    if old.is_active is distinct from new.is_active then
+      insert into private.commercial_ad_admin_audit(actor_id, entity_type, entity_id, action)
+      values (v_actor_id, v_entity_type, v_entity_id,
+        case when new.is_active is true then 'inventory_activated' else 'inventory_deactivated' end);
+    end if;
+
   elsif tg_table_name = 'ad_campaigns' then
     v_entity_type := 'campaign';
     v_entity_id := new.id;
-    if old.creative_approved_at is distinct from new.creative_approved_at
-       and new.creative_approved_at is not null then
-      v_action := 'creative_approved';
-    elsif old.creative_approved_at is not null
-       and new.creative_approved_at is null then
-      v_action := 'creative_approval_revoked';
-    elsif (old.payment_status is distinct from new.payment_status
-       or old.payment_verified_at is distinct from new.payment_verified_at)
-       and new.payment_status = 'verified'
-       and new.payment_verified_at is not null then
-      v_action := 'payment_verified';
-    elsif (old.payment_status = 'verified' or old.payment_verified_at is not null)
-       and (new.payment_status is distinct from 'verified' or new.payment_verified_at is null) then
-      v_action := 'payment_verification_revoked';
-    elsif (old.status is distinct from new.status
-       or old.approved_at is distinct from new.approved_at)
-       and new.status = 'active'
-       and new.approved_at is not null then
-      v_action := 'campaign_published';
-    elsif old.status = 'active'
-       and (new.status is distinct from 'active' or new.approved_at is null) then
-      v_action := 'campaign_unpublished';
-    elsif old.fixed_total is distinct from new.fixed_total
-       and new.pricing_model = 'fixed' then
-      v_action := 'price_changed';
+
+    -- Use independent checks rather than ELSEIF: compound admin updates must
+    -- leave a complete audit trail for every approval transition.
+    if old.creative_approved_at is distinct from new.creative_approved_at then
+      insert into private.commercial_ad_admin_audit(actor_id, entity_type, entity_id, action)
+      values (v_actor_id, v_entity_type, v_entity_id,
+        case when new.creative_approved_at is not null then 'creative_approved' else 'creative_approval_revoked' end);
     end if;
+    if old.payment_status is distinct from new.payment_status
+       or old.payment_verified_at is distinct from new.payment_verified_at then
+      if new.payment_status = 'verified' and new.payment_verified_at is not null then
+        insert into private.commercial_ad_admin_audit(actor_id, entity_type, entity_id, action)
+        values (v_actor_id, v_entity_type, v_entity_id, 'payment_verified');
+      elsif old.payment_status = 'verified' or old.payment_verified_at is not null then
+        insert into private.commercial_ad_admin_audit(actor_id, entity_type, entity_id, action)
+        values (v_actor_id, v_entity_type, v_entity_id, 'payment_verification_revoked');
+      end if;
+    end if;
+    if old.status is distinct from new.status or old.approved_at is distinct from new.approved_at then
+      if new.status = 'active' and new.approved_at is not null then
+        insert into private.commercial_ad_admin_audit(actor_id, entity_type, entity_id, action)
+        values (v_actor_id, v_entity_type, v_entity_id, 'campaign_published');
+      elsif old.status = 'active' then
+        insert into private.commercial_ad_admin_audit(actor_id, entity_type, entity_id, action)
+        values (v_actor_id, v_entity_type, v_entity_id, 'campaign_unpublished');
+      end if;
+    end if;
+    if old.fixed_total is distinct from new.fixed_total and new.pricing_model = 'fixed' then
+      insert into private.commercial_ad_admin_audit(actor_id, entity_type, entity_id, action)
+      values (v_actor_id, v_entity_type, v_entity_id, 'price_changed');
+    end if;
+
   elsif tg_table_name = 'ad_bookings' then
-    if (old.status is distinct from new.status
-       or old.approved_at is distinct from new.approved_at)
-       and new.status = 'confirmed'
-       and new.approved_at is not null then
-      v_entity_type := 'booking';
-      v_entity_id := new.id;
-      v_action := 'booking_confirmed';
-    elsif old.status = 'confirmed'
-       and (new.status is distinct from 'confirmed' or new.approved_at is null) then
-      v_entity_type := 'booking';
-      v_entity_id := new.id;
-      v_action := 'booking_unconfirmed';
+    v_entity_type := 'booking';
+    v_entity_id := new.id;
+    if old.status is distinct from new.status or old.approved_at is distinct from new.approved_at then
+      if new.status = 'confirmed' and new.approved_at is not null then
+        insert into private.commercial_ad_admin_audit(actor_id, entity_type, entity_id, action)
+        values (v_actor_id, v_entity_type, v_entity_id, 'booking_confirmed');
+      elsif old.status = 'confirmed' then
+        insert into private.commercial_ad_admin_audit(actor_id, entity_type, entity_id, action)
+        values (v_actor_id, v_entity_type, v_entity_id, 'booking_unconfirmed');
+      end if;
     end if;
   end if;
 
-  if v_action is not null then
-    insert into private.commercial_ad_admin_audit(actor_id, entity_type, entity_id, action)
-    values (v_actor_id, v_entity_type, v_entity_id, v_action);
-  end if;
   return new;
 end
 $audit$;
@@ -178,7 +194,7 @@ revoke all on function private.capture_commercial_ad_admin_audit() from public, 
 
 drop trigger if exists commercial_ad_inventory_audit on public.banner_slots;
 create trigger commercial_ad_inventory_audit
-after update of sales_enabled on public.banner_slots
+after update of sales_enabled, verified_at, is_active on public.banner_slots
 for each row execute function private.capture_commercial_ad_admin_audit();
 
 drop trigger if exists commercial_ad_campaign_audit on public.ad_campaigns;
