@@ -41,6 +41,11 @@ export interface CommercialCampaign {
   pricing_model: string | null;
 }
 
+/** Event ingestion stays off until a distributed rate limiter and fraud controls exist. */
+export function isCommercialAdEventIngestionEnabled(value: string | undefined): boolean {
+  return value === "true";
+}
+
 export function isSafeHttpsUrl(value: string | null | undefined): value is string {
   if (!value) return false;
   try {
