@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Clock3, ExternalLink, RefreshCw, ShieldAlert } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { toast } from '@/components/ui/use-toast';
 
 type Props = { language: 'ar' | 'fr' };
@@ -63,6 +64,7 @@ export function CommercialAdsManager({ language }: Props) {
   const [schemaReady, setSchemaReady] = useState(false);
   const [schemaError, setSchemaError] = useState(false);
   const [proofLinks, setProofLinks] = useState<Record<string, string>>({});
+  const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -85,6 +87,7 @@ export function CommercialAdsManager({ language }: Props) {
     }
 
     const rows = (campaignResult.data || []) as Campaign[];
+    setPriceDrafts(Object.fromEntries(rows.map((row) => [row.id, String(row.fixed_total ?? '')])));
     const proofRows = rows.filter((row) => row.payment_proof_url);
     if (proofRows.length) {
       const { data: signedProofs, error: signedProofError } = await supabase.storage
@@ -213,6 +216,29 @@ export function CommercialAdsManager({ language }: Props) {
     }
   };
 
+  const savePrice = async (campaign: Campaign) => {
+    const amount = Number(priceDrafts[campaign.id]);
+    if (!Number.isFinite(amount) || amount <= 0 || campaign.status === 'active') {
+      toast({ title: ar ? 'أدخل سعراً موجباً لحملة غير منشورة.' : 'Saisissez un montant positif pour une campagne non publiée.', variant: 'destructive' });
+      return;
+    }
+    setBusyId(campaign.id);
+    try {
+      const { data, error } = await (supabase as any).from('ad_campaigns')
+        .update({ fixed_total: amount, currency: 'MAD' })
+        .eq('id', campaign.id).select('id').maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error('No campaign updated; check admin RLS policy');
+      toast({ title: ar ? 'تم تحديث السعر الثابت بالدرهم.' : 'Tarif fixe en MAD mis à jour.' });
+      await load();
+    } catch (error) {
+      console.error('Commercial campaign price update failed:', error);
+      toast({ title: ar ? 'تعذر تحديث السعر' : 'Mise à jour du tarif impossible', description: error instanceof Error ? error.message : undefined, variant: 'destructive' });
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const approveBooking = async (booking: Booking) => {
     if (!schemaReady) return;
     if (booking.hold_expires_at && Date.parse(booking.hold_expires_at) <= Date.now()) {
@@ -291,7 +317,11 @@ export function CommercialAdsManager({ language }: Props) {
                       <h3 className="font-semibold truncate">{campaign.title}</h3>
                       <p className="text-xs text-muted-foreground">{campaign.slot} · {date(campaign.start_date)} – {date(campaign.end_date)}</p>
                       <p className="text-xs text-muted-foreground">{ar ? 'حالة الحملة:' : 'Statut :'} {status(campaign.status)} · {ar ? 'الدفع:' : 'Paiement :'} {status(campaign.payment_status)}</p>
-                      <p className="text-sm">{campaign.pricing_model === 'fixed' ? `${campaign.fixed_total ?? '—'} ${campaign.currency || 'MAD'}` : status(campaign.pricing_model)}</p>
+                      <div className="flex flex-wrap items-center gap-2 text-sm">
+                        <span>{ar ? 'السعر الثابت (MAD):' : 'Tarif fixe (MAD) :'}</span>
+                        <Input className="h-8 w-28" type="number" min="0.01" step="0.01" value={priceDrafts[campaign.id] ?? ''} disabled={campaign.status === 'active' || busy} onChange={(event) => setPriceDrafts((current) => ({ ...current, [campaign.id]: event.target.value }))} />
+                        {Number(priceDrafts[campaign.id]) !== Number(campaign.fixed_total) && <Button size="sm" variant="outline" disabled={busy || campaign.status === 'active'} onClick={() => void savePrice(campaign)}>{ar ? 'حفظ السعر' : 'Enregistrer le tarif'}</Button>}
+                      </div>
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-2">
