@@ -25,7 +25,7 @@ Apply only after review in a non-production environment, in this order:
 1. commercial-ad-event-hardening.sql.draft
 2. commercial-ad-submission-and-payment-storage.sql.draft
 
-The second draft creates a private payment-proof bucket, owner/admin storage policies and submit_commercial_ad_booking. The RPC is SECURITY DEFINER because it must lock and check shared inventory across advertiser RLS boundaries; it checks auth.uid(), verifies an active advertiser profile, limits execution to authenticated, revokes PUBLIC/anon execution, sets a fixed search path, and performs campaign plus booking inserts in one transaction. Review this function and its policies carefully before applying.
+The second draft creates a private payment-proof bucket, owner/admin storage policies and submit_commercial_ad_booking. The RPC also confirms that the proof object exists in the bucket and is owned by the authenticated advertiser before reserving inventory. The RPC is SECURITY DEFINER because it must lock and check shared inventory across advertiser RLS boundaries; it checks auth.uid(), verifies an active advertiser profile, limits execution to authenticated, revokes PUBLIC/anon execution, sets a fixed search path, and performs campaign plus booking inserts in one transaction. Review this function and its policies carefully before applying.
 
 ## Not ready for activation
 - No SQL draft has been applied to Supabase.
