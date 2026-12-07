@@ -287,7 +287,7 @@ export function CommercialAdsManager({ language }: Props) {
                 {campaignBookings.map((item) => (
                   <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm">
                     <span>{ar ? 'الحجز:' : 'Réservation :'} {item.page} / {item.slot} · {date(item.start_date)} – {date(item.end_date)} · {status(item.status)}</span>
-                    {!item.approved_at && <Button size="sm" variant="outline" disabled={!schemaReady || busy} onClick={() => void approveBooking(item)}>{ar ? 'الموافقة على الحجز' : 'Approuver la réservation'}</Button>}
+                    {!(item.status === 'confirmed' && item.approved_at && item.approved_by) && <Button size="sm" variant="outline" disabled={!schemaReady || busy} onClick={() => void approveBooking(item)}>{ar ? 'الموافقة على الحجز' : 'Approuver la réservation'}</Button>}
                   </div>
                 ))}
 
