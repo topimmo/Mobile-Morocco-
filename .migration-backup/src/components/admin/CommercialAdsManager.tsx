@@ -171,7 +171,7 @@ export function CommercialAdsManager({ language }: Props) {
         if (campaign.pricing_model !== 'fixed' || !campaign.start_date || !campaign.end_date || campaign.end_date < campaign.start_date) {
           throw new Error('Only valid fixed-price campaigns can be published');
         }
-        if (!booking || booking.status !== 'approved' || !booking.approved_at || !booking.approved_by) {
+        if (!booking || booking.status !== 'confirmed' || !booking.approved_at || !booking.approved_by) {
           throw new Error('Booking must be approved first');
         }
         if (!campaign.creative_approved_at || !campaign.creative_approved_by) {
