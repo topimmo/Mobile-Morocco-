@@ -7,6 +7,18 @@ Scope: read-only audit; no production UI, database, or Vercel settings changed.
 
 Build the commercial banner-sales workflow as a separate inventory and campaign layer. Do not replace, reuse, or silently modify the ordinary marketplace listing/ad workflow. The first deliverable is an inventory catalogue based on verified page placements; dimensions and sellable capacity remain unapproved until measured in the live production site on desktop and mobile.
 
+## Visual confirmation from owner-provided production screenshots
+
+The owner supplied four mobile screenshots showing live page content with the visible `SPONSORED` label. These screenshots confirm that sponsored creative placements already exist in the current mobile experience. They are sufficient to establish the initial visual formats; additional screenshots are not required for this first inventory classification.
+
+| Observed format | Screenshot evidence | What can be confirmed | What remains unverified |
+|---|---|---|---|
+| Large image creative | Sponsored image between a marketplace listing card and the seller call-to-action area | A prominent, near-square/landscape image placement exists in the mobile page flow | Exact CSS dimensions, route coverage, responsive behavior, slot key and availability rules |
+| Slim horizontal banner | Wide, shallow sponsored image below the home discovery/comparison content | A horizontal banner placement exists on mobile | Exact rendered dimensions, whether the same slot is reused across pages, and page-specific frequency |
+| Slim horizontal banner | Wide, shallow sponsored image below category search/listing content | A similar horizontal sponsored placement appears in the category/listing experience | Whether it is the same inventory unit or a separate placement and how it is selected |
+
+Important: the screenshots prove the visible sponsored placements shown in those captures, not every candidate source-code location. Pixel dimensions from screenshots are not CSS measurements because browser chrome, device scaling, viewport, and image cropping affect the apparent size. Do not publish sellable dimensions or pricing from screenshot pixels.
+
 ## Existing source-code placement map
 
 The following placements are present in the frontend source under `.migration-backup/src`. These are source-code insertion points, not proof that every one is currently visible on the production domain.
