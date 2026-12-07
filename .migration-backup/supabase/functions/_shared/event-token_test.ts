@@ -62,3 +62,8 @@ Deno.test("rejects token lifetimes longer than five minutes", async () => {
   }
   if (!rejected) throw new Error("Long-lived token was signed");
 });
+
+Deno.test("rejects oversized commercial event tokens before decoding", async () => {
+  const verified = await verifyCommercialAdEventToken("A".repeat(4097), secret, now + 1);
+  if (verified !== null) throw new Error("Oversized token was accepted");
+});
