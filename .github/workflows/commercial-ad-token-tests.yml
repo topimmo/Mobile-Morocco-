@@ -18,6 +18,9 @@ on:
     branches:
       - research/commercial-ad-inventory
     paths:
+      - ".migration-backup/src/services/adService.ts"
+      - ".migration-backup/src/vite-env.d.ts"
+      - "docs/advertising/sql-drafts/legacy-ad-event-hardening.sql.draft"
       - ".migration-backup/supabase/functions/**"
       - ".github/workflows/commercial-ad-token-tests.yml"
       - ".migration-backup/src/components/admin/CommercialAdsManager.tsx"
