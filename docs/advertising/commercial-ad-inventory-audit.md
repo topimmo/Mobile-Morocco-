@@ -107,3 +107,52 @@ These are candidate identifiers only. Each must be marked `verified` only after 
 - Payment: manual bank transfer/payment, advertiser uploads proof, admin verifies.
 - Two separate gates: creative/booking initial approval, then payment verification and final approval.
 - Automatic activation at the approved start time and stop at end date or agreed impression cap.
+
+
+## Reuse strategy: Revive Adserver as a reference, not an embedded dependency
+
+Decision: do not install the complete Revive Adserver application inside Mobile Morocco in the first release. Use its established advertising-management concepts as a reference (advertisers, campaigns, inventory/placements, creatives, scheduling, delivery and reporting), while implementing a native module that fits the existing frontend, Supabase authorization model, and Vercel deployment.
+
+Reasons:
+- The current product is a React/TypeScript + Supabase application; operating a separate full ad-server stack would add another runtime, deployment, authentication boundary, monitoring surface, and operational burden.
+- Revive is a separately licensed project (GPL-2.0 as identified in the initial project review). Any direct code reuse or derivative distribution requires a deliberate license/compliance review. This plan does not copy its source code.
+- A native implementation can keep commercial campaigns isolated from ordinary marketplace ads and preserve the existing sponsored creative components and page layout.
+
+What to reuse conceptually:
+- advertiser and campaign lifecycle;
+- named inventory placements and creative review;
+- date scheduling and delivery limits;
+- impression/click reporting;
+- campaign status and audit history.
+
+What not to import in phase one:
+- a second PHP runtime or standalone ad-server deployment;
+- third-party tracking pixels or external ad-network mediation;
+- HTML/JavaScript creatives;
+- automated billing or online payment;
+- automatic category exclusivity.
+
+## Existing ad models and billing-safety boundary
+
+The repository contains more than one ad path:
+- The active-looking advertiser dashboard component `AdsManager.tsx` writes advertiser-submitted records to `public.ads` and initially sets `is_active: false`.
+- The legacy `AdsProvider` path is seeded with hard-coded mock campaigns and local React state counters.
+- Older migrations define `increment_ad_impression(UUID)` and `increment_ad_click(UUID)` as `SECURITY DEFINER` functions and grant execution to `anon` and `authenticated`. This is not acceptable as the sole source of CPM-billable events without a fresh live-database permission review and stronger server-side validation.
+
+Therefore:
+1. Do not connect the commercial booking workflow to the mock provider.
+2. Do not treat the current `ads.impressions` or `ads.clicks` columns as verified billable delivery evidence.
+3. Before enabling CPM, replace any client-callable arbitrary counter path with a server-controlled event pipeline that validates campaign state, slot, event uniqueness/rate, and active schedule.
+4. Keep the commercial campaign/inventory/payment tables and RLS policies separate from the ordinary listing and advertiser ad flows unless a schema review proves safe shared primitives.
+5. Use fixed-price campaigns first if the traffic/event evidence is not yet reliable; CPM remains disabled until the event pipeline is tested.
+
+## Recommended implementation sequence
+
+1. **Inventory adapter:** map only the visually confirmed existing sponsored placements to stable internal keys. Preserve current component dimensions, spacing, sponsored label, and responsive behavior. No new placements.
+2. **Commercial schema and RLS:** design tables only after reconciling the live Supabase schema and migration history. Use atomic reservation protection against overlapping bookings; isolate advertiser-owned records and private payment proofs.
+3. **Admin workflow:** approve advertiser/creative, reserve inventory, verify manual payment, then authorize final scheduling.
+4. **Serving adapter:** read only approved, paid, scheduled campaigns; if no campaign is eligible, return no ad and render no empty wrapper.
+5. **Measurement:** implement server-validated impressions/clicks and audit records; keep CPM unavailable until fraud and duplicate-event controls pass.
+6. **Tests:** verify ordinary ads remain unchanged, no blank space is introduced, campaign failures do not break pages, and concurrent bookings cannot reserve the same capacity twice.
+
+No application code, database objects, or production deployment were changed by this design update.
