@@ -147,6 +147,9 @@ export function CommercialAdsManager({ language }: Props) {
 
     try {
       if (action === 'creative') {
+        for (const creativeUrl of [campaign.banner_desktop_url, campaign.banner_mobile_url, campaign.target_url]) {
+          if (!creativeUrl || new URL(creativeUrl).protocol !== 'https:') throw new Error('All creative and destination URLs must be valid HTTPS links');
+        }
         const { data, error } = await db.from('ad_campaigns')
           .update({ creative_approved_at: new Date().toISOString(), creative_approved_by: adminId })
           .eq('id', campaign.id).select('id').maybeSingle();
@@ -164,6 +167,9 @@ export function CommercialAdsManager({ language }: Props) {
       }
 
       if (action === 'publish') {
+        if (campaign.pricing_model !== 'fixed' || !campaign.start_date || !campaign.end_date || campaign.end_date < campaign.start_date) {
+          throw new Error('Only valid fixed-price campaigns can be published');
+        }
         if (!booking || booking.status !== 'approved' || !booking.approved_at || !booking.approved_by) {
           throw new Error('Booking must be approved first');
         }
