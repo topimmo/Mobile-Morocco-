@@ -79,8 +79,10 @@ create table if not exists private.commercial_ad_admin_audit (
   entity_id uuid not null,
   action text not null check (action in (
     'inventory_enabled', 'inventory_disabled',
-    'creative_approved', 'payment_verified', 'campaign_published',
-    'price_changed', 'booking_confirmed'
+    'creative_approved', 'creative_approval_revoked',
+    'payment_verified', 'payment_verification_revoked',
+    'campaign_published', 'campaign_unpublished',
+    'price_changed', 'booking_confirmed', 'booking_unconfirmed'
   )),
   created_at timestamptz not null default now()
 );
@@ -120,16 +122,25 @@ begin
     if old.creative_approved_at is distinct from new.creative_approved_at
        and new.creative_approved_at is not null then
       v_action := 'creative_approved';
+    elsif old.creative_approved_at is not null
+       and new.creative_approved_at is null then
+      v_action := 'creative_approval_revoked';
     elsif (old.payment_status is distinct from new.payment_status
        or old.payment_verified_at is distinct from new.payment_verified_at)
        and new.payment_status = 'verified'
        and new.payment_verified_at is not null then
       v_action := 'payment_verified';
+    elsif (old.payment_status = 'verified' or old.payment_verified_at is not null)
+       and (new.payment_status is distinct from 'verified' or new.payment_verified_at is null) then
+      v_action := 'payment_verification_revoked';
     elsif (old.status is distinct from new.status
        or old.approved_at is distinct from new.approved_at)
        and new.status = 'active'
        and new.approved_at is not null then
       v_action := 'campaign_published';
+    elsif old.status = 'active'
+       and (new.status is distinct from 'active' or new.approved_at is null) then
+      v_action := 'campaign_unpublished';
     elsif old.fixed_total is distinct from new.fixed_total
        and new.pricing_model = 'fixed' then
       v_action := 'price_changed';
@@ -142,6 +153,11 @@ begin
       v_entity_type := 'booking';
       v_entity_id := new.id;
       v_action := 'booking_confirmed';
+    elsif old.status = 'confirmed'
+       and (new.status is distinct from 'confirmed' or new.approved_at is null) then
+      v_entity_type := 'booking';
+      v_entity_id := new.id;
+      v_action := 'booking_unconfirmed';
     end if;
   end if;
 
