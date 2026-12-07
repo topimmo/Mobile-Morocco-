@@ -30,6 +30,18 @@ type Campaign = {
   approved_at: string | null;
   approved_by: string | null;
 };
+type InventorySlot = {
+  id: string;
+  page: string;
+  slot: string;
+  is_active: boolean | null;
+  desktop_sizes: string[];
+  mobile_sizes: string[];
+  inventory_key: string | null;
+  sales_enabled: boolean;
+  verified_at: string | null;
+  verified_by: string | null;
+};
 type Booking = {
   id: string;
   campaign_id: string;
@@ -59,6 +71,7 @@ export function CommercialAdsManager({ language }: Props) {
   const ar = language === 'ar';
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
+  const [inventory, setInventory] = useState<InventorySlot[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [schemaReady, setSchemaReady] = useState(false);
@@ -80,6 +93,7 @@ export function CommercialAdsManager({ language }: Props) {
       console.error('Commercial campaign schema/read failed:', campaignResult.error);
       setCampaigns([]);
       setBookings([]);
+      setInventory([]);
       setSchemaReady(false);
       setSchemaError(true);
       setLoading(false);
@@ -106,6 +120,23 @@ export function CommercialAdsManager({ language }: Props) {
     } else {
       setProofLinks({});
     }
+    const inventoryResult = await db
+      .from('banner_slots')
+      .select('id,page,slot,is_active,desktop_sizes,mobile_sizes,inventory_key,sales_enabled,verified_at,verified_by')
+      .order('page', { ascending: true })
+      .order('slot', { ascending: true });
+    if (inventoryResult.error) {
+      console.error('Commercial inventory schema/read failed:', inventoryResult.error);
+      setCampaigns(rows);
+      setBookings([]);
+      setInventory([]);
+      setSchemaReady(false);
+      setSchemaError(true);
+      setLoading(false);
+      return;
+    }
+    setInventory((inventoryResult.data || []) as InventorySlot[]);
+
     const bookingResult = await db
       .from('ad_bookings')
       .select('id,campaign_id,page,slot,start_date,end_date,status,approved_at,approved_by,hold_expires_at')
@@ -129,6 +160,7 @@ export function CommercialAdsManager({ language }: Props) {
     setBookings((bookingResult.data || []) as Booking[]);
     setSchemaReady(columnsExist);
     setSchemaError(!columnsExist);
+    setSchemaError(!columnsExist);
     setLoading(false);
   }, []);
 
@@ -141,6 +173,46 @@ export function CommercialAdsManager({ language }: Props) {
     });
     return grouped;
   }, [bookings]);
+
+  const toggleInventorySales = async (slot: InventorySlot) => {
+    if (!schemaReady) return;
+    const enabling = !slot.sales_enabled;
+    if (enabling) {
+      if (!slot.is_active || !slot.desktop_sizes?.length || !slot.mobile_sizes?.length) {
+        toast({ title: ar ? 'لا يمكن بيع هذا الموضع قبل تفعيله وتحديد مقاساته.' : 'Activez cet emplacement et définissez ses formats avant de le commercialiser.', variant: 'destructive' });
+        return;
+      }
+      const duplicate = inventory.some((other) =>
+        other.id !== slot.id && other.page === slot.page && other.slot === slot.slot && other.sales_enabled
+      );
+      if (duplicate) {
+        toast({ title: ar ? 'يوجد موضع تجاري مفعل بالفعل لهذه الصفحة والمكان.' : 'Un emplacement commercial est déjà activé pour cette page et cette position.', variant: 'destructive' });
+        return;
+      }
+    }
+
+    setBusyId(slot.id);
+    try {
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError || !authData.user?.id) throw authError || new Error('Admin session unavailable');
+      const inventoryKey = slot.inventory_key || `${slot.page}:${slot.slot}:${slot.id}`;
+      const { data, error } = await (supabase as any).from('banner_slots')
+        .update({
+          sales_enabled: enabling,
+          ...(enabling ? { inventory_key: inventoryKey, verified_at: new Date().toISOString(), verified_by: authData.user.id } : {}),
+        })
+        .eq('id', slot.id).select('id').maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error('No inventory row updated; check admin RLS policy');
+      toast({ title: enabling ? (ar ? 'تم التحقق من الموضع وتفعيله للبيع.' : 'Emplacement vérifié et activé à la vente.') : (ar ? 'تم إيقاف بيع هذا الموضع.' : 'Vente de cet emplacement désactivée.') });
+      await load();
+    } catch (error) {
+      console.error('Commercial inventory update failed:', error);
+      toast({ title: ar ? 'تعذر تحديث الموضع' : 'Mise à jour de l’emplacement impossible', description: error instanceof Error ? error.message : undefined, variant: 'destructive' });
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   const runAction = async (
     campaign: Campaign,
@@ -278,6 +350,35 @@ export function CommercialAdsManager({ language }: Props) {
         <Button type="button" variant="outline" onClick={() => void load()} disabled={loading}>
           <RefreshCw className="h-4 w-4 me-2" />{ar ? 'تحديث' : 'Actualiser'}
         </Button>
+      </div>
+
+      <div className="rounded-xl border bg-card p-4 sm:p-5 space-y-3">
+        <div>
+          <h3 className="font-semibold">{ar ? 'المواضع الموجودة في الموقع' : 'Emplacements déjà présents sur le site'}</h3>
+          <p className="text-xs text-muted-foreground">{ar ? 'هذه القائمة لا تنشئ مواضع جديدة. لا يمكن تفعيل البيع إلا لموضع موجود ونشط ومحدد المقاسات.' : 'Cette liste ne crée aucun nouvel emplacement. Seuls les emplacements existants, actifs et avec formats définis peuvent être commercialisés.'}</p>
+        </div>
+        {inventory.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{ar ? 'لا توجد مواضع متاحة أو أن ترحيل قاعدة البيانات لم يطبق بعد.' : 'Aucun emplacement disponible ou migration de base de données non appliquée.'}</p>
+        ) : (
+          <div className="grid md:grid-cols-2 gap-3">
+            {inventory.map((slot) => {
+              const busy = busyId === slot.id;
+              return (
+                <div key={slot.id} className="rounded-lg border p-3 flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-medium">{slot.page} / {slot.slot}</p>
+                    <p className="text-xs text-muted-foreground">{ar ? 'حاسوب:' : 'Desktop :'} {(slot.desktop_sizes || []).join(', ') || '—'}</p>
+                    <p className="text-xs text-muted-foreground">{ar ? 'هاتف:' : 'Mobile :'} {(slot.mobile_sizes || []).join(', ') || '—'}</p>
+                    <p className="text-xs mt-1">{slot.is_active ? (ar ? 'الموضع نشط' : 'Emplacement actif') : (ar ? 'الموضع غير نشط' : 'Emplacement inactif')} · {slot.sales_enabled ? (ar ? 'مفعل للبيع' : 'Commercialisé') : (ar ? 'غير معروض للبيع' : 'Non commercialisé')}</p>
+                  </div>
+                  <Button size="sm" variant={slot.sales_enabled ? 'outline' : 'default'} disabled={!schemaReady || busy || (!slot.sales_enabled && (!slot.is_active || !slot.desktop_sizes?.length || !slot.mobile_sizes?.length))} onClick={() => void toggleInventorySales(slot)}>
+                    {busy ? (ar ? 'جارٍ الحفظ...' : 'Enregistrement...') : slot.sales_enabled ? (ar ? 'إيقاف البيع' : 'Désactiver') : (ar ? 'التحقق والتفعيل' : 'Vérifier et activer')}
+                  </Button>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {schemaError && (
