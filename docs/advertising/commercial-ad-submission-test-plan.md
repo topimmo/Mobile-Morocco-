@@ -4,7 +4,8 @@ Status: test plan for the SQL draft only. No production changes.
 
 ## Advertiser identity and proof ownership
 - Anonymous callers cannot execute submit_commercial_ad_booking.
-- Authenticated non-advertiser and inactive advertiser profiles are rejected.
+- Authenticated non-advertiser, inactive advertiser (`is_active=false`), and advertiser profiles with a NULL active flag are rejected (fail closed).
+- The SECURITY DEFINER submission RPC uses only `pg_catalog` as its search path; all application objects are schema-qualified, and execution is denied to PUBLIC and anon.
 - Advertiser cannot submit a proof path outside their own UUID/campaign UUID prefix.
 - RPC rejects a missing proof object, a proof owned by another user, or an object outside the commercial-ad-payment-proofs bucket.
 - Private proof bucket is not publicly readable; owner can upload/read only their own prefix; admin can read for verification; anonymous users cannot read or upload.
