@@ -95,6 +95,7 @@ export function CommercialCampaignManager({ language }: Props) {
       try { return new URL(value).protocol === 'https:'; } catch { return false; }
     };
     const start = new Date(form.startDate);
+    const end = new Date(form.endDate);
     const durationDays = Math.round((Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate()) - Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate())) / 86400000);
     if (
       !schemaReady || !form.title.trim() ||
