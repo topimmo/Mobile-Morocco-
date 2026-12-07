@@ -1,0 +1,150 @@
+-- DRAFT ONLY. Do not apply to production until tested against a staging clone.
+-- Requires: existing public.ads(id, is_active, start_date, end_date, impressions, clicks).
+-- Edge Function calls this RPC with the service-role key only.
+-- IP addresses are never stored: the Edge Function sends a keyed SHA-256 digest.
+
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+
+create table if not exists private.legacy_ad_event_rate_buckets (
+  ip_hash text not null check (ip_hash ~ '^[0-9a-f]{64}$'),
+  scope text not null,
+  bucket_start timestamptz not null,
+  hit_count integer not null default 0 check (hit_count >= 0),
+  primary key (ip_hash, scope, bucket_start)
+);
+
+create table if not exists private.legacy_ad_event_nonces (
+  nonce_hash text primary key check (nonce_hash ~ '^[0-9a-f]{64}$'),
+  ad_id uuid not null,
+  event_type text not null check (event_type in ('impression', 'click')),
+  ip_hash text not null check (ip_hash ~ '^[0-9a-f]{64}$'),
+  created_at timestamptz not null default clock_timestamp()
+);
+
+alter table private.legacy_ad_event_rate_buckets enable row level security;
+alter table private.legacy_ad_event_nonces enable row level security;
+revoke all on private.legacy_ad_event_rate_buckets from public, anon, authenticated;
+revoke all on private.legacy_ad_event_nonces from public, anon, authenticated;
+
+create or replace function private.consume_legacy_ad_rate_bucket(
+  p_ip_hash text,
+  p_scope text,
+  p_limit integer,
+  p_bucket_start timestamptz
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_hit integer;
+begin
+  insert into private.legacy_ad_event_rate_buckets(ip_hash, scope, bucket_start, hit_count)
+  values (p_ip_hash, p_scope, p_bucket_start, 1)
+  on conflict (ip_hash, scope, bucket_start)
+  do update set hit_count = private.legacy_ad_event_rate_buckets.hit_count + 1
+  where private.legacy_ad_event_rate_buckets.hit_count < p_limit
+  returning hit_count into v_hit;
+
+  return found;
+end;
+$$;
+
+revoke all on function private.consume_legacy_ad_rate_bucket(text, text, integer, timestamptz) from public, anon, authenticated;
+
+create or replace function public.record_legacy_ad_event(
+  p_ad_id uuid,
+  p_event_type text,
+  p_nonce_hash text,
+  p_ip_hash text
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_bucket timestamptz := date_trunc('minute', clock_timestamp());
+  v_per_ad_limit integer;
+  v_inserted integer;
+  v_updated integer;
+begin
+  if p_ad_id is null
+    or p_event_type not in ('impression', 'click')
+    or p_nonce_hash !~ '^[0-9a-f]{64}$'
+    or p_ip_hash !~ '^[0-9a-f]{64}$' then
+    return false;
+  end if;
+
+  if not exists (
+    select 1 from public.ads a
+    where a.id = p_ad_id
+      and a.is_active is true
+      and a.start_date <= clock_timestamp()
+      and a.end_date >= clock_timestamp()
+  ) then
+    return false;
+  end if;
+
+  v_per_ad_limit := case when p_event_type = 'click' then 8 else 20 end;
+
+  if not private.consume_legacy_ad_rate_bucket(p_ip_hash, 'global', 120, v_bucket) then
+    return false;
+  end if;
+
+  if not private.consume_legacy_ad_rate_bucket(
+    p_ip_hash,
+    'ad:' || p_ad_id::text || ':' || p_event_type,
+    v_per_ad_limit,
+    v_bucket
+  ) then
+    return false;
+  end if;
+
+  insert into private.legacy_ad_event_nonces(nonce_hash, ad_id, event_type, ip_hash)
+  values (p_nonce_hash, p_ad_id, p_event_type, p_ip_hash)
+  on conflict (nonce_hash) do nothing;
+  get diagnostics v_inserted = row_count;
+  if v_inserted <> 1 then
+    return false;
+  end if;
+
+  if p_event_type = 'impression' then
+    update public.ads
+    set impressions = impressions + 1
+    where id = p_ad_id and is_active is true
+      and start_date <= clock_timestamp() and end_date >= clock_timestamp();
+  else
+    update public.ads
+    set clicks = clicks + 1
+    where id = p_ad_id and is_active is true
+      and start_date <= clock_timestamp() and end_date >= clock_timestamp();
+  end if;
+  get diagnostics v_updated = row_count;
+
+  if v_updated <> 1 then
+    return false;
+  end if;
+
+  -- Opportunistic bounded cleanup; the indexed timestamp keeps this targeted.
+  delete from private.legacy_ad_event_nonces
+  where created_at < clock_timestamp() - interval '2 days';
+  delete from private.legacy_ad_event_rate_buckets
+  where bucket_start < clock_timestamp() - interval '2 hours';
+
+  return true;
+end;
+$$;
+
+revoke all on function public.record_legacy_ad_event(uuid, text, text, text) from public, anon, authenticated;
+grant usage on schema private to service_role;
+grant execute on function public.record_legacy_ad_event(uuid, text, text, text) to service_role;
+
+-- Post-deployment verification (run as a privileged operator):
+-- select has_function_privilege('anon','public.record_legacy_ad_event(uuid,text,text,text)','EXECUTE');
+-- select has_function_privilege('authenticated','public.record_legacy_ad_event(uuid,text,text,text)','EXECUTE');
+-- select has_function_privilege('service_role','public.record_legacy_ad_event(uuid,text,text,text)','EXECUTE');
+-- Expected: false, false, true.
+-- Then review old increment_* RPC grants only after frontend rollout and staging validation.
