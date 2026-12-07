@@ -293,7 +293,7 @@ export function CommercialAdsManager({ language }: Props) {
 
                 <div className="flex flex-wrap gap-2 border-t pt-3">
                   {!creativeApproved && <Button size="sm" variant="outline" disabled={!schemaReady || busy} onClick={() => void runAction(campaign, 'creative')}><CheckCircle2 className="h-4 w-4 me-1" />{ar ? 'قبول التصميم' : 'Valider la création'}</Button>}
-                  {!paymentVerified && <Button size="sm" variant="outline" disabled={!schemaReady || busy || !campaign.payment_proof_url} onClick={() => void runAction(campaign, 'payment')}><CheckCircle2 className="h-4 w-4 me-1" />{ar ? 'تأكيد التحويل' : 'Vérifier le paiement'}</Button>}
+                  {!paymentVerified && <Button size="sm" variant="outline" disabled={!schemaReady || busy || !campaign.payment_proof_url || !proofLinks[campaign.id]} onClick={() => void runAction(campaign, 'payment')}><CheckCircle2 className="h-4 w-4 me-1" />{ar ? 'تأكيد التحويل' : 'Vérifier le paiement'}</Button>}
                   {!published && <Button size="sm" disabled={!schemaReady || busy || !creativeApproved || !paymentVerified || !bookingApproved} onClick={() => void runAction(campaign, 'publish')}><CheckCircle2 className="h-4 w-4 me-1" />{ar ? 'الموافقة النهائية والنشر' : 'Approuver et publier'}</Button>}
                   {busy && <span className="text-xs text-muted-foreground self-center">{ar ? 'جارٍ الحفظ...' : 'Enregistrement...'}</span>}
                 </div>
