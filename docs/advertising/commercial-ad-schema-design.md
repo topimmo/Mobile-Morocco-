@@ -1,7 +1,7 @@
 # Mobile Morocco — Commercial Advertising Schema Design
 
 Date: 2026-12-07
-Status: design only; NOT applied to Supabase and NOT deployed.
+Status: historical design reference; NOT applied to Supabase and NOT deployed. The narrower implementation draft on the working branch is authoritative for the current phase.
 
 ## 1. Design decision
 
@@ -30,13 +30,12 @@ Recommended direction:
 
 ### A. `banner_slots` — inventory catalogue
 Add:
-- `inventory_key text unique` — stable key such as `home_sponsored_large`, `home_sponsored_strip`, `category_sponsored_strip`.
 - `display_name text`
 - `format text` constrained to `image_large` / `horizontal_strip` (initially).
 - `device_support text[]` constrained by application validation to mobile/desktop.
 - `capacity integer not null default 1 check (capacity > 0)`.
 - `sales_enabled boolean not null default false`.
-- `verified_at timestamptz`, `verified_by uuid`.
+- `verified_at timestamptz`; administrator identity is kept in the private audit ledger, not on this publicly readable row.
 - `sort_order integer not null default 0`.
 - `notes text`.
 Retain the existing `page`, `slot`, `desktop_sizes`, `mobile_sizes`, and `is_active` during compatibility period. Candidate inventory rows are not sellable until verified and explicitly enabled by an admin.
@@ -51,8 +50,8 @@ Add:
 - `creative_status text` constrained to `pending` / `changes_requested` / `approved` / `rejected`.
 - `booking_status text` constrained to the booking review/hold states.
 - `payment_due_at timestamptz`.
-- `payment_verified_at timestamptz`, `payment_verified_by uuid`.
-- `approved_at timestamptz`, `approved_by uuid`.
+- `payment_verified_at timestamptz`.
+- `approved_at timestamptz`; administrator identity is kept in the private audit ledger.
 - `scheduled_at timestamptz`, `completed_at timestamptz`.
 - `paused_at timestamptz`, `pause_reason text`.
 Do not overload the existing `status` or `payment_status` values without a compatibility migration and a frontend state transition review. Existing checks currently allow legacy values and must be expanded safely.
@@ -62,7 +61,7 @@ Add:
 - `inventory_id uuid references banner_slots(id)`.
 - `hold_expires_at timestamptz`.
 - `reserved_capacity integer not null default 1 check (reserved_capacity > 0)`.
-- `approved_at timestamptz`, `approved_by uuid`.
+- `approved_at timestamptz`; administrator identity is kept in the private audit ledger.
 - `cancelled_at timestamptz`, `cancel_reason text`.
 Keep current `page` and `slot` fields temporarily for old clients, then deprecate only after frontend use is removed.
 
@@ -84,11 +83,12 @@ Private receipt metadata:
 - Never mark payment verified merely because a file was uploaded. Admin must independently verify transfer and amount.
 - Do not expose public URLs for receipts.
 
-### F. `ad_audit_logs` table
-Append-only audit history:
-- id, actor_id, action, entity_type, entity_id, before_data jsonb, after_data jsonb, reason, created_at.
-- Admin-only read; inserts only from trusted server-side functions.
-- No advertiser update/delete policy.
+### F. Private commercial admin audit ledger
+Append-only audit history is stored in `private.commercial_ad_admin_audit`:
+- id, actor_id, action, entity_type, entity_id, created_at.
+- The `private` schema is not exposed through the Supabase Data API; table privileges are revoked from public/anon/authenticated.
+- A SECURITY DEFINER trigger derives the actor from `auth.uid()`, verifies the admin profile, and records changes in the same transaction as the approval/inventory update.
+- Public campaign, booking and inventory rows contain approval timestamps/state only, never administrator UUIDs.
 
 ### G. `ad_events` — measurement hardening
 Keep event table but add:
