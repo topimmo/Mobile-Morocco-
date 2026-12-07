@@ -13,6 +13,8 @@ Status: test plan for the SQL draft only. No production changes.
 - Reject if no matching page/slot exists.
 - Reject inactive, non-sales-enabled, unverified or unverifiable inventory.
 - Reject duplicate eligible inventory rows for the same page/slot.
+- Apply the partial unique index on `(page, slot) WHERE sales_enabled IS TRUE`; verify a second sellable row for the same page/slot is rejected by PostgreSQL even when two admins submit concurrently.
+- Before creating that index, run a duplicate preflight query; if duplicate sellable rows exist, stop and reconcile them rather than silently choosing one.
 - Verify only existing banner_slots rows; no new placements or dimensions are created.
 - Verify disabling sales makes the slot unavailable to new booking submissions and delivery.
 
