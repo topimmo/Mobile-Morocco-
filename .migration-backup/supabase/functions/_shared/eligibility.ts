@@ -5,6 +5,7 @@ export interface CommercialSlot {
   is_active: boolean;
   sales_enabled: boolean;
   verified_at: string | null;
+  verified_by: string | null;
 }
 
 export interface CommercialBooking {
@@ -16,6 +17,7 @@ export interface CommercialBooking {
   end_date: string;
   status: string;
   approved_at: string | null;
+  approved_by: string | null;
   hold_expires_at: string | null;
 }
 
@@ -29,7 +31,11 @@ export interface CommercialCampaign {
   status: string;
   payment_status: string;
   creative_approved_at: string | null;
+  creative_approved_by: string | null;
   payment_verified_at: string | null;
+  payment_verified_by: string | null;
+  approved_at: string | null;
+  approved_by: string | null;
   start_date: string;
   end_date: string;
   pricing_model: string | null;
@@ -61,10 +67,12 @@ export function isEligibleCommercialDelivery(
   return slot.is_active &&
     slot.sales_enabled &&
     Boolean(slot.verified_at) &&
+    Boolean(slot.verified_by) &&
     booking.page === slot.page &&
     booking.slot === slot.slot &&
     booking.status === "confirmed" &&
     Boolean(booking.approved_at) &&
+    Boolean(booking.approved_by) &&
     holdIsValid &&
     booking.start_date <= today &&
     booking.end_date >= today &&
@@ -72,7 +80,11 @@ export function isEligibleCommercialDelivery(
     campaign.status === "active" &&
     campaign.payment_status === "verified" &&
     Boolean(campaign.creative_approved_at) &&
+    Boolean(campaign.creative_approved_by) &&
     Boolean(campaign.payment_verified_at) &&
+    Boolean(campaign.payment_verified_by) &&
+    Boolean(campaign.approved_at) &&
+    Boolean(campaign.approved_by) &&
     campaign.start_date <= today &&
     campaign.end_date >= today &&
     campaign.pricing_model === "fixed" &&
