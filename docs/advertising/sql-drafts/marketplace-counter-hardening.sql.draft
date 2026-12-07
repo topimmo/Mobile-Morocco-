@@ -184,7 +184,11 @@ begin
     v_table, v_column, v_column
   ) using p_entity_id;
   get diagnostics v_updated = row_count;
-  if v_updated <> 1 then return false; end if;
+  if v_updated <> 1 then
+    -- Do not permanently consume the nonce when the counter update did not occur.
+    delete from private.marketplace_counter_nonces where nonce_hash = p_nonce_hash;
+    return false;
+  end if;
 
   if random() < 0.01 then
     delete from private.marketplace_counter_nonces
