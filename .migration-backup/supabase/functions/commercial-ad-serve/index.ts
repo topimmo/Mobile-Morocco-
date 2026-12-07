@@ -83,7 +83,7 @@ Deno.serve(async (request: Request) => {
     const eligible: Array<{ booking: CommercialBooking; campaign: CommercialCampaign; slot: CommercialSlot }> = [];
     for (const booking of bookings) {
       const campaigns = await selectRows<CommercialCampaign>(credentials, "ad_campaigns", {
-        select: "id,title,target_url,banner_desktop_url,banner_mobile_url,status,payment_status,creative_approved_at,payment_verified_at,start_date,end_date,pricing_model",
+        select: "id,title,slot,target_url,banner_desktop_url,banner_mobile_url,status,payment_status,creative_approved_at,payment_verified_at,start_date,end_date,pricing_model",
         id: `eq.${booking.campaign_id}`,
         status: "eq.active",
         payment_status: "eq.verified",
