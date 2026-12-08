@@ -65,6 +65,36 @@ BEGIN
     RAISE EXCEPTION 'Private trigger worker functions are exposed to API roles';
   END IF;
 
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_trigger t
+    JOIN pg_class c ON c.oid = t.tgrelid
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    JOIN pg_proc p ON p.oid = t.tgfoid
+    JOIN pg_namespace fn ON fn.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND c.relname = 'ad_campaigns'
+      AND t.tgname = 'enforce_campaign_status'
+      AND fn.nspname = 'private'
+      AND p.proname = 'enforce_campaign_status'
+      AND NOT t.tgisinternal
+  ) OR NOT EXISTS (
+    SELECT 1
+    FROM pg_trigger t
+    JOIN pg_class c ON c.oid = t.tgrelid
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    JOIN pg_proc p ON p.oid = t.tgfoid
+    JOIN pg_namespace fn ON fn.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND c.relname = 'ad_bookings'
+      AND t.tgname = 'enforce_moderation_status'
+      AND fn.nspname = 'private'
+      AND p.proname = 'enforce_moderation_status'
+      AND NOT t.tgisinternal
+  ) THEN
+    RAISE EXCEPTION 'Campaign/booking guard triggers are not bound to private functions';
+  END IF;
+
   IF to_regprocedure('public.enforce_campaign_status()') IS NOT NULL
      OR to_regprocedure('public.enforce_moderation_status()') IS NOT NULL THEN
     RAISE EXCEPTION 'Legacy public trigger functions were not removed';
