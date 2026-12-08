@@ -82,7 +82,7 @@ REVOKE ALL ON TABLE public.ad_campaigns FROM anon;
 REVOKE ALL ON TABLE public.ad_bookings FROM anon;
 REVOKE ALL ON TABLE public.banner_slots FROM anon;
 REVOKE ALL ON TABLE public.ad_events FROM anon;
-REVOKE INSERT ON TABLE public.ad_events FROM authenticated;
+REVOKE INSERT ON TABLE public.ad_events FROM PUBLIC, authenticated;
 
 GRANT INSERT (
   event_key, campaign_id, booking_id, event_type, page, slot
@@ -114,10 +114,9 @@ BEGIN
     AND b.status = 'confirmed'
     AND c.status IN ('approved', 'active')
     AND c.payment_status = 'verified'
-    AND b.start_date <= timezone('Africa/Casablanca', now())::date
-    AND b.end_date >= timezone('Africa/Casablanca', now())::date
-    AND c.start_date <= timezone('Africa/Casablanca', now())::date
-    AND c.end_date >= timezone('Africa/Casablanca', now())::date;
+    AND b.slot = c.slot
+    AND b.start_date = c.start_date
+    AND b.end_date = c.end_date;
 END;
 $function$;
 
@@ -274,8 +273,6 @@ BEGIN
     NEW.payment_status := 'pending';
     NEW.total_impressions := 0;
     NEW.total_clicks := 0;
-    NEW.total_price := 0;
-    NEW.currency := 'MAD';
     NEW.approved_by := NULL;
     NEW.approved_at := NULL;
     NEW.payment_verified_by := NULL;
@@ -291,8 +288,6 @@ BEGIN
     END IF;
     NEW.total_impressions := OLD.total_impressions;
     NEW.total_clicks := OLD.total_clicks;
-    NEW.total_price := OLD.total_price;
-    NEW.currency := OLD.currency;
     NEW.approved_by := OLD.approved_by;
     NEW.approved_at := OLD.approved_at;
     NEW.payment_verified_by := OLD.payment_verified_by;
@@ -346,8 +341,6 @@ VALUES
 ON CONFLICT (page, slot) DO NOTHING;
 
 ALTER TABLE public.ad_campaigns
-  ADD COLUMN IF NOT EXISTS total_price numeric(12,2) NOT NULL DEFAULT 0,
-  ADD COLUMN IF NOT EXISTS currency text NOT NULL DEFAULT 'MAD',
   ADD COLUMN IF NOT EXISTS approved_by uuid,
   ADD COLUMN IF NOT EXISTS approved_at timestamptz,
   ADD COLUMN IF NOT EXISTS payment_verified_by uuid,
