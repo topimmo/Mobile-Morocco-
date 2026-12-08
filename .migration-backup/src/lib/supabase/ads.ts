@@ -16,10 +16,14 @@ export interface AdBooking {
 }
 
 export async function getActiveBanner(page: PageKey, slot: SlotType) {
-  const { data, error } = await supabase.rpc('get_public_active_paid_banners', {
-    p_page: page,
-    p_slot: slot,
-  });
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Casablanca' });
+  const { data, error } = await supabase
+    .from('paid_banner_delivery')
+    .select('booking_id,campaign_id,title,target_url,banner_desktop_url,banner_mobile_url')
+    .eq('page', page)
+    .eq('slot', slot)
+    .lte('start_date', today)
+    .gte('end_date', today);
 
   if (error || !data?.length) return null;
 
@@ -50,11 +54,25 @@ export async function getAdsenseUnit(page: PageKey, slot: SlotType) {
 }
 
 function createAdEventKey() {
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  bytes[6] = (bytes[6] & 0x0f) | 0x40;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  return crypto.randomUUID();
+}
+
+async function recordAdEvent(
+  campaignId: string,
+  bookingId: string,
+  page: PageKey,
+  slot: SlotType,
+  eventType: 'impression' | 'click'
+) {
+  const { error } = await supabase.from('ad_events').insert({
+    event_key: createAdEventKey(),
+    campaign_id: campaignId,
+    booking_id: bookingId,
+    event_type: eventType,
+    page,
+    slot,
+  });
+  return { error };
 }
 
 export async function logAdImpression(
@@ -63,15 +81,7 @@ export async function logAdImpression(
   page: PageKey,
   slot: SlotType
 ) {
-  const { error } = await supabase.rpc('record_paid_ad_event', {
-    p_event_key: createAdEventKey(),
-    p_campaign_id: campaignId,
-    p_booking_id: bookingId,
-    p_event_type: 'impression',
-    p_page: page,
-    p_slot: slot,
-  });
-  return { error };
+  return recordAdEvent(campaignId, bookingId, page, slot, 'impression');
 }
 
 export async function logAdClick(
@@ -80,13 +90,5 @@ export async function logAdClick(
   page: PageKey,
   slot: SlotType
 ) {
-  const { error } = await supabase.rpc('record_paid_ad_event', {
-    p_event_key: createAdEventKey(),
-    p_campaign_id: campaignId,
-    p_booking_id: bookingId,
-    p_event_type: 'click',
-    p_page: page,
-    p_slot: slot,
-  });
-  return { error };
+  return recordAdEvent(campaignId, bookingId, page, slot, 'click');
 }
