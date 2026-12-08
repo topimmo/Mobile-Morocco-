@@ -1,84 +1,95 @@
--- Read-only regression checks for secure paid-campaign delivery.
+-- Read-only checks for the paid-campaign delivery and booking security foundation.
 -- Run only after 20261208140000_secure_paid_campaign_delivery.sql.
--- This test intentionally creates no users, campaigns, bookings, or event rows.
+-- This test creates no campaign, booking, event, or storage object.
 
 BEGIN;
 
 DO $checks$
 BEGIN
-  IF EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'ad_campaigns'
-      AND policyname = 'ad_campaigns_public_read'
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relname = 'paid_banner_delivery'
+      AND c.relrowsecurity
   ) THEN
-    RAISE EXCEPTION 'Raw public campaign SELECT policy still exists';
+    RAISE EXCEPTION 'Paid banner delivery table is missing or RLS is disabled';
+  END IF;
+
+  IF NOT has_table_privilege('anon', 'public.paid_banner_delivery', 'SELECT') THEN
+    RAISE EXCEPTION 'Anonymous delivery read grant is missing';
+  END IF;
+
+  IF has_table_privilege('anon', 'public.ad_campaigns', 'SELECT')
+     OR has_table_privilege('anon', 'public.ad_bookings', 'SELECT')
+     OR has_table_privilege('anon', 'public.banner_slots', 'SELECT') THEN
+    RAISE EXCEPTION 'Anonymous raw-table read access remains';
+  END IF;
+
+  IF has_table_privilege('anon', 'public.ad_events', 'INSERT') THEN
+    RAISE EXCEPTION 'Anonymous whole-table event INSERT remains granted';
+  END IF;
+
+  IF NOT has_column_privilege('anon', 'public.ad_events', 'event_key', 'INSERT')
+     OR NOT has_column_privilege('anon', 'public.ad_events', 'campaign_id', 'INSERT')
+     OR has_column_privilege('anon', 'public.ad_events', 'ip_address', 'INSERT')
+     OR has_column_privilege('anon', 'public.ad_events', 'user_agent', 'INSERT') THEN
+    RAISE EXCEPTION 'Event column-level grants are not least-privilege';
   END IF;
 
   IF EXISTS (
     SELECT 1 FROM pg_policies
     WHERE schemaname = 'public'
-      AND tablename = 'ad_bookings'
-      AND policyname = 'ad_bookings_public_read'
+      AND tablename IN ('ad_campaigns', 'ad_bookings')
+      AND policyname IN ('ad_campaigns_public_read', 'ad_bookings_public_read')
   ) THEN
-    RAISE EXCEPTION 'Raw public booking SELECT policy still exists';
+    RAISE EXCEPTION 'Legacy public raw campaign/booking policies still exist';
   END IF;
 
-  IF EXISTS (
+  IF NOT EXISTS (
     SELECT 1 FROM pg_policies
     WHERE schemaname = 'public'
       AND tablename = 'ad_events'
       AND policyname = 'ad_events_track'
+      AND cmd = 'INSERT'
   ) THEN
-    RAISE EXCEPTION 'Direct public event INSERT policy still exists';
+    RAISE EXCEPTION 'Validated event insert policy is missing';
   END IF;
 
-  IF has_table_privilege('anon', 'public.ad_events', 'INSERT')
-     OR has_table_privilege('authenticated', 'public.ad_events', 'INSERT') THEN
-    RAISE EXCEPTION 'Direct ad_events INSERT privilege remains granted';
-  END IF;
-
-  IF NOT has_function_privilege('anon', 'public.get_public_active_paid_banners(text,text)', 'EXECUTE')
-     OR NOT has_function_privilege('anon', 'public.record_paid_ad_event(uuid,uuid,uuid,text,text,text)', 'EXECUTE') THEN
-    RAISE EXCEPTION 'Public paid-ad RPC execution grants are missing';
+  IF has_function_privilege('anon', 'private.sync_paid_banner_delivery(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'private.validate_paid_booking_inventory()', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'private.audit_paid_campaign_changes()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Private trigger worker functions are exposed to API roles';
   END IF;
 
   IF NOT EXISTS (
     SELECT 1 FROM pg_indexes
     WHERE schemaname = 'public'
       AND indexname = 'ad_events_event_key_uidx'
-  ) THEN
-    RAISE EXCEPTION 'Ad event idempotency index is missing';
-  END IF;
-
-  IF NOT EXISTS (
+  ) OR NOT EXISTS (
     SELECT 1 FROM pg_indexes
     WHERE schemaname = 'public'
       AND indexname = 'banner_slots_page_slot_uidx'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_indexes
+    WHERE schemaname = 'public'
+      AND indexname = 'ad_bookings_campaign_uidx'
   ) THEN
-    RAISE EXCEPTION 'Unique banner inventory key index is missing';
+    RAISE EXCEPTION 'Paid campaign uniqueness/idempotency indexes are missing';
   END IF;
 
-  IF public.record_paid_ad_event(
-    gen_random_uuid(),
-    gen_random_uuid(),
-    gen_random_uuid(),
-    'impression',
-    'not-a-real-page',
-    'not-a-real-slot'
-  ) IS DISTINCT FROM false THEN
-    RAISE EXCEPTION 'An event for an unrelated booking was accepted';
+  IF NOT EXISTS (
+    SELECT 1 FROM storage.buckets
+    WHERE id = 'ad-payment-proofs' AND public = false
+  ) THEN
+    RAISE EXCEPTION 'Private payment evidence bucket is missing or public';
   END IF;
 
-  IF public.record_paid_ad_event(
-    gen_random_uuid(),
-    gen_random_uuid(),
-    gen_random_uuid(),
-    'unknown',
-    'home',
-    'top'
-  ) IS DISTINCT FROM false THEN
-    RAISE EXCEPTION 'An unsupported event type was accepted';
+  IF NOT EXISTS (
+    SELECT 1 FROM storage.buckets
+    WHERE id = 'ad-creatives' AND public = true
+  ) THEN
+    RAISE EXCEPTION 'Public creative delivery bucket is missing';
   END IF;
 END;
 $checks$;
