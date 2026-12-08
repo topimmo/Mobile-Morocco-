@@ -97,7 +97,7 @@ Deno.serve(async (request: Request) => {
 
     const today = new Date().toISOString().slice(0, 10);
     const slots = await selectRows<CommercialSlot>(credentials, "banner_slots", {
-      select: "id,page,slot,is_active,sales_enabled,verified_at",
+      select: "id,page,slot,is_active,sales_enabled,verified_at,is_exclusive,capacity",
       page: `eq.${page}`,
       slot: `eq.${slotName}`,
       is_active: "eq.true",
@@ -148,10 +148,15 @@ Deno.serve(async (request: Request) => {
       if (eligible.length > 1) break;
     }
 
-    // Capacity/rotation is not yet transactionally modelled. Fail closed on overlap.
-    if (eligible.length !== 1) return jsonResponse({ campaign: null }, 200, origin);
+    if (eligible.length === 0) return jsonResponse({ campaign: null }, 200, origin);
 
-    const selected = eligible[0];
+    const capacity = Math.max(1, Number(slots[0].capacity ?? 1));
+    if (eligible.length > capacity || (slots[0].is_exclusive === true && eligible.length > 1)) {
+      return jsonResponse({ campaign: null }, 200, origin);
+    }
+
+    // Rotate within the configured non-exclusive capacity; never add another page slot.
+    const selected = eligible[Math.floor(Math.random() * eligible.length)];
     const issuedAt = Math.floor(Date.now() / 1000);
     const makeToken = (eventType: "impression" | "click") =>
       signCommercialAdEventToken({
