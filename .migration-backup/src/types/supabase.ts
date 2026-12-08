@@ -19,8 +19,11 @@ export type Database = {
           campaign_id: string
           created_at: string | null
           end_date: string
+          hold_expires_at: string | null
           id: string
           page: string
+          price_snapshot: number
+          currency: string
           slot: string
           start_date: string
           status: string | null
@@ -29,8 +32,11 @@ export type Database = {
           campaign_id: string
           created_at?: string | null
           end_date: string
+          hold_expires_at?: string | null
           id?: string
           page: string
+          price_snapshot?: number
+          currency?: string
           slot: string
           start_date: string
           status?: string | null
@@ -39,8 +45,11 @@ export type Database = {
           campaign_id?: string
           created_at?: string | null
           end_date?: string
+          hold_expires_at?: string | null
           id?: string
           page?: string
+          price_snapshot?: number
+          currency?: string
           slot?: string
           start_date?: string
           status?: string | null
@@ -55,12 +64,78 @@ export type Database = {
           },
         ]
       }
+      ad_campaign_audit: {
+        Row: {
+          id: string
+          campaign_id: string | null
+          booking_id: string | null
+          actor_id: string | null
+          action: string
+          details: Json
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          campaign_id?: string | null
+          booking_id?: string | null
+          actor_id?: string | null
+          action: string
+          details?: Json
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          campaign_id?: string | null
+          booking_id?: string | null
+          actor_id?: string | null
+          action?: string
+          details?: Json
+          created_at?: string
+        }
+        Relationships: []
+      }
+      ad_campaign_creatives: {
+        Row: {
+          id: string
+          campaign_id: string
+          title: string
+          target_url: string
+          banner_desktop_url: string | null
+          banner_mobile_url: string | null
+          changed_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          campaign_id: string
+          title: string
+          target_url: string
+          banner_desktop_url?: string | null
+          banner_mobile_url?: string | null
+          changed_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          campaign_id?: string
+          title?: string
+          target_url?: string
+          banner_desktop_url?: string | null
+          banner_mobile_url?: string | null
+          changed_by?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
       ad_campaigns: {
         Row: {
           advertiser_id: string
+          approved_at: string | null
+          approved_by: string | null
           banner_desktop_url: string | null
           banner_mobile_url: string | null
           created_at: string | null
+          currency: string
           description: string | null
           duration_days: number
           end_date: string
@@ -68,20 +143,28 @@ export type Database = {
           payment_method: string | null
           payment_proof_url: string | null
           payment_status: string | null
+          payment_verified_at: string | null
+          payment_verified_by: string | null
+          rejection_reason: string | null
           slot: string
           start_date: string
           status: string | null
+          submitted_at: string | null
           target_url: string
           title: string
           total_clicks: number | null
           total_impressions: number | null
+          total_price: number
           updated_at: string | null
         }
         Insert: {
           advertiser_id: string
+          approved_at?: string | null
+          approved_by?: string | null
           banner_desktop_url?: string | null
           banner_mobile_url?: string | null
           created_at?: string | null
+          currency?: string
           description?: string | null
           duration_days: number
           end_date: string
@@ -89,20 +172,28 @@ export type Database = {
           payment_method?: string | null
           payment_proof_url?: string | null
           payment_status?: string | null
+          payment_verified_at?: string | null
+          payment_verified_by?: string | null
+          rejection_reason?: string | null
           slot: string
           start_date: string
           status?: string | null
+          submitted_at?: string | null
           target_url: string
           title: string
           total_clicks?: number | null
           total_impressions?: number | null
+          total_price?: number
           updated_at?: string | null
         }
         Update: {
           advertiser_id?: string
+          approved_at?: string | null
+          approved_by?: string | null
           banner_desktop_url?: string | null
           banner_mobile_url?: string | null
           created_at?: string | null
+          currency?: string
           description?: string | null
           duration_days?: number
           end_date?: string
@@ -110,13 +201,18 @@ export type Database = {
           payment_method?: string | null
           payment_proof_url?: string | null
           payment_status?: string | null
+          payment_verified_at?: string | null
+          payment_verified_by?: string | null
+          rejection_reason?: string | null
           slot?: string
           start_date?: string
           status?: string | null
+          submitted_at?: string | null
           target_url?: string
           title?: string
           total_clicks?: number | null
           total_impressions?: number | null
+          total_price?: number
           updated_at?: string | null
         }
         Relationships: [
@@ -266,30 +362,51 @@ export type Database = {
       }
       banner_slots: {
         Row: {
+          capacity: number
           created_at: string | null
+          currency: string
           desktop_sizes: string[]
           id: string
           is_active: boolean | null
+          is_exclusive: boolean
+          max_duration_days: number
+          min_duration_days: number
           mobile_sizes: string[]
           page: string
+          price_per_day: number
+          sales_enabled: boolean
           slot: string
         }
         Insert: {
+          capacity?: number
           created_at?: string | null
+          currency?: string
           desktop_sizes: string[]
           id?: string
           is_active?: boolean | null
+          is_exclusive?: boolean
+          max_duration_days?: number
+          min_duration_days?: number
           mobile_sizes: string[]
           page: string
+          price_per_day?: number
+          sales_enabled?: boolean
           slot: string
         }
         Update: {
+          capacity?: number
           created_at?: string | null
+          currency?: string
           desktop_sizes?: string[]
           id?: string
           is_active?: boolean | null
+          is_exclusive?: boolean
+          max_duration_days?: number
+          min_duration_days?: number
           mobile_sizes?: string[]
           page?: string
+          price_per_day?: number
+          sales_enabled?: boolean
           slot?: string
         }
         Relationships: []
