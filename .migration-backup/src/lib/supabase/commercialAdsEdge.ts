@@ -3,6 +3,7 @@ import type { PageKey, SlotType } from "./ads";
 
 export interface CommercialEdgeBanner {
   imageUrl: string;
+  aspectRatio: string;
   destinationUrl: string;
   alt: string;
   impressionToken: string;
@@ -30,6 +31,7 @@ export async function getCommercialEdgeBanner(
   const campaign = data.campaign as CommercialEdgeBanner;
   if (
     typeof campaign.imageUrl !== "string" ||
+    typeof campaign.aspectRatio !== "string" ||
     typeof campaign.destinationUrl !== "string" ||
     typeof campaign.impressionToken !== "string" ||
     typeof campaign.clickToken !== "string"
