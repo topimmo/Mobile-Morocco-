@@ -41,7 +41,7 @@ export function AdPlaceholder({ placement, className = '', maxAds = 1 }: AdPlace
   useEffect(() => {
     let active = true;
     setPaidBanner(null);
-    if (!slot || (slot !== 'top' && slot !== 'bottom')) return () => { active = false; };
+    if (!slot || (slot !== 'top' && slot !== 'bottom' && slot !== 'sidebar')) return () => { active = false; };
 
     const device = window.matchMedia('(max-width: 767px)').matches ? 'mobile' : 'desktop';
     void getCommercialEdgeBanner(page, slot, device).then(async result => {
