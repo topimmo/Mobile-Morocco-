@@ -513,6 +513,10 @@ BEGIN
   END IF;
 
   v_duration := NEW.end_date - NEW.start_date + 1;
+  IF v_duration <> v_campaign.duration_days THEN
+    RAISE EXCEPTION 'Booking duration must match the campaign duration';
+  END IF;
+
   IF NOT v_slot.sales_enabled OR v_slot.price_per_day <= 0 THEN
     RAISE EXCEPTION 'This placement has no active commercial price';
   END IF;
