@@ -7,10 +7,11 @@ export interface AdCampaign {
   id: string;
   advertiser_id: string;
   title: string;
-  banner_desktop_url: string;
-  banner_mobile_url: string;
+  banner_desktop_url: string | null;
+  banner_mobile_url: string | null;
   target_url: string;
   status: 'pending' | 'active' | 'paused' | 'completed' | 'rejected';
+  payment_status: 'pending' | 'uploaded' | 'verified' | 'rejected' | null;
 }
 
 export interface AdBooking {
@@ -29,26 +30,32 @@ export async function getActiveBanner(page: PageKey, slot: SlotType) {
   const { data: booking, error } = await supabase
     .from('ad_bookings')
     .select(`
-      *,
-      campaign:ad_campaigns(*)
+      id,campaign_id,page,slot,start_date,end_date,status,
+      campaign:ad_campaigns!inner(id,title,target_url,banner_desktop_url,banner_mobile_url,status,payment_status)
     `)
     .eq('page', page)
     .eq('slot', slot)
     .eq('status', 'active')
+    .eq('campaign.status', 'active')
+    .eq('campaign.payment_status', 'verified')
     .lte('start_date', today)
     .gte('end_date', today)
+    .order('start_date', { ascending: false })
+    .limit(1)
     .maybeSingle();
 
   if (error || !booking) {
     return null;
   }
 
-  // Extract campaign from the response using type assertion for join query
+  // Defense in depth: never serve a campaign unless payment was verified.
   const bookingWithCampaign = booking as typeof booking & { campaign?: AdCampaign };
-  return {
-    booking,
-    campaign: bookingWithCampaign.campaign,
-  };
+  const campaign = bookingWithCampaign.campaign;
+  if (!campaign || campaign.status !== 'active' || campaign.payment_status !== 'verified') {
+    return null;
+  }
+
+  return { booking, campaign };
 }
 
 export async function getAdsenseUnit(page: PageKey, slot: SlotType) {
