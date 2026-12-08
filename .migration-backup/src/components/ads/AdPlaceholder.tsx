@@ -25,7 +25,7 @@ type PaidBanner = {
 
 function resolvePage(pathname: string): PageKey {
   if (pathname === '/' || pathname === '/home') return 'home';
-  if (pathname.startsWith('/category') || ['/phones', '/computers', '/phone-parts', '/spare-parts', '/equipment'].includes(pathname)) return 'category';
+  if (pathname.startsWith('/category') || ['/phones', '/computers', '/phone-parts', '/spare-parts', '/equipment', '/computer-parts'].includes(pathname)) return 'category';
   if (pathname.startsWith('/listing/') || pathname === '/product') return 'item_details';
   if (pathname.startsWith('/search')) return 'listings';
   if (pathname.startsWith('/seller/') || pathname.startsWith('/vendor/') || pathname.startsWith('/stores')) return 'stores';
