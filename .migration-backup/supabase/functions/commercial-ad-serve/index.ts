@@ -175,6 +175,7 @@ Deno.serve(async (request: Request) => {
       : [];
     const campaignsById = new Map(campaigns.map((campaign) => [campaign.id, campaign]));
 
+    const capacity = Math.max(1, Number(slots[0].capacity ?? 1));
     const eligible: Array<{ booking: CommercialBooking; campaign: CommercialCampaign; slot: CommercialSlot }> = [];
     for (const booking of bookings) {
       const campaign = campaignsById.get(booking.campaign_id);
@@ -186,12 +187,10 @@ Deno.serve(async (request: Request) => {
           eligible.push({ booking, campaign, slot: slots[0] });
         }
       }
-      if (eligible.length > 1) break;
+      if (eligible.length > capacity) break;
     }
 
     if (eligible.length === 0) return jsonResponse({ campaign: null }, 200, origin);
-
-    const capacity = Math.max(1, Number(slots[0].capacity ?? 1));
     if (eligible.length > capacity || (slots[0].is_exclusive === true && eligible.length > 1)) {
       return jsonResponse({ campaign: null }, 200, origin);
     }
