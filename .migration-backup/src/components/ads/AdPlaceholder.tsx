@@ -37,11 +37,12 @@ export function AdPlaceholder({ placement, className = '', maxAds = 1 }: AdPlace
   const slot = resolveSlot(placement);
 
   const ads = getApprovedAdsByPlacement(placement).slice(0, maxAds);
+  const hasRegularAds = ads.length > 0;
 
   useEffect(() => {
     let active = true;
     setPaidBanner(null);
-    if (!slot || (slot !== 'top' && slot !== 'bottom' && slot !== 'sidebar')) return () => { active = false; };
+    if (hasRegularAds || !slot || (slot !== 'top' && slot !== 'bottom' && slot !== 'sidebar')) return () => { active = false; };
 
     const device = window.matchMedia('(max-width: 767px)').matches ? 'mobile' : 'desktop';
     void getCommercialEdgeBanner(page, slot, device).then(async result => {
@@ -57,7 +58,7 @@ export function AdPlaceholder({ placement, className = '', maxAds = 1 }: AdPlace
     });
 
     return () => { active = false; };
-  }, [page, slot]);
+  }, [page, slot, hasRegularAds]);
 
   useEffect(() => {
     ads.forEach(ad => {
@@ -81,7 +82,7 @@ export function AdPlaceholder({ placement, className = '', maxAds = 1 }: AdPlace
 
   return (
     <div className={`w-full flex flex-col items-center gap-4 ${className}`}>
-      {paidBanner && (
+      {paidBanner && !hasRegularAds && (
         <motion.a
           href={paidBanner.destinationUrl}
           target="_blank"
