@@ -9,13 +9,16 @@ CREATE UNIQUE INDEX IF NOT EXISTS ad_events_event_key_uidx
   ON public.ad_events (event_key)
   WHERE event_key IS NOT NULL;
 
+CREATE UNIQUE INDEX IF NOT EXISTS banner_slots_page_slot_uidx
+  ON public.banner_slots (page, slot);
+
 -- Raw campaign/booking rows can contain advertiser and booking metadata.
 -- Public delivery now goes through narrow SECURITY DEFINER RPCs below.
 DROP POLICY IF EXISTS ad_campaigns_public_read ON public.ad_campaigns;
 DROP POLICY IF EXISTS ad_bookings_public_read ON public.ad_bookings;
 DROP POLICY IF EXISTS ad_events_track ON public.ad_events;
 
-REVOKE INSERT ON TABLE public.ad_events FROM anon, authenticated;
+REVOKE INSERT ON TABLE public.ad_events FROM PUBLIC, anon, authenticated;
 
 CREATE OR REPLACE FUNCTION public.get_public_active_paid_banners(
   p_page text,
@@ -84,6 +87,7 @@ BEGIN
      OR p_booking_id IS NULL
      OR p_page IS NULL
      OR p_slot IS NULL
+     OR p_event_type IS NULL
      OR p_event_type NOT IN ('impression', 'click') THEN
     RETURN false;
   END IF;
