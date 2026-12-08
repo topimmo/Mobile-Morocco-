@@ -31,11 +31,9 @@ type Campaign = {
   end_date: string;
   status: string;
   payment_status: string;
-  total_price: number;
-  currency: string;
   payment_proof_url: string | null;
   created_at: string;
-  booking?: { status: string } | null;
+  booking?: { status: string; price_snapshot: number; currency: string }[] | { status: string; price_snapshot: number; currency: string } | null;
 };
 
 const todayInMorocco = () =>
@@ -93,7 +91,7 @@ export function AdsManager({ language }: Props) {
     setLoading(true);
     const [campaignResult, inventoryResult] = await Promise.all([
       supabase.from('ad_campaigns')
-        .select('id,title,description,target_url,slot,start_date,end_date,status,payment_status,total_price,currency,payment_proof_url,created_at,booking:ad_bookings(status)')
+        .select('id,title,description,target_url,slot,start_date,end_date,status,payment_status,payment_proof_url,created_at,booking:ad_bookings(status,price_snapshot,currency)')
         .eq('advertiser_id', user.id)
         .order('created_at', { ascending: false }),
       supabase.from('banner_slots')
@@ -283,17 +281,19 @@ export function AdsManager({ language }: Props) {
       {loading ? <p className="py-8 text-center text-muted-foreground">{ar ? 'جارٍ التحميل...' : 'Chargement...'}</p>
         : campaigns.length === 0 ? <div className="rounded-xl border border-border p-10 text-center"><Megaphone className="h-9 w-9 mx-auto mb-3 text-muted-foreground" /><p>{ar ? 'لا توجد حملات بعد.' : 'Aucune campagne pour le moment.'}</p></div>
         : <div className="grid md:grid-cols-2 gap-4">
-          {campaigns.map(campaign => (
+          {campaigns.map(campaign => {
+            const booking = Array.isArray(campaign.booking) ? campaign.booking[0] : campaign.booking;
+            return (
             <article key={campaign.id} className="rounded-xl border border-border p-5 space-y-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0"><h3 className="font-semibold truncate">{campaign.title}</h3><p className="text-xs text-muted-foreground">{campaign.slot} · {campaign.start_date} → {campaign.end_date}</p></div>
                 <span className="text-xs rounded-full bg-muted px-2 py-1">{statusText(campaign.status, ar)}</span>
               </div>
               <div className="grid grid-cols-2 gap-3 text-sm">
-                <div><p className="text-muted-foreground">{ar ? 'المبلغ' : 'Montant'}</p><strong>{Number(campaign.total_price || 0).toLocaleString()} {campaign.currency || 'MAD'}</strong></div>
+                <div><p className="text-muted-foreground">{ar ? 'المبلغ' : 'Montant'}</p><strong>{Number(booking?.price_snapshot || 0).toLocaleString()} {booking?.currency || 'MAD'}</strong></div>
                 <div><p className="text-muted-foreground">{ar ? 'الأداء' : 'Paiement'}</p><strong>{statusText(campaign.payment_status, ar)}</strong></div>
               </div>
-              {campaign.booking?.status && <p className="text-xs text-muted-foreground">{statusText(campaign.booking.status, ar)}</p>}
+              {booking?.status && <p className="text-xs text-muted-foreground">{statusText(booking.status, ar)}</p>}
               {campaign.payment_status !== 'verified' && campaign.status !== 'rejected' && (
                 <div className="space-y-2 border-t border-border pt-3">
                   <Label>{ar ? 'إرسال إثبات الأداء اليدوي' : 'Envoyer la preuve du paiement manuel'}</Label>
@@ -302,7 +302,7 @@ export function AdsManager({ language }: Props) {
                 </div>
               )}
             </article>
-          ))}
+          );})}
         </div>}
     </section>
   );
