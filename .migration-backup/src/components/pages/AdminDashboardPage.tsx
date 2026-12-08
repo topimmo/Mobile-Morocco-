@@ -13,6 +13,7 @@ import AdList from '@/components/admin/AdList';
 import NeighborhoodList from '@/components/admin/NeighborhoodList';
 import SubscriptionList from '@/components/admin/SubscriptionList';
 import { AdminModerationQueue } from '@/components/admin/AdminModerationQueue';
+import { PaidCampaignManager } from '@/components/admin/PaidCampaignManager';
 import { AdminUsersManagement } from '@/components/admin/AdminUsersManagement';
 import { getPendingNeighborhoods, type PendingNeighborhood } from '@/lib/supabase/admin';
 
@@ -101,6 +102,7 @@ export function AdminDashboardPage() {
                 </CardHeader>
                 <CardContent>
                   <AdList isRTL={ar} />
+                  <PaidCampaignManager language={panelLanguage} />
                 </CardContent>
               </Card>
             </TabsContent>
