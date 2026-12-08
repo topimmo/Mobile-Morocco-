@@ -85,6 +85,7 @@ export function PaidCampaignManager({ language }: Props) {
     }
     setSavingSlot(slot.id);
     const { error } = await supabase.from('banner_slots').update({
+      is_active: slot.is_active,
       sales_enabled: slot.sales_enabled,
       is_exclusive: slot.is_exclusive,
       capacity: slot.capacity,
@@ -168,6 +169,7 @@ export function PaidCampaignManager({ language }: Props) {
             <div className="space-y-1"><Label>{ar ? 'المدة (أيام)' : 'Durée (jours)'}</Label><div className="flex gap-1"><Input aria-label="Minimum days" type="number" min="1" value={slot.min_duration_days} onChange={e => setInventory(rows => rows.map(row => row.id === slot.id ? { ...row, min_duration_days: Number(e.target.value) } : row))} /><Input aria-label="Maximum days" type="number" min="1" value={slot.max_duration_days} onChange={e => setInventory(rows => rows.map(row => row.id === slot.id ? { ...row, max_duration_days: Number(e.target.value) } : row))} /></div></div>
             <div className="md:col-span-6 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
               <div className="flex flex-wrap gap-4 text-sm">
+                <label className="flex items-center gap-2"><input type="checkbox" checked={slot.is_active} onChange={e => setInventory(rows => rows.map(row => row.id === slot.id ? { ...row, is_active: e.target.checked } : row))} />{ar ? 'المساحة مفعلة' : 'Emplacement actif'}</label>
                 <label className="flex items-center gap-2"><input type="checkbox" checked={slot.sales_enabled} onChange={e => setInventory(rows => rows.map(row => row.id === slot.id ? { ...row, sales_enabled: e.target.checked } : row))} />{ar ? 'متاحة للبيع' : 'En vente'}</label>
                 <label className="flex items-center gap-2"><input type="checkbox" checked={slot.is_exclusive} onChange={e => setInventory(rows => rows.map(row => row.id === slot.id ? { ...row, is_exclusive: e.target.checked } : row))} />{ar ? 'حصرية' : 'Exclusif'}</label>
                 {!slot.is_exclusive && <span className="text-muted-foreground">{ar ? 'مشتركة' : 'Partagé'} · {slot.capacity}</span>}
@@ -193,6 +195,7 @@ export function PaidCampaignManager({ language }: Props) {
               <div className="flex flex-wrap gap-2">
                 {campaign.payment_proof_url && <Button size="sm" variant="outline" onClick={() => void openProof(campaign)}><ExternalLink className="h-4 w-4 mr-1" />{ar ? 'عرض إثبات الأداء' : 'Voir la preuve'}</Button>}
                 {booking?.status === 'confirmed' && campaign.status !== 'approved' && campaign.status !== 'active' && campaign.status !== 'rejected' && <Button size="sm" onClick={() => void updateCampaign(campaign, { status: 'approved' }, ar ? 'تمت الموافقة على الحملة' : 'Campagne approuvée')} disabled={working === campaign.id}><Check className="h-4 w-4 mr-1" />{ar ? 'الموافقة على التصميم' : 'Approuver la création'}</Button>}
+                {['approved', 'active'].includes(campaign.status) && <Button size="sm" variant="outline" onClick={() => void updateCampaign(campaign, { status: 'paused' }, ar ? 'تم إيقاف الحملة مؤقتاً' : 'Campagne mise en pause')} disabled={working === campaign.id}>{ar ? 'إيقاف مؤقت' : 'Mettre en pause'}</Button>}
                 {campaign.status !== 'rejected' && campaign.status !== 'active' && <Button size="sm" variant="destructive" onClick={() => void updateCampaign(campaign, { status: 'rejected', rejection_reason: 'Rejected by admin' }, ar ? 'تم رفض الحملة' : 'Campagne rejetée')} disabled={working === campaign.id}>{ar ? 'رفض' : 'Rejeter'}</Button>}
                 {campaign.payment_status !== 'verified' && campaign.payment_proof_url && <Button size="sm" variant="outline" onClick={() => void updateCampaign(campaign, { payment_status: 'verified' }, ar ? 'تم تأكيد الأداء' : 'Paiement vérifié')} disabled={working === campaign.id}><ShieldCheck className="h-4 w-4 mr-1" />{ar ? 'تأكيد الأداء' : 'Confirmer le paiement'}</Button>}
                 {campaign.payment_status !== 'verified' && <Button size="sm" variant="ghost" onClick={() => void updateCampaign(campaign, { payment_status: 'rejected' }, ar ? 'تم رفض إثبات الأداء' : 'Preuve de paiement rejetée')} disabled={working === campaign.id}>{ar ? 'رفض الأداء' : 'Refuser le paiement'}</Button>}
