@@ -1,15 +1,18 @@
 name: Mobile Morocco security PR validation
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - ".migration-backup/**"
+      - "supabase/migrations/**"
       - ".github/workflows/mobile-morocco-security-pr.yml"
   push:
     branches:
-      - security/claude-bughunter-hardening
+      - main
     paths:
       - ".migration-backup/**"
+      - "supabase/migrations/**"
       - ".github/workflows/mobile-morocco-security-pr.yml"
 
 permissions:
