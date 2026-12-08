@@ -347,6 +347,36 @@ FOR EACH ROW EXECUTE FUNCTION private.enforce_campaign_status();
 
 DROP FUNCTION IF EXISTS public.enforce_campaign_status();
 
+CREATE OR REPLACE FUNCTION private.enforce_moderation_status()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, private, pg_temp
+AS $function$
+BEGIN
+  IF coalesce(auth.jwt()->>'role', '') NOT IN ('anon', 'authenticated') THEN
+    RETURN NEW;
+  END IF;
+  IF public.is_admin() THEN
+    RETURN NEW;
+  END IF;
+  IF TG_OP = 'INSERT' THEN
+    NEW.status := 'pending';
+  ELSE
+    NEW.status := OLD.status;
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+REVOKE ALL ON FUNCTION private.enforce_moderation_status() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS enforce_moderation_status ON public.ad_bookings;
+CREATE TRIGGER enforce_moderation_status
+BEFORE INSERT OR UPDATE ON public.ad_bookings
+FOR EACH ROW EXECUTE FUNCTION private.enforce_moderation_status();
+
+DROP FUNCTION IF EXISTS public.enforce_moderation_status();
+
 -- Commercial inventory and fixed-price reservation metadata.
 ALTER TABLE public.banner_slots
   ADD COLUMN IF NOT EXISTS sales_enabled boolean NOT NULL DEFAULT false,
