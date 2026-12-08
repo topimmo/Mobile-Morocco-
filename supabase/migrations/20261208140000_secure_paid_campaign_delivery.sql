@@ -260,7 +260,7 @@ SECURITY DEFINER
 SET search_path = pg_catalog, public, pg_temp
 AS $function$
 BEGIN
-  IF coalesce(auth.role(), '') NOT IN ('anon', 'authenticated') THEN
+  IF coalesce(auth.jwt()->>'role', '') NOT IN ('anon', 'authenticated') THEN
     RETURN NEW;
   END IF;
 
