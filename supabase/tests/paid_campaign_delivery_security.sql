@@ -26,8 +26,9 @@ BEGIN
     RAISE EXCEPTION 'Anonymous raw-table read access remains';
   END IF;
 
-  IF has_table_privilege('anon', 'public.ad_events', 'INSERT') THEN
-    RAISE EXCEPTION 'Anonymous whole-table event INSERT remains granted';
+  IF has_table_privilege('anon', 'public.ad_events', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.ad_events', 'INSERT') THEN
+    RAISE EXCEPTION 'Whole-table event INSERT remains granted';
   END IF;
 
   IF NOT has_column_privilege('anon', 'public.ad_events', 'event_key', 'INSERT')
