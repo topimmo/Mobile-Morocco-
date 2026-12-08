@@ -89,7 +89,7 @@ This file is the durable implementation ledger for the two agreed workstreams. U
 - `.migration-backup/src/components/ProductComparison.tsx`: displays all supplied device specification fields rather than a short fixed list.
 - `.migration-backup/src/types/supabase.ts`: aligned generated `items` Row/Insert/Update types with the already-existing production JSONB fields.
 - No Supabase migration or production data change was needed for this device work.
-- Vercel preview deployment for code commit `43aaef5a0a516187d51927f7bee4d6d2e323697e` reached READY; `tsc && vite build` passed and preview root returned HTTP 200. The later branch commits after this code commit only changed documentation. Browser E2E tests are still pending; the GitHub Actions run failed before executing any steps and exposed no job logs.
+- Vercel preview deployment for commit `74ffed1bf48efe5d56f64492f52536a406e48497` reached READY; `tsc && vite build` passed and preview root returned HTTP 200. The later branch commit only records the legacy ad-service audit. Browser E2E tests are still pending; the GitHub Actions run failed before executing any steps and exposed no job logs.
 - A read-only sample query found one approved phone row and its `phone_details` value was empty. Existing ads therefore will not magically gain manufacturer specifications; sellers can now enter them, and any later manufacturer catalogue import must preserve source/region/variant provenance.
 - Important route distinction: the active seller dashboard's `CreateItemForm` writes to `items`, which `ProductPage` reads. A legacy `CreateListingForm` writes to a separate `listings` table; do not mix those models during this work.
 
