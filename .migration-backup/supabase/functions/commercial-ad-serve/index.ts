@@ -20,6 +20,30 @@ const PAGES = new Set([
   "computers", "computer-parts", "computer-repair",
 ]);
 
+async function readBoundedBody(request: Request, maxBytes: number): Promise<string | null> {
+  const reader = request.body?.getReader();
+  if (!reader) return "";
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    totalBytes += value.byteLength;
+    if (totalBytes > maxBytes) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
 function nonce(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(24));
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -48,7 +72,22 @@ Deno.serve(async (request: Request) => {
   }
 
   try {
-    const body = await request.json();
+    const contentType = request.headers.get("content-type") ?? "";
+    if (!contentType.toLowerCase().startsWith("application/json")) {
+      return jsonResponse({ campaign: null }, 415, origin);
+    }
+    const contentLength = Number(request.headers.get("content-length") ?? "0");
+    if (Number.isFinite(contentLength) && contentLength > 2048) {
+      return jsonResponse({ campaign: null }, 413, origin);
+    }
+    const rawBody = await readBoundedBody(request, 2048);
+    if (rawBody === null) return jsonResponse({ campaign: null }, 413, origin);
+    let body: Record<string, unknown>;
+    try {
+      body = JSON.parse(rawBody) as Record<string, unknown>;
+    } catch {
+      return jsonResponse({ campaign: null }, 400, origin);
+    }
     const page = typeof body?.page === "string" ? body.page : "";
     const slotName = typeof body?.slot === "string" ? body.slot : "";
     const device = body?.device === "mobile" ? "mobile" : "desktop";
