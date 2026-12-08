@@ -162,6 +162,12 @@ BEGIN
     RETURN OLD;
   END IF;
 
+  IF NEW.status = 'rejected' AND OLD.status IS DISTINCT FROM NEW.status THEN
+    UPDATE public.ad_bookings
+    SET status = 'cancelled', hold_expires_at = NULL
+    WHERE campaign_id = NEW.id AND status <> 'cancelled';
+  END IF;
+
   FOR v_booking_id IN
     SELECT id FROM public.ad_bookings WHERE campaign_id = NEW.id
   LOOP
