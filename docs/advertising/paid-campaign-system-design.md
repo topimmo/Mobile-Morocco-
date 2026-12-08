@@ -23,12 +23,13 @@ Use the existing campaign domain as the commercial source of truth:
 - `ads`: leave as the existing legacy/simple-ad path; do not silently reinterpret it as the paid booking ledger.
 - `adsense_units`: remain independent and unchanged.
 
-Proposed additive fields (final SQL must be checked against the live schema before creating):
-- `banner_slots`: stable `placement_key`, `sales_enabled`, `is_exclusive`, `capacity`, `price_per_day`, `currency`, optional min/max duration. The key must map to an existing wrapper placement, not a newly invented visual slot.
-- `ad_campaigns`: fixed `total_price`, `currency`, `approved_by`, `approved_at`, `payment_verified_by`, `payment_verified_at`, `rejection_reason`, `submitted_at`.
-- `ad_bookings`: `banner_slot_id`, `price_snapshot`, `currency`, `hold_expires_at`, and an exclusivity/capacity snapshot so later inventory price changes do not rewrite an existing reservation.
-- Separate append-only `ad_campaign_audit` and `ad_campaign_creatives` tables for moderator/payment actions and creative revisions. Store payment proof references privately; never include them in public serving responses.
-- `ad_events`: unique idempotency token and validation metadata; keep the existing rate-limit trigger and add booking/campaign eligibility validation.
+Additive schema now drafted in the feature migration:
+- `banner_slots`: unique `(page, slot)`, `sales_enabled`, `is_exclusive`, `capacity`, `price_per_day`, `currency`, and min/max duration days. The seeded rows map only to existing UI wrappers and start disabled.
+- `ad_campaigns`: `approved_by/at`, `payment_verified_by/at`, `submitted_at`, and `rejection_reason`. Payment proof is stored as a private Storage object path.
+- `ad_bookings`: `price_snapshot`, `currency`, and `hold_expires_at`; one booking per campaign.
+- `paid_banner_delivery`: a narrow RLS-protected projection of approved, payment-verified, confirmed bookings. It contains no advertiser ID, payment proof, payment method, counters or internal notes.
+- `ad_campaign_audit` and `ad_campaign_creatives`: action history and append-only creative snapshots.
+- `ad_events`: unique `event_key` for idempotency; event writes remain approximate and non-billable.
 
 ## Implemented foundation on the feature branch (not production)
 
@@ -73,7 +74,7 @@ No public SECURITY DEFINER RPC is used for delivery. The trigger workers live in
 ## Security boundaries
 
 - Public clients must not be allowed to set payment state, approval state, total price, counters, or admin audit fields.
-- Public campaign serving must use a narrow RPC/view returning only title, destination, creative URLs, and placement metadata; do not expose advertiser-private fields or payment proof URLs.
+- Public campaign serving uses the narrow RLS-protected `paid_banner_delivery` table containing only title, destination, creative URLs, and placement metadata; do not expose advertiser-private fields or payment proof URLs.
 - Public clients must not read raw booking rows or insert arbitrary `ad_events` rows directly.
 - Admin authorization must be checked inside database functions/RLS, not only in React.
 - Manual payment confirmation and campaign approval are separate privileged actions.
