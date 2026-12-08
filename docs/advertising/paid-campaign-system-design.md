@@ -1,6 +1,6 @@
 # Paid sponsored campaign system — implementation design
 
-Status: the initial additive delivery-security migration is drafted on the feature branch; it has not been applied to production.
+Status: the advertiser/admin workflow and additive delivery-security migration are coded on the feature branch; the migration has not been applied to production.
 Last reviewed: 2026-12-08.
 
 ## Business rules (fixed decisions)
@@ -30,18 +30,31 @@ Proposed additive fields (final SQL must be checked against the live schema befo
 - Separate append-only `ad_campaign_audit` and `ad_campaign_creatives` tables for moderator/payment actions and creative revisions. Store payment proof references privately; never include them in public serving responses.
 - `ad_events`: unique idempotency token and validation metadata; keep the existing rate-limit trigger and add booking/campaign eligibility validation.
 
-## Initial implementation on the feature branch
+## Implemented foundation on the feature branch (not production)
 
-The first additive migration, `supabase/migrations/20261208140000_secure_paid_campaign_delivery.sql`, now:
-- expands the legacy slot constraint to the four slot types already supported by `BannerSlot`;
-- creates a unique `banner_slots(page, slot)` inventory key;
-- adds an idempotency key to `ad_events`;
-- removes public raw SELECT policies on `ad_campaigns` and `ad_bookings`, and removes direct public INSERT on `ad_events`;
-- exposes narrow server-side RPCs that return only safe creative fields and validate payment, approval, booking, enabled inventory and Morocco-local booking dates before recording non-billable events.
+The additive migration `supabase/migrations/20261208140000_secure_paid_campaign_delivery.sql` now:
+- seeds only existing placements used by the current UI wrappers; all seeded inventory starts with `sales_enabled=false`;
+- adds fixed daily price, currency, exclusivity, capacity, min/max duration, booking price snapshots and 24-hour holds;
+- validates dates, campaign/booking consistency, inventory availability and overlap capacity using transaction-scoped placement locks;
+- exposes a narrow RLS-protected `paid_banner_delivery` projection containing only creative and placement fields;
+- removes public raw campaign/booking reads and restricts event writes to a small set of validated telemetry columns;
+- maintains the delivery projection through private trigger workers when campaigns, bookings or inventory change;
+- adds private payment evidence storage, public creative storage, approval/payment actor timestamps, campaign audit and creative-version history.
 
-The frontend helper uses the RPCs and randomly rotates among eligible campaigns in a non-exclusive placement. This is a foundation only: no live inventory rows exist, the existing `AdBanner` / `SidebarAd` / `FooterAd` wrappers still use their existing ordinary-ad path, and no advertiser/admin campaign UI is connected yet.
+No public SECURITY DEFINER RPC is used for delivery. The trigger workers live in the non-exposed `private` schema and are not executable by API roles.
 
-The existing ad-event trigger currently limits events to 40 per minute per campaign. Treat all resulting analytics as approximate and non-billable; this rate limit must be reviewed before promising complete traffic reports.
+### Frontend now connected
+- Advertiser `AdsManager`: campaign creation, existing placement selection, creative upload, date selection, server-calculated fixed-price display, booking request, private manual payment proof upload, status and approximate non-billable event counts.
+- Admin `PaidCampaignManager`: configure existing inventory price/exclusivity/capacity/duration, review creative, confirm bookings, separately verify manual payment, view proof using a signed URL, and inspect audit/creative history.
+- Existing `AdPlaceholder` wrappers now prefer an eligible paid campaign in the same existing visual position; if none is eligible they keep the previous ordinary/mock ad fallback. No new visible slot was added.
+- The normal `ads` table and AdSense units remain separate from the paid campaign ledger.
+
+### Remaining verification gates
+- The migration is not applied to production and no production rows/settings have been changed.
+- Run the read-only regression checks against a disposable/local database after applying the migration there; do not run destructive tests against production.
+- Verify advertiser isolation, manual proof upload, admin approval/payment verification, exclusive overlap rejection, non-exclusive capacity, expired holds, future scheduling and campaign pause/rejection.
+- Run the newest Vercel preview build and browser E2E before merging.
+- Analytics are approximate and non-billable; do not create CPM invoices from these events.
 
 ## Required server-side workflows
 
