@@ -271,6 +271,7 @@ BEGIN
   IF TG_OP = 'INSERT' THEN
     NEW.status := 'draft';
     NEW.payment_status := 'pending';
+    NEW.payment_method := 'manual';
     NEW.total_impressions := 0;
     NEW.total_clicks := 0;
     NEW.approved_by := NULL;
@@ -286,6 +287,7 @@ BEGIN
     IF NEW.payment_status NOT IN ('pending', 'uploaded') THEN
       NEW.payment_status := OLD.payment_status;
     END IF;
+    NEW.payment_method := 'manual';
     NEW.total_impressions := OLD.total_impressions;
     NEW.total_clicks := OLD.total_clicks;
     NEW.approved_by := OLD.approved_by;
@@ -294,6 +296,18 @@ BEGIN
     NEW.payment_verified_at := OLD.payment_verified_at;
     NEW.submitted_at := OLD.submitted_at;
     NEW.rejection_reason := OLD.rejection_reason;
+
+    IF NEW.status IN ('submitted', 'pending_review')
+       AND OLD.status IS DISTINCT FROM NEW.status
+       AND NOT EXISTS (SELECT 1 FROM public.ad_bookings b WHERE b.campaign_id = NEW.id) THEN
+      RAISE EXCEPTION 'A booking is required before submitting a campaign';
+    END IF;
+
+    IF NEW.payment_status = 'uploaded'
+       AND (NEW.payment_proof_url IS NULL
+         OR NEW.payment_proof_url !~ ('^' || auth.uid()::text || '/' || NEW.id::text || '/')) THEN
+      RAISE EXCEPTION 'Upload payment evidence to your private campaign folder first';
+    END IF;
   END IF;
 
   IF NEW.target_url !~* '^https?://' THEN
@@ -493,6 +507,11 @@ BEGIN
     RAISE EXCEPTION 'This advertising placement is not available for sale';
   END IF;
 
+  IF NEW.end_date < NEW.start_date
+     OR NEW.start_date < timezone('Africa/Casablanca', now())::date THEN
+    RAISE EXCEPTION 'Booking dates must be valid and cannot start in the past';
+  END IF;
+
   v_duration := NEW.end_date - NEW.start_date + 1;
   IF NOT v_slot.sales_enabled OR v_slot.price_per_day <= 0 THEN
     RAISE EXCEPTION 'This placement has no active commercial price';
@@ -668,11 +687,17 @@ AS $function$
 BEGIN
   IF public.is_admin() THEN
     IF NEW.status = 'approved' AND OLD.status IS DISTINCT FROM NEW.status THEN
+      IF NOT EXISTS (SELECT 1 FROM public.ad_bookings b WHERE b.campaign_id = NEW.id) THEN
+        RAISE EXCEPTION 'A confirmed booking is required before campaign approval';
+      END IF;
       NEW.approved_by := auth.uid();
       NEW.approved_at := now();
       NEW.rejection_reason := NULL;
     END IF;
     IF NEW.payment_status = 'verified' AND OLD.payment_status IS DISTINCT FROM NEW.payment_status THEN
+      IF NEW.payment_proof_url IS NULL THEN
+        RAISE EXCEPTION 'Payment evidence is required before verification';
+      END IF;
       NEW.payment_verified_by := auth.uid();
       NEW.payment_verified_at := now();
     END IF;
