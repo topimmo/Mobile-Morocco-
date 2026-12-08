@@ -179,7 +179,9 @@ Deno.serve(async (request: Request) => {
     for (const booking of bookings) {
       const campaign = campaignsById.get(booking.campaign_id);
       if (campaign && isEligibleCommercialDelivery(slots[0], booking, campaign)) {
-        const creative = device === "mobile" ? campaign.banner_mobile_url : campaign.banner_desktop_url;
+        const creative = device === "mobile"
+          ? campaign.banner_mobile_url || campaign.banner_desktop_url
+          : campaign.banner_desktop_url || campaign.banner_mobile_url;
         if (isSafeHttpsUrl(creative) && isSafeHttpsUrl(campaign.target_url)) {
           eligible.push({ booking, campaign, slot: slots[0] });
         }
@@ -215,12 +217,18 @@ Deno.serve(async (request: Request) => {
       makeToken("click"),
     ]);
     const creativeUrl = device === "mobile"
-      ? selected.campaign.banner_mobile_url
-      : selected.campaign.banner_desktop_url;
+      ? selected.campaign.banner_mobile_url || selected.campaign.banner_desktop_url
+      : selected.campaign.banner_desktop_url || selected.campaign.banner_mobile_url;
+    const aspectRatio = slotName === "sidebar"
+      ? "300 / 250"
+      : device === "mobile" && selected.campaign.banner_mobile_url
+      ? "320 / 100"
+      : "728 / 90";
 
     return jsonResponse({
       campaign: {
         imageUrl: creativeUrl,
+        aspectRatio,
         destinationUrl: selected.campaign.target_url,
         alt: selected.campaign.title,
         impressionToken,
