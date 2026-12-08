@@ -687,7 +687,7 @@ AS $function$
 BEGIN
   IF public.is_admin() THEN
     IF NEW.status = 'approved' AND OLD.status IS DISTINCT FROM NEW.status THEN
-      IF NOT EXISTS (SELECT 1 FROM public.ad_bookings b WHERE b.campaign_id = NEW.id) THEN
+      IF NOT EXISTS (SELECT 1 FROM public.ad_bookings b WHERE b.campaign_id = NEW.id AND b.status = 'confirmed') THEN
         RAISE EXCEPTION 'A confirmed booking is required before campaign approval';
       END IF;
       NEW.approved_by := auth.uid();
