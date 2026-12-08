@@ -79,6 +79,7 @@ GRANT EXECUTE ON FUNCTION public.allow_commercial_ad_event_issue(text, text, tex
 
 DROP POLICY IF EXISTS ad_events_track ON public.ad_events;
 REVOKE INSERT ON TABLE public.ad_events FROM PUBLIC, anon, authenticated;
+REVOKE INSERT (event_key, campaign_id, booking_id, event_type, page, slot) ON public.ad_events FROM PUBLIC, anon, authenticated;
 GRANT INSERT (event_key, campaign_id, booking_id, event_type, page, slot, validated_at, event_source, risk_class)
   ON public.ad_events TO service_role;
 
