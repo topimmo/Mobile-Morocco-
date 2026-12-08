@@ -682,6 +682,51 @@ CREATE TRIGGER audit_paid_booking_changes
 AFTER INSERT OR UPDATE OR DELETE ON public.ad_bookings
 FOR EACH ROW EXECUTE FUNCTION private.audit_paid_booking_changes();
 
+CREATE OR REPLACE FUNCTION private.audit_paid_inventory_changes()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, private
+AS $function$
+BEGIN
+  IF TG_OP = 'UPDATE' AND (
+    OLD.sales_enabled IS DISTINCT FROM NEW.sales_enabled
+    OR OLD.is_exclusive IS DISTINCT FROM NEW.is_exclusive
+    OR OLD.capacity IS DISTINCT FROM NEW.capacity
+    OR OLD.price_per_day IS DISTINCT FROM NEW.price_per_day
+    OR OLD.currency IS DISTINCT FROM NEW.currency
+    OR OLD.min_duration_days IS DISTINCT FROM NEW.min_duration_days
+    OR OLD.max_duration_days IS DISTINCT FROM NEW.max_duration_days
+    OR OLD.is_active IS DISTINCT FROM NEW.is_active
+  ) THEN
+    INSERT INTO public.ad_campaign_audit(actor_id, action, details)
+    VALUES (
+      auth.uid(),
+      'inventory_updated',
+      jsonb_build_object(
+        'page', NEW.page,
+        'slot', NEW.slot,
+        'old_price_per_day', OLD.price_per_day,
+        'new_price_per_day', NEW.price_per_day,
+        'old_exclusive', OLD.is_exclusive,
+        'new_exclusive', NEW.is_exclusive,
+        'old_capacity', OLD.capacity,
+        'new_capacity', NEW.capacity,
+        'old_sales_enabled', OLD.sales_enabled,
+        'new_sales_enabled', NEW.sales_enabled
+      )
+    );
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+REVOKE ALL ON FUNCTION private.audit_paid_inventory_changes() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS audit_paid_inventory_changes ON public.banner_slots;
+CREATE TRIGGER audit_paid_inventory_changes
+AFTER UPDATE ON public.banner_slots
+FOR EACH ROW EXECUTE FUNCTION private.audit_paid_inventory_changes();
+
 CREATE OR REPLACE FUNCTION private.set_paid_campaign_review_metadata()
 RETURNS trigger
 LANGUAGE plpgsql
