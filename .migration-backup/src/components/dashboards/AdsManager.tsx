@@ -34,6 +34,8 @@ type Campaign = {
   payment_proof_url: string | null;
   created_at: string;
   booking?: { status: string; price_snapshot: number; currency: string }[] | { status: string; price_snapshot: number; currency: string } | null;
+  impressions?: number;
+  clicks?: number;
 };
 
 const todayInMorocco = () =>
@@ -107,13 +109,20 @@ export function AdsManager({ language }: Props) {
       toast({ title: ar ? 'تعذر تحميل الحملات' : 'Impossible de charger les campagnes', variant: 'destructive' });
     } else {
       const campaignRows = campaignResult.data || [];
-      const bookingResult = campaignRows.length
-        ? await supabase.from('ad_bookings').select('campaign_id,status,price_snapshot,currency').in('campaign_id', campaignRows.map(row => row.id))
-        : { data: [], error: null };
+      const campaignIds = campaignRows.map(row => row.id);
+      const [bookingResult, eventResult] = campaignIds.length
+        ? await Promise.all([
+            supabase.from('ad_bookings').select('campaign_id,status,price_snapshot,currency').in('campaign_id', campaignIds),
+            supabase.from('ad_events').select('campaign_id,event_type').in('campaign_id', campaignIds),
+          ])
+        : [{ data: [], error: null }, { data: [], error: null }];
       const bookings = bookingResult.data || [];
+      const events = eventResult.data || [];
       setCampaigns(campaignRows.map(row => ({
         ...row,
         booking: bookings.filter(booking => booking.campaign_id === row.id),
+        impressions: events.filter(event => event.campaign_id === row.id && event.event_type === 'impression').length,
+        clicks: events.filter(event => event.campaign_id === row.id && event.event_type === 'click').length,
       })) as unknown as Campaign[]);
     }
     if (inventoryResult.error) {
@@ -210,6 +219,16 @@ export function AdsManager({ language }: Props) {
     } finally {
       setSaving(false);
     }
+  };
+
+  const submitDraft = async (campaign: Campaign) => {
+    const { error } = await supabase.from('ad_campaigns').update({ status: 'submitted' }).eq('id', campaign.id).eq('advertiser_id', user?.id || '');
+    if (error) {
+      toast({ title: ar ? 'تعذر إرسال الحملة' : 'Impossible de soumettre la campagne', description: error.message, variant: 'destructive' });
+      return;
+    }
+    toast({ title: ar ? 'تم إرسال الحملة للمراجعة' : 'Campagne soumise pour validation' });
+    await load();
   };
 
   const uploadPaymentProof = async (campaign: Campaign) => {
@@ -312,6 +331,8 @@ export function AdsManager({ language }: Props) {
                 <div><p className="text-muted-foreground">{ar ? 'الأداء' : 'Paiement'}</p><strong>{statusText(campaign.payment_status, ar)}</strong></div>
               </div>
               {booking?.status && <p className="text-xs text-muted-foreground">{statusText(booking.status, ar)}</p>}
+              <p className="text-xs text-muted-foreground">{ar ? 'المشاهدات' : 'Impressions'}: {campaign.impressions || 0} · {ar ? 'النقرات' : 'Clics'}: {campaign.clicks || 0} · {ar ? 'إحصاءات تقريبية وغير مفوترة' : 'Statistiques indicatives, non facturées'}</p>
+              {campaign.status === 'draft' && booking?.status === 'pending' && <Button size="sm" variant="outline" onClick={() => void submitDraft(campaign)}>{ar ? 'إرسال الحملة للمراجعة' : 'Soumettre la campagne'}</Button>}
               {campaign.payment_status !== 'verified' && campaign.status !== 'rejected' && (
                 <div className="space-y-2 border-t border-border pt-3">
                   <Label>{ar ? 'إرسال إثبات الأداء اليدوي' : 'Envoyer la preuve du paiement manuel'}</Label>
