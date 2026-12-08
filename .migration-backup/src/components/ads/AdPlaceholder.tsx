@@ -95,7 +95,7 @@ export function AdPlaceholder({ placement, className = '', maxAds = 1 }: AdPlace
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           className="relative block w-full overflow-hidden rounded-lg border border-white/10"
-          style={{ maxWidth: paidMaxWidth, aspectRatio: slot === 'sidebar' ? '300 / 250' : '728 / 90' }}
+          style={{ maxWidth: paidMaxWidth, aspectRatio: paidBanner.aspectRatio }}
         >
           <img
             src={paidBanner.imageUrl}
