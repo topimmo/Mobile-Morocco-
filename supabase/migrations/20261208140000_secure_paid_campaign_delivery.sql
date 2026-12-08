@@ -328,6 +328,23 @@ ALTER TABLE public.banner_slots
   ADD CONSTRAINT banner_slots_duration_range_check
     CHECK (min_duration_days >= 1 AND max_duration_days >= min_duration_days);
 
+-- Seed only placements already rendered by the current site wrappers.
+-- Sales remain disabled until an administrator configures the price and enables each placement.
+INSERT INTO public.banner_slots (page, slot, desktop_sizes, mobile_sizes, is_active, sales_enabled)
+VALUES
+  ('home', 'top', ARRAY['728x90'], ARRAY['320x100'], true, false),
+  ('category', 'top', ARRAY['728x90'], ARRAY['320x100'], true, false),
+  ('item_details', 'top', ARRAY['728x90'], ARRAY['320x100'], true, false),
+  ('listings', 'top', ARRAY['728x90'], ARRAY['320x100'], true, false),
+  ('home', 'sidebar', ARRAY['300x250'], ARRAY['300x250'], true, false),
+  ('category', 'sidebar', ARRAY['300x250'], ARRAY['300x250'], true, false),
+  ('item_details', 'sidebar', ARRAY['300x250'], ARRAY['300x250'], true, false),
+  ('listings', 'sidebar', ARRAY['300x250'], ARRAY['300x250'], true, false),
+  ('home', 'bottom', ARRAY['728x90'], ARRAY['320x100'], true, false),
+  ('category', 'bottom', ARRAY['728x90'], ARRAY['320x100'], true, false),
+  ('listings', 'bottom', ARRAY['728x90'], ARRAY['320x100'], true, false)
+ON CONFLICT (page, slot) DO NOTHING;
+
 ALTER TABLE public.ad_campaigns
   ADD COLUMN IF NOT EXISTS total_price numeric(12,2) NOT NULL DEFAULT 0,
   ADD COLUMN IF NOT EXISTS currency text NOT NULL DEFAULT 'MAD',
