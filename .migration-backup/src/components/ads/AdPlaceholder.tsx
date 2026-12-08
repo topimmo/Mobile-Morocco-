@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAds } from '@/lib/ads-context';
 import { AdPlacement, AD_SIZE_DIMENSIONS } from '@/types/ads';
-import { getActiveBanner, logAdClick, logAdImpression } from '@/lib/supabase/ads';
+import { getCommercialEdgeBanner, recordCommercialEdgeEvent, type CommercialEdgeBanner } from '@/lib/supabase/commercialAdsEdge';
 import type { PageKey, SlotType } from '@/lib/supabase/ads';
 
 interface AdPlaceholderProps {
@@ -11,17 +11,6 @@ interface AdPlaceholderProps {
   className?: string;
   maxAds?: number;
 }
-
-type PaidBanner = {
-  booking: { id: string };
-  campaign: {
-    id: string;
-    title: string;
-    target_url: string;
-    banner_desktop_url: string | null;
-    banner_mobile_url: string | null;
-  };
-};
 
 function resolvePage(pathname: string): PageKey {
   if (pathname === '/' || pathname === '/home') return 'home';
@@ -43,7 +32,7 @@ export function AdPlaceholder({ placement, className = '', maxAds = 1 }: AdPlace
   const { getApprovedAdsByPlacement, recordView, recordClick } = useAds();
   const location = useLocation();
   const viewedAds = useRef<Set<string>>(new Set());
-  const [paidBanner, setPaidBanner] = useState<PaidBanner | null>(null);
+  const [paidBanner, setPaidBanner] = useState<CommercialEdgeBanner | null>(null);
   const page = useMemo(() => resolvePage(location.pathname), [location.pathname]);
   const slot = resolveSlot(placement);
 
@@ -52,14 +41,17 @@ export function AdPlaceholder({ placement, className = '', maxAds = 1 }: AdPlace
   useEffect(() => {
     let active = true;
     setPaidBanner(null);
-    if (!slot) return () => { active = false; };
+    if (!slot || (slot !== 'top' && slot !== 'bottom' && slot !== 'sidebar')) return () => { active = false; };
 
-    void getActiveBanner(page, slot).then(async result => {
+    const device = window.matchMedia('(max-width: 767px)').matches ? 'mobile' : 'desktop';
+    void getCommercialEdgeBanner(page, slot, device).then(async result => {
       if (!active || !result) return;
-      const hasCreative = result.campaign.banner_desktop_url || result.campaign.banner_mobile_url;
-      if (!hasCreative) return;
       setPaidBanner(result);
-      await logAdImpression(result.campaign.id, result.booking.id, page, slot);
+      try {
+        await recordCommercialEdgeEvent(result.impressionToken);
+      } catch (error) {
+        console.error('Paid campaign impression could not be recorded:', error);
+      }
     }).catch(error => {
       console.error('Paid banner delivery failed:', error);
     });
@@ -91,26 +83,25 @@ export function AdPlaceholder({ placement, className = '', maxAds = 1 }: AdPlace
     <div className={`w-full flex flex-col items-center gap-4 ${className}`}>
       {paidBanner && (
         <motion.a
-          href={paidBanner.campaign.target_url}
+          href={paidBanner.destinationUrl}
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => {
-            if (slot) void logAdClick(paidBanner.campaign.id, paidBanner.booking.id, page, slot);
+            void recordCommercialEdgeEvent(paidBanner.clickToken).catch(error => {
+              console.error('Paid campaign click could not be recorded:', error);
+            });
           }}
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           className="relative block w-full overflow-hidden rounded-lg border border-white/10"
           style={{ maxWidth: paidMaxWidth, aspectRatio: slot === 'sidebar' ? '300 / 250' : '728 / 90' }}
         >
-          <picture>
-            {paidBanner.campaign.banner_mobile_url && <source media="(max-width: 767px)" srcSet={paidBanner.campaign.banner_mobile_url} />}
-            <img
-              src={paidBanner.campaign.banner_desktop_url || paidBanner.campaign.banner_mobile_url || ''}
-              alt={paidBanner.campaign.title}
-              className="w-full h-full object-cover"
-              loading="lazy"
-            />
-          </picture>
+          <img
+            src={paidBanner.imageUrl}
+            alt={paidBanner.alt}
+            className="w-full h-full object-cover"
+            loading="lazy"
+          />
           <span className="absolute top-2 left-2 rounded bg-black/65 px-2 py-0.5 text-[10px] uppercase tracking-wider text-white">Sponsored</span>
         </motion.a>
       )}
