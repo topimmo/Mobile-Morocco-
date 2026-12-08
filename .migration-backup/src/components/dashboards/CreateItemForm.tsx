@@ -16,11 +16,17 @@ import { CitySelector, NeighborhoodAutocomplete } from '@/components/search';
 interface Props { language: 'ar' | 'fr'; onCreated?: () => void }
 
 function buildDeviceDetails(form: Record<string, string>) {
-  return Object.fromEntries(
-    ['display', 'resolution', 'chipset', 'ram', 'storage', 'rear_camera', 'front_camera', 'battery', 'charging', 'os', 'network', 'sim_type', 'color', 'dimensions', 'weight', 'refresh_rate', 'battery_health', 'warranty']
-      .map(key => [key, form[key]?.trim()])
-      .filter((entry): entry is [string, string] => Boolean(entry[1]))
-  );
+  const keys = [
+    'display', 'resolution', 'chipset', 'ram', 'storage', 'rear_camera',
+    'front_camera', 'battery', 'charging', 'os', 'network', 'sim_type',
+    'color', 'dimensions', 'weight', 'refresh_rate', 'battery_health', 'warranty',
+  ];
+  const details: Record<string, string> = {};
+  for (const key of keys) {
+    const value = form[key]?.trim();
+    if (value) details[key] = value;
+  }
+  return details;
 }
 
 export function CreateItemForm({ language, onCreated }: Props) {
