@@ -38,8 +38,13 @@ type Campaign = {
   clicks?: number;
 };
 
-const todayInMorocco = () =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca' }).format(new Date());
+const todayInMorocco = () => {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Casablanca', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(new Date());
+  const value = (type: string) => parts.find(part => part.type === type)?.value || '';
+  return `${value('year')}-${value('month')}-${value('day')}`;
+};
 
 const statusText = (value: string, ar: boolean) => {
   const labels: Record<string, [string, string]> = {
