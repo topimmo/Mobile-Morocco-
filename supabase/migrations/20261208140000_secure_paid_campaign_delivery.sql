@@ -114,6 +114,12 @@ BEGIN
     AND b.status = 'confirmed'
     AND c.status IN ('approved', 'active')
     AND c.payment_status = 'verified'
+    AND c.payment_method = 'manual'
+    AND c.payment_proof_url IS NOT NULL
+    AND c.approved_by IS NOT NULL
+    AND c.approved_at IS NOT NULL
+    AND c.payment_verified_by IS NOT NULL
+    AND c.payment_verified_at IS NOT NULL
     AND b.slot = c.slot
     AND b.start_date = c.start_date
     AND b.end_date = c.end_date;
