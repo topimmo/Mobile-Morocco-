@@ -10,8 +10,10 @@ export interface AdCampaign {
   banner_desktop_url: string | null;
   banner_mobile_url: string | null;
   target_url: string;
-  status: 'pending' | 'active' | 'paused' | 'completed' | 'rejected';
-  payment_status: 'pending' | 'uploaded' | 'verified' | 'rejected' | null;
+  status: 'draft' | 'submitted' | 'pending_review' | 'approved' | 'active' | 'expired' | 'rejected' | 'paused' | 'completed';
+  payment_status: 'pending' | 'uploaded' | 'verified' | 'rejected';
+  start_date: string;
+  end_date: string;
 }
 
 export interface AdBooking {
@@ -21,7 +23,7 @@ export interface AdBooking {
   slot: SlotType;
   start_date: string;
   end_date: string;
-  status: 'pending' | 'approved' | 'rejected' | 'active' | 'completed';
+  status: 'pending' | 'confirmed' | 'cancelled';
 }
 
 export async function getActiveBanner(page: PageKey, slot: SlotType) {
@@ -31,15 +33,17 @@ export async function getActiveBanner(page: PageKey, slot: SlotType) {
     .from('ad_bookings')
     .select(`
       id,campaign_id,page,slot,start_date,end_date,status,
-      campaign:ad_campaigns!inner(id,title,target_url,banner_desktop_url,banner_mobile_url,status,payment_status)
+      campaign:ad_campaigns!inner(id,title,target_url,banner_desktop_url,banner_mobile_url,status,payment_status,start_date,end_date)
     `)
     .eq('page', page)
     .eq('slot', slot)
-    .eq('status', 'active')
-    .eq('campaign.status', 'active')
+     .eq('status', 'confirmed')
+    .in('campaign.status', ['approved', 'active'])
     .eq('campaign.payment_status', 'verified')
     .lte('start_date', today)
     .gte('end_date', today)
+    .lte('campaign.start_date', today)
+    .gte('campaign.end_date', today)
     .order('start_date', { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -51,7 +55,7 @@ export async function getActiveBanner(page: PageKey, slot: SlotType) {
   // Defense in depth: never serve a campaign unless payment was verified.
   const bookingWithCampaign = booking as typeof booking & { campaign?: AdCampaign };
   const campaign = bookingWithCampaign.campaign;
-  if (!campaign || campaign.status !== 'active' || campaign.payment_status !== 'verified') {
+  if (!campaign || !['approved', 'active'].includes(campaign.status) || campaign.payment_status !== 'verified' || campaign.start_date > today || campaign.end_date < today) {
     return null;
   }
 
