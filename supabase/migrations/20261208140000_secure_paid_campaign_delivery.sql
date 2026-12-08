@@ -9,8 +9,38 @@ CREATE UNIQUE INDEX IF NOT EXISTS ad_events_event_key_uidx
   ON public.ad_events (event_key)
   WHERE event_key IS NOT NULL;
 
+DO $inventory_guard$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM public.banner_slots
+    GROUP BY page, slot
+    HAVING count(*) > 1
+  ) THEN
+    RAISE EXCEPTION 'Duplicate banner_slots page/slot inventory keys must be resolved before this migration';
+  END IF;
+END;
+$inventory_guard$;
+
 CREATE UNIQUE INDEX IF NOT EXISTS banner_slots_page_slot_uidx
   ON public.banner_slots (page, slot);
+
+ALTER TABLE public.ad_campaigns
+  DROP CONSTRAINT IF EXISTS ad_campaigns_slot_check;
+ALTER TABLE public.ad_campaigns
+  ADD CONSTRAINT ad_campaigns_slot_check
+  CHECK (slot IN ('top', 'middle', 'bottom', 'sidebar'));
+
+ALTER TABLE public.ad_bookings
+  DROP CONSTRAINT IF EXISTS ad_bookings_slot_check;
+ALTER TABLE public.ad_bookings
+  ADD CONSTRAINT ad_bookings_slot_check
+  CHECK (slot IN ('top', 'middle', 'bottom', 'sidebar'));
+
+ALTER TABLE public.banner_slots
+  DROP CONSTRAINT IF EXISTS banner_slots_slot_check;
+ALTER TABLE public.banner_slots
+  ADD CONSTRAINT banner_slots_slot_check
+  CHECK (slot IN ('top', 'middle', 'bottom', 'sidebar'));
 
 -- Raw campaign/booking rows can contain advertiser and booking metadata.
 -- Public delivery now goes through narrow SECURITY DEFINER RPCs below.
@@ -56,10 +86,10 @@ AS $function$
     AND b.status = 'confirmed'
     AND c.status IN ('approved', 'active')
     AND c.payment_status = 'verified'
-    AND b.start_date <= current_date
-    AND b.end_date >= current_date
-    AND c.start_date <= current_date
-    AND c.end_date >= current_date
+    AND b.start_date <= timezone('Africa/Casablanca', now())::date
+    AND b.end_date >= timezone('Africa/Casablanca', now())::date
+    AND c.start_date <= timezone('Africa/Casablanca', now())::date
+    AND c.end_date >= timezone('Africa/Casablanca', now())::date
   ORDER BY b.created_at DESC;
 $function$;
 
