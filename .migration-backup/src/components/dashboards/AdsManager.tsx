@@ -91,7 +91,7 @@ export function AdsManager({ language }: Props) {
     setLoading(true);
     const [campaignResult, inventoryResult] = await Promise.all([
       supabase.from('ad_campaigns')
-        .select('id,title,description,target_url,slot,start_date,end_date,status,payment_status,payment_proof_url,created_at,booking:ad_bookings(status,price_snapshot,currency)')
+        .select('id,title,description,target_url,slot,start_date,end_date,status,payment_status,payment_proof_url,created_at')
         .eq('advertiser_id', user.id)
         .order('created_at', { ascending: false }),
       supabase.from('banner_slots')
@@ -106,7 +106,15 @@ export function AdsManager({ language }: Props) {
       setCampaigns([]);
       toast({ title: ar ? 'تعذر تحميل الحملات' : 'Impossible de charger les campagnes', variant: 'destructive' });
     } else {
-      setCampaigns((campaignResult.data || []) as unknown as Campaign[]);
+      const campaignRows = campaignResult.data || [];
+      const bookingResult = campaignRows.length
+        ? await supabase.from('ad_bookings').select('campaign_id,status,price_snapshot,currency').in('campaign_id', campaignRows.map(row => row.id))
+        : { data: [], error: null };
+      const bookings = bookingResult.data || [];
+      setCampaigns(campaignRows.map(row => ({
+        ...row,
+        booking: bookings.filter(booking => booking.campaign_id === row.id),
+      })) as unknown as Campaign[]);
     }
     if (inventoryResult.error) {
       console.error('Ad inventory load failed:', inventoryResult.error);
