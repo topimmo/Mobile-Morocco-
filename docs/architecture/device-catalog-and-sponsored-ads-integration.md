@@ -104,6 +104,9 @@ This file is the durable implementation ledger for the two agreed workstreams. U
 - Production indexes include primary keys and ordinary lookup indexes, but no exclusion/unique constraint prevents overlapping bookings for a slot/date range.
 - `banner_slots` has no explicit exclusive/non-exclusive flag or pricing/capacity fields. `ad_campaigns` has no trusted fixed-price total, approval actor/time, or payment-verification actor/time. `ad_bookings` has no inventory foreign key or hold-expiry mechanism.
 - `increment_ad_click` and `increment_ad_impression` are SECURITY DEFINER with public grants and are rate-limited; do not revoke them until all ordinary-ad call sites are traced and a compatible replacement exists.
+- A read-only production count returned zero rows in `ads`, `ad_campaigns`, `ad_bookings`, `ad_events`, and `banner_slots`; no live campaign/booking records are being migrated or overwritten.
+- Live database checks constrain `ad_campaigns.slot` and `ad_bookings.slot` to only `top` / `bottom`, while the current UI wrappers and older `AdsManager` use placement names such as `header`, `footer`, and `sidebar`. The two inventory models are not aligned.
+- The `getActiveBanner` helper now has a client-side defense-in-depth filter for `campaign.status = active` and `payment_status = verified`, and its select list omits payment proof fields. This is not a security boundary; the RLS/public serving path still needs a server-side RPC and policy hardening before this component can be used for production delivery.
 - Decision: keep the existing wrappers and ordinary-ad/AdSense paths visually unchanged. Build the paid workflow on the existing campaign/booking domain with additive, non-destructive schema changes and a server-authoritative eligibility endpoint. Do not reuse `mockAds`, do not mark any ad paid in the client, and do not use CPM billing yet.
 
 ## Current status
@@ -112,5 +115,5 @@ This file is the durable implementation ledger for the two agreed workstreams. U
 - [x] Compatibility risks recorded.
 - [x] Existing phone detail page and schema fully mapped.
 - [x] Device detail implementation (code; CI still pending).
-- [ ] Sponsored ads implementation (audit complete; implementation not started).
+- [ ] Sponsored ads implementation (audit complete; a client-side paid-status guard was added, but server-side enforcement and workflows are not built).
 - [ ] Automated tests and production verification.
