@@ -94,4 +94,5 @@ GRANT INSERT (event_key, campaign_id, booking_id, event_type, page, slot, valida
 
 -- Browser clients cannot write ad events. The commercial-ad-events Edge Function
 -- verifies a short-lived HMAC token and writes with the service-role key.
+NOTIFY pgrst, 'reload schema';
 COMMIT;
