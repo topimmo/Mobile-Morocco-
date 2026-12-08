@@ -58,8 +58,16 @@ BEGIN
 
   IF has_function_privilege('anon', 'private.sync_paid_banner_delivery(uuid)', 'EXECUTE')
      OR has_function_privilege('anon', 'private.validate_paid_booking_inventory()', 'EXECUTE')
-     OR has_function_privilege('authenticated', 'private.audit_paid_campaign_changes()', 'EXECUTE') THEN
+     OR has_function_privilege('authenticated', 'private.audit_paid_campaign_changes()', 'EXECUTE')
+     OR has_function_privilege('anon', 'private.enforce_campaign_status()', 'EXECUTE')
+     OR has_function_privilege('anon', 'private.enforce_moderation_status()', 'EXECUTE')
+     OR has_function_privilege('anon', 'private.audit_paid_inventory_changes()', 'EXECUTE') THEN
     RAISE EXCEPTION 'Private trigger worker functions are exposed to API roles';
+  END IF;
+
+  IF to_regprocedure('public.enforce_campaign_status()') IS NOT NULL
+     OR to_regprocedure('public.enforce_moderation_status()') IS NOT NULL THEN
+    RAISE EXCEPTION 'Legacy public trigger functions were not removed';
   END IF;
 
   IF NOT EXISTS (
