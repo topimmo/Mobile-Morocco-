@@ -93,6 +93,14 @@ This file is the durable implementation ledger for the two agreed workstreams. U
 - A read-only sample query found one approved phone row and its `phone_details` value was empty. Existing ads therefore will not magically gain manufacturer specifications; sellers can now enter them, and any later manufacturer catalogue import must preserve source/region/variant provenance.
 - Important route distinction: the active seller dashboard's `CreateItemForm` writes to `items`, which `ProductPage` reads. A legacy `CreateListingForm` writes to a separate `listings` table; do not mix those models during this work.
 
+### Paid delivery security foundation drafted (not applied)
+- `supabase/migrations/20261208140000_secure_paid_campaign_delivery.sql` adds a unique inventory key, expands legacy slot values to match `top/middle/bottom/sidebar`, adds an event idempotency key, removes public raw reads of campaigns/bookings and direct public event inserts, and introduces narrow `get_public_active_paid_banners` / `record_paid_ad_event` RPCs.
+- `src/lib/supabase/ads.ts` now consumes those RPC contracts; it no longer selects raw booking/campaign rows or inserts raw event rows.
+- `src/types/supabase.ts` includes the new RPC and event-key types.
+- `admin.ts` now counts campaign statuses that actually exist (`submitted/pending_review` and `approved/active`) rather than the nonexistent `pending` status.
+- `supabase/tests/paid_campaign_delivery_security.sql` is a read-only regression script for policy removal, grants, idempotency index, and rejection of unrelated events.
+- This is only the serving/security foundation. It does not yet provide fixed-price inventory fields, overlap/capacity booking transactions, advertiser/admin forms, payment-proof storage, creative versioning, or the audit UI. No production migration was run.
+
 ### Sponsored ads — production audit findings
 - `AdsManager` and admin `AdList` currently write/read the legacy `ads` table. They do not implement the selected fixed-price booking workflow.
 - `AdBanner`, `SidebarAd`, and `FooterAd` delegate to `AdPlaceholder`, which currently reads hard-coded `mockAds` through `AdsProvider`; impressions/clicks there are local React state only.
@@ -107,7 +115,7 @@ This file is the durable implementation ledger for the two agreed workstreams. U
 - `increment_ad_click` and `increment_ad_impression` are SECURITY DEFINER with public grants and are rate-limited; do not revoke them until all ordinary-ad call sites are traced and a compatible replacement exists.
 - A read-only production count returned zero rows in `ads`, `ad_campaigns`, `ad_bookings`, `ad_events`, and `banner_slots`; no live campaign/booking records are being migrated or overwritten.
 - Live database checks constrain `ad_campaigns.slot` and `ad_bookings.slot` to only `top` / `bottom`, while the current UI wrappers and older `AdsManager` use placement names such as `header`, `footer`, and `sidebar`. The two inventory models are not aligned.
-- The `getActiveBanner` helper now has a client-side defense-in-depth filter for confirmed bookings, approved/active campaigns, verified payment, and both booking/campaign date windows; its select list omits payment proof fields. This is not a security boundary; the RLS/public serving path still needs a server-side RPC and policy hardening before this component can be used for production delivery.
+- A draft additive migration now defines server-side RPCs for public serving and event recording. It removes raw public campaign/booking reads and direct public event inserts, and validates confirmed booking + approved/active campaign + verified payment + date windows + active inventory. The frontend helper uses these RPC contracts and randomly selects one eligible creative for non-exclusive rotation. **The migration is not applied to production**, and the current visible wrappers are still not connected to this dormant BannerSlot path.
 - Decision: keep the existing wrappers and ordinary-ad/AdSense paths visually unchanged. Build the paid workflow on the existing campaign/booking domain with additive, non-destructive schema changes and a server-authoritative eligibility endpoint. Do not reuse `mockAds`, do not mark any ad paid in the client, and do not use CPM billing yet.
 
 See also the detailed paid-campaign schema and workflow plan in [`docs/advertising/paid-campaign-system-design.md`](../advertising/paid-campaign-system-design.md).
@@ -118,5 +126,5 @@ See also the detailed paid-campaign schema and workflow plan in [`docs/advertisi
 - [x] Compatibility risks recorded.
 - [x] Existing phone detail page and schema fully mapped.
 - [x] Device detail implementation (Vercel TypeScript + production build passed; browser E2E pending).
-- [ ] Sponsored ads implementation (audit complete; a client-side paid-status guard was added, but server-side enforcement and workflows are not built).
+- [ ] Sponsored ads implementation (security delivery migration drafted; advertiser/admin booking, fixed pricing, exclusivity/capacity and creative/audit workflows remain).
 - [ ] Browser E2E tests and production verification.
