@@ -44,6 +44,35 @@ async function readBoundedBody(request: Request, maxBytes: number): Promise<stri
   return new TextDecoder().decode(bytes);
 }
 
+function clientIp(request: Request): string | null {
+  const value = request.headers.get("cf-connecting-ip")?.trim() ?? "";
+  if (!value || value.length > 64 || !/^[0-9a-fA-F:.]+$/.test(value)) return null;
+  return value;
+}
+
+async function sha256(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function callBooleanRpc(
+  credentials: { url: string; key: string },
+  rpcName: string,
+  body: Record<string, unknown>,
+): Promise<boolean> {
+  const response = await fetch(`${credentials.url}/rest/v1/rpc/${rpcName}`, {
+    method: "POST",
+    headers: {
+      apikey: credentials.key,
+      Authorization: `Bearer ${credentials.key}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) throw new Error("Commercial ad rate-limit RPC failed");
+  return await response.json() as boolean;
+}
+
 function nonce(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(24));
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -94,6 +123,16 @@ Deno.serve(async (request: Request) => {
     if (!PAGES.has(page) || !["top", "bottom", "sidebar"].includes(slotName)) {
       return jsonResponse({ campaign: null }, 400, origin);
     }
+
+    const ip = clientIp(request);
+    if (!ip) return jsonResponse({ campaign: null }, 503, origin);
+    const ipHash = await sha256(`${secret}:${ip}`);
+    const withinRateLimit = await callBooleanRpc(credentials, "allow_commercial_ad_event_issue", {
+      p_ip_hash: ipHash,
+      p_page: page,
+      p_slot: slotName,
+    });
+    if (!withinRateLimit) return jsonResponse({ campaign: null }, 429, origin);
 
     const today = new Date().toISOString().slice(0, 10);
     const slots = await selectRows<CommercialSlot>(credentials, "banner_slots", {
