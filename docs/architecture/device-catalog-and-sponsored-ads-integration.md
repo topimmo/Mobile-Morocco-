@@ -103,6 +103,7 @@ This file is the durable implementation ledger for the two agreed workstreams. U
 
 ### Sponsored ads — production audit findings
 - `AdsManager` and admin `AdList` currently write/read the legacy `ads` table. They do not implement the selected fixed-price booking workflow.
+- A second legacy path, `src/services/adService.ts` + `src/components/AdBanner.tsx` + `AdvertiserDashboard`, also uses `ads`; its mapper hard-codes every database ad to `paymentStatus: 'confirmed'` even though the `ads` table has no payment-status column. It also contains hard-coded sample prices and falls back to mock records on errors. Do not use it as proof of payment or as the source of truth for commercial campaigns.
 - `AdBanner`, `SidebarAd`, and `FooterAd` delegate to `AdPlaceholder`, which currently reads hard-coded `mockAds` through `AdsProvider`; impressions/clicks there are local React state only.
 - A second component, `BannerSlot`, queries `ad_bookings` joined to `ad_campaigns`, but the repository search found no live page callsite outside the component itself. It logs events directly from the browser.
 - `src/lib/supabase/ads.ts` selects active bookings/campaigns without checking `payment_status = 'verified'`; its public event insert has no event idempotency token.
