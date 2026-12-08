@@ -253,11 +253,11 @@ $backfill$;
 
 
 -- Extend the existing guard so advertisers cannot set prices, counters, approvals or payment verification.
-CREATE OR REPLACE FUNCTION public.enforce_campaign_status()
+CREATE OR REPLACE FUNCTION private.enforce_campaign_status()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = pg_catalog, public, pg_temp
+SET search_path = pg_catalog, public, private, pg_temp
 AS $function$
 BEGIN
   IF coalesce(auth.jwt()->>'role', '') NOT IN ('anon', 'authenticated') THEN
@@ -338,6 +338,14 @@ BEGIN
   RETURN NEW;
 END;
 $function$;
+REVOKE ALL ON FUNCTION private.enforce_campaign_status() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS enforce_campaign_status ON public.ad_campaigns;
+CREATE TRIGGER enforce_campaign_status
+BEFORE INSERT OR UPDATE ON public.ad_campaigns
+FOR EACH ROW EXECUTE FUNCTION private.enforce_campaign_status();
+
+DROP FUNCTION IF EXISTS public.enforce_campaign_status();
 
 -- Commercial inventory and fixed-price reservation metadata.
 ALTER TABLE public.banner_slots
