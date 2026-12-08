@@ -252,6 +252,62 @@ END;
 $backfill$;
 
 
+-- Extend the existing guard so advertisers cannot set prices, counters, approvals or payment verification.
+CREATE OR REPLACE FUNCTION public.enforce_campaign_status()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $function$
+BEGIN
+  IF coalesce(auth.role(), '') NOT IN ('anon', 'authenticated') THEN
+    RETURN NEW;
+  END IF;
+
+  IF public.is_admin() THEN
+    RETURN NEW;
+  END IF;
+
+  IF TG_OP = 'INSERT' THEN
+    NEW.status := 'draft';
+    NEW.payment_status := 'pending';
+    NEW.total_impressions := 0;
+    NEW.total_clicks := 0;
+    NEW.total_price := 0;
+    NEW.currency := 'MAD';
+    NEW.approved_by := NULL;
+    NEW.approved_at := NULL;
+    NEW.payment_verified_by := NULL;
+    NEW.payment_verified_at := NULL;
+    NEW.submitted_at := NULL;
+    NEW.rejection_reason := NULL;
+  ELSE
+    IF NEW.status NOT IN ('draft', 'submitted', 'pending_review') THEN
+      NEW.status := OLD.status;
+    END IF;
+    IF NEW.payment_status NOT IN ('pending', 'uploaded') THEN
+      NEW.payment_status := OLD.payment_status;
+    END IF;
+    NEW.total_impressions := OLD.total_impressions;
+    NEW.total_clicks := OLD.total_clicks;
+    NEW.total_price := OLD.total_price;
+    NEW.currency := OLD.currency;
+    NEW.approved_by := OLD.approved_by;
+    NEW.approved_at := OLD.approved_at;
+    NEW.payment_verified_by := OLD.payment_verified_by;
+    NEW.payment_verified_at := OLD.payment_verified_at;
+    NEW.submitted_at := OLD.submitted_at;
+    NEW.rejection_reason := OLD.rejection_reason;
+  END IF;
+
+  IF NEW.target_url !~* '^https?://' THEN
+    RAISE EXCEPTION 'Campaign destination must use HTTP or HTTPS';
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
+
 -- Commercial inventory and fixed-price reservation metadata.
 ALTER TABLE public.banner_slots
   ADD COLUMN IF NOT EXISTS sales_enabled boolean NOT NULL DEFAULT false,
@@ -427,6 +483,10 @@ BEGIN
   END IF;
 
   v_duration := NEW.end_date - NEW.start_date + 1;
+  IF NOT v_slot.sales_enabled OR v_slot.price_per_day <= 0 THEN
+    RAISE EXCEPTION 'This placement has no active commercial price';
+  END IF;
+
   IF v_duration < v_slot.min_duration_days
      OR v_duration > v_slot.max_duration_days THEN
     RAISE EXCEPTION 'Booking duration is outside the permitted range';
@@ -453,16 +513,21 @@ BEGIN
     RAISE EXCEPTION 'The selected placement has reached its booking capacity';
   END IF;
 
-  IF TG_OP = 'INSERT' OR NEW.start_date IS DISTINCT FROM OLD.start_date
+  IF TG_OP = 'INSERT' THEN
+    NEW.price_snapshot := v_slot.price_per_day * v_duration;
+    NEW.currency := v_slot.currency;
+  ELSIF NEW.start_date IS DISTINCT FROM OLD.start_date
      OR NEW.end_date IS DISTINCT FROM OLD.end_date
-     OR NEW.page IS DISTINCT FROM OLD.page OR NEW.slot IS DISTINCT FROM OLD.slot
-     OR NEW.price_snapshot = 0 THEN
+     OR NEW.page IS DISTINCT FROM OLD.page
+     OR NEW.slot IS DISTINCT FROM OLD.slot THEN
     NEW.price_snapshot := v_slot.price_per_day * v_duration;
     NEW.currency := v_slot.currency;
   END IF;
 
   IF NEW.status = 'pending' THEN
-    NEW.hold_expires_at := coalesce(NEW.hold_expires_at, now() + interval '24 hours');
+    IF TG_OP = 'INSERT' OR NEW.hold_expires_at IS NULL OR NEW.hold_expires_at <= now() THEN
+      NEW.hold_expires_at := now() + interval '24 hours';
+    END IF;
   ELSE
     NEW.hold_expires_at := NULL;
   END IF;
