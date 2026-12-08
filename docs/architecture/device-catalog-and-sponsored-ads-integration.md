@@ -56,11 +56,11 @@ This file is the durable implementation ledger for the two agreed workstreams. U
 
 | Workstream | Step | Status | Acceptance evidence |
 |---|---|---|---|
-| Device catalogue | Inspect current product detail page, product types, and Supabase product schema | pending | Exact paths, fields, and route recorded |
-| Device catalogue | Add normalized optional spec types + source/provenance metadata | pending | Typecheck and null/missing-field tests |
-| Device catalogue | Integrate responsive detail sections into existing page | pending | Existing route and visual layout preserved; mobile/desktop checks |
-| Device catalogue | Add side-by-side comparison using normalized fields | pending | Missing values handled; no invented values |
-| Sponsored ads | Audit live table schema, RLS, policies, functions, and current call sites | pending | Read-only schema report; no production mutation |
+| Device catalogue | Inspect current product detail page, product types, and Supabase product schema | complete | `ProductPage` reads `items`; seller dashboard creates `items`; `items.phone_details` and `items.computer_details` already exist |
+| Device catalogue | Add normalized optional spec types + source/provenance metadata | coded | `src/types/device-specs.ts`; no external dataset imported; source URLs are displayed only when supplied in the record |
+| Device catalogue | Integrate responsive detail sections into existing page | coded | `ProductPage` now selects `phone_details` / `computer_details` and renders grouped responsive sections |
+| Device catalogue | Add side-by-side comparison using normalized fields | coded | `ProductComparison` renders all supplied specification entries; missing values are omitted |
+| Sponsored ads | Audit live table schema, RLS, policies, functions, and current call sites | complete | Read-only production schema/policy/index/trigger inspection; no production mutation |
 | Sponsored ads | Design non-destructive additive schema/migrations | pending | No DROP/RESET; explicit RLS/grants; migration reviewed |
 | Sponsored ads | Build advertiser campaign + booking flow | pending | Owner isolation and server-side validation tests |
 | Sponsored ads | Build admin review + manual payment confirmation + audit trail | pending | Only authorized admin can approve/confirm; history immutable |
@@ -78,11 +78,39 @@ This file is the durable implementation ledger for the two agreed workstreams. U
 6. Every implementation PR must update this ledger with completed steps, test outputs, changed paths, remaining risks, and the next concrete step.
 7. A feature is not “done” merely because files were committed; report separately what is coded, tested, deployed, and verified in production.
 
+
+## Work completed on the feature branch
+
+### Device details — code added, awaiting CI
+- `.migration-backup/src/types/device-specs.ts`: normalizes flat and nested specification data into groups and labels, safely omitting unknown/empty values.
+- `.migration-backup/src/components/products/DeviceSpecifications.tsx`: responsive grouped specification presentation, with optional source links when provenance is included in the record.
+- `.migration-backup/src/components/pages/ProductPage.tsx`: now requests `phone_details` and `computer_details` from the existing `items` row and displays them for phones, donor phones, and computers.
+- `.migration-backup/src/components/dashboards/CreateItemForm.tsx`: seller-facing optional technical fields now save to the existing JSONB fields. Unknown specifications are left blank; no data is fabricated.
+- `.migration-backup/src/components/ProductComparison.tsx`: displays all supplied device specification fields rather than a short fixed list.
+- `.migration-backup/src/types/supabase.ts`: aligned generated `items` Row/Insert/Update types with the already-existing production JSONB fields.
+- No Supabase migration or production data change was needed for this device work.
+- A read-only sample query found one approved phone row and its `phone_details` value was empty. Existing ads therefore will not magically gain manufacturer specifications; sellers can now enter them, and any later manufacturer catalogue import must preserve source/region/variant provenance.
+- Important route distinction: the active seller dashboard's `CreateItemForm` writes to `items`, which `ProductPage` reads. A legacy `CreateListingForm` writes to a separate `listings` table; do not mix those models during this work.
+
+### Sponsored ads — production audit findings
+- `AdsManager` and admin `AdList` currently write/read the legacy `ads` table. They do not implement the selected fixed-price booking workflow.
+- `AdBanner`, `SidebarAd`, and `FooterAd` delegate to `AdPlaceholder`, which currently reads hard-coded `mockAds` through `AdsProvider`; impressions/clicks there are local React state only.
+- A second component, `BannerSlot`, queries `ad_bookings` joined to `ad_campaigns`, but the repository search found no live page callsite outside the component itself. It logs events directly from the browser.
+- `src/lib/supabase/ads.ts` selects active bookings/campaigns without checking `payment_status = 'verified'`; its public event insert has no event idempotency token.
+- Production RLS is enabled on the ad tables, but the current public policies are insufficient for a paid delivery system:
+  - `ad_campaigns_public_read` checks approved/active status, not verified payment.
+  - `ad_bookings_public_read` exposes booking rows for approved/active campaigns.
+  - `ad_events_track` permits public impression/click inserts based only on event type; a rate-limit trigger exists but does not prove booking/payment eligibility or prevent replay.
+- Production indexes include primary keys and ordinary lookup indexes, but no exclusion/unique constraint prevents overlapping bookings for a slot/date range.
+- `banner_slots` has no explicit exclusive/non-exclusive flag or pricing/capacity fields. `ad_campaigns` has no trusted fixed-price total, approval actor/time, or payment-verification actor/time. `ad_bookings` has no inventory foreign key or hold-expiry mechanism.
+- `increment_ad_click` and `increment_ad_impression` are SECURITY DEFINER with public grants and are rate-limited; do not revoke them until all ordinary-ad call sites are traced and a compatible replacement exists.
+- Decision: keep the existing wrappers and ordinary-ad/AdSense paths visually unchanged. Build the paid workflow on the existing campaign/booking domain with additive, non-destructive schema changes and a server-authoritative eligibility endpoint. Do not reuse `mockAds`, do not mark any ad paid in the client, and do not use CPM billing yet.
+
 ## Current status
 
 - [x] Candidate projects and licenses reviewed.
 - [x] Compatibility risks recorded.
-- [ ] Existing phone detail page and schema fully mapped.
-- [ ] Device detail implementation.
-- [ ] Sponsored ads implementation.
+- [x] Existing phone detail page and schema fully mapped.
+- [x] Device detail implementation (code; CI still pending).
+- [ ] Sponsored ads implementation (audit complete; implementation not started).
 - [ ] Automated tests and production verification.
