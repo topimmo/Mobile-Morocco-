@@ -40,7 +40,9 @@ CREATE OR REPLACE FUNCTION private.consume_commercial_ad_event_rate_bucket(
 ) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS '
-DECLARE v_hit integer;
+DECLARE
+  v_hit integer;
+  v_allowed boolean;
 BEGIN
   INSERT INTO private.commercial_ad_event_rate_buckets(ip_hash, scope, bucket_start, hit_count)
   VALUES (p_ip_hash, p_scope, p_bucket_start, 1)
@@ -48,7 +50,14 @@ BEGIN
   DO UPDATE SET hit_count = private.commercial_ad_event_rate_buckets.hit_count + 1
   WHERE private.commercial_ad_event_rate_buckets.hit_count < p_limit
   RETURNING hit_count INTO v_hit;
-  RETURN FOUND;
+  v_allowed := FOUND;
+
+  IF random() < 0.01 THEN
+    DELETE FROM private.commercial_ad_event_rate_buckets
+    WHERE bucket_start < clock_timestamp() - interval ''2 hours'';
+  END IF;
+
+  RETURN v_allowed;
 END;
 ';
 REVOKE ALL ON FUNCTION private.consume_commercial_ad_event_rate_bucket(text, text, integer, timestamptz) FROM PUBLIC, anon, authenticated;
