@@ -269,6 +269,9 @@ BEGIN
   END IF;
 
   IF TG_OP = 'INSERT' THEN
+    IF NOT private.consume_public_write_limit('paid_campaign_create', NEW.advertiser_id, 5, 3600) THEN
+      RAISE EXCEPTION 'Too many campaign drafts. Please try again later.';
+    END IF;
     NEW.status := 'draft';
     NEW.payment_status := 'pending';
     NEW.payment_method := 'manual';
@@ -548,6 +551,21 @@ BEGIN
   IF v_duration < v_slot.min_duration_days
      OR v_duration > v_slot.max_duration_days THEN
     RAISE EXCEPTION 'Booking duration is outside the permitted range';
+  END IF;
+
+  IF NEW.status = 'pending' AND NOT public.is_admin() THEN
+    IF (
+      SELECT count(*)
+      FROM public.ad_bookings AS pending_booking
+      JOIN public.ad_campaigns AS pending_campaign
+        ON pending_campaign.id = pending_booking.campaign_id
+      WHERE pending_campaign.advertiser_id = v_campaign.advertiser_id
+        AND pending_booking.status = 'pending'
+        AND pending_booking.hold_expires_at > now()
+        AND pending_booking.id IS DISTINCT FROM NEW.id
+    ) >= 3 THEN
+      RAISE EXCEPTION 'You already have three active unpaid booking holds';
+    END IF;
   END IF;
 
   -- Serialize reservations per placement to prevent concurrent overbooking.
