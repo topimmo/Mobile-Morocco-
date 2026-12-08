@@ -89,6 +89,7 @@ This file is the durable implementation ledger for the two agreed workstreams. U
 - `.migration-backup/src/components/ProductComparison.tsx`: displays all supplied device specification fields rather than a short fixed list.
 - `.migration-backup/src/types/supabase.ts`: aligned generated `items` Row/Insert/Update types with the already-existing production JSONB fields.
 - No Supabase migration or production data change was needed for this device work.
+- Vercel preview deployment for code commit `43aaef5a0a516187d51927f7bee4d6d2e323697e` reached READY; `tsc && vite build` passed and preview root returned HTTP 200. The later branch commits after this code commit only changed documentation. Browser E2E tests are still pending; the GitHub Actions run failed before executing any steps and exposed no job logs.
 - A read-only sample query found one approved phone row and its `phone_details` value was empty. Existing ads therefore will not magically gain manufacturer specifications; sellers can now enter them, and any later manufacturer catalogue import must preserve source/region/variant provenance.
 - Important route distinction: the active seller dashboard's `CreateItemForm` writes to `items`, which `ProductPage` reads. A legacy `CreateListingForm` writes to a separate `listings` table; do not mix those models during this work.
 
@@ -109,11 +110,13 @@ This file is the durable implementation ledger for the two agreed workstreams. U
 - The `getActiveBanner` helper now has a client-side defense-in-depth filter for `campaign.status = active` and `payment_status = verified`, and its select list omits payment proof fields. This is not a security boundary; the RLS/public serving path still needs a server-side RPC and policy hardening before this component can be used for production delivery.
 - Decision: keep the existing wrappers and ordinary-ad/AdSense paths visually unchanged. Build the paid workflow on the existing campaign/booking domain with additive, non-destructive schema changes and a server-authoritative eligibility endpoint. Do not reuse `mockAds`, do not mark any ad paid in the client, and do not use CPM billing yet.
 
+See also the detailed paid-campaign schema and workflow plan in [`docs/advertising/paid-campaign-system-design.md`](../advertising/paid-campaign-system-design.md).
+
 ## Current status
 
 - [x] Candidate projects and licenses reviewed.
 - [x] Compatibility risks recorded.
 - [x] Existing phone detail page and schema fully mapped.
-- [x] Device detail implementation (code; CI still pending).
+- [x] Device detail implementation (Vercel TypeScript + production build passed; browser E2E pending).
 - [ ] Sponsored ads implementation (audit complete; a client-side paid-status guard was added, but server-side enforcement and workflows are not built).
-- [ ] Automated tests and production verification.
+- [ ] Browser E2E tests and production verification.
