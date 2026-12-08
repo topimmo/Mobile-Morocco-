@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Plus, RefreshCw, Trash2, Megaphone } from 'lucide-react';
+import { ImagePlus, RefreshCw, Upload, Megaphone } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -8,73 +8,302 @@ import { Label } from '@/components/ui/label';
 import { toast } from '@/components/ui/use-toast';
 
 interface Props { language: 'ar' | 'fr' }
-type AdRow = { id: string; title: string; image_url: string; link_url: string; placement: string; start_date: string; end_date: string; is_active: boolean | null; impressions: number | null; clicks: number | null };
+type Inventory = {
+  id: string;
+  page: string;
+  slot: string;
+  desktop_sizes: string[];
+  mobile_sizes: string[];
+  price_per_day: number;
+  currency: string;
+  is_exclusive: boolean;
+  capacity: number;
+  min_duration_days: number;
+  max_duration_days: number;
+};
+type Campaign = {
+  id: string;
+  title: string;
+  description: string | null;
+  target_url: string;
+  slot: string;
+  start_date: string;
+  end_date: string;
+  status: string;
+  payment_status: string;
+  total_price: number;
+  currency: string;
+  payment_proof_url: string | null;
+  created_at: string;
+  booking?: { status: string } | null;
+};
+
+const todayInMorocco = () =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca' }).format(new Date());
+
+const statusText = (value: string, ar: boolean) => {
+  const labels: Record<string, [string, string]> = {
+    draft: ['مسودة', 'Brouillon'],
+    submitted: ['مرسلة', 'Soumise'],
+    pending_review: ['قيد المراجعة', 'En révision'],
+    approved: ['موافق عليها', 'Approuvée'],
+    active: ['نشطة', 'Active'],
+    rejected: ['مرفوضة', 'Rejetée'],
+    paused: ['متوقفة', 'En pause'],
+    expired: ['منتهية', 'Expirée'],
+    completed: ['مكتملة', 'Terminée'],
+    pending: ['في انتظار تأكيد الحجز', 'Réservation en attente'],
+    confirmed: ['الحجز مؤكد', 'Réservation confirmée'],
+    uploaded: ['تم إرسال إثبات الأداء', 'Preuve envoyée'],
+    verified: ['الأداء مؤكد', 'Paiement vérifié'],
+  };
+  return labels[value]?.[ar ? 0 : 1] || value;
+};
 
 export function AdsManager({ language }: Props) {
   const { user } = useAuth();
   const ar = language === 'ar';
-  const [ads, setAds] = useState<AdRow[]>([]);
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [inventory, setInventory] = useState<Inventory[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
-  const today = new Date().toISOString().slice(0, 10);
-  const later = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
-  const [form, setForm] = useState({ title: '', image_url: '', link_url: '', placement: 'header', start_date: today, end_date: later });
+  const [creative, setCreative] = useState<File | null>(null);
+  const [proofFiles, setProofFiles] = useState<Record<string, File | null>>({});
+  const today = todayInMorocco();
+  const [form, setForm] = useState({
+    title: '',
+    description: '',
+    target_url: '',
+    inventory_id: '',
+    start_date: today,
+    end_date: today,
+  });
+
+  const selectedInventory = inventory.find(item => item.id === form.inventory_id);
+  const duration = form.start_date && form.end_date
+    ? Math.floor((Date.parse(`${form.end_date}T00:00:00Z`) - Date.parse(`${form.start_date}T00:00:00Z`)) / 86400000) + 1
+    : 0;
+  const estimate = selectedInventory && duration > 0
+    ? selectedInventory.price_per_day * duration
+    : 0;
 
   const load = useCallback(async () => {
-    if (!user?.id) { setAds([]); setLoading(false); return; }
+    if (!user?.id) { setCampaigns([]); setInventory([]); setLoading(false); return; }
     setLoading(true);
-    const { data, error } = await supabase.from('ads').select('id,title,image_url,link_url,placement,start_date,end_date,is_active,impressions,clicks').eq('advertiser_id', user.id).order('created_at', { ascending: false });
-    if (error) { console.error('Advertiser ads load failed:', error); setAds([]); toast({ title: ar ? 'تعذر تحميل الإعلانات' : 'Impossible de charger les annonces', variant: 'destructive' }); }
-    else setAds((data || []) as AdRow[]);
+    const [campaignResult, inventoryResult] = await Promise.all([
+      supabase.from('ad_campaigns')
+        .select('id,title,description,target_url,slot,start_date,end_date,status,payment_status,total_price,currency,payment_proof_url,created_at,booking:ad_bookings(status)')
+        .eq('advertiser_id', user.id)
+        .order('created_at', { ascending: false }),
+      supabase.from('banner_slots')
+        .select('id,page,slot,desktop_sizes,mobile_sizes,price_per_day,currency,is_exclusive,capacity,min_duration_days,max_duration_days')
+        .eq('is_active', true)
+        .eq('sales_enabled', true)
+        .order('page')
+        .order('slot'),
+    ]);
+    if (campaignResult.error) {
+      console.error('Paid campaign load failed:', campaignResult.error);
+      setCampaigns([]);
+      toast({ title: ar ? 'تعذر تحميل الحملات' : 'Impossible de charger les campagnes', variant: 'destructive' });
+    } else {
+      setCampaigns((campaignResult.data || []) as unknown as Campaign[]);
+    }
+    if (inventoryResult.error) {
+      console.error('Ad inventory load failed:', inventoryResult.error);
+      setInventory([]);
+    } else {
+      setInventory((inventoryResult.data || []) as Inventory[]);
+    }
     setLoading(false);
   }, [user?.id, ar]);
 
   useEffect(() => { void load(); }, [load]);
 
-  const create = async (event: React.FormEvent) => {
+  const createCampaign = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!user?.id) return;
-    if (!form.title.trim() || !form.image_url.trim() || !form.link_url.trim() || form.end_date < form.start_date) {
-      toast({ title: ar ? 'تحقق من البيانات والتواريخ المدخلة' : 'Vérifiez les informations et les dates', variant: 'destructive' });
+    if (!user?.id || !selectedInventory) return;
+    if (!form.title.trim() || !/^https?:\/\//i.test(form.target_url) || !creative) {
+      toast({ title: ar ? 'أدخل العنوان والرابط وارفع صورة الإعلان' : 'Ajoutez un titre, une URL et une image', variant: 'destructive' });
       return;
     }
+    if (duration < selectedInventory.min_duration_days || duration > selectedInventory.max_duration_days || form.end_date < form.start_date) {
+      toast({ title: ar ? 'مدة الحجز خارج الحدود المسموحة' : 'La durée choisie n’est pas autorisée', variant: 'destructive' });
+      return;
+    }
+
     setSaving(true);
-    const { error } = await supabase.from('ads').insert({ advertiser_id: user.id, title: form.title.trim(), image_url: form.image_url.trim(), link_url: form.link_url.trim(), placement: form.placement, start_date: form.start_date, end_date: form.end_date, is_active: false });
-    setSaving(false);
-    if (error) { console.error('Ad creation failed:', error); toast({ title: ar ? 'تعذر إرسال الإعلان. تحقق من صلاحيات الحساب.' : 'Impossible de soumettre l’annonce. Vérifiez les autorisations.', variant: 'destructive' }); return; }
-    toast({ title: ar ? 'تم إرسال الإعلان، وهو غير نشط إلى حين المراجعة.' : 'Annonce envoyée. Elle reste inactive jusqu’à validation.' });
-    setShowForm(false);
-    setForm({ title: '', image_url: '', link_url: '', placement: 'header', start_date: today, end_date: later });
+    try {
+      const { data: campaign, error: createError } = await supabase.from('ad_campaigns').insert({
+        advertiser_id: user.id,
+        title: form.title.trim(),
+        description: form.description.trim() || null,
+        target_url: form.target_url.trim(),
+        slot: selectedInventory.slot,
+        duration_days: duration,
+        start_date: form.start_date,
+        end_date: form.end_date,
+        status: 'draft',
+        payment_status: 'pending',
+      }).select('id').single();
+      if (createError || !campaign) throw createError || new Error('Campaign could not be created');
+
+      const extension = creative.name.split('.').pop()?.toLowerCase() || 'jpg';
+      const creativePath = `${user.id}/${campaign.id}/${crypto.randomUUID()}.${extension}`;
+      const { error: uploadError } = await supabase.storage.from('ad-creatives').upload(creativePath, creative, {
+        contentType: creative.type,
+        upsert: false,
+      });
+      if (uploadError) throw uploadError;
+      const { data: publicCreative } = supabase.storage.from('ad-creatives').getPublicUrl(creativePath);
+
+      const { error: creativeUpdateError } = await supabase.from('ad_campaigns').update({
+        banner_desktop_url: publicCreative.publicUrl,
+        banner_mobile_url: publicCreative.publicUrl,
+      }).eq('id', campaign.id);
+      if (creativeUpdateError) throw creativeUpdateError;
+
+      const { error: bookingError } = await supabase.from('ad_bookings').insert({
+        campaign_id: campaign.id,
+        page: selectedInventory.page,
+        slot: selectedInventory.slot,
+        start_date: form.start_date,
+        end_date: form.end_date,
+        status: 'pending',
+      });
+      if (bookingError) throw bookingError;
+
+      const { error: submitError } = await supabase.from('ad_campaigns').update({
+        status: 'submitted',
+      }).eq('id', campaign.id);
+      if (submitError) throw submitError;
+
+      toast({ title: ar ? 'تم إرسال الحملة للمراجعة' : 'Campagne envoyée pour validation' });
+      setShowForm(false);
+      setCreative(null);
+      setForm({ title: '', description: '', target_url: '', inventory_id: '', start_date: today, end_date: today });
+      await load();
+    } catch (error: any) {
+      console.error('Paid campaign creation failed:', error);
+      toast({
+        title: ar ? 'تعذر إنشاء الحملة' : 'Impossible de créer la campagne',
+        description: error?.message || undefined,
+        variant: 'destructive',
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const uploadPaymentProof = async (campaign: Campaign) => {
+    const file = proofFiles[campaign.id];
+    if (!user?.id || !file) return;
+    const extension = file.name.split('.').pop()?.toLowerCase() || 'pdf';
+    const path = `${user.id}/${campaign.id}/${crypto.randomUUID()}.${extension}`;
+    const { error: uploadError } = await supabase.storage.from('ad-payment-proofs').upload(path, file, {
+      contentType: file.type,
+      upsert: false,
+    });
+    if (uploadError) {
+      toast({ title: ar ? 'تعذر رفع إثبات الأداء' : 'Échec du téléversement', description: uploadError.message, variant: 'destructive' });
+      return;
+    }
+    const { error } = await supabase.from('ad_campaigns').update({
+      payment_proof_url: path,
+      payment_status: 'uploaded',
+      payment_method: 'manual',
+    }).eq('id', campaign.id).eq('advertiser_id', user.id);
+    if (error) {
+      toast({ title: ar ? 'تعذر حفظ إثبات الأداء' : 'Impossible d’enregistrer la preuve', description: error.message, variant: 'destructive' });
+      return;
+    }
+    toast({ title: ar ? 'تم إرسال إثبات الأداء للإدارة' : 'Preuve envoyée à l’administration' });
+    setProofFiles(current => ({ ...current, [campaign.id]: null }));
     await load();
   };
 
-  const remove = async (id: string) => {
-    const { error } = await supabase.from('ads').delete().eq('id', id).eq('advertiser_id', user?.id || '');
-    if (error) { toast({ title: ar ? 'تعذر حذف الإعلان' : 'Impossible de supprimer l’annonce', variant: 'destructive' }); return; }
-    setAds(current => current.filter(ad => ad.id !== id));
-  };
-
-  const placementLabel = (value: string) => ({ header: ar ? 'أعلى الصفحة' : 'En-tête', home_middle: ar ? 'وسط الرئيسية' : 'Accueil - milieu', footer: ar ? 'أسفل الصفحة' : 'Pied de page', sidebar: ar ? 'الشريط الجانبي' : 'Barre latérale', between_listings: ar ? 'بين الإعلانات' : 'Entre les annonces' }[value] || value);
-
   return (
     <section className="space-y-5" dir={ar ? 'rtl' : 'ltr'}>
-      <div className="flex items-center justify-between gap-3"><div><h2 className={`text-xl font-semibold ${ar ? 'font-tajawal' : ''}`}>{ar ? 'إعلاناتي' : 'Mes annonces'}</h2><p className="text-sm text-muted-foreground">{ar ? 'تابع إعلاناتك وأرسل إعلاناً جديداً للمراجعة.' : 'Suivez vos annonces et soumettez-en une nouvelle pour validation.'}</p></div><div className="flex gap-2"><Button variant="outline" size="icon" onClick={() => void load()} disabled={loading}><RefreshCw className="h-4 w-4" /></Button><Button onClick={() => setShowForm(v => !v)}><Plus className="h-4 w-4 mr-2" />{ar ? 'إعلان جديد' : 'Nouvelle annonce'}</Button></div></div>
-      {showForm && <form onSubmit={create} className="glass-card rounded-xl p-5 space-y-4">
-        <div className="grid md:grid-cols-2 gap-4">
-          <div className="space-y-2"><Label>{ar ? 'عنوان الإعلان *' : 'Titre *'}</Label><Input required value={form.title} onChange={e => setForm(v => ({ ...v, title: e.target.value }))} /></div>
-          <div className="space-y-2"><Label>{ar ? 'رابط صورة الإعلان *' : 'URL de l’image *'}</Label><Input type="url" required value={form.image_url} onChange={e => setForm(v => ({ ...v, image_url: e.target.value }))} /></div>
-          <div className="space-y-2"><Label>{ar ? 'رابط الوجهة *' : 'Lien de destination *'}</Label><Input type="url" required value={form.link_url} onChange={e => setForm(v => ({ ...v, link_url: e.target.value }))} /></div>
-          <div className="space-y-2"><Label>{ar ? 'موضع الإعلان' : 'Emplacement'}</Label><select className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm" value={form.placement} onChange={e => setForm(v => ({ ...v, placement: e.target.value }))}><option value="header">{placementLabel('header')}</option><option value="home_middle">{placementLabel('home_middle')}</option><option value="footer">{placementLabel('footer')}</option><option value="sidebar">{placementLabel('sidebar')}</option><option value="between_listings">{placementLabel('between_listings')}</option></select></div>
-          <div className="space-y-2"><Label>{ar ? 'تاريخ البداية' : 'Date de début'}</Label><Input type="date" required min={today} value={form.start_date} onChange={e => setForm(v => ({ ...v, start_date: e.target.value }))} /></div>
-          <div className="space-y-2"><Label>{ar ? 'تاريخ النهاية' : 'Date de fin'}</Label><Input type="date" required min={form.start_date} value={form.end_date} onChange={e => setForm(v => ({ ...v, end_date: e.target.value }))} /></div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className={`text-xl font-semibold ${ar ? 'font-tajawal' : ''}`}>{ar ? 'الحملات الممولة' : 'Campagnes sponsorisées'}</h2>
+          <p className="text-sm text-muted-foreground">{ar ? 'احجز مساحة موجودة، أرسل التصميم، ثم أرفق إثبات الأداء اليدوي.' : 'Réservez un emplacement existant, envoyez votre création puis ajoutez la preuve du paiement manuel.'}</p>
         </div>
-        <div className="flex gap-2"><Button type="submit" disabled={saving}>{saving ? (ar ? 'جارٍ الإرسال...' : 'Envoi...') : (ar ? 'إرسال للمراجعة' : 'Soumettre')}</Button><Button type="button" variant="outline" onClick={() => setShowForm(false)}>{ar ? 'إلغاء' : 'Annuler'}</Button></div>
-        <p className="text-xs text-muted-foreground">{ar ? 'سيبقى الإعلان غير نشط إلى أن تتم مراجعته من الإدارة.' : 'L’annonce restera inactive jusqu’à sa validation par l’administration.'}</p>
-      </form>}
-      {loading ? <p className="py-8 text-center text-muted-foreground">{ar ? 'جارٍ تحميل الإعلانات...' : 'Chargement des annonces...'}</p>
-      : ads.length === 0 ? <div className="glass-card rounded-xl p-10 text-center"><Megaphone className="h-9 w-9 mx-auto mb-3 text-muted-foreground" /><p>{ar ? 'لا توجد إعلانات مرتبطة بحسابك.' : 'Aucune annonce associée à votre compte.'}</p></div>
-      : <div className="grid md:grid-cols-2 gap-4">{ads.map(ad => <article key={ad.id} className="glass-card rounded-xl p-5 space-y-3"><div className="flex items-start gap-3"><img src={ad.image_url} alt="" className="w-20 h-16 rounded-md object-cover" /><div className="min-w-0 flex-1"><h3 className="font-semibold truncate">{ad.title}</h3><p className="text-xs text-muted-foreground">{placementLabel(ad.placement)}</p><span className="text-xs">{ad.is_active ? (ar ? 'نشط' : 'Actif') : (ar ? 'غير نشط / قيد المراجعة' : 'Inactif / en attente')}</span></div><Button variant="ghost" size="icon" onClick={() => void remove(ad.id)} aria-label={ar ? 'حذف الإعلان' : 'Supprimer'}><Trash2 className="h-4 w-4 text-destructive" /></Button></div><div className="flex gap-5 text-sm text-muted-foreground"><span>{ar ? 'المشاهدات' : 'Impressions'}: {ad.impressions || 0}</span><span>{ar ? 'النقرات' : 'Clics'}: {ad.clicks || 0}</span></div><p className="text-xs text-muted-foreground">{new Date(ad.start_date).toLocaleDateString(ar ? 'ar-MA' : 'fr-FR')} – {new Date(ad.end_date).toLocaleDateString(ar ? 'ar-MA' : 'fr-FR')}</p></article>)}</div>}
+        <div className="flex gap-2">
+          <Button variant="outline" size="icon" onClick={() => void load()} disabled={loading}><RefreshCw className="h-4 w-4" /></Button>
+          <Button onClick={() => setShowForm(value => !value)} disabled={inventory.length === 0}><ImagePlus className="h-4 w-4 mr-2" />{ar ? 'حملة جديدة' : 'Nouvelle campagne'}</Button>
+        </div>
+      </div>
+
+      {inventory.length === 0 && !loading && (
+        <div className="rounded-xl border border-border p-4 text-sm text-muted-foreground">
+          {ar ? 'لا توجد مساحات متاحة للبيع حالياً. ستظهر هنا بعد أن تفعّل الإدارة المساحات الموجودة وتحدد أسعارها.' : 'Aucun emplacement n’est actuellement ouvert à la vente. Ils apparaîtront ici lorsque l’administration aura activé les emplacements existants et défini leurs tarifs.'}
+        </div>
+      )}
+
+      {showForm && (
+        <form onSubmit={createCampaign} className="rounded-xl border border-border p-5 space-y-4">
+          <div className="grid md:grid-cols-2 gap-4">
+            <div className="space-y-2"><Label>{ar ? 'عنوان الحملة' : 'Titre de la campagne'}</Label><Input required maxLength={100} value={form.title} onChange={e => setForm(v => ({ ...v, title: e.target.value }))} /></div>
+            <div className="space-y-2"><Label>{ar ? 'رابط الوجهة' : 'URL de destination'}</Label><Input required type="url" placeholder="https://" value={form.target_url} onChange={e => setForm(v => ({ ...v, target_url: e.target.value }))} /></div>
+            <div className="space-y-2 md:col-span-2"><Label>{ar ? 'وصف مختصر (اختياري)' : 'Description (facultative)'}</Label><Input maxLength={300} value={form.description} onChange={e => setForm(v => ({ ...v, description: e.target.value }))} /></div>
+            <div className="space-y-2 md:col-span-2">
+              <Label>{ar ? 'المساحة الإعلانية' : 'Emplacement publicitaire'}</Label>
+              <select required className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm" value={form.inventory_id} onChange={e => setForm(v => ({ ...v, inventory_id: e.target.value }))}>
+                <option value="">{ar ? 'اختر مساحة متاحة' : 'Choisir un emplacement'}</option>
+                {inventory.map(item => (
+                  <option key={item.id} value={item.id}>
+                    {item.page} / {item.slot} — {item.price_per_day} {item.currency}/{ar ? 'اليوم' : 'jour'} — {item.is_exclusive ? (ar ? 'حصرية' : 'Exclusif') : (ar ? `مشتركة (سعة ${item.capacity})` : `Partagé (capacité ${item.capacity})`)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-2"><Label>{ar ? 'تاريخ البداية' : 'Date de début'}</Label><Input type="date" required min={today} value={form.start_date} onChange={e => setForm(v => ({ ...v, start_date: e.target.value, end_date: e.target.value > v.end_date ? e.target.value : v.end_date }))} /></div>
+            <div className="space-y-2"><Label>{ar ? 'تاريخ النهاية' : 'Date de fin'}</Label><Input type="date" required min={form.start_date} value={form.end_date} onChange={e => setForm(v => ({ ...v, end_date: e.target.value }))} /></div>
+            <div className="space-y-2 md:col-span-2">
+              <Label>{ar ? 'صورة الإعلان (JPG / PNG / WebP، حتى 5MB)' : 'Image publicitaire (JPG / PNG / WebP, 5 Mo max)'}</Label>
+              <Input type="file" accept="image/jpeg,image/png,image/webp" required onChange={e => setCreative(e.target.files?.[0] || null)} />
+            </div>
+          </div>
+          {selectedInventory && (
+            <div className="rounded-lg bg-muted/50 p-3 text-sm">
+              <div className="flex justify-between"><span>{ar ? 'المدة' : 'Durée'}</span><strong>{duration} {ar ? 'يوم' : 'jours'}</strong></div>
+              <div className="flex justify-between"><span>{ar ? 'السعر الثابت التقديري' : 'Prix fixe estimé'}</span><strong>{estimate.toLocaleString()} {selectedInventory.currency}</strong></div>
+              <p className="text-xs text-muted-foreground mt-2">{ar ? 'يتم اعتماد السعر النهائي من قاعدة البيانات عند إنشاء الحجز. لا تُحتسب المشاهدات أو النقرات للفوترة.' : 'Le prix final est calculé côté base de données lors de la réservation. Les impressions et clics ne sont pas facturés.'}</p>
+            </div>
+          )}
+          <div className="flex gap-2">
+            <Button type="submit" disabled={saving || !selectedInventory || !creative}>{saving ? (ar ? 'جارٍ الإنشاء...' : 'Création...') : (ar ? 'إنشاء وإرسال للمراجعة' : 'Créer et soumettre')}</Button>
+            <Button type="button" variant="outline" onClick={() => setShowForm(false)}>{ar ? 'إلغاء' : 'Annuler'}</Button>
+          </div>
+        </form>
+      )}
+
+      {loading ? <p className="py-8 text-center text-muted-foreground">{ar ? 'جارٍ التحميل...' : 'Chargement...'}</p>
+        : campaigns.length === 0 ? <div className="rounded-xl border border-border p-10 text-center"><Megaphone className="h-9 w-9 mx-auto mb-3 text-muted-foreground" /><p>{ar ? 'لا توجد حملات بعد.' : 'Aucune campagne pour le moment.'}</p></div>
+        : <div className="grid md:grid-cols-2 gap-4">
+          {campaigns.map(campaign => (
+            <article key={campaign.id} className="rounded-xl border border-border p-5 space-y-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0"><h3 className="font-semibold truncate">{campaign.title}</h3><p className="text-xs text-muted-foreground">{campaign.slot} · {campaign.start_date} → {campaign.end_date}</p></div>
+                <span className="text-xs rounded-full bg-muted px-2 py-1">{statusText(campaign.status, ar)}</span>
+              </div>
+              <div className="grid grid-cols-2 gap-3 text-sm">
+                <div><p className="text-muted-foreground">{ar ? 'المبلغ' : 'Montant'}</p><strong>{Number(campaign.total_price || 0).toLocaleString()} {campaign.currency || 'MAD'}</strong></div>
+                <div><p className="text-muted-foreground">{ar ? 'الأداء' : 'Paiement'}</p><strong>{statusText(campaign.payment_status, ar)}</strong></div>
+              </div>
+              {campaign.booking?.status && <p className="text-xs text-muted-foreground">{statusText(campaign.booking.status, ar)}</p>}
+              {campaign.payment_status !== 'verified' && campaign.status !== 'rejected' && (
+                <div className="space-y-2 border-t border-border pt-3">
+                  <Label>{ar ? 'إرسال إثبات الأداء اليدوي' : 'Envoyer la preuve du paiement manuel'}</Label>
+                  <Input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={e => setProofFiles(current => ({ ...current, [campaign.id]: e.target.files?.[0] || null }))} />
+                  <Button size="sm" variant="outline" disabled={!proofFiles[campaign.id]} onClick={() => void uploadPaymentProof(campaign)}><Upload className="h-4 w-4 mr-2" />{ar ? 'إرسال الإثبات' : 'Envoyer la preuve'}</Button>
+                </div>
+              )}
+            </article>
+          ))}
+        </div>}
     </section>
   );
 }
