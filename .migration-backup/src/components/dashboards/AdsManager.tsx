@@ -130,7 +130,7 @@ export function AdsManager({ language }: Props) {
   const createCampaign = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!user?.id || !selectedInventory) return;
-    if (!form.title.trim() || !/^https?:\/\//i.test(form.target_url) || !creative) {
+    if (!form.title.trim() || !/^https?:\/\//i.test(form.target_url) || !creative || creative.size > 5 * 1024 * 1024 || !['image/jpeg', 'image/png', 'image/webp'].includes(creative.type)) {
       toast({ title: ar ? 'أدخل العنوان والرابط وارفع صورة الإعلان' : 'Ajoutez un titre, une URL et une image', variant: 'destructive' });
       return;
     }
@@ -140,6 +140,9 @@ export function AdsManager({ language }: Props) {
     }
 
     setSaving(true);
+    let createdCampaignId: string | null = null;
+    let uploadedCreativePath: string | null = null;
+    let bookingCreated = false;
     try {
       const { data: campaign, error: createError } = await supabase.from('ad_campaigns').insert({
         advertiser_id: user.id,
@@ -154,9 +157,11 @@ export function AdsManager({ language }: Props) {
         payment_status: 'pending',
       }).select('id').single();
       if (createError || !campaign) throw createError || new Error('Campaign could not be created');
+      createdCampaignId = campaign.id;
 
       const extension = creative.name.split('.').pop()?.toLowerCase() || 'jpg';
       const creativePath = `${user.id}/${campaign.id}/${crypto.randomUUID()}.${extension}`;
+      uploadedCreativePath = creativePath;
       const { error: uploadError } = await supabase.storage.from('ad-creatives').upload(creativePath, creative, {
         contentType: creative.type,
         upsert: false,
@@ -179,6 +184,7 @@ export function AdsManager({ language }: Props) {
         status: 'pending',
       });
       if (bookingError) throw bookingError;
+      bookingCreated = true;
 
       const { error: submitError } = await supabase.from('ad_campaigns').update({
         status: 'submitted',
@@ -192,6 +198,10 @@ export function AdsManager({ language }: Props) {
       await load();
     } catch (error: any) {
       console.error('Paid campaign creation failed:', error);
+      if (createdCampaignId && !bookingCreated) {
+        await supabase.from('ad_campaigns').delete().eq('id', createdCampaignId).eq('advertiser_id', user.id);
+        if (uploadedCreativePath) await supabase.storage.from('ad-creatives').remove([uploadedCreativePath]);
+      }
       toast({
         title: ar ? 'تعذر إنشاء الحملة' : 'Impossible de créer la campagne',
         description: error?.message || undefined,
