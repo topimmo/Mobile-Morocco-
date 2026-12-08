@@ -101,9 +101,9 @@ export const getAdminStats = async (): Promise<AdminStats> => {
       // Total campaigns
       supabase.from('ad_campaigns').select('id', { count: 'exact', head: true }),
       // Pending campaigns
-      supabase.from('ad_campaigns').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+      supabase.from('ad_campaigns').select('id', { count: 'exact', head: true }).in('status', ['submitted', 'pending_review']),
       // Active campaigns
-      supabase.from('ad_campaigns').select('id', { count: 'exact', head: true }).eq('status', 'approved'),
+      supabase.from('ad_campaigns').select('id', { count: 'exact', head: true }).in('status', ['approved', 'active']),
       // Pending neighborhoods
       supabase.from('neighborhoods').select('id', { count: 'exact', head: true }).eq('is_verified', false),
     ]);
