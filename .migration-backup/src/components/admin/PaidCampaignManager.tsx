@@ -18,6 +18,7 @@ type CampaignRow = {
   payment_proof_url: string | null; advertiser_id: string; booking: BookingRow[] | BookingRow | null;
 };
 type AuditRow = { id: string; campaign_id: string | null; action: string; actor_id: string | null; created_at: string; details: Record<string, unknown> };
+type CreativeVersion = { campaign_id: string; title: string; target_url: string; banner_desktop_url: string | null; banner_mobile_url: string | null; created_at: string };
 
 interface Props { language: 'ar' | 'fr' }
 
@@ -26,6 +27,7 @@ export function PaidCampaignManager({ language }: Props) {
   const [inventory, setInventory] = useState<InventoryRow[]>([]);
   const [campaigns, setCampaigns] = useState<CampaignRow[]>([]);
   const [audit, setAudit] = useState<AuditRow[]>([]);
+  const [creativeHistory, setCreativeHistory] = useState<Record<string, CreativeVersion[]>>({});
   const [proofLinks, setProofLinks] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [savingSlot, setSavingSlot] = useState<string | null>(null);
@@ -50,14 +52,20 @@ export function PaidCampaignManager({ language }: Props) {
       setCampaigns([]);
     } else {
       const campaignRows = campaignResult.data || [];
-      const bookingResult = campaignRows.length
-        ? await supabase.from('ad_bookings').select('id,campaign_id,status,page,slot,start_date,end_date,price_snapshot,currency').in('campaign_id', campaignRows.map(row => row.id))
-        : { data: [], error: null };
+      const campaignIds = campaignRows.map(row => row.id);
+      const [bookingResult, creativeResult] = campaignIds.length
+        ? await Promise.all([
+            supabase.from('ad_bookings').select('id,campaign_id,status,page,slot,start_date,end_date,price_snapshot,currency').in('campaign_id', campaignIds),
+            supabase.from('ad_campaign_creatives').select('campaign_id,title,target_url,banner_desktop_url,banner_mobile_url,created_at').in('campaign_id', campaignIds).order('created_at', { ascending: false }),
+          ])
+        : [{ data: [], error: null }, { data: [], error: null }];
       const bookings = bookingResult.data || [];
+      const creatives = creativeResult.data || [];
       setCampaigns(campaignRows.map(row => ({
         ...row,
         booking: bookings.filter(booking => booking.campaign_id === row.id),
       })) as unknown as CampaignRow[]);
+      setCreativeHistory(Object.fromEntries(campaignIds.map(id => [id, creatives.filter(item => item.campaign_id === id)])));
     }
     if (auditResult.error) setAudit([]);
     else setAudit((auditResult.data || []) as unknown as AuditRow[]);
@@ -181,6 +189,7 @@ export function PaidCampaignManager({ language }: Props) {
               <p className="text-sm break-all">{campaign.target_url}</p>
               {booking && <p className="text-sm text-muted-foreground">{booking.page}/{booking.slot} · {booking.start_date} → {booking.end_date} · {Number(booking.price_snapshot).toLocaleString()} {booking.currency} · {text(booking.status)}</p>}
               {!booking && <p className="text-sm text-destructive">{ar ? 'لا يوجد حجز مرتبط بهذه الحملة' : 'Aucune réservation associée à cette campagne'}</p>}
+              {(creativeHistory[campaign.id] || []).length > 0 && <details className="text-xs text-muted-foreground"><summary className="cursor-pointer">{ar ? 'سجل نسخ التصميم' : 'Historique des créations'} ({creativeHistory[campaign.id].length})</summary><div className="mt-2 space-y-1">{creativeHistory[campaign.id].map((version, index) => <p key={version.created_at + index}>{new Date(version.created_at).toLocaleString(ar ? 'ar-MA' : 'fr-FR')} · {version.title}</p>)}</div></details>}
               <div className="flex flex-wrap gap-2">
                 {campaign.payment_proof_url && <Button size="sm" variant="outline" onClick={() => void openProof(campaign)}><ExternalLink className="h-4 w-4 mr-1" />{ar ? 'عرض إثبات الأداء' : 'Voir la preuve'}</Button>}
                 {booking?.status === 'confirmed' && campaign.status !== 'approved' && campaign.status !== 'active' && campaign.status !== 'rejected' && <Button size="sm" onClick={() => void updateCampaign(campaign, { status: 'approved' }, ar ? 'تمت الموافقة على الحملة' : 'Campagne approuvée')} disabled={working === campaign.id}><Check className="h-4 w-4 mr-1" />{ar ? 'الموافقة على التصميم' : 'Approuver la création'}</Button>}
