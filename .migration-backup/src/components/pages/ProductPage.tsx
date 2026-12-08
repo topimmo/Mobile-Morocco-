@@ -134,7 +134,7 @@ export function ProductPage() {
         postedDate: item.created_at ? new Date(item.created_at).toLocaleDateString('fr-MA') : '—',
         description: item.description_fr || item.description_ar || 'Aucune description disponible.',
         specs,
-        deviceDetails: item.item_type === 'phone' ? item.phone_details : item.item_type === 'computer' ? item.computer_details : null,
+        deviceDetails: (item.item_type === 'phone' || item.item_type === 'donor_phone') ? item.phone_details : item.item_type === 'computer' ? item.computer_details : null,
         location,
         categoryPath: mapCategory(item.item_type),
         seller: {
@@ -306,7 +306,7 @@ export function ProductPage() {
             <div className="glass-card rounded-xl p-6 border border-[#E7E2D9] grid grid-cols-1 md:grid-cols-2 gap-3">
               {listing.specs.map((spec,index)=><div key={index} className="flex justify-between gap-3 py-2 border-b border-[#E7E2D9]"><span className="text-muted-foreground">{spec.label}</span><span className="font-medium text-right">{spec.value}</span></div>)}
             </div>
-            {(listing.itemType === 'phone' || listing.itemType === 'computer') && <DeviceSpecifications details={listing.deviceDetails} />}
+            {(listing.itemType === 'phone' || listing.itemType === 'donor_phone' || listing.itemType === 'computer') && <DeviceSpecifications details={listing.deviceDetails} />}
           </TabsContent>
         </Tabs>
       </section>
