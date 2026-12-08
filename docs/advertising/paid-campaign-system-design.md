@@ -1,6 +1,6 @@
 # Paid sponsored campaign system — implementation design
 
-Status: design approved by repository constraints; no database migration or production change has been made.
+Status: the initial additive delivery-security migration is drafted on the feature branch; it has not been applied to production.
 Last reviewed: 2026-12-08.
 
 ## Business rules (fixed decisions)
@@ -29,6 +29,19 @@ Proposed additive fields (final SQL must be checked against the live schema befo
 - `ad_bookings`: `banner_slot_id`, `price_snapshot`, `currency`, `hold_expires_at`, and an exclusivity/capacity snapshot so later inventory price changes do not rewrite an existing reservation.
 - Separate append-only `ad_campaign_audit` and `ad_campaign_creatives` tables for moderator/payment actions and creative revisions. Store payment proof references privately; never include them in public serving responses.
 - `ad_events`: unique idempotency token and validation metadata; keep the existing rate-limit trigger and add booking/campaign eligibility validation.
+
+## Initial implementation on the feature branch
+
+The first additive migration, `supabase/migrations/20261208140000_secure_paid_campaign_delivery.sql`, now:
+- expands the legacy slot constraint to the four slot types already supported by `BannerSlot`;
+- creates a unique `banner_slots(page, slot)` inventory key;
+- adds an idempotency key to `ad_events`;
+- removes public raw SELECT policies on `ad_campaigns` and `ad_bookings`, and removes direct public INSERT on `ad_events`;
+- exposes narrow server-side RPCs that return only safe creative fields and validate payment, approval, booking, enabled inventory and Morocco-local booking dates before recording non-billable events.
+
+The frontend helper uses the RPCs and randomly rotates among eligible campaigns in a non-exclusive placement. This is a foundation only: no live inventory rows exist, the existing `AdBanner` / `SidebarAd` / `FooterAd` wrappers still use their existing ordinary-ad path, and no advertiser/admin campaign UI is connected yet.
+
+The existing ad-event trigger currently limits events to 40 per minute per campaign. Treat all resulting analytics as approximate and non-billable; this rate limit must be reviewed before promising complete traffic reports.
 
 ## Required server-side workflows
 
