@@ -93,13 +93,24 @@ This file is the durable implementation ledger for the two agreed workstreams. U
 - A read-only sample query found one approved phone row and its `phone_details` value was empty. Existing ads therefore will not magically gain manufacturer specifications; sellers can now enter them, and any later manufacturer catalogue import must preserve source/region/variant provenance.
 - Important route distinction: the active seller dashboard's `CreateItemForm` writes to `items`, which `ProductPage` reads. A legacy `CreateListingForm` writes to a separate `listings` table; do not mix those models during this work.
 
-### Paid delivery security foundation drafted (not applied)
-- `supabase/migrations/20261208140000_secure_paid_campaign_delivery.sql` adds a unique inventory key, expands legacy slot values to match `top/middle/bottom/sidebar`, adds an event idempotency key, removes public raw reads of campaigns/bookings and direct public event inserts, and introduces narrow `get_public_active_paid_banners` / `record_paid_ad_event` RPCs.
-- `src/lib/supabase/ads.ts` now consumes those RPC contracts; it no longer selects raw booking/campaign rows or inserts raw event rows.
-- `src/types/supabase.ts` includes the new RPC and event-key types.
-- `admin.ts` now counts campaign statuses that actually exist (`submitted/pending_review` and `approved/active`) rather than the nonexistent `pending` status.
-- `supabase/tests/paid_campaign_delivery_security.sql` is a read-only regression script for policy removal, grants, idempotency index, and rejection of unrelated events.
-- This is only the serving/security foundation. It does not yet provide fixed-price inventory fields, overlap/capacity booking transactions, advertiser/admin forms, payment-proof storage, creative versioning, or the audit UI. No production migration was run.
+### Paid campaign workflow — implemented on feature branch, migration not applied
+- `supabase/migrations/20261208140000_secure_paid_campaign_delivery.sql` is an additive migration. It does not drop or reset existing ad tables. It:
+  - expands supported inventory slots to `top/middle/bottom/sidebar` and seeds only 11 placements already represented by current wrappers, all with sales disabled by default;
+  - adds fixed daily price, currency, exclusive/non-exclusive mode, capacity, duration limits, server-calculated booking price snapshots and 24-hour unpaid holds;
+  - validates booking dates, campaign/date/slot consistency, enabled inventory and overlapping bookings under a per-placement transaction lock;
+  - creates a narrow `paid_banner_delivery` table with only creative/placement fields; RLS exposes only current-date eligible rows;
+  - removes public raw campaign/booking reads and direct whole-table event insert; public clients can read only the narrow delivery projection and insert only validated telemetry columns;
+  - uses private-schema trigger workers (not public API RPCs) to refresh eligible delivery rows when campaign, booking or inventory changes;
+  - creates private payment-proof storage and public creative storage with owner/admin policies;
+  - adds separate approval/payment metadata, immutable audit rows and creative-version history;
+  - requires a confirmed booking before approval and a private proof path before payment verification.
+- `.migration-backup/src/lib/supabase/ads.ts` reads the narrow delivery projection and inserts idempotent events directly under RLS; no public SECURITY DEFINER delivery RPC is used.
+- `.migration-backup/src/components/dashboards/AdsManager.tsx` replaces the advertiser's old `ads`-table workflow with paid campaign creation, image upload, inventory selection, fixed-price estimate, booking, manual payment-proof upload, campaign state and non-billable event counts.
+- `.migration-backup/src/components/admin/PaidCampaignManager.tsx` adds inventory pricing/exclusivity/capacity controls, creative approval, separate manual payment confirmation, booking confirmation, proof review, audit history and creative-version history. It is embedded in the existing Admin > Ads tab alongside the ordinary-ad manager.
+- `.migration-backup/src/components/ads/AdPlaceholder.tsx` now checks for an eligible paid campaign in the same existing placements first, and falls back to the previous ordinary/mock sponsored-ad path when none exists. No visible slots or page wrappers were added.
+- `.migration-backup/src/types/supabase.ts` now includes the additive campaign, booking, inventory, delivery, audit and creative fields/tables.
+- `supabase/tests/paid_campaign_delivery_security.sql` contains read-only grant, RLS, storage-bucket and private-trigger checks.
+- **Not yet verified:** the migration has not been applied to production; no real booking/payment test has run; Vercel is still building the newest feature preview; browser E2E remains pending. Inventory rows are seeded disabled, so campaigns cannot be sold until an administrator configures a positive price and enables a placement after migration review.
 
 ### Sponsored ads — production audit findings
 - `AdsManager` and admin `AdList` currently write/read the legacy `ads` table. They do not implement the selected fixed-price booking workflow.
@@ -127,5 +138,5 @@ See also the detailed paid-campaign schema and workflow plan in [`docs/advertisi
 - [x] Compatibility risks recorded.
 - [x] Existing phone detail page and schema fully mapped.
 - [x] Device detail implementation (Vercel TypeScript + production build passed; browser E2E pending).
-- [ ] Sponsored ads implementation (security delivery migration drafted; advertiser/admin booking, fixed pricing, exclusivity/capacity and creative/audit workflows remain).
-- [ ] Browser E2E tests and production verification.
+- [x] Sponsored ads code foundation (advertiser/admin UI, fixed-price booking validation, RLS delivery projection, manual proof, audit and creative history coded; migration and tests pending).
+- [ ] Vercel build for the latest ads changes, browser E2E, migration review/application and production verification.
