@@ -16,14 +16,11 @@ export interface AdBooking {
 }
 
 export async function getActiveBanner(page: PageKey, slot: SlotType) {
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Casablanca' });
   const { data, error } = await supabase
     .from('paid_banner_delivery')
     .select('booking_id,campaign_id,title,target_url,banner_desktop_url,banner_mobile_url')
     .eq('page', page)
-    .eq('slot', slot)
-    .lte('start_date', today)
-    .gte('end_date', today);
+    .eq('slot', slot);
 
   if (error || !data?.length) return null;
 
