@@ -138,10 +138,10 @@ BEGIN
       AND b.status = 'confirmed'
       AND c.status IN ('approved', 'active')
       AND c.payment_status = 'verified'
-      AND b.start_date <= current_date
-      AND b.end_date >= current_date
-      AND c.start_date <= current_date
-      AND c.end_date >= current_date
+      AND b.start_date <= timezone('Africa/Casablanca', now())::date
+      AND b.end_date >= timezone('Africa/Casablanca', now())::date
+      AND c.start_date <= timezone('Africa/Casablanca', now())::date
+      AND c.end_date >= timezone('Africa/Casablanca', now())::date
   ) THEN
     RETURN false;
   END IF;
