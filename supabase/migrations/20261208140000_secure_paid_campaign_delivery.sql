@@ -183,13 +183,22 @@ BEGIN
     RETURN OLD;
   END IF;
 
-  FOR v_booking_id IN
-    SELECT id FROM public.ad_bookings
-    WHERE (page = NEW.page AND slot = NEW.slot)
-       OR (TG_OP = 'UPDATE' AND page = OLD.page AND slot = OLD.slot)
-  LOOP
-    PERFORM private.sync_paid_banner_delivery(v_booking_id);
-  END LOOP;
+  IF TG_OP = 'UPDATE' THEN
+    FOR v_booking_id IN
+      SELECT id FROM public.ad_bookings
+      WHERE (page = NEW.page AND slot = NEW.slot)
+         OR (page = OLD.page AND slot = OLD.slot)
+    LOOP
+      PERFORM private.sync_paid_banner_delivery(v_booking_id);
+    END LOOP;
+  ELSE
+    FOR v_booking_id IN
+      SELECT id FROM public.ad_bookings
+      WHERE page = NEW.page AND slot = NEW.slot
+    LOOP
+      PERFORM private.sync_paid_banner_delivery(v_booking_id);
+    END LOOP;
+  END IF;
   RETURN NEW;
 END;
 $function$;
