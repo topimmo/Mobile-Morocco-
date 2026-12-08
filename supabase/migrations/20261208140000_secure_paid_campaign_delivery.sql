@@ -82,6 +82,7 @@ REVOKE ALL ON TABLE public.ad_campaigns FROM anon;
 REVOKE ALL ON TABLE public.ad_bookings FROM anon;
 REVOKE ALL ON TABLE public.banner_slots FROM anon;
 REVOKE ALL ON TABLE public.ad_events FROM anon;
+REVOKE INSERT ON TABLE public.ad_events FROM authenticated;
 
 GRANT INSERT (
   event_key, campaign_id, booking_id, event_type, page, slot
