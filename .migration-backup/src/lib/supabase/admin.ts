@@ -274,7 +274,7 @@ export const getPendingCampaigns = async (limit = 50): Promise<PendingCampaign[]
         banner_desktop_url,
         banner_mobile_url
       `)
-      .eq('status', 'pending')
+      .in('status', ['submitted', 'pending_review'])
       .order('created_at', { ascending: false })
       .limit(limit);
 
