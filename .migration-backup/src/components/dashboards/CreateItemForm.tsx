@@ -31,6 +31,15 @@ export function CreateItemForm({ language, onCreated }: Props) {
     item_type: 'phone', condition: 'used', price: '', brand: '', model: '',
     phone: '', whatsapp: '',
   });
+  const [phoneDetails, setPhoneDetails] = useState({
+    color: '', storage: '', ram: '', battery_health: '', battery_capacity: '',
+    screen_size: '', screen_resolution: '', refresh_rate: '', processor: '',
+    rear_camera: '', front_camera: '', operating_system: '', network: '',
+    sim_type: '', warranty: '', accessories: '', condition_notes: '',
+    repaired_before: '',
+  });
+  const updatePhoneDetail = (key: keyof typeof phoneDetails, value: string) =>
+    setPhoneDetails(current => ({ ...current, [key]: value }));
 
   const loadStore = useCallback(async () => {
     if (!user?.id) { setStore(null); setCheckingStore(false); return; }
@@ -78,7 +87,12 @@ export function CreateItemForm({ language, onCreated }: Props) {
         whatsapp: form.whatsapp.trim() || null,
         status: 'pending',
         is_demo: false,
-      });
+        ...(form.item_type === 'phone' ? {
+          phone_details: Object.fromEntries(
+            Object.entries(phoneDetails).filter(([, value]) => value.trim() !== '')
+          ),
+        } : {}),
+      } as any);
       if (!item) throw new Error('ITEM_CREATE_FAILED');
 
       let imageWarning = '';
@@ -108,6 +122,7 @@ export function CreateItemForm({ language, onCreated }: Props) {
         description: imageWarning || (ar ? 'سيظهر للزوار بعد موافقة الإدارة.' : 'Il sera visible après validation par l’administration.'),
       });
       setForm({ title_ar: '', title_fr: '', description_ar: '', description_fr: '', item_type: 'phone', condition: 'used', price: '', brand: '', model: '', phone: '', whatsapp: '' });
+      setPhoneDetails({ color: '', storage: '', ram: '', battery_health: '', battery_capacity: '', screen_size: '', screen_resolution: '', refresh_rate: '', processor: '', rear_camera: '', front_camera: '', operating_system: '', network: '', sim_type: '', warranty: '', accessories: '', condition_notes: '', repaired_before: '' });
       setImageFiles([]);
       setOpen(false);
       onCreated?.();
@@ -137,6 +152,31 @@ export function CreateItemForm({ language, onCreated }: Props) {
           <div className="space-y-2"><Label>{ar ? 'السعر بالدرهم' : 'Prix en MAD'}</Label><Input type="number" min="0" step="0.01" value={form.price} onChange={e => update('price', e.target.value)} /></div>
           <div className="space-y-2"><Label>{ar ? 'العلامة التجارية' : 'Marque'}</Label><Input value={form.brand} onChange={e => update('brand', e.target.value)} /></div>
           <div className="space-y-2"><Label>{ar ? 'الموديل' : 'Modèle'}</Label><Input value={form.model} onChange={e => update('model', e.target.value)} /></div>
+          {form.item_type === 'phone' && <div className="md:col-span-2 rounded-xl border border-border p-4 space-y-4">
+            <div><h3 className="font-semibold">{ar ? 'المواصفات التقنية للهاتف' : 'Fiche technique du téléphone'}</h3><p className="text-xs text-muted-foreground mt-1">{ar ? 'أدخل المعلومات المتوفرة فقط. الحقول غير المعروفة اختيارية.' : 'Renseignez uniquement les informations disponibles. Tous ces champs sont facultatifs.'}</p></div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {([
+                ['color', ar ? 'اللون' : 'Couleur', 'Black / Noir'],
+                ['storage', ar ? 'سعة التخزين' : 'Stockage', '128 GB'],
+                ['ram', ar ? 'الذاكرة العشوائية RAM' : 'Mémoire RAM', '8 GB'],
+                ['processor', ar ? 'المعالج' : 'Processeur', 'Snapdragon ...'],
+                ['screen_size', ar ? 'حجم الشاشة' : 'Taille écran', '6.7 pouces'],
+                ['screen_resolution', ar ? 'دقة الشاشة' : 'Résolution écran', 'FHD+ / 2K'],
+                ['refresh_rate', ar ? 'معدل التحديث' : 'Taux de rafraîchissement', '120 Hz'],
+                ['rear_camera', ar ? 'الكاميرا الخلفية' : 'Caméra arrière', '50 MP'],
+                ['front_camera', ar ? 'الكاميرا الأمامية' : 'Caméra frontale', '12 MP'],
+                ['battery_capacity', ar ? 'سعة البطارية' : 'Capacité batterie', '5000 mAh'],
+                ['battery_health', ar ? 'صحة البطارية' : 'État de la batterie', '92%'],
+                ['operating_system', ar ? 'نظام التشغيل' : 'Système d’exploitation', 'Android 15 / iOS'],
+                ['network', ar ? 'الشبكة' : 'Réseau', '4G / 5G'],
+                ['sim_type', ar ? 'نوع الشريحة' : 'Type de SIM', 'Nano SIM / eSIM'],
+                ['warranty', ar ? 'الضمان' : 'Garantie', ar ? 'مثلاً: 3 أشهر' : 'Ex. : 3 mois'],
+                ['accessories', ar ? 'الملحقات' : 'Accessoires', ar ? 'علبة، شاحن، كابل...' : 'Boîte, chargeur, câble...'],
+              ] as const).map(([key, label, placeholder]) => <div key={key} className="space-y-1"><Label>{label}</Label><Input value={phoneDetails[key]} placeholder={placeholder} onChange={e => updatePhoneDetail(key, e.target.value)} /></div>)}
+              <div className="space-y-1"><Label>{ar ? 'هل سبق إصلاح الهاتف؟' : 'Téléphone déjà réparé ?'}</Label><select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={phoneDetails.repaired_before} onChange={e => updatePhoneDetail('repaired_before', e.target.value)}><option value="">{ar ? 'غير محدد' : 'Non précisé'}</option><option value="no">{ar ? 'لا' : 'Non'}</option><option value="yes">{ar ? 'نعم' : 'Oui'}</option></select></div>
+              <div className="space-y-1 sm:col-span-2 lg:col-span-3"><Label>{ar ? 'عيوب أو ملاحظات حول الحالة' : 'Défauts ou remarques sur l’état'}</Label><Textarea rows={2} value={phoneDetails.condition_notes} placeholder={ar ? 'مثلاً: خدوش، كسر الشاشة، ضعف البطارية...' : 'Ex. : rayures, écran fissuré, batterie faible...'} onChange={e => updatePhoneDetail('condition_notes', e.target.value)} /></div>
+            </div>
+          </div>}
           <div className="space-y-2"><Label>{ar ? 'الهاتف للتواصل' : 'Téléphone de contact'}</Label><Input value={form.phone} onChange={e => update('phone', e.target.value)} /></div>
           <div className="space-y-2"><Label>WhatsApp</Label><Input value={form.whatsapp} onChange={e => update('whatsapp', e.target.value)} /></div>
           <div className="space-y-2"><Label>{ar ? 'الوصف بالعربية' : 'Description en arabe'}</Label><Textarea rows={3} value={form.description_ar} onChange={e => update('description_ar', e.target.value)} /></div>

@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { AlertTriangle, BarChart2, Calendar, ChevronRight, Eye, Heart, MapPin, MessageCircle, Phone, Share2, Star, Store } from 'lucide-react';
+import { AlertTriangle, BarChart2, Calendar, ChevronLeft, ChevronRight, Eye, Heart, MapPin, MessageCircle, Minus, Phone, Plus, Share2, Star, Store, X } from 'lucide-react';
 import { useComparison } from '@/contexts/ComparisonContext';
 import { useFavorites } from '@/contexts/FavoritesContext';
 import { useToast } from '@/components/ui/use-toast';
@@ -12,6 +12,7 @@ import { ListingCard, type ListingCardData } from '@/components/cards';
 import { AdBanner, SidebarAd } from '@/components/ads';
 import { supabase } from '@/lib/supabase/client';
 import { SEO, generateProductSchema } from '@/components/SEO';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 
 type ProductDetail = {
   id: string;
@@ -24,6 +25,7 @@ type ProductDetail = {
   views: number;
   postedDate: string;
   description: string;
+  phoneDetails: Record<string, unknown>;
   specs: { label: string; value: string }[];
   location: string;
   categoryPath: string;
@@ -78,6 +80,57 @@ export function ProductPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [shareFeedback, setShareFeedback] = useState('');
+  const [imageViewerOpen, setImageViewerOpen] = useState(false);
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [imageZoom, setImageZoom] = useState(1);
+  const [imagePan, setImagePan] = useState({ x: 0, y: 0 });
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const gesture = useRef({ startX: 0, startY: 0, lastX: 0, lastY: 0, startDistance: 0, startZoom: 1, moved: false });
+
+  const openImageViewer = (index: number) => {
+    setActiveImageIndex(index); setImageZoom(1); setImagePan({ x: 0, y: 0 });
+    pointers.current.clear(); setImageViewerOpen(true);
+  };
+  const closeImageViewer = () => {
+    setImageViewerOpen(false); setImageZoom(1); setImagePan({ x: 0, y: 0 });
+    pointers.current.clear();
+  };
+  const changeViewerImage = (direction: number) => {
+    if (!listing?.images.length) return;
+    setActiveImageIndex(current => (current + direction + listing.images.length) % listing.images.length);
+    setImageZoom(1); setImagePan({ x: 0, y: 0 }); pointers.current.clear();
+  };
+  const handleImagePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    event.currentTarget.setPointerCapture(event.pointerId);
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const points = [...pointers.current.values()];
+    if (points.length === 1) gesture.current = { ...gesture.current, startX: event.clientX, startY: event.clientY, lastX: event.clientX, lastY: event.clientY, moved: false };
+    if (points.length === 2) {
+      const dx = points[0].x - points[1].x, dy = points[0].y - points[1].y;
+      gesture.current.startDistance = Math.hypot(dx, dy); gesture.current.startZoom = imageZoom;
+    }
+  };
+  const handleImagePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!pointers.current.has(event.pointerId)) return;
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const points = [...pointers.current.values()];
+    if (points.length >= 2 && gesture.current.startDistance > 0) {
+      const dx = points[0].x - points[1].x, dy = points[0].y - points[1].y;
+      setImageZoom(Math.min(4, Math.max(1, gesture.current.startZoom * Math.hypot(dx, dy) / gesture.current.startDistance)));
+      gesture.current.moved = true;
+    } else if (points.length === 1) {
+      const deltaX = event.clientX - gesture.current.lastX, deltaY = event.clientY - gesture.current.lastY;
+      if (Math.abs(event.clientX - gesture.current.startX) > 8 || Math.abs(event.clientY - gesture.current.startY) > 8) gesture.current.moved = true;
+      if (imageZoom > 1) setImagePan(current => ({ x: current.x + deltaX, y: current.y + deltaY }));
+      gesture.current.lastX = event.clientX; gesture.current.lastY = event.clientY;
+    }
+  };
+  const handleImagePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+    pointers.current.delete(event.pointerId);
+    if (pointers.current.size < 2) gesture.current.startDistance = 0;
+    if (pointers.current.size === 0 && imageZoom === 1 && Math.abs(event.clientX - gesture.current.startX) > 55)
+      changeViewerImage(event.clientX < gesture.current.startX ? 1 : -1);
+  };
 
   useEffect(() => {
     let active = true;
@@ -90,7 +143,7 @@ export function ProductPage() {
         return;
       }
 
-      const select = 'id,item_type,title_ar,title_fr,price,currency,condition,description_ar,description_fr,brand,model,created_at,view_count,neighborhood_custom,phone,whatsapp,images:item_images(image_url,sort_order),store:stores(id,user_id,name_ar,name_fr,store_type,phone,whatsapp,address_ar,address_fr,status,rating_avg,rating_count,created_at),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)';
+      const select = 'id,item_type,title_ar,title_fr,price,currency,condition,description_ar,description_fr,brand,model,phone_details,created_at,view_count,neighborhood_custom,phone,whatsapp,images:item_images(image_url,sort_order),store:stores(id,user_id,name_ar,name_fr,store_type,phone,whatsapp,address_ar,address_fr,status,rating_avg,rating_count,created_at),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)';
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
       const result = isUuid
         ? await supabase.from('items').select(select).eq('id', id).eq('status', 'approved').maybeSingle()
@@ -111,13 +164,31 @@ export function ProductPage() {
       void supabase.rpc('increment_item_counter', { p_item_id: item.id, p_counter_type: 'view' });
       const location = [item.city?.name_fr, item.neighborhood?.name || item.neighborhood_custom].filter(Boolean).join(' · ') || store?.address_fr || 'Maroc';
       const images = [...(item.images || [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)).map(image => image.image_url);
+      const phoneDetails = item.item_type === 'phone' && item.phone_details && typeof item.phone_details === 'object'
+        ? item.phone_details as Record<string, unknown>
+        : {};
+      const phoneLabels: Record<string, string> = {
+        color: 'Couleur', storage: 'Stockage', ram: 'Mémoire RAM', processor: 'Processeur',
+        screen_size: 'Taille de l’écran', screen_resolution: 'Résolution de l’écran',
+        refresh_rate: 'Taux de rafraîchissement', rear_camera: 'Caméra arrière',
+        front_camera: 'Caméra frontale', battery_capacity: 'Capacité de la batterie',
+        battery_health: 'État de la batterie', operating_system: 'Système d’exploitation',
+        network: 'Réseau', sim_type: 'Type de SIM', warranty: 'Garantie',
+        accessories: 'Accessoires', repaired_before: 'Déjà réparé', condition_notes: 'État / défauts',
+      };
       const specs = [
         ...(item.brand ? [{ label: 'Marque', value: item.brand }] : []),
         ...(item.model ? [{ label: 'Modèle', value: item.model }] : []),
-        { label: 'Catégorie', value: item.item_type },
+        { label: 'Catégorie', value: item.item_type === 'phone' ? 'Téléphone' : item.item_type },
         { label: 'État', value: mapCondition(item.condition) },
+        ...Object.entries(phoneDetails).flatMap(([key, rawValue]) => {
+          if (!(key in phoneLabels) || rawValue == null || rawValue === '') return [];
+          const value = Array.isArray(rawValue) ? rawValue.join(', ') : String(rawValue);
+          if (!value.trim()) return [];
+          return [{ label: phoneLabels[key], value: key === 'repaired_before' ? (value === 'yes' || value === 'true' ? 'Oui' : 'Non') : value }];
+        }),
         ...(item.city?.name_fr ? [{ label: 'Ville', value: item.city.name_fr }] : []),
-    ...((item.neighborhood?.name || item.neighborhood_custom) ? [{ label: 'Quartier', value: item.neighborhood?.name || item.neighborhood_custom }] : []),
+        ...((item.neighborhood?.name || item.neighborhood_custom) ? [{ label: 'Quartier', value: item.neighborhood?.name || item.neighborhood_custom }] : []),
       ];
       setListing({
         id: item.id,
@@ -130,6 +201,7 @@ export function ProductPage() {
         views: (item.view_count || 0) + 1,
         postedDate: item.created_at ? new Date(item.created_at).toLocaleDateString('fr-MA') : '—',
         description: item.description_fr || item.description_ar || 'Aucune description disponible.',
+        phoneDetails,
         specs,
         location,
         categoryPath: mapCategory(item.item_type),
@@ -254,8 +326,30 @@ export function ProductPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {listing.images.slice(0, 4).map((image, index) => <div key={image + index} className={`rounded-xl overflow-hidden border border-[#E7E2D9] ${index === 0 ? 'sm:row-span-2 aspect-square' : 'aspect-square'}`}><img src={image} alt={listing.title} className="w-full h-full object-cover" /></div>)}
+              {listing.images.slice(0, 4).map((image, index) => <button type="button" key={image + index} onClick={() => openImageViewer(index)} aria-label={`Agrandir la photo ${index + 1}`} className={`group relative rounded-xl overflow-hidden border border-[#E7E2D9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${index === 0 ? 'sm:row-span-2 aspect-square' : 'aspect-square'}`}><img src={image} alt={listing.title} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" /><span className="absolute bottom-3 right-3 rounded-full bg-black/65 px-3 py-1.5 text-xs font-medium text-white sm:opacity-0 sm:group-hover:opacity-100">Cliquer pour agrandir</span></button>)}
             </div>
+            <Dialog open={imageViewerOpen} onOpenChange={open => open ? setImageViewerOpen(true) : closeImageViewer()}>
+              <DialogContent className="fixed inset-0 z-[100] h-[100dvh] w-screen max-w-none translate-x-0 translate-y-0 left-0 top-0 rounded-none border-0 bg-black p-0 text-white shadow-none">
+                <DialogTitle className="sr-only">Galerie photos — {listing.title}</DialogTitle>
+                <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between bg-gradient-to-b from-black/75 to-transparent px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-8">
+                  <span className="text-sm font-medium">{activeImageIndex + 1} / {listing.images.length}</span>
+                  <div className="flex items-center gap-2">
+                    <Button type="button" variant="ghost" size="icon" aria-label="Réduire" disabled={imageZoom <= 1} onClick={() => { setImageZoom(value => Math.max(1, value - 0.5)); if (imageZoom <= 1.5) setImagePan({ x: 0, y: 0 }); }} className="text-white hover:bg-white/15 hover:text-white"><Minus className="h-5 w-5" /></Button>
+                    <span className="min-w-12 text-center text-xs">{Math.round(imageZoom * 100)}%</span>
+                    <Button type="button" variant="ghost" size="icon" aria-label="Agrandir" disabled={imageZoom >= 4} onClick={() => setImageZoom(value => Math.min(4, value + 0.5))} className="text-white hover:bg-white/15 hover:text-white"><Plus className="h-5 w-5" /></Button>
+                    <Button type="button" variant="ghost" size="icon" aria-label="Fermer" onClick={closeImageViewer} className="ml-2 text-white hover:bg-white/15 hover:text-white"><X className="h-6 w-6" /></Button>
+                  </div>
+                </div>
+                <div className="absolute inset-0 flex items-center justify-center overflow-hidden select-none" onPointerDown={handleImagePointerDown} onPointerMove={handleImagePointerMove} onPointerUp={handleImagePointerUp} onPointerCancel={handleImagePointerUp} onDoubleClick={() => { setImageZoom(value => value === 1 ? 2 : 1); setImagePan({ x: 0, y: 0 }); }} style={{ touchAction: 'none' }}>
+                  <img src={listing.images[activeImageIndex]} alt={`${listing.title} — photo ${activeImageIndex + 1}`} draggable={false} className="max-h-[88dvh] max-w-[94vw] object-contain pointer-events-none" style={{ transform: `translate(${imagePan.x}px, ${imagePan.y}px) scale(${imageZoom})`, transition: pointers.current.size ? 'none' : 'transform 120ms ease-out' }} />
+                </div>
+                {listing.images.length > 1 && <div className="absolute inset-x-0 bottom-0 z-20 flex items-center justify-between px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-8 bg-gradient-to-t from-black/75 to-transparent">
+                  <Button type="button" variant="ghost" size="icon" aria-label="Photo précédente" onClick={() => changeViewerImage(-1)} className="text-white hover:bg-white/15 hover:text-white"><ChevronLeft className="h-7 w-7" /></Button>
+                  <div className="flex max-w-[70vw] gap-2 overflow-x-auto py-1">{listing.images.map((image, index) => <button type="button" key={image + index} onClick={() => { setActiveImageIndex(index); setImageZoom(1); setImagePan({ x: 0, y: 0 }); }} aria-label={`Voir la photo ${index + 1}`} className={`h-12 w-12 shrink-0 overflow-hidden rounded border-2 ${index === activeImageIndex ? 'border-white' : 'border-white/30'}`}><img src={image} alt="" className="h-full w-full object-cover" /></button>)}</div>
+                  <Button type="button" variant="ghost" size="icon" aria-label="Photo suivante" onClick={() => changeViewerImage(1)} className="text-white hover:bg-white/15 hover:text-white"><ChevronRight className="h-7 w-7" /></Button>
+                </div>}
+              </DialogContent>
+            </Dialog>
             <AdBanner placement="product" />
           </div>
 
