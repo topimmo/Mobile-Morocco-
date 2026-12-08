@@ -230,7 +230,7 @@ export const getPendingRepairShops = async (limit = 50): Promise<PendingRepairSh
         images:shop_images (image_url, is_cover),
         cities (name_fr)
       `)
-      .eq('status', 'pending')
+      .in('status', ['submitted', 'pending_review'])
       .order('created_at', { ascending: false })
       .limit(limit);
 
@@ -393,6 +393,28 @@ export const rejectCampaign = async (campaignId: string): Promise<{ success: boo
     return { success: true };
   } catch (error: any) {
     console.error('Error rejecting campaign:', error);
+    return { success: false, error: error.message };
+  }
+};
+
+// Manual payment verification is a separate admin action from creative approval.
+export const verifyCampaignPayment = async (
+  campaignId: string,
+  verified: boolean
+): Promise<{ success: boolean; error?: string }> => {
+  try {
+    const { error } = await supabase
+      .from('ad_campaigns')
+      .update({
+        payment_status: verified ? 'verified' : 'rejected',
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', campaignId);
+
+    if (error) throw error;
+    return { success: true };
+  } catch (error: any) {
+    console.error('Error updating campaign payment status:', error);
     return { success: false, error: error.message };
   }
 };
