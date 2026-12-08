@@ -303,10 +303,28 @@ BEGIN
       RAISE EXCEPTION 'A booking is required before submitting a campaign';
     END IF;
 
+    IF NEW.payment_proof_url IS DISTINCT FROM OLD.payment_proof_url
+       AND NEW.payment_proof_url IS NOT NULL
+       AND NEW.payment_proof_url !~ ('^' || auth.uid()::text || '/' || NEW.id::text || '/') THEN
+      RAISE EXCEPTION 'Payment evidence must be stored in your private campaign folder';
+    END IF;
+
     IF NEW.payment_status = 'uploaded'
        AND (NEW.payment_proof_url IS NULL
          OR NEW.payment_proof_url !~ ('^' || auth.uid()::text || '/' || NEW.id::text || '/')) THEN
       RAISE EXCEPTION 'Upload payment evidence to your private campaign folder first';
+    END IF;
+
+    IF OLD.status IN ('approved', 'active') THEN
+      NEW.title := OLD.title;
+      NEW.description := OLD.description;
+      NEW.target_url := OLD.target_url;
+      NEW.banner_desktop_url := OLD.banner_desktop_url;
+      NEW.banner_mobile_url := OLD.banner_mobile_url;
+      NEW.slot := OLD.slot;
+      NEW.start_date := OLD.start_date;
+      NEW.end_date := OLD.end_date;
+      NEW.duration_days := OLD.duration_days;
     END IF;
   END IF;
 
@@ -387,11 +405,17 @@ CREATE POLICY ad_campaigns_owner_update
   TO authenticated
   USING (
     advertiser_id = (SELECT auth.uid())
-    AND status IN ('draft', 'submitted', 'pending_review')
+    AND (
+      status IN ('draft', 'submitted', 'pending_review')
+      OR (status IN ('approved', 'active') AND payment_status IN ('rejected', 'uploaded'))
+    )
   )
   WITH CHECK (
     advertiser_id = (SELECT auth.uid())
-    AND status IN ('draft', 'submitted', 'pending_review')
+    AND (
+      status IN ('draft', 'submitted', 'pending_review')
+      OR (status IN ('approved', 'active') AND payment_status IN ('rejected', 'uploaded'))
+    )
   );
 
 DROP POLICY IF EXISTS ad_bookings_owner_insert ON public.ad_bookings;
