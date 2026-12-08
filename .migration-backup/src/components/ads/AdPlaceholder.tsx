@@ -76,10 +76,20 @@ export function AdPlaceholder({ placement, className = '', maxAds = 1 }: AdPlace
     });
   }, [ads, recordView]);
 
-  if (paidBanner) {
-    const maxWidth = slot === 'sidebar' ? 300 : 728;
-    return (
-      <div className={`w-full flex justify-center ${className}`}>
+  const handleAdClick = (adId: string, redirectUrl?: string) => {
+    recordClick(adId);
+    if (redirectUrl) window.open(redirectUrl, '_blank', 'noopener,noreferrer');
+  };
+
+  // Paid campaigns share the existing placement; they must never replace or hide
+  // the ordinary user ads already assigned to that placement.
+  if (!paidBanner && ads.length === 0) return null;
+
+  const paidMaxWidth = slot === 'sidebar' ? 300 : 728;
+
+  return (
+    <div className={`w-full flex flex-col items-center gap-4 ${className}`}>
+      {paidBanner && (
         <motion.a
           href={paidBanner.campaign.target_url}
           target="_blank"
@@ -90,7 +100,7 @@ export function AdPlaceholder({ placement, className = '', maxAds = 1 }: AdPlace
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           className="relative block w-full overflow-hidden rounded-lg border border-white/10"
-          style={{ maxWidth, aspectRatio: slot === 'sidebar' ? '300 / 250' : '728 / 90' }}
+          style={{ maxWidth: paidMaxWidth, aspectRatio: slot === 'sidebar' ? '300 / 250' : '728 / 90' }}
         >
           <picture>
             {paidBanner.campaign.banner_mobile_url && <source media="(max-width: 767px)" srcSet={paidBanner.campaign.banner_mobile_url} />}
@@ -103,47 +113,40 @@ export function AdPlaceholder({ placement, className = '', maxAds = 1 }: AdPlace
           </picture>
           <span className="absolute top-2 left-2 rounded bg-black/65 px-2 py-0.5 text-[10px] uppercase tracking-wider text-white">Sponsored</span>
         </motion.a>
-      </div>
-    );
-  }
+      )}
 
-  if (ads.length === 0) return null;
-
-  const handleAdClick = (adId: string, redirectUrl?: string) => {
-    recordClick(adId);
-    if (redirectUrl) window.open(redirectUrl, '_blank', 'noopener,noreferrer');
-  };
-
-  return (
-    <div className={`flex flex-wrap gap-4 justify-center ${className}`}>
-      {ads.map((ad, index) => {
-        const dimensions = AD_SIZE_DIMENSIONS[ad.size];
-        return (
-          <motion.div
-            key={ad.id}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: index * 0.1, duration: 0.4 }}
-            className="relative group cursor-pointer"
-            onClick={() => handleAdClick(ad.id, ad.redirectUrl)}
-          >
-            <div
-              className="relative overflow-hidden rounded-lg border border-white/10 glass-card transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:shadow-accent/10"
-              style={{ maxWidth: dimensions.width, aspectRatio: `${dimensions.width}/${dimensions.height}` }}
-            >
-              {ad.mediaType === 'image' ? (
-                <img src={ad.mediaUrl} alt={ad.title} className="w-full h-full object-cover" loading="lazy" />
-              ) : (
-                <video src={ad.mediaUrl} className="w-full h-full object-cover" autoPlay muted loop playsInline />
-              )}
-              <div className="absolute top-2 left-2 px-2 py-0.5 bg-black/60 backdrop-blur-sm rounded text-[10px] text-white/70 font-outfit uppercase tracking-wider">Sponsored</div>
-              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                <div className="absolute bottom-3 left-3 right-3"><p className="text-white text-sm font-medium truncate">{ad.title}</p></div>
-              </div>
-            </div>
-          </motion.div>
-        );
-      })}
+      {ads.length > 0 && (
+        <div className="flex flex-wrap gap-4 justify-center w-full">
+          {ads.map((ad, index) => {
+            const dimensions = AD_SIZE_DIMENSIONS[ad.size];
+            return (
+              <motion.div
+                key={ad.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.1, duration: 0.4 }}
+                className="relative group cursor-pointer"
+                onClick={() => handleAdClick(ad.id, ad.redirectUrl)}
+              >
+                <div
+                  className="relative overflow-hidden rounded-lg border border-white/10 glass-card transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:shadow-accent/10"
+                  style={{ maxWidth: dimensions.width, aspectRatio: `${dimensions.width}/${dimensions.height}` }}
+                >
+                  {ad.mediaType === 'image' ? (
+                    <img src={ad.mediaUrl} alt={ad.title} className="w-full h-full object-cover" loading="lazy" />
+                  ) : (
+                    <video src={ad.mediaUrl} className="w-full h-full object-cover" autoPlay muted loop playsInline />
+                  )}
+                  <div className="absolute top-2 left-2 px-2 py-0.5 bg-black/60 backdrop-blur-sm rounded text-[10px] text-white/70 font-outfit uppercase tracking-wider">Sponsored</div>
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                    <div className="absolute bottom-3 left-3 right-3"><p className="text-white text-sm font-medium truncate">{ad.title}</p></div>
+                  </div>
+                </div>
+              </motion.div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
