@@ -12,6 +12,8 @@ import { ListingCard, type ListingCardData } from '@/components/cards';
 import { AdBanner, SidebarAd } from '@/components/ads';
 import { supabase } from '@/lib/supabase/client';
 import { SEO, generateProductSchema } from '@/components/SEO';
+import { DeviceSpecifications } from '@/components/products/DeviceSpecifications';
+import { flattenDeviceSpecs } from '@/types/device-specs';
 
 type ProductDetail = {
   id: string;
@@ -25,6 +27,7 @@ type ProductDetail = {
   postedDate: string;
   description: string;
   specs: { label: string; value: string }[];
+  deviceDetails: unknown;
   location: string;
   categoryPath: string;
   seller: {
@@ -90,7 +93,7 @@ export function ProductPage() {
         return;
       }
 
-      const select = 'id,item_type,title_ar,title_fr,price,currency,condition,description_ar,description_fr,brand,model,created_at,view_count,neighborhood_custom,phone,whatsapp,images:item_images(image_url,sort_order),store:stores(id,user_id,name_ar,name_fr,store_type,phone,whatsapp,address_ar,address_fr,status,rating_avg,rating_count,created_at),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)';
+      const select = 'id,item_type,title_ar,title_fr,price,currency,condition,description_ar,description_fr,brand,model,phone_details,computer_details,created_at,view_count,neighborhood_custom,phone,whatsapp,images:item_images(image_url,sort_order),store:stores(id,user_id,name_ar,name_fr,store_type,phone,whatsapp,address_ar,address_fr,status,rating_avg,rating_count,created_at),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)';
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
       const result = isUuid
         ? await supabase.from('items').select(select).eq('id', id).eq('status', 'approved').maybeSingle()
@@ -131,6 +134,7 @@ export function ProductPage() {
         postedDate: item.created_at ? new Date(item.created_at).toLocaleDateString('fr-MA') : '—',
         description: item.description_fr || item.description_ar || 'Aucune description disponible.',
         specs,
+        deviceDetails: item.item_type === 'phone' ? item.phone_details : item.item_type === 'computer' ? item.computer_details : null,
         location,
         categoryPath: mapCategory(item.item_type),
         seller: {
@@ -176,7 +180,10 @@ export function ProductPage() {
       sellerRating: listing.seller.rating,
       location: listing.location,
       deviceType: listing.itemType === 'computer' ? 'computer' : 'phone',
-      specs: Object.fromEntries(listing.specs.map(spec => [spec.label.toLowerCase(), spec.value])),
+      specs: {
+        ...Object.fromEntries(listing.specs.map(spec => [spec.label.toLowerCase(), spec.value])),
+        ...flattenDeviceSpecs(listing.deviceDetails),
+      },
     });
     if (!added) toast({ title: 'Limite atteinte', description: 'Vous pouvez comparer jusqu’à 3 appareils du même type.', variant: 'destructive' });
     else if (!alreadyAdded) toast({ title: 'Ajouté à la comparaison', description: 'Ouvrez le comparateur pour voir les différences.' });
@@ -295,7 +302,12 @@ export function ProductPage() {
         <Tabs defaultValue="description" className="w-full">
           <TabsList className="border border-[#E7E2D9]"><TabsTrigger value="description">Description</TabsTrigger><TabsTrigger value="specs">Caractéristiques</TabsTrigger></TabsList>
           <TabsContent value="description" className="mt-4"><div className="glass-card rounded-xl p-6 border border-[#E7E2D9] whitespace-pre-line text-muted-foreground">{listing.description}</div></TabsContent>
-          <TabsContent value="specs" className="mt-4"><div className="glass-card rounded-xl p-6 border border-[#E7E2D9] grid grid-cols-1 md:grid-cols-2 gap-3">{listing.specs.map((spec,index)=><div key={index} className="flex justify-between gap-3 py-2 border-b border-[#E7E2D9]"><span className="text-muted-foreground">{spec.label}</span><span className="font-medium text-right">{spec.value}</span></div>)}</div></TabsContent>
+          <TabsContent value="specs" className="mt-4 space-y-5">
+            <div className="glass-card rounded-xl p-6 border border-[#E7E2D9] grid grid-cols-1 md:grid-cols-2 gap-3">
+              {listing.specs.map((spec,index)=><div key={index} className="flex justify-between gap-3 py-2 border-b border-[#E7E2D9]"><span className="text-muted-foreground">{spec.label}</span><span className="font-medium text-right">{spec.value}</span></div>)}
+            </div>
+            {(listing.itemType === 'phone' || listing.itemType === 'computer') && <DeviceSpecifications details={listing.deviceDetails} />}
+          </TabsContent>
         </Tabs>
       </section>
 
