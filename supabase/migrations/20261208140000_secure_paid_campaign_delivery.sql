@@ -275,6 +275,7 @@ BEGIN
     NEW.status := 'draft';
     NEW.payment_status := 'pending';
     NEW.payment_method := 'manual';
+    NEW.payment_proof_url := NULL;
     NEW.total_impressions := 0;
     NEW.total_clicks := 0;
     NEW.approved_by := NULL;
