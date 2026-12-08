@@ -433,6 +433,8 @@ export type Database = {
           neighborhood_custom: string | null
           neighborhood_id: string | null
           phone: string | null
+          phone_details: Json
+          computer_details: Json | null
           phone_clicks: number | null
           price: number | null
           price_text: string | null
@@ -463,6 +465,8 @@ export type Database = {
           neighborhood_custom?: string | null
           neighborhood_id?: string | null
           phone?: string | null
+          phone_details?: Json
+          computer_details?: Json | null
           phone_clicks?: number | null
           price?: number | null
           price_text?: string | null
