@@ -99,6 +99,8 @@ const FIELD_LABELS: Record<string, string> = {
 };
 
 const GROUP_BY_KEY: Partial<Record<string, DeviceSpecGroup>> = {
+  display: 'display', screen: 'display', performance: 'performance', memory: 'memory', camera: 'camera',
+  battery: 'battery', network: 'network', connectivity: 'network', design: 'design', software: 'software',
   brand: 'general', model: 'general', color: 'design', release_date: 'general',
   launch_date: 'general', size_inch: 'display', screen_size: 'display',
   display_size: 'display', resolution: 'display', display_type: 'display',
