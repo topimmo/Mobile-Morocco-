@@ -25,21 +25,13 @@ export interface StoreWithRelations extends Store {
   services_count?: number;
 }
 
-export interface ItemWithRelations extends Item {
+export interface ItemWithRelations extends Omit<Item, 'phone_details' | 'computer_details'> {
   images?: ItemImage[];
   store?: Store | null;
   city?: City | null;
   neighborhood?: Neighborhood | null;
-  phone_details?: {
-    color?: string;
-    storage?: string;
-    ram?: string;
-    battery_health?: number;
-    warranty?: boolean;
-    accessories?: string[];
-    sim_type?: string;
-    network?: string;
-  };
+  phone_details?: Item['phone_details'];
+  computer_details?: Item['computer_details'];
 }
 
 export interface ServiceWithRelations extends RepairService {
