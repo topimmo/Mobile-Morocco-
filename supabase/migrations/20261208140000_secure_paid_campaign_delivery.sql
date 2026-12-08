@@ -64,13 +64,13 @@ GRANT SELECT (page, slot, is_active)
 -- Public event tracking can insert only validated telemetry fields.
 GRANT INSERT (
   event_key, campaign_id, booking_id, event_type, page, slot
-) ON public.ad_events TO anon;
+) ON public.ad_events TO anon, authenticated;
 
 DROP POLICY IF EXISTS ad_campaigns_public_read ON public.ad_campaigns;
 CREATE POLICY ad_campaigns_public_read
 ON public.ad_campaigns
 FOR SELECT
-TO anon
+TO anon, authenticated
 USING (
   status IN ('approved', 'active')
   AND payment_status = 'verified'
@@ -109,7 +109,7 @@ DROP POLICY IF EXISTS ad_events_track ON public.ad_events;
 CREATE POLICY ad_events_track
 ON public.ad_events
 FOR INSERT
-TO anon
+TO anon, authenticated
 WITH CHECK (
   event_key IS NOT NULL
   AND event_type IN ('impression', 'click')
