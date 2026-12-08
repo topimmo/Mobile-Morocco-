@@ -251,4 +251,376 @@ BEGIN
 END;
 $backfill$;
 
+
+-- Commercial inventory and fixed-price reservation metadata.
+ALTER TABLE public.banner_slots
+  ADD COLUMN IF NOT EXISTS sales_enabled boolean NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS is_exclusive boolean NOT NULL DEFAULT true,
+  ADD COLUMN IF NOT EXISTS capacity integer NOT NULL DEFAULT 1,
+  ADD COLUMN IF NOT EXISTS price_per_day numeric(12,2) NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS currency text NOT NULL DEFAULT 'MAD',
+  ADD COLUMN IF NOT EXISTS min_duration_days integer NOT NULL DEFAULT 1,
+  ADD COLUMN IF NOT EXISTS max_duration_days integer NOT NULL DEFAULT 90;
+
+ALTER TABLE public.banner_slots
+  DROP CONSTRAINT IF EXISTS banner_slots_capacity_check,
+  ADD CONSTRAINT banner_slots_capacity_check CHECK (capacity >= 1),
+  DROP CONSTRAINT IF EXISTS banner_slots_price_per_day_check,
+  ADD CONSTRAINT banner_slots_price_per_day_check CHECK (price_per_day >= 0),
+  DROP CONSTRAINT IF EXISTS banner_slots_duration_range_check,
+  ADD CONSTRAINT banner_slots_duration_range_check
+    CHECK (min_duration_days >= 1 AND max_duration_days >= min_duration_days);
+
+ALTER TABLE public.ad_campaigns
+  ADD COLUMN IF NOT EXISTS total_price numeric(12,2) NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS currency text NOT NULL DEFAULT 'MAD',
+  ADD COLUMN IF NOT EXISTS approved_by uuid,
+  ADD COLUMN IF NOT EXISTS approved_at timestamptz,
+  ADD COLUMN IF NOT EXISTS payment_verified_by uuid,
+  ADD COLUMN IF NOT EXISTS payment_verified_at timestamptz,
+  ADD COLUMN IF NOT EXISTS submitted_at timestamptz,
+  ADD COLUMN IF NOT EXISTS rejection_reason text;
+
+ALTER TABLE public.ad_bookings
+  ADD COLUMN IF NOT EXISTS price_snapshot numeric(12,2) NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS currency text NOT NULL DEFAULT 'MAD',
+  ADD COLUMN IF NOT EXISTS hold_expires_at timestamptz;
+
+CREATE UNIQUE INDEX IF NOT EXISTS ad_bookings_campaign_uidx
+  ON public.ad_bookings (campaign_id);
+
+-- Inventory is visible to signed-in advertisers only when it is active and for sale.
+DROP POLICY IF EXISTS banner_slots_public_read ON public.banner_slots;
+CREATE POLICY banner_slots_advertiser_read
+  ON public.banner_slots
+  FOR SELECT
+  TO authenticated
+  USING (is_active = true AND sales_enabled = true);
+
+-- Advertisers can edit their own draft/submitted campaign fields, but status/payment
+-- triggers continue to prevent them from approving or verifying payment.
+DROP POLICY IF EXISTS ad_campaigns_owner_update ON public.ad_campaigns;
+CREATE POLICY ad_campaigns_owner_update
+  ON public.ad_campaigns
+  FOR UPDATE
+  TO authenticated
+  USING (
+    advertiser_id = (SELECT auth.uid())
+    AND status IN ('draft', 'submitted', 'pending_review')
+  )
+  WITH CHECK (
+    advertiser_id = (SELECT auth.uid())
+    AND status IN ('draft', 'submitted', 'pending_review')
+  );
+
+DROP POLICY IF EXISTS ad_bookings_owner_insert ON public.ad_bookings;
+CREATE POLICY ad_bookings_owner_insert
+  ON public.ad_bookings
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    status = 'pending'
+    AND EXISTS (
+      SELECT 1 FROM public.ad_campaigns AS c
+      WHERE c.id = ad_bookings.campaign_id
+        AND c.advertiser_id = (SELECT auth.uid())
+        AND c.status = 'draft'
+    )
+  );
+
+CREATE TABLE IF NOT EXISTS public.ad_campaign_audit (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  campaign_id uuid,
+  booking_id uuid,
+  actor_id uuid,
+  action text NOT NULL,
+  details jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.ad_campaign_audit ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.ad_campaign_audit FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE public.ad_campaign_audit TO authenticated;
+DROP POLICY IF EXISTS ad_campaign_audit_admin_or_owner_read ON public.ad_campaign_audit;
+CREATE POLICY ad_campaign_audit_admin_or_owner_read
+  ON public.ad_campaign_audit
+  FOR SELECT
+  TO authenticated
+  USING (
+    public.is_admin()
+    OR EXISTS (
+      SELECT 1 FROM public.ad_campaigns AS c
+      WHERE c.id = ad_campaign_audit.campaign_id
+        AND c.advertiser_id = (SELECT auth.uid())
+    )
+  );
+
+CREATE TABLE IF NOT EXISTS public.ad_campaign_creatives (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  campaign_id uuid NOT NULL,
+  title text NOT NULL,
+  target_url text NOT NULL,
+  banner_desktop_url text,
+  banner_mobile_url text,
+  changed_by uuid,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.ad_campaign_creatives ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.ad_campaign_creatives FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE public.ad_campaign_creatives TO authenticated;
+DROP POLICY IF EXISTS ad_campaign_creatives_admin_or_owner_read ON public.ad_campaign_creatives;
+CREATE POLICY ad_campaign_creatives_admin_or_owner_read
+  ON public.ad_campaign_creatives
+  FOR SELECT
+  TO authenticated
+  USING (
+    public.is_admin()
+    OR EXISTS (
+      SELECT 1 FROM public.ad_campaigns AS c
+      WHERE c.id = ad_campaign_creatives.campaign_id
+        AND c.advertiser_id = (SELECT auth.uid())
+    )
+  );
+
+CREATE OR REPLACE FUNCTION private.validate_paid_booking_inventory()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, private
+AS $function$
+DECLARE
+  v_campaign public.ad_campaigns%ROWTYPE;
+  v_slot public.banner_slots%ROWTYPE;
+  v_duration integer;
+  v_overlaps integer;
+BEGIN
+  IF NEW.status = 'cancelled' THEN
+    RETURN NEW;
+  END IF;
+
+  SELECT * INTO v_campaign
+  FROM public.ad_campaigns
+  WHERE id = NEW.campaign_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Campaign does not exist';
+  END IF;
+
+  IF coalesce(auth.uid(), v_campaign.advertiser_id) <> v_campaign.advertiser_id
+     AND NOT public.is_admin() THEN
+    RAISE EXCEPTION 'Campaign owner mismatch';
+  END IF;
+
+  IF v_campaign.slot <> NEW.slot
+     OR v_campaign.start_date <> NEW.start_date
+     OR v_campaign.end_date <> NEW.end_date THEN
+    RAISE EXCEPTION 'Booking placement and dates must match the campaign';
+  END IF;
+
+  SELECT * INTO v_slot
+  FROM public.banner_slots
+  WHERE page = NEW.page AND slot = NEW.slot
+  FOR UPDATE;
+
+  IF NOT FOUND OR NOT v_slot.is_active OR NOT v_slot.sales_enabled THEN
+    RAISE EXCEPTION 'This advertising placement is not available for sale';
+  END IF;
+
+  v_duration := NEW.end_date - NEW.start_date + 1;
+  IF v_duration < v_slot.min_duration_days
+     OR v_duration > v_slot.max_duration_days THEN
+    RAISE EXCEPTION 'Booking duration is outside the permitted range';
+  END IF;
+
+  -- Serialize reservations per placement to prevent concurrent overbooking.
+  PERFORM pg_advisory_xact_lock(hashtextextended(NEW.page || ':' || NEW.slot, 0));
+
+  SELECT count(*) INTO v_overlaps
+  FROM public.ad_bookings AS b
+  WHERE b.page = NEW.page
+    AND b.slot = NEW.slot
+    AND b.id IS DISTINCT FROM NEW.id
+    AND b.start_date <= NEW.end_date
+    AND b.end_date >= NEW.start_date
+    AND (
+      b.status = 'confirmed'
+      OR (b.status = 'pending' AND b.hold_expires_at > now())
+    );
+
+  IF v_slot.is_exclusive AND v_overlaps > 0 THEN
+    RAISE EXCEPTION 'This exclusive placement is already reserved for the selected dates';
+  ELSIF NOT v_slot.is_exclusive AND v_overlaps >= v_slot.capacity THEN
+    RAISE EXCEPTION 'The selected placement has reached its booking capacity';
+  END IF;
+
+  IF TG_OP = 'INSERT' OR NEW.start_date IS DISTINCT FROM OLD.start_date
+     OR NEW.end_date IS DISTINCT FROM OLD.end_date
+     OR NEW.page IS DISTINCT FROM OLD.page OR NEW.slot IS DISTINCT FROM OLD.slot
+     OR NEW.price_snapshot = 0 THEN
+    NEW.price_snapshot := v_slot.price_per_day * v_duration;
+    NEW.currency := v_slot.currency;
+  END IF;
+
+  IF NEW.status = 'pending' THEN
+    NEW.hold_expires_at := coalesce(NEW.hold_expires_at, now() + interval '24 hours');
+  ELSE
+    NEW.hold_expires_at := NULL;
+  END IF;
+
+  UPDATE public.ad_campaigns
+  SET total_price = NEW.price_snapshot,
+      currency = NEW.currency
+  WHERE id = NEW.campaign_id;
+
+  RETURN NEW;
+END;
+$function$;
+REVOKE ALL ON FUNCTION private.validate_paid_booking_inventory() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS validate_paid_booking_inventory ON public.ad_bookings;
+CREATE TRIGGER validate_paid_booking_inventory
+BEFORE INSERT OR UPDATE ON public.ad_bookings
+FOR EACH ROW EXECUTE FUNCTION private.validate_paid_booking_inventory();
+
+CREATE OR REPLACE FUNCTION private.audit_paid_campaign_changes()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, private
+AS $function$
+DECLARE
+  v_campaign_id uuid;
+  v_actor uuid := auth.uid();
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    v_campaign_id := OLD.id;
+    INSERT INTO public.ad_campaign_audit(campaign_id, actor_id, action, details)
+    VALUES (v_campaign_id, v_actor, 'campaign_deleted', jsonb_build_object('title', OLD.title));
+    RETURN OLD;
+  END IF;
+
+  v_campaign_id := NEW.id;
+
+  IF TG_OP = 'INSERT' THEN
+    INSERT INTO public.ad_campaign_audit(campaign_id, actor_id, action, details)
+    VALUES (v_campaign_id, v_actor, 'campaign_created', jsonb_build_object('status', NEW.status));
+    INSERT INTO public.ad_campaign_creatives(campaign_id, title, target_url, banner_desktop_url, banner_mobile_url, changed_by)
+    VALUES (NEW.id, NEW.title, NEW.target_url, NEW.banner_desktop_url, NEW.banner_mobile_url, v_actor);
+    RETURN NEW;
+  END IF;
+
+  IF OLD.status IS DISTINCT FROM NEW.status THEN
+    INSERT INTO public.ad_campaign_audit(campaign_id, actor_id, action, details)
+    VALUES (v_campaign_id, v_actor, 'status_changed', jsonb_build_object('from', OLD.status, 'to', NEW.status));
+  END IF;
+
+  IF OLD.payment_status IS DISTINCT FROM NEW.payment_status THEN
+    INSERT INTO public.ad_campaign_audit(campaign_id, actor_id, action, details)
+    VALUES (v_campaign_id, v_actor, 'payment_status_changed', jsonb_build_object('from', OLD.payment_status, 'to', NEW.payment_status));
+  END IF;
+
+  IF OLD.title IS DISTINCT FROM NEW.title
+     OR OLD.target_url IS DISTINCT FROM NEW.target_url
+     OR OLD.banner_desktop_url IS DISTINCT FROM NEW.banner_desktop_url
+     OR OLD.banner_mobile_url IS DISTINCT FROM NEW.banner_mobile_url THEN
+    INSERT INTO public.ad_campaign_creatives(campaign_id, title, target_url, banner_desktop_url, banner_mobile_url, changed_by)
+    VALUES (NEW.id, NEW.title, NEW.target_url, NEW.banner_desktop_url, NEW.banner_mobile_url, v_actor);
+    INSERT INTO public.ad_campaign_audit(campaign_id, actor_id, action, details)
+    VALUES (v_campaign_id, v_actor, 'creative_updated', jsonb_build_object('creative_version_created', true));
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
+REVOKE ALL ON FUNCTION private.audit_paid_campaign_changes() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS audit_paid_campaign_changes ON public.ad_campaigns;
+CREATE TRIGGER audit_paid_campaign_changes
+AFTER INSERT OR UPDATE OR DELETE ON public.ad_campaigns
+FOR EACH ROW EXECUTE FUNCTION private.audit_paid_campaign_changes();
+
+CREATE OR REPLACE FUNCTION private.audit_paid_booking_changes()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, private
+AS $function$
+DECLARE
+  v_booking public.ad_bookings%ROWTYPE;
+  v_action text;
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    v_booking := OLD;
+    v_action := 'booking_deleted';
+  ELSIF TG_OP = 'INSERT' THEN
+    v_booking := NEW;
+    v_action := 'booking_created';
+  ELSE
+    v_booking := NEW;
+    v_action := 'booking_updated';
+  END IF;
+
+  INSERT INTO public.ad_campaign_audit(campaign_id, booking_id, actor_id, action, details)
+  VALUES (
+    v_booking.campaign_id,
+    v_booking.id,
+    auth.uid(),
+    v_action,
+    jsonb_build_object(
+      'page', v_booking.page,
+      'slot', v_booking.slot,
+      'start_date', v_booking.start_date,
+      'end_date', v_booking.end_date,
+      'status', v_booking.status,
+      'price_snapshot', v_booking.price_snapshot,
+      'currency', v_booking.currency
+    )
+  );
+
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
+END;
+$function$;
+REVOKE ALL ON FUNCTION private.audit_paid_booking_changes() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS audit_paid_booking_changes ON public.ad_bookings;
+CREATE TRIGGER audit_paid_booking_changes
+AFTER INSERT OR UPDATE OR DELETE ON public.ad_bookings
+FOR EACH ROW EXECUTE FUNCTION private.audit_paid_booking_changes();
+
+CREATE OR REPLACE FUNCTION private.set_paid_campaign_review_metadata()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, private
+AS $function$
+BEGIN
+  IF public.is_admin() THEN
+    IF NEW.status = 'approved' AND OLD.status IS DISTINCT FROM NEW.status THEN
+      NEW.approved_by := auth.uid();
+      NEW.approved_at := now();
+      NEW.rejection_reason := NULL;
+    END IF;
+    IF NEW.payment_status = 'verified' AND OLD.payment_status IS DISTINCT FROM NEW.payment_status THEN
+      NEW.payment_verified_by := auth.uid();
+      NEW.payment_verified_at := now();
+    END IF;
+    IF NEW.status = 'rejected' AND OLD.status IS DISTINCT FROM NEW.status THEN
+      NEW.approved_by := auth.uid();
+      NEW.approved_at := now();
+    END IF;
+  END IF;
+  IF NEW.status = 'submitted' AND OLD.status IS DISTINCT FROM NEW.status THEN
+    NEW.submitted_at := now();
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+REVOKE ALL ON FUNCTION private.set_paid_campaign_review_metadata() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS set_paid_campaign_review_metadata ON public.ad_campaigns;
+CREATE TRIGGER set_paid_campaign_review_metadata
+BEFORE UPDATE ON public.ad_campaigns
+FOR EACH ROW EXECUTE FUNCTION private.set_paid_campaign_review_metadata();
+
 COMMIT;
