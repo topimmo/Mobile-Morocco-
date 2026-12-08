@@ -93,7 +93,7 @@ CREATE OR REPLACE FUNCTION private.sync_paid_banner_delivery(p_booking_id uuid)
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = pg_catalog, public, private
+SET search_path = pg_catalog, public, private, pg_temp
 AS $function$
 BEGIN
   DELETE FROM public.paid_banner_delivery
@@ -132,7 +132,7 @@ CREATE OR REPLACE FUNCTION private.sync_paid_banner_booking_trigger()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = pg_catalog, public, private
+SET search_path = pg_catalog, public, private, pg_temp
 AS $function$
 BEGIN
   IF TG_OP = 'DELETE' THEN
@@ -152,7 +152,7 @@ CREATE OR REPLACE FUNCTION private.sync_paid_banner_campaign_trigger()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = pg_catalog, public, private
+SET search_path = pg_catalog, public, private, pg_temp
 AS $function$
 DECLARE
   v_booking_id uuid;
@@ -181,7 +181,7 @@ CREATE OR REPLACE FUNCTION private.sync_paid_banner_slot_trigger()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = pg_catalog, public, private
+SET search_path = pg_catalog, public, private, pg_temp
 AS $function$
 DECLARE
   v_booking_id uuid;
@@ -532,7 +532,7 @@ CREATE OR REPLACE FUNCTION private.validate_paid_booking_inventory()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = pg_catalog, public, private
+SET search_path = pg_catalog, public, private, pg_temp
 AS $function$
 DECLARE
   v_campaign public.ad_campaigns%ROWTYPE;
@@ -661,7 +661,7 @@ CREATE OR REPLACE FUNCTION private.audit_paid_campaign_changes()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = pg_catalog, public, private
+SET search_path = pg_catalog, public, private, pg_temp
 AS $function$
 DECLARE
   v_campaign_id uuid;
@@ -718,7 +718,7 @@ CREATE OR REPLACE FUNCTION private.audit_paid_booking_changes()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = pg_catalog, public, private
+SET search_path = pg_catalog, public, private, pg_temp
 AS $function$
 DECLARE
   v_booking public.ad_bookings%ROWTYPE;
@@ -767,7 +767,7 @@ CREATE OR REPLACE FUNCTION private.audit_paid_inventory_changes()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = pg_catalog, public, private
+SET search_path = pg_catalog, public, private, pg_temp
 AS $function$
 BEGIN
   IF TG_OP = 'UPDATE' AND (
@@ -812,7 +812,7 @@ CREATE OR REPLACE FUNCTION private.set_paid_campaign_review_metadata()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = pg_catalog, public, private
+SET search_path = pg_catalog, public, private, pg_temp
 AS $function$
 BEGIN
   IF public.is_admin() THEN
