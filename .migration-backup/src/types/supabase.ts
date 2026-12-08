@@ -135,6 +135,7 @@ export type Database = {
           campaign_id: string
           created_at: string | null
           event_type: string
+          event_key: string | null
           id: string
           ip_address: string | null
           page: string
@@ -146,6 +147,7 @@ export type Database = {
           campaign_id: string
           created_at?: string | null
           event_type: string
+          event_key?: string | null
           id?: string
           ip_address?: string | null
           page: string
@@ -157,6 +159,7 @@ export type Database = {
           campaign_id?: string
           created_at?: string | null
           event_type?: string
+          event_key?: string | null
           id?: string
           ip_address?: string | null
           page?: string
@@ -1668,6 +1671,28 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_public_active_paid_banners: {
+        Args: { p_page: string; p_slot: string }
+        Returns: {
+          booking_id: string
+          campaign_id: string
+          title: string
+          target_url: string
+          banner_desktop_url: string | null
+          banner_mobile_url: string | null
+        }[]
+      }
+      record_paid_ad_event: {
+        Args: {
+          p_event_key: string
+          p_campaign_id: string
+          p_booking_id: string
+          p_event_type: string
+          p_page: string
+          p_slot: string
+        }
+        Returns: boolean
+      }
       add_or_get_neighborhood: {
         Args: { p_city_id: string; p_name: string; p_user_id?: string }
         Returns: string
