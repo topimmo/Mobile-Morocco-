@@ -1,0 +1,63 @@
+name: Mobile Morocco security PR validation
+
+on:
+  pull_request:
+    paths:
+      - ".migration-backup/**"
+      - ".github/workflows/mobile-morocco-security-pr.yml"
+  push:
+    branches:
+      - security/claude-bughunter-hardening
+    paths:
+      - ".migration-backup/**"
+      - ".github/workflows/mobile-morocco-security-pr.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-morocco-security-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app-validation:
+    name: Typecheck, production build and browser smoke tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: .migration-backup
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: .migration-backup/package-lock.json
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: TypeScript validation
+        run: npm run typecheck
+
+      - name: Production build
+        run: npm run build
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Run desktop and mobile browser tests
+        run: npm run test:e2e
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-morocco-playwright-report
+          path: .migration-backup/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
