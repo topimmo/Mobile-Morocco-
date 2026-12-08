@@ -689,4 +689,42 @@ CREATE TRIGGER set_paid_campaign_review_metadata
 BEFORE UPDATE ON public.ad_campaigns
 FOR EACH ROW EXECUTE FUNCTION private.set_paid_campaign_review_metadata();
 
+
+-- Private payment evidence bucket. Store object paths, never public URLs, in payment_proof_url.
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES (
+  'ad-payment-proofs',
+  'ad-payment-proofs',
+  false,
+  5242880,
+  ARRAY['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
+)
+ON CONFLICT (id) DO UPDATE
+SET public = false,
+    file_size_limit = 5242880,
+    allowed_mime_types = EXCLUDED.allowed_mime_types;
+
+DROP POLICY IF EXISTS ad_payment_proof_owner_upload ON storage.objects;
+CREATE POLICY ad_payment_proof_owner_upload
+  ON storage.objects
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    bucket_id = 'ad-payment-proofs'
+    AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
+  );
+
+DROP POLICY IF EXISTS ad_payment_proof_owner_or_admin_read ON storage.objects;
+CREATE POLICY ad_payment_proof_owner_or_admin_read
+  ON storage.objects
+  FOR SELECT
+  TO authenticated
+  USING (
+    bucket_id = 'ad-payment-proofs'
+    AND (
+      (storage.foldername(name))[1] = (SELECT auth.uid())::text
+      OR public.is_admin()
+    )
+  );
+
 COMMIT;
