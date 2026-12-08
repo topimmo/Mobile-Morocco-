@@ -5,6 +5,8 @@ export interface CommercialSlot {
   is_active: boolean;
   sales_enabled: boolean;
   verified_at: string | null;
+  is_exclusive?: boolean;
+  capacity?: number;
 }
 
 export interface CommercialBooking {
