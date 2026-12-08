@@ -91,7 +91,7 @@ Deno.serve(async (request: Request) => {
     const page = typeof body?.page === "string" ? body.page : "";
     const slotName = typeof body?.slot === "string" ? body.slot : "";
     const device = body?.device === "mobile" ? "mobile" : "desktop";
-    if (!PAGES.has(page) || !["top", "bottom"].includes(slotName)) {
+    if (!PAGES.has(page) || !["top", "bottom", "sidebar"].includes(slotName)) {
       return jsonResponse({ campaign: null }, 400, origin);
     }
 
