@@ -244,19 +244,6 @@ CREATE POLICY ad_events_track
     )
   );
 
--- Backfill only eligible bookings; currently no paid booking data exists, but this is
--- safe for existing deployments and supports a future non-empty inventory.
-DO $backfill$
-DECLARE
-  v_booking_id uuid;
-BEGIN
-  FOR v_booking_id IN SELECT id FROM public.ad_bookings
-  LOOP
-    PERFORM private.sync_paid_banner_delivery(v_booking_id);
-  END LOOP;
-END;
-$backfill$;
-
 
 -- Extend the existing guard so advertisers cannot set prices, counters, approvals or payment verification.
 CREATE OR REPLACE FUNCTION private.enforce_campaign_status()
@@ -947,5 +934,18 @@ CREATE POLICY ad_payment_proof_owner_or_admin_read
       OR public.is_admin()
     )
   );
+
+
+-- Backfill after all additive fields and guards exist.
+DO $backfill$
+DECLARE
+  v_booking_id uuid;
+BEGIN
+  FOR v_booking_id IN SELECT id FROM public.ad_bookings
+  LOOP
+    PERFORM private.sync_paid_banner_delivery(v_booking_id);
+  END LOOP;
+END;
+$backfill$;
 
 COMMIT;
