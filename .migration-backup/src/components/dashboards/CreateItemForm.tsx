@@ -15,6 +15,14 @@ import { CitySelector, NeighborhoodAutocomplete } from '@/components/search';
 
 interface Props { language: 'ar' | 'fr'; onCreated?: () => void }
 
+function buildDeviceDetails(form: Record<string, string>) {
+  return Object.fromEntries(
+    ['display', 'resolution', 'chipset', 'ram', 'storage', 'rear_camera', 'front_camera', 'battery', 'charging', 'os', 'network', 'sim_type', 'color', 'dimensions', 'weight', 'refresh_rate', 'battery_health', 'warranty']
+      .map(key => [key, form[key]?.trim()])
+      .filter((entry): entry is [string, string] => Boolean(entry[1]))
+  );
+}
+
 export function CreateItemForm({ language, onCreated }: Props) {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -29,7 +37,9 @@ export function CreateItemForm({ language, onCreated }: Props) {
   const [form, setForm] = useState({
     title_ar: '', title_fr: '', description_ar: '', description_fr: '',
     item_type: 'phone', condition: 'used', price: '', brand: '', model: '',
-    phone: '', whatsapp: '',
+    phone: '', whatsapp: '', display: '', resolution: '', chipset: '', ram: '', storage: '',
+    rear_camera: '', front_camera: '', battery: '', charging: '', os: '', network: '',
+    sim_type: '', color: '', dimensions: '', weight: '', refresh_rate: '', battery_health: '', warranty: '',
   });
 
   const loadStore = useCallback(async () => {
@@ -78,6 +88,8 @@ export function CreateItemForm({ language, onCreated }: Props) {
         whatsapp: form.whatsapp.trim() || null,
         status: 'pending',
         is_demo: false,
+        phone_details: (form.item_type === 'phone' || form.item_type === 'donor_phone') ? buildDeviceDetails(form) : undefined,
+        computer_details: form.item_type === 'computer' ? buildDeviceDetails(form) : undefined,
       });
       if (!item) throw new Error('ITEM_CREATE_FAILED');
 
@@ -107,7 +119,7 @@ export function CreateItemForm({ language, onCreated }: Props) {
         title: ar ? 'تم إرسال المنتج للمراجعة' : 'Produit envoyé pour validation',
         description: imageWarning || (ar ? 'سيظهر للزوار بعد موافقة الإدارة.' : 'Il sera visible après validation par l’administration.'),
       });
-      setForm({ title_ar: '', title_fr: '', description_ar: '', description_fr: '', item_type: 'phone', condition: 'used', price: '', brand: '', model: '', phone: '', whatsapp: '' });
+      setForm({ title_ar: '', title_fr: '', description_ar: '', description_fr: '', item_type: 'phone', condition: 'used', price: '', brand: '', model: '', phone: '', whatsapp: '', display: '', resolution: '', chipset: '', ram: '', storage: '', rear_camera: '', front_camera: '', battery: '', charging: '', os: '', network: '', sim_type: '', color: '', dimensions: '', weight: '', refresh_rate: '', battery_health: '', warranty: '' });
       setImageFiles([]);
       setOpen(false);
       onCreated?.();
@@ -141,6 +153,26 @@ export function CreateItemForm({ language, onCreated }: Props) {
           <div className="space-y-2"><Label>WhatsApp</Label><Input value={form.whatsapp} onChange={e => update('whatsapp', e.target.value)} /></div>
           <div className="space-y-2"><Label>{ar ? 'الوصف بالعربية' : 'Description en arabe'}</Label><Textarea rows={3} value={form.description_ar} onChange={e => update('description_ar', e.target.value)} /></div>
           <div className="space-y-2"><Label>{ar ? 'الوصف بالفرنسية' : 'Description en français'}</Label><Textarea rows={3} value={form.description_fr} onChange={e => update('description_fr', e.target.value)} /></div>
+          {(form.item_type === 'phone' || form.item_type === 'donor_phone' || form.item_type === 'computer') && <details className="md:col-span-2 rounded-lg border border-[#E7E2D9] p-4">
+            <summary className="cursor-pointer font-medium">{ar ? 'المواصفات التقنية (اختيارية)' : 'Caractéristiques techniques (facultatives)'}</summary>
+            <p className="my-3 text-xs text-muted-foreground">{ar ? 'أدخل فقط المواصفات المؤكدة. اترك الحقول غير المعروفة فارغة.' : 'Renseignez uniquement les caractéristiques confirmées. Laissez vides les informations inconnues.'}</p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {([
+                ['display', ar ? 'الشاشة' : 'Écran'], ['resolution', ar ? 'الدقة' : 'Résolution'],
+                ['chipset', ar ? 'المعالج / الشريحة' : 'Processeur / chipset'], ['ram', 'RAM'],
+                ['storage', ar ? 'التخزين' : 'Stockage'], ['rear_camera', ar ? 'الكاميرا الخلفية' : 'Caméra arrière'],
+                ['front_camera', ar ? 'الكاميرا الأمامية' : 'Caméra frontale'], ['battery', ar ? 'سعة البطارية' : 'Batterie'],
+                ['charging', ar ? 'الشحن' : 'Recharge'], ['os', ar ? 'نظام التشغيل' : 'Système'],
+                ['network', ar ? 'الشبكة' : 'Réseau'], ['sim_type', ar ? 'نوع SIM' : 'Type SIM'],
+                ['color', ar ? 'اللون' : 'Couleur'], ['dimensions', ar ? 'الأبعاد' : 'Dimensions'],
+                ['weight', ar ? 'الوزن' : 'Poids'], ['refresh_rate', ar ? 'معدل التحديث' : 'Fréquence de rafraîchissement'],
+                ['battery_health', ar ? 'صحة البطارية' : 'Santé de la batterie'], ['warranty', ar ? 'الضمان' : 'Garantie'],
+              ] as const).map(([key, label]) => <div key={key} className="space-y-1">
+                <Label>{label}</Label>
+                <Input value={form[key]} onChange={event => update(key, event.target.value)} />
+              </div>)}
+            </div>
+          </details>}
           <div className="space-y-2 md:col-span-2"><Label>{ar ? 'صور المنتج (حتى 6 صور)' : 'Photos du produit (6 maximum)'}</Label><Input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={event => setImageFiles(Array.from(event.target.files || []).slice(0, 6))} /><p className="text-xs text-muted-foreground">{ar ? `تم اختيار ${imageFiles.length} من 6 صور. الحد الأقصى للصورة 5 ميغابايت.` : `${imageFiles.length} photo(s) sélectionnée(s) sur 6. 5 Mo maximum par image.`}</p></div>
         </div>
         <div className="flex flex-wrap gap-2"><Button type="submit" disabled={saving}><PackagePlus className="h-4 w-4 mr-2" />{saving ? (ar ? 'جارٍ الإرسال...' : 'Envoi...') : (ar ? 'إرسال للمراجعة' : 'Soumettre pour validation')}</Button><Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={saving}><X className="h-4 w-4 mr-2" />{ar ? 'إلغاء' : 'Annuler'}</Button></div>
