@@ -135,7 +135,6 @@ export type Database = {
           banner_desktop_url: string | null
           banner_mobile_url: string | null
           created_at: string | null
-          currency: string
           description: string | null
           duration_days: number
           end_date: string
@@ -154,7 +153,6 @@ export type Database = {
           title: string
           total_clicks: number | null
           total_impressions: number | null
-          total_price: number
           updated_at: string | null
         }
         Insert: {
@@ -164,7 +162,6 @@ export type Database = {
           banner_desktop_url?: string | null
           banner_mobile_url?: string | null
           created_at?: string | null
-          currency?: string
           description?: string | null
           duration_days: number
           end_date: string
@@ -183,7 +180,6 @@ export type Database = {
           title: string
           total_clicks?: number | null
           total_impressions?: number | null
-          total_price?: number
           updated_at?: string | null
         }
         Update: {
