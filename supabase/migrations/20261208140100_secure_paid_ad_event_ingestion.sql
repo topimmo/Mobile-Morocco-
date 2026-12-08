@@ -84,7 +84,6 @@ END;
 $event_metadata_checks$;
 
 CREATE SCHEMA IF NOT EXISTS private;
-REVOKE ALL ON SCHEMA private FROM PUBLIC, anon, authenticated;
 
 CREATE TABLE IF NOT EXISTS private.commercial_ad_event_rate_buckets (
   ip_hash text NOT NULL CHECK (ip_hash ~ '^[0-9a-f]{64}
@@ -145,7 +144,7 @@ GRANT INSERT (
 COMMIT;
 
      OR p_page IS NULL OR length(p_page) > 64
-     OR p_slot NOT IN ('top', 'bottom', 'sidebar') THEN
+     OR p_slot IS NULL OR p_slot NOT IN ('top', 'bottom', 'sidebar') THEN
     RETURN false;
   END IF;
   IF NOT private.consume_commercial_ad_event_rate_bucket(p_ip_hash, 'global', 60, v_bucket) THEN
