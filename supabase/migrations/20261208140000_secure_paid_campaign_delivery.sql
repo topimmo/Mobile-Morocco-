@@ -390,6 +390,19 @@ ALTER TABLE public.banner_slots
   ADD CONSTRAINT banner_slots_duration_range_check
     CHECK (min_duration_days >= 1 AND max_duration_days >= min_duration_days);
 
+ALTER TABLE public.ad_campaigns
+  ADD COLUMN IF NOT EXISTS approved_by uuid,
+  ADD COLUMN IF NOT EXISTS approved_at timestamptz,
+  ADD COLUMN IF NOT EXISTS payment_verified_by uuid,
+  ADD COLUMN IF NOT EXISTS payment_verified_at timestamptz,
+  ADD COLUMN IF NOT EXISTS submitted_at timestamptz,
+  ADD COLUMN IF NOT EXISTS rejection_reason text;
+
+ALTER TABLE public.ad_bookings
+  ADD COLUMN IF NOT EXISTS price_snapshot numeric(12,2) NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS currency text NOT NULL DEFAULT 'MAD',
+  ADD COLUMN IF NOT EXISTS hold_expires_at timestamptz;
+
 -- Seed only placements already rendered by the current site wrappers.
 -- Sales remain disabled until an administrator configures the price and enables each placement.
 INSERT INTO public.banner_slots (page, slot, desktop_sizes, mobile_sizes, is_active, sales_enabled)
@@ -407,18 +420,6 @@ VALUES
   ('listings', 'bottom', ARRAY['728x90'], ARRAY['320x100'], true, false)
 ON CONFLICT (page, slot) DO NOTHING;
 
-ALTER TABLE public.ad_campaigns
-  ADD COLUMN IF NOT EXISTS approved_by uuid,
-  ADD COLUMN IF NOT EXISTS approved_at timestamptz,
-  ADD COLUMN IF NOT EXISTS payment_verified_by uuid,
-  ADD COLUMN IF NOT EXISTS payment_verified_at timestamptz,
-  ADD COLUMN IF NOT EXISTS submitted_at timestamptz,
-  ADD COLUMN IF NOT EXISTS rejection_reason text;
-
-ALTER TABLE public.ad_bookings
-  ADD COLUMN IF NOT EXISTS price_snapshot numeric(12,2) NOT NULL DEFAULT 0,
-  ADD COLUMN IF NOT EXISTS currency text NOT NULL DEFAULT 'MAD',
-  ADD COLUMN IF NOT EXISTS hold_expires_at timestamptz;
 
 CREATE UNIQUE INDEX IF NOT EXISTS ad_bookings_campaign_uidx
   ON public.ad_bookings (campaign_id);
