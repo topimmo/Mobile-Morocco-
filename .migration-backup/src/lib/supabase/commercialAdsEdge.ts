@@ -18,7 +18,7 @@ export async function getCommercialEdgeBanner(
   slot: SlotType,
   device: "mobile" | "desktop",
 ): Promise<CommercialEdgeBanner | null> {
-  if (!isCommercialAdEdgeEnabled() || (slot !== "top" && slot !== "bottom")) {
+  if (!isCommercialAdEdgeEnabled() || (slot !== "top" && slot !== "bottom" && slot !== "sidebar")) {
     return null;
   }
 
