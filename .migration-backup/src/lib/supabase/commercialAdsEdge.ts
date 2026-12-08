@@ -40,8 +40,9 @@ export async function getCommercialEdgeBanner(
 
 export async function recordCommercialEdgeEvent(token: string): Promise<void> {
   if (!isCommercialAdEdgeEnabled() || !token) return;
-  const { error } = await supabase.functions.invoke("commercial-ad-events", {
+  const { data, error } = await supabase.functions.invoke("commercial-ad-events", {
     body: { token },
   });
   if (error) throw error;
+  if (data?.accepted !== true) throw new Error("Commercial ad event was rejected");
 }
