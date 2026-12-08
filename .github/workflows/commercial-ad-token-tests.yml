@@ -1,0 +1,68 @@
+name: Commercial ad security tests
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".migration-backup/supabase/functions/**"
+      - ".migration-backup/src/services/adService.ts"
+      - ".migration-backup/src/vite-env.d.ts"
+      - ".migration-backup/src/**"
+      - "docs/advertising/sql-drafts/legacy-ad-event-hardening.sql.draft"
+      - "docs/advertising/sql-drafts/marketplace-counter-hardening.sql.draft"
+      - "docs/advertising/sql-drafts/commercial-ad-event-hardening.sql.draft"
+      - ".github/workflows/commercial-ad-token-tests.yml"
+      - ".migration-backup/src/components/admin/CommercialAdsManager.tsx"
+      - ".migration-backup/src/components/dashboards/CommercialCampaignManager.tsx"
+      - ".migration-backup/src/components/dashboards/Sidebar.tsx"
+      - ".migration-backup/src/components/dashboards/VendorDashboard.tsx"
+      - ".migration-backup/src/components/pages/AdminDashboardPage.tsx"
+  push:
+    branches:
+      - research/commercial-ad-inventory
+    paths:
+      - ".migration-backup/src/services/adService.ts"
+      - ".migration-backup/src/vite-env.d.ts"
+      - ".migration-backup/src/**"
+      - "docs/advertising/sql-drafts/legacy-ad-event-hardening.sql.draft"
+      - "docs/advertising/sql-drafts/marketplace-counter-hardening.sql.draft"
+      - "docs/advertising/sql-drafts/commercial-ad-event-hardening.sql.draft"
+      - ".migration-backup/supabase/functions/**"
+      - ".github/workflows/commercial-ad-token-tests.yml"
+      - ".migration-backup/src/components/admin/CommercialAdsManager.tsx"
+      - ".migration-backup/src/components/dashboards/CommercialCampaignManager.tsx"
+      - ".migration-backup/src/components/dashboards/Sidebar.tsx"
+      - ".migration-backup/src/components/dashboards/VendorDashboard.tsx"
+      - ".migration-backup/src/components/pages/AdminDashboardPage.tsx"
+
+permissions:
+  contents: read
+
+jobs:
+  commercial-ad-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: .migration-backup/package-lock.json
+      - name: Install frontend dependencies
+        run: npm ci --legacy-peer-deps
+        working-directory: .migration-backup
+      - name: Type-check and build frontend
+        run: npm run build
+        working-directory: .migration-backup
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: "2.1.4"
+      - name: Check Edge Function TypeScript
+        run: |
+          deno check .migration-backup/supabase/functions/commercial-ad-serve/index.ts
+          deno check .migration-backup/supabase/functions/commercial-ad-events/index.ts
+      - name: Run security and eligibility tests
+        run: deno test .migration-backup/supabase/functions/_shared/
