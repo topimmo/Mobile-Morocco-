@@ -550,11 +550,6 @@ BEGIN
     NEW.hold_expires_at := NULL;
   END IF;
 
-  UPDATE public.ad_campaigns
-  SET total_price = NEW.price_snapshot,
-      currency = NEW.currency
-  WHERE id = NEW.campaign_id;
-
   RETURN NEW;
 END;
 $function$;
@@ -706,6 +701,61 @@ CREATE TRIGGER set_paid_campaign_review_metadata
 BEFORE UPDATE ON public.ad_campaigns
 FOR EACH ROW EXECUTE FUNCTION private.set_paid_campaign_review_metadata();
 
+
+-- Public creative assets are separate from private payment evidence.
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES (
+  'ad-creatives',
+  'ad-creatives',
+  true,
+  5242880,
+  ARRAY['image/jpeg', 'image/png', 'image/webp']
+)
+ON CONFLICT (id) DO UPDATE
+SET public = true,
+    file_size_limit = 5242880,
+    allowed_mime_types = EXCLUDED.allowed_mime_types;
+
+DROP POLICY IF EXISTS ad_creatives_public_read ON storage.objects;
+CREATE POLICY ad_creatives_public_read
+  ON storage.objects
+  FOR SELECT
+  TO anon, authenticated
+  USING (bucket_id = 'ad-creatives');
+
+DROP POLICY IF EXISTS ad_creatives_owner_upload ON storage.objects;
+CREATE POLICY ad_creatives_owner_upload
+  ON storage.objects
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    bucket_id = 'ad-creatives'
+    AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
+  );
+
+DROP POLICY IF EXISTS ad_creatives_owner_update ON storage.objects;
+CREATE POLICY ad_creatives_owner_update
+  ON storage.objects
+  FOR UPDATE
+  TO authenticated
+  USING (
+    bucket_id = 'ad-creatives'
+    AND ((storage.foldername(name))[1] = (SELECT auth.uid())::text OR public.is_admin())
+  )
+  WITH CHECK (
+    bucket_id = 'ad-creatives'
+    AND ((storage.foldername(name))[1] = (SELECT auth.uid())::text OR public.is_admin())
+  );
+
+DROP POLICY IF EXISTS ad_creatives_owner_delete ON storage.objects;
+CREATE POLICY ad_creatives_owner_delete
+  ON storage.objects
+  FOR DELETE
+  TO authenticated
+  USING (
+    bucket_id = 'ad-creatives'
+    AND ((storage.foldername(name))[1] = (SELECT auth.uid())::text OR public.is_admin())
+  );
 
 -- Private payment evidence bucket. Store object paths, never public URLs, in payment_proof_url.
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
