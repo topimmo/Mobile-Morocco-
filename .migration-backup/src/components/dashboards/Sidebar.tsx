@@ -5,7 +5,9 @@ import { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { USER_TYPES, type UserType } from '@/types/user';
 
-export type DashboardView = 'dashboard' | 'products' | 'store' | 'analytics' | 'subscription' | 'support' | 'ads';
+export type DashboardView = 'dashboard' | 'products' | 'store' | 'analytics' | 'subscription' | 'support' | 'ads' | 'commercial';
+
+const commercialAdsEnabled = import.meta.env.VITE_COMMERCIAL_ADS_ENABLED === 'true';
 
 interface SidebarProps {
   collapsed: boolean;
@@ -20,6 +22,7 @@ const baseItems = {
     { icon: LayoutDashboard, label: 'Tableau de bord', view: 'dashboard' as DashboardView },
     { icon: Package, label: 'Produits', view: 'products' as DashboardView },
     { icon: Megaphone, label: 'Publicités', view: 'ads' as DashboardView },
+    ...(commercialAdsEnabled ? [{ icon: Megaphone, label: 'Publicités sponsorisées', view: 'commercial' as DashboardView }] : []),
     { icon: Store, label: 'Profil du magasin', view: 'store' as DashboardView },
         { icon: CreditCard, label: 'Abonnement', view: 'subscription' as DashboardView },
     { icon: MessageSquare, label: 'Notifications', view: 'support' as DashboardView },
@@ -28,6 +31,7 @@ const baseItems = {
     { icon: LayoutDashboard, label: 'لوحة القيادة', view: 'dashboard' as DashboardView },
     { icon: Package, label: 'المنتجات', view: 'products' as DashboardView },
     { icon: Megaphone, label: 'الإعلانات', view: 'ads' as DashboardView },
+    ...(commercialAdsEnabled ? [{ icon: Megaphone, label: 'الإعلانات الممولة', view: 'commercial' as DashboardView }] : []),
     { icon: Store, label: 'ملف المتجر', view: 'store' as DashboardView },
         { icon: CreditCard, label: 'الاشتراك', view: 'subscription' as DashboardView },
     { icon: MessageSquare, label: 'الإشعارات', view: 'support' as DashboardView },
@@ -38,7 +42,7 @@ const viewsByAccountType: Record<UserType, DashboardView[]> = {
   repair_shop: ['dashboard', 'products', 'subscription', 'support'],
   seller: ['dashboard', 'products', 'store', 'subscription', 'support'],
   technician: ['dashboard', 'subscription', 'support'],
-  advertiser: ['dashboard', 'ads', 'subscription', 'support'],
+  advertiser: ['dashboard', 'ads', ...(commercialAdsEnabled ? ['commercial' as DashboardView] : []), 'subscription', 'support'],
   visitor: ['dashboard', 'support'],
 };
 
@@ -101,7 +105,7 @@ export function Sidebar({ collapsed, onToggle, language, activeView = 'dashboard
   const accountType = (user?.profile?.user_type || (user?.profile?.role === 'merchant' ? 'seller' : user?.profile?.role === 'agent' ? 'technician' : user?.profile?.role === 'user' ? 'visitor' : undefined)) as UserType | undefined;
   const allowedViews = accountType ? (viewsByAccountType[accountType] || []) : [];
   const items = baseItems[language]
-    .filter((item) => allowedViews.includes(item.view))
+    .filter((item) => allowedViews.includes(item.view) && (item.view !== 'commercial' || commercialAdsEnabled))
     .map((item) => {
       if (accountType !== 'repair_shop') return item;
       if (item.view === 'products') return { ...item, label: language === 'ar' ? 'محلات الإصلاح' : 'Ateliers de réparation' };
