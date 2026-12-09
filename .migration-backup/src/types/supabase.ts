@@ -970,6 +970,7 @@ export type Database = {
           updated_at: string | null
           user_id: string | null
           view_count: number | null
+          website: string | null
           whatsapp: string | null
           whatsapp_clicks: number | null
           working_hours: Json | null
@@ -998,6 +999,7 @@ export type Database = {
           updated_at?: string | null
           user_id?: string | null
           view_count?: number | null
+          website?: string | null
           whatsapp?: string | null
           whatsapp_clicks?: number | null
           working_hours?: Json | null
