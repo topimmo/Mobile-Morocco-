@@ -1,0 +1,7 @@
+project_id = "xijqpcpsalqgnwbqvpho"
+
+[functions.commercial-ad-serve]
+verify_jwt = false
+
+[functions.commercial-ad-events]
+verify_jwt = false
