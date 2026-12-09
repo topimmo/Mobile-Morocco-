@@ -9,13 +9,16 @@ import { SubscriptionWidget } from './SubscriptionWidget';
 import { NotificationsFeed } from './NotificationsFeed';
 import { TechnicianServicesManagement } from './TechnicianServicesManagement';
 import { AdsManager } from './AdsManager';
+import { CommercialCampaignManager } from './CommercialCampaignManager';
+
+const commercialAdsEnabled = import.meta.env.VITE_COMMERCIAL_ADS_ENABLED === 'true';
 import { RepairShopManagement } from './RepairShopManagement';
 import { SellerStoreManagement } from './SellerStoreManagement';
 import { CreateItemForm } from './CreateItemForm';
 
 function resolveDashboardView(search: string): DashboardView {
   const candidate = new URLSearchParams(search).get('view');
-  const allowed: DashboardView[] = ['dashboard', 'products', 'store', 'ads', 'subscription', 'support'];
+  const allowed: DashboardView[] = ['dashboard', 'products', 'store', 'ads', 'subscription', 'support', ...(commercialAdsEnabled ? ['commercial' as DashboardView] : [])];
   return candidate && allowed.includes(candidate as DashboardView) ? candidate as DashboardView : 'dashboard';
 }
 
@@ -26,7 +29,7 @@ function DashboardContent({ language, activeView, accountType }: { language: 'ar
     repair_shop: ['dashboard', 'products', 'subscription', 'support'],
     seller: ['dashboard', 'products', 'store', 'subscription', 'support'],
     technician: ['dashboard', 'subscription', 'support'],
-    advertiser: ['dashboard', 'ads', 'subscription', 'support'],
+    advertiser: ['dashboard', 'ads', ...(commercialAdsEnabled ? ['commercial' as DashboardView] : []), 'subscription', 'support'],
     visitor: ['dashboard', 'support'],
     user: ['dashboard', 'support'],
   };
@@ -34,6 +37,12 @@ function DashboardContent({ language, activeView, accountType }: { language: 'ar
   const view = allowedViews[accountType || '']?.includes(activeView) ? activeView : 'dashboard';
 
   // Each navigation item must render its own section, not the dashboard overview.
+  if (view === 'commercial') {
+    return accountType === 'advertiser' && commercialAdsEnabled
+      ? <CommercialCampaignManager language={language} />
+      : null;
+  }
+
   if (view === 'ads') {
     return accountType === 'advertiser'
       ? <AdsManager language={language} />
