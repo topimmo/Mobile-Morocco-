@@ -5,7 +5,7 @@ const allowedOrigins = (Deno.env.get("COMMERCIAL_AD_ALLOWED_ORIGINS") ??
 export function corsHeaders(origin: string | null): Headers {
   const headers = new Headers({
     "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
-    "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+    "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
     "Vary": "Origin",
   });
   if (origin && allowedOrigins.includes(origin)) {
