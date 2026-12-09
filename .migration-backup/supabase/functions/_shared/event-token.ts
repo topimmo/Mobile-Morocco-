@@ -13,7 +13,7 @@ export interface CommercialAdEventClaims {
 }
 
 const encoder = new TextEncoder();
-const MAX_TOKEN_TTL_SECONDS = 300;
+const MAX_TOKEN_TTL_SECONDS = 900;
 const CLOCK_SKEW_SECONDS = 30;
 
 function toBase64Url(bytes: Uint8Array): string {
