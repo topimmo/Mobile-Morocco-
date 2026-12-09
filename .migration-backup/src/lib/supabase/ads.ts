@@ -5,49 +5,36 @@ export type SlotType = 'top' | 'middle' | 'bottom' | 'sidebar';
 
 export interface AdCampaign {
   id: string;
-  advertiser_id: string;
   title: string;
-  banner_desktop_url: string;
-  banner_mobile_url: string;
+  banner_desktop_url: string | null;
+  banner_mobile_url: string | null;
   target_url: string;
-  status: 'pending' | 'active' | 'paused' | 'completed' | 'rejected';
 }
 
 export interface AdBooking {
   id: string;
-  campaign_id: string;
-  page: PageKey;
-  slot: SlotType;
-  start_date: string;
-  end_date: string;
-  status: 'pending' | 'approved' | 'rejected' | 'active' | 'completed';
 }
 
 export async function getActiveBanner(page: PageKey, slot: SlotType) {
-  const today = new Date().toISOString().split('T')[0];
-  
-  const { data: booking, error } = await supabase
-    .from('ad_bookings')
-    .select(`
-      *,
-      campaign:ad_campaigns(*)
-    `)
+  const { data, error } = await supabase
+    .from('paid_banner_delivery')
+    .select('booking_id,campaign_id,title,target_url,banner_desktop_url,banner_mobile_url')
     .eq('page', page)
-    .eq('slot', slot)
-    .eq('status', 'active')
-    .lte('start_date', today)
-    .gte('end_date', today)
-    .maybeSingle();
+    .eq('slot', slot);
 
-  if (error || !booking) {
-    return null;
-  }
+  if (error || !data?.length) return null;
 
-  // Extract campaign from the response using type assertion for join query
-  const bookingWithCampaign = booking as typeof booking & { campaign?: AdCampaign };
+  // Multiple confirmed campaigns can share non-exclusive inventory; rotate the creative per request.
+  const selected = data[Math.floor(Math.random() * data.length)];
   return {
-    booking,
-    campaign: bookingWithCampaign.campaign,
+    booking: { id: selected.booking_id } satisfies AdBooking,
+    campaign: {
+      id: selected.campaign_id,
+      title: selected.title,
+      target_url: selected.target_url,
+      banner_desktop_url: selected.banner_desktop_url,
+      banner_mobile_url: selected.banner_mobile_url,
+    } satisfies AdCampaign,
   };
 }
 
@@ -63,21 +50,35 @@ export async function getAdsenseUnit(page: PageKey, slot: SlotType) {
   return { data, error };
 }
 
+function createAdEventKey() {
+  return crypto.randomUUID();
+}
+
+async function recordAdEvent(
+  campaignId: string,
+  bookingId: string,
+  page: PageKey,
+  slot: SlotType,
+  eventType: 'impression' | 'click'
+) {
+  const { error } = await supabase.from('ad_events').insert({
+    event_key: createAdEventKey(),
+    campaign_id: campaignId,
+    booking_id: bookingId,
+    event_type: eventType,
+    page,
+    slot,
+  });
+  return { error };
+}
+
 export async function logAdImpression(
   campaignId: string,
   bookingId: string,
   page: PageKey,
   slot: SlotType
 ) {
-  const { error } = await supabase.from('ad_events').insert({
-    campaign_id: campaignId,
-    booking_id: bookingId,
-    event_type: 'impression',
-    page,
-    slot,
-  });
-
-  return { error };
+  return recordAdEvent(campaignId, bookingId, page, slot, 'impression');
 }
 
 export async function logAdClick(
@@ -86,13 +87,5 @@ export async function logAdClick(
   page: PageKey,
   slot: SlotType
 ) {
-  const { error } = await supabase.from('ad_events').insert({
-    campaign_id: campaignId,
-    booking_id: bookingId,
-    event_type: 'click',
-    page,
-    slot,
-  });
-
-  return { error };
+  return recordAdEvent(campaignId, bookingId, page, slot, 'click');
 }

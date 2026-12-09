@@ -192,70 +192,14 @@ const ProductComparison = () => {
                         Caractéristiques
                       </h4>
                       <div className="space-y-1 text-sm">
-                        {product.specs?.brand && (
-                          <div className="flex flex-wrap justify-between gap-x-3">
-                            <span className="text-gray-500">Marque :</span>
-                            <span>{product.specs.brand}</span>
-                          </div>
-                        )}
-                        {product.specs?.model && (
-                          <div className="flex flex-wrap justify-between gap-x-3">
-                            <span className="text-gray-500">Modèle :</span>
-                            <span>{product.specs.model}</span>
-                          </div>
-                        )}
-                        {product.specs?.processor && (<div className="flex justify-between"><span className="text-gray-500">Processeur :</span><span>{product.specs.processor}</span></div>)}
-                        {product.specs?.ram && (<div className="flex justify-between"><span className="text-gray-500">RAM :</span><span>{product.specs.ram}</span></div>)}
-                        {product.specs?.display && (<div className="flex justify-between"><span className="text-gray-500">Écran :</span><span>{product.specs.display}</span></div>)}
-                        {product.specs?.graphics && (<div className="flex justify-between"><span className="text-gray-500">Graphiques :</span><span>{product.specs.graphics}</span></div>)}
-                        {product.specs?.storage && (
-                          <div className="flex flex-wrap justify-between gap-x-3">
-                            <span className="text-gray-500">Stockage :</span>
-                            <span>{product.specs.storage}</span>
-                          </div>
-                        )}
-                        {product.specs?.ram && (
-                          <div className="flex justify-between">
-                            <span className="text-gray-500">RAM:</span>
-                            <span>{product.specs.ram}</span>
-                          </div>
-                        )}
-                        {product.specs?.display && (
-                          <div className="flex justify-between">
-                            <span className="text-gray-500">Display:</span>
-                            <span>{product.specs.display}</span>
-                          </div>
-                        )}
-                        {product.specs?.camera && (
-                          <div className="flex justify-between">
-                            <span className="text-gray-500">Camera:</span>
-                            <span>{product.specs.camera}</span>
-                          </div>
-                        )}
-                        {product.specs?.battery && (
-                          <div className="flex justify-between">
-                            <span className="text-gray-500">Battery:</span>
-                            <span>{product.specs.battery}</span>
-                          </div>
-                        )}
-                        {product.specs?.os && (
-                          <div className="flex justify-between">
-                            <span className="text-gray-500">OS:</span>
-                            <span>{product.specs.os}</span>
-                          </div>
-                        )}
-                        {product.specs?.color && (
-                          <div className="flex justify-between">
-                            <span className="text-gray-500">Color:</span>
-                            <span>{product.specs.color}</span>
-                          </div>
-                        )}
-                        {product.specs?.warranty && (
-                          <div className="flex justify-between">
-                            <span className="text-gray-500">Warranty:</span>
-                            <span>{product.specs.warranty}</span>
-                          </div>
-                        )}
+                        {Object.entries(product.specs || {})
+                          .filter(([key, value]) => Boolean(value) && !['category', 'condition', 'city', 'neighborhood'].includes(key.toLowerCase()))
+                          .map(([key, value]) => (
+                            <div key={key} className="flex flex-wrap justify-between gap-x-3 gap-y-1 border-b border-gray-100 py-1">
+                              <span className="text-gray-500">{key.replace(/[_-]+/g, ' ').replace(/^./, letter => letter.toUpperCase())} :</span>
+                              <span className="text-right">{String(value)}</span>
+                            </div>
+                          ))}
                       </div>
                     </div>
 
