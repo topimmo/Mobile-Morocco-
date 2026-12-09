@@ -31,7 +31,7 @@ const campaign: CommercialCampaign = {
   start_date: "2026-12-01", end_date: "2026-12-31",
 };
 
-Deno.test("accepts fully approved, paid, verified fixed-price delivery", () => {
+Deno.test("accepts an approved campaign with verified manual payment", () => {
   if (!isEligibleCommercialDelivery(slot, booking, campaign, now)) {
     throw new Error("Expected eligible delivery");
   }
@@ -58,9 +58,6 @@ Deno.test("rejects mismatched campaign slot and unapproved booking", () => {
   }
   if (isEligibleCommercialDelivery(slot, { ...booking, status: "pending" }, campaign, now)) {
     throw new Error("Pending booking was accepted");
-  }
-  if (isEligibleCommercialDelivery(slot, { ...booking, approved_at: null }, campaign, now)) {
-    throw new Error("Booking without approval timestamp was accepted");
   }
 });
 
@@ -107,11 +104,17 @@ Deno.test("commercial event ingestion is disabled unless explicitly enabled", ()
   if (isCommercialAdEventIngestionEnabled("TRUE")) throw new Error("Event flag must require exact lowercase true");
 });
 
-Deno.test("requires database-supported confirmed booking state and final approval timestamp", () => {
+Deno.test("requires database-supported confirmed booking state and campaign approval", () => {
   if (isEligibleCommercialDelivery(slot, { ...booking, status: "approved" }, campaign, now)) {
     throw new Error("Unsupported booking status was accepted");
   }
   if (isEligibleCommercialDelivery(slot, booking, { ...campaign, approved_at: null }, now)) {
     throw new Error("Campaign without final publication approval was accepted");
+  }
+  if (isEligibleCommercialDelivery(slot, booking, { ...campaign, approved_by: null }, now)) {
+    throw new Error("Campaign without approving admin was accepted");
+  }
+  if (isEligibleCommercialDelivery(slot, booking, { ...campaign, payment_verified_by: null }, now)) {
+    throw new Error("Campaign without payment verifier was accepted");
   }
 });
