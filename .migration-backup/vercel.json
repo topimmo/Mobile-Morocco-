@@ -86,6 +86,11 @@
       "source": "/repair-shop/:id/:slug",
       "destination": "/repair-shops",
       "permanent": true
+    },
+    {
+      "source": "/listing/:id/:slug",
+      "destination": "/listing/:id",
+      "permanent": true
     }
   ]
 }
