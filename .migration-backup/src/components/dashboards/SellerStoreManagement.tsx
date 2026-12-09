@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/use-toast';
 import { CitySelector, NeighborhoodAutocomplete } from '@/components/search';
+import { normalizePublicWebsiteUrl } from '@/lib/publicWebsite';
 
 interface Props { language: 'ar' | 'fr'; accountKind?: 'seller' | 'technician' }
 
@@ -54,7 +55,7 @@ export function SellerStoreManagement({ language, accountKind = 'seller' }: Prop
         city_id: form.city_id || null,
         neighborhood_id: form.neighborhood_id || null,
         phone: form.phone.trim() || null, whatsapp: form.whatsapp.trim() || null,
-        email: form.email.trim() || null, website: form.website.trim() || null,
+        email: form.email.trim() || null, website: normalizePublicWebsiteUrl(form.website) ,
       };
       if (store) {
         const updated = await updateStore(store.id, values);
@@ -98,7 +99,7 @@ export function SellerStoreManagement({ language, accountKind = 'seller' }: Prop
           <div className="space-y-2"><Label>{ar ? 'الهاتف' : 'Téléphone'}</Label><Input value={form.phone} onChange={e => change('phone', e.target.value)} /></div>
           <div className="space-y-2"><Label>WhatsApp</Label><Input value={form.whatsapp} onChange={e => change('whatsapp', e.target.value)} /></div>
           <div className="space-y-2"><Label>Email</Label><Input type="email" value={form.email} onChange={e => change('email', e.target.value)} /></div>
-          <div className="space-y-2"><Label>Website</Label><Input type="url" value={form.website} onChange={e => change('website', e.target.value)} /></div>
+          <div className="space-y-2"><Label>{ar ? 'الموقع الإلكتروني الرسمي (اختياري)' : 'Site web officiel (facultatif)'}</Label><Input type="url" inputMode="url" placeholder="https://exemple.ma" value={form.website} onChange={e => change('website', e.target.value)} /><p className="text-xs text-muted-foreground">{ar ? 'سيظهر للزبائن زر لزيارة موقع متجرك الرسمي.' : 'Un lien vers votre site officiel sera affiché aux clients.'}</p></div>
         </div>
         <Button type="submit" disabled={saving}><Save className="h-4 w-4 mr-2" />{saving ? (ar ? 'جارٍ الحفظ...' : 'Enregistrement...') : (ar ? 'حفظ البيانات' : 'Enregistrer')}</Button>
       </form>
