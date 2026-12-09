@@ -121,6 +121,7 @@ export function VendorProfilePage() {
   }, [id]);
 
   const whatsappNumber = store?.whatsapp?.replace(/\D/g, '').replace(/^0/, '212');
+  const websiteUrl = getSafeExternalWebsiteUrl(store?.website);
 
   if (loading) return <PublicLayout><div className="container mx-auto px-4 py-24 text-center text-muted-foreground"><RefreshCw className="inline h-4 w-4 animate-spin mr-2" />Chargement du profil...</div></PublicLayout>;
   if (!store) return <PublicLayout><div className="container mx-auto px-4 py-24 text-center"><h1 className="text-2xl font-semibold mb-3">{loadError ? 'Impossible de charger ce profil' : 'Boutique introuvable ou non approuvée'}</h1><Link to="/stores" className="text-primary underline">Retour aux boutiques</Link></div></PublicLayout>;
