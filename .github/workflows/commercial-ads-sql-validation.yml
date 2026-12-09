@@ -173,7 +173,8 @@ jobs:
             INSERT INTO public.profiles(id, role, is_admin, is_active, user_type)
             VALUES (v_user, 'user', false, true, 'advertiser'),
                    (v_admin, 'admin', true, true, 'advertiser');
-            INSERT INTO public.banner_slots(page, slot) VALUES ('home', 'top');
+            INSERT INTO public.banner_slots(page, slot, desktop_sizes, mobile_sizes)
+            VALUES ('home', 'top', ARRAY['970x250'], ARRAY['320x100']);
             IF EXISTS (SELECT 1 FROM public.banner_slots WHERE sales_enabled IS TRUE) THEN
               RAISE EXCEPTION 'Migrations must not enable any existing inventory by default';
             END IF;
