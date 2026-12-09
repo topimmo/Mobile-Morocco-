@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { CitySelector, NeighborhoodAutocomplete } from '@/components/search';
 import { PublicLayout } from '@/components/layout';
+import { SEO } from '@/components/SEO';
 import { EmptyState } from '@/components/shared';
 import { supabase } from '@/lib/supabase/client';
 
@@ -79,6 +80,7 @@ export function ServicesPage() {
 
   return (
     <PublicLayout>
+      <SEO title="Réparation de téléphones et ordinateurs au Maroc" description="Trouvez des services de réparation de smartphones, téléphones et ordinateurs au Maroc. Recherchez des techniciens par ville et contactez-les directement." canonical="/repair/phones" />
       <div className="border-b border-[#E7E2D9]"><div className="container mx-auto px-4 py-3 flex items-center gap-2 text-xs text-[#687482]"><Link to="/" className="hover:text-[#B95120]">Accueil</Link><ChevronRight className="h-3 w-3" /><span className="text-[#17212B]">Services de réparation</span></div></div>
       <section className="container mx-auto px-4 py-8">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
