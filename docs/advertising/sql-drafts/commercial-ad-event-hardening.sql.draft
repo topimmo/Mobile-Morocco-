@@ -119,6 +119,32 @@ begin
     v_entity_type := 'inventory';
     v_entity_id := new.id;
 
+    -- The database, not only the admin UI, enforces sale-ready inventory.
+    if new.sales_enabled is true and (
+      new.is_active is not true
+      or new.verified_at is null
+      or cardinality(coalesce(new.desktop_sizes, '{}'::text[])) = 0
+      or cardinality(coalesce(new.mobile_sizes, '{}'::text[])) = 0
+    ) then
+      raise exception 'Inventory must be active, verified and have desktop/mobile sizes before sale';
+    end if;
+
+    -- Do not disable or unverify inventory while a published campaign still
+    -- has a confirmed booking window in progress or in the future.
+    if (new.sales_enabled is false or new.verified_at is null or new.is_active is false)
+       and exists (
+         select 1
+         from public.ad_bookings b
+         join public.ad_campaigns c on c.id = b.campaign_id
+         where b.page = new.page
+           and b.slot = new.slot
+           and b.status = 'confirmed'
+           and c.status = 'active'
+           and c.end_date >= current_date
+       ) then
+      raise exception 'Cannot disable verified inventory while a published booking is still scheduled';
+    end if;
+
     -- Record every independently meaningful inventory transition. A single
     -- UPDATE may change verification, sale availability and activation together.
     if old.sales_enabled is distinct from new.sales_enabled then
@@ -140,6 +166,43 @@ begin
   elsif tg_table_name = 'ad_campaigns' then
     v_entity_type := 'campaign';
     v_entity_id := new.id;
+
+    -- Publishing is a database-enforced state transition. Direct table updates
+    -- cannot bypass creative, payment, booking, pricing or inventory approval.
+    if new.status = 'active' then
+      if new.approved_at is null
+         or new.creative_approved_at is null
+         or new.payment_status <> 'verified'
+         or new.payment_verified_at is null
+         or new.pricing_model <> 'fixed'
+         or new.currency <> 'MAD'
+         or new.fixed_total is null
+         or new.fixed_total <= 0
+         or new.end_date < current_date
+         or new.end_date < new.start_date then
+        raise exception 'Campaign cannot be published until all fixed-price MAD approval gates are satisfied';
+      end if;
+
+      if not exists (
+        select 1
+        from public.ad_bookings b
+        join public.banner_slots bs
+          on bs.page = b.page and bs.slot = b.slot
+        where b.campaign_id = new.id
+          and b.status = 'confirmed'
+          and b.approved_at is not null
+          and b.slot = new.slot
+          and b.start_date = new.start_date
+          and b.end_date = new.end_date
+          and bs.is_active is true
+          and bs.sales_enabled is true
+          and bs.verified_at is not null
+          and cardinality(coalesce(bs.desktop_sizes, '{}'::text[])) > 0
+          and cardinality(coalesce(bs.mobile_sizes, '{}'::text[])) > 0
+      ) then
+        raise exception 'Campaign requires a confirmed booking on verified sellable inventory';
+      end if;
+    end if;
 
     -- Use independent checks rather than ELSEIF: compound admin updates must
     -- leave a complete audit trail for every approval transition.
@@ -178,13 +241,42 @@ begin
 
     -- Do not allow a stale or malformed pending hold to be confirmed.
     -- This guard runs in the same transaction as the approval update.
-    if new.status = 'confirmed' and old.status is distinct from 'confirmed'
-       and (
-         old.status is distinct from 'pending'
-         or old.hold_expires_at is null
-         or old.hold_expires_at <= now()
-       ) then
-      raise exception 'Booking hold is missing or expired; submit a new reservation';
+    if new.status = 'confirmed' then
+      if old.status is distinct from 'confirmed'
+         and (
+           old.status is distinct from 'pending'
+           or old.hold_expires_at is null
+           or old.hold_expires_at <= now()
+         ) then
+        raise exception 'Booking hold is missing or expired; submit a new reservation';
+      end if;
+
+      if new.approved_at is null then
+        raise exception 'A confirmed booking requires an administrator approval timestamp';
+      end if;
+
+      if not exists (
+        select 1 from public.banner_slots bs
+        where bs.page = new.page and bs.slot = new.slot
+          and bs.is_active is true and bs.sales_enabled is true
+          and bs.verified_at is not null
+          and cardinality(coalesce(bs.desktop_sizes, '{}'::text[])) > 0
+          and cardinality(coalesce(bs.mobile_sizes, '{}'::text[])) > 0
+      ) then
+        raise exception 'Booking cannot be confirmed without verified sellable inventory';
+      end if;
+
+      if exists (
+        select 1 from public.ad_bookings other
+        where other.id <> new.id
+          and other.page = new.page and other.slot = new.slot
+          and other.start_date <= new.end_date
+          and other.end_date >= new.start_date
+          and (other.status = 'confirmed'
+            or (other.status = 'pending' and other.hold_expires_at > now()))
+      ) then
+        raise exception 'Booking dates conflict with another active reservation';
+      end if;
     end if;
 
     if old.status is distinct from new.status or old.approved_at is distinct from new.approved_at then
@@ -211,7 +303,7 @@ for each row execute function private.capture_commercial_ad_admin_audit();
 
 drop trigger if exists commercial_ad_campaign_audit on public.ad_campaigns;
 create trigger commercial_ad_campaign_audit
-after update of creative_approved_at, payment_status, payment_verified_at, status, approved_at, fixed_total on public.ad_campaigns
+after update of creative_approved_at, payment_status, payment_verified_at, status, approved_at, fixed_total, pricing_model, currency, start_date, end_date, slot on public.ad_campaigns
 for each row execute function private.capture_commercial_ad_admin_audit();
 
 drop trigger if exists commercial_ad_booking_audit on public.ad_bookings;
