@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { AlertTriangle, BarChart2, Calendar, ChevronRight, Eye, Heart, MapPin, MessageCircle, Phone, Share2, Star, Store } from 'lucide-react';
+import { AlertTriangle, BarChart2, Calendar, ChevronLeft, ChevronRight, Eye, Heart, MapPin, MessageCircle, Phone, Share2, Star, Store, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { useComparison } from '@/contexts/ComparisonContext';
 import { useFavorites } from '@/contexts/FavoritesContext';
 import { useToast } from '@/components/ui/use-toast';
@@ -78,6 +78,8 @@ export function ProductPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [shareFeedback, setShareFeedback] = useState('');
+  const [imageViewerIndex, setImageViewerIndex] = useState<number | null>(null);
+  const [imageZoomed, setImageZoomed] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -221,6 +223,38 @@ export function ProductPage() {
 
   const whatsappNumber = listing?.seller.whatsapp?.replace(/\D/g, '').replace(/^0/, '212');
 
+  const closeImageViewer = () => {
+    setImageViewerIndex(null);
+    setImageZoomed(false);
+  };
+
+  const showPreviousImage = () => {
+    if (!listing) return;
+    setImageZoomed(false);
+    setImageViewerIndex(index => index === null ? null : (index - 1 + listing.images.length) % listing.images.length);
+  };
+
+  const showNextImage = () => {
+    if (!listing) return;
+    setImageZoomed(false);
+    setImageViewerIndex(index => index === null ? null : (index + 1) % listing.images.length);
+  };
+
+  useEffect(() => {
+    if (imageViewerIndex === null) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeImageViewer();
+      if (event.key === 'ArrowLeft') showPreviousImage();
+      if (event.key === 'ArrowRight') showNextImage();
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = '';
+    };
+  }, [imageViewerIndex, listing]);
+
   if (loading) return <PublicLayout><div className="container mx-auto px-4 py-24 text-center text-muted-foreground">Chargement du produit...</div></PublicLayout>;
   if (!listing) return <PublicLayout><div className="container mx-auto px-4 py-24 text-center"><h1 className="text-2xl font-semibold mb-3">{loadError ? 'Impossible de charger ce produit' : 'Produit introuvable ou non disponible'}</h1><p className="text-sm text-muted-foreground mb-6">Cette annonce n’est plus disponible ou n’a pas encore été approuvée.</p><Link to="/phones" className="text-primary underline">Retour aux annonces</Link></div></PublicLayout>;
 
@@ -254,7 +288,20 @@ export function ProductPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {listing.images.slice(0, 4).map((image, index) => <div key={image + index} className={`rounded-xl overflow-hidden border border-[#E7E2D9] ${index === 0 ? 'sm:row-span-2 aspect-square' : 'aspect-square'}`}><img src={image} alt={listing.title} className="w-full h-full object-cover" /></div>)}
+              {listing.images.map((image, index) => (
+                <button
+                  type="button"
+                  key={image + index}
+                  onClick={() => { setImageViewerIndex(index); setImageZoomed(false); }}
+                  aria-label={`تكبير الصورة ${index + 1} من ${listing.images.length} للمنتج ${listing.title}`}
+                  className={`group relative rounded-xl overflow-hidden border border-[#E7E2D9] bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${index === 0 ? 'sm:row-span-2 aspect-square' : 'aspect-square'}`}
+                >
+                  <img src={image} alt={`${listing.title} - الصورة ${index + 1}`} loading={index === 0 ? 'eager' : 'lazy'} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
+                  <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-black/65 px-3 py-1.5 text-xs font-medium text-white opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                    <ZoomIn className="h-4 w-4" /> تكبير الصورة
+                  </span>
+                </button>
+              ))}
             </div>
             <AdBanner placement="product" />
           </div>
@@ -304,6 +351,49 @@ export function ProductPage() {
       </section>
 
       {relatedListings.length > 0 && <section className="container mx-auto px-4 py-8"><h2 className="text-2xl font-bold mb-6">Annonces similaires</h2><div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">{relatedListings.map(item=><ListingCard key={item.id} listing={item} />)}</div></section>}
+
+      {imageViewerIndex !== null && (
+        <div
+          className="fixed inset-0 z-[100] flex flex-col bg-black/95 text-white"
+          role="dialog"
+          aria-modal="true"
+          aria-label="عارض صور المنتج"
+          onClick={closeImageViewer}
+        >
+          <div className="flex items-center justify-between gap-3 p-3 sm:p-4">
+            <span className="text-sm text-white/80 tabular-nums">{imageViewerIndex + 1} / {listing.images.length}</span>
+            <div className="flex items-center gap-2">
+              <Button type="button" variant="ghost" size="icon" onClick={event => { event.stopPropagation(); setImageZoomed(value => !value); }} aria-label={imageZoomed ? 'تصغير الصورة' : 'تكبير الصورة'} className="text-white hover:bg-white/15 hover:text-white">
+                {imageZoomed ? <ZoomOut className="h-5 w-5" /> : <ZoomIn className="h-5 w-5" />}
+              </Button>
+              <Button type="button" variant="ghost" size="icon" onClick={event => { event.stopPropagation(); closeImageViewer(); }} aria-label="إغلاق عارض الصور" className="text-white hover:bg-white/15 hover:text-white">
+                <X className="h-5 w-5" />
+              </Button>
+            </div>
+          </div>
+
+          <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-auto px-3 pb-3 sm:px-12" onClick={event => event.stopPropagation()}>
+            {listing.images.length > 1 && (
+              <Button type="button" variant="ghost" size="icon" onClick={showPreviousImage} aria-label="الصورة السابقة" className="absolute left-2 z-10 rounded-full bg-white/10 text-white hover:bg-white/20 hover:text-white sm:left-4">
+                <ChevronLeft className="h-6 w-6" />
+              </Button>
+            )}
+            <img
+              src={listing.images[imageViewerIndex]}
+              alt={`${listing.title} - الصورة ${imageViewerIndex + 1}`}
+              onDoubleClick={() => setImageZoomed(value => !value)}
+              className={`max-h-full max-w-full object-contain transition-transform duration-200 ${imageZoomed ? 'scale-150 cursor-zoom-out' : 'scale-100 cursor-zoom-in'}`}
+              style={{ touchAction: 'pinch-zoom' }}
+            />
+            {listing.images.length > 1 && (
+              <Button type="button" variant="ghost" size="icon" onClick={showNextImage} aria-label="الصورة التالية" className="absolute right-2 z-10 rounded-full bg-white/10 text-white hover:bg-white/20 hover:text-white sm:right-4">
+                <ChevronRight className="h-6 w-6" />
+              </Button>
+            )}
+          </div>
+          <p className="pb-4 text-center text-xs text-white/60">انقر مرتين أو استخدم زر التكبير لعرض التفاصيل • Esc للإغلاق</p>
+        </div>
+      )}
     </PublicLayout>
   );
 }
