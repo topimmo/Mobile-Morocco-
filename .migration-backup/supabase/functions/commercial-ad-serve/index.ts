@@ -150,7 +150,6 @@ Deno.serve(async (request: Request) => {
       page: `eq.${page}`,
       slot: `eq.${slotName}`,
       status: "eq.confirmed",
-      approved_at: "not.is.null",
       start_date: `lte.${today}`,
       end_date: `gte.${today}`,
       order: "created_at.asc",
