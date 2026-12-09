@@ -49,7 +49,7 @@ Deno.serve(async (request: Request) => {
     return new Response(null, { status: 204, headers: {
       "Access-Control-Allow-Origin": originAllowed(origin) ? (origin ?? "") : "",
       "Access-Control-Allow-Methods": "POST,OPTIONS",
-      "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+      "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
       "Vary": "Origin",
     } });
   }
