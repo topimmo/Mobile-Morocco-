@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { getActiveBanner, getAdsenseUnit, logAdImpression, logAdClick } from '@/lib/supabase/ads';
+import { getAdsenseUnit } from '@/lib/supabase/ads';
+import { getCommercialEdgeBanner, recordCommercialEdgeEvent, type CommercialEdgeBanner } from '@/lib/supabase/commercialAdsEdge';
 import type { PageKey, SlotType } from '@/lib/supabase/ads';
 import { cn } from '@/lib/utils';
 import { Megaphone } from 'lucide-react';
@@ -36,7 +37,7 @@ const getPlaceholderBanners = (isRTL: boolean) => ({
 });
 
 export function BannerSlot({ page, slot, showPlaceholder = true }: BannerSlotProps) {
-  const [banner, setBanner] = useState<any>(null);
+  const [banner, setBanner] = useState<CommercialEdgeBanner | null>(null);
   const [adsenseUnit, setAdsenseUnit] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
@@ -54,18 +55,18 @@ export function BannerSlot({ page, slot, showPlaceholder = true }: BannerSlotPro
   useEffect(() => {
     const loadBanner = async () => {
       try {
-        // Try to get active paid banner
-        const activeBanner = await getActiveBanner(page, slot);
+        // Use the trusted Edge delivery and event pipeline for paid campaigns.
+        const device = window.matchMedia('(max-width: 767px)').matches ? 'mobile' : 'desktop';
+        const activeBanner = await getCommercialEdgeBanner(page, slot, device);
         if (activeBanner) {
           setBanner(activeBanner);
-          // Log impression
-          await logAdImpression(activeBanner.campaign.id, activeBanner.booking.id, page, slot);
+          void recordCommercialEdgeEvent(activeBanner.impressionToken).catch(error => {
+            console.error('Paid campaign impression could not be recorded:', error);
+          });
         } else {
-          // Fallback to AdSense
+          // Keep AdSense as a separate fallback; never replace it with a paid campaign event.
           const unit = await getAdsenseUnit(page, slot);
-          if (unit?.data) {
-            setAdsenseUnit(unit.data);
-          }
+          if (unit?.data) setAdsenseUnit(unit.data);
         }
       } catch (error) {
         // Silently handle error - show placeholder instead
@@ -90,7 +91,7 @@ export function BannerSlot({ page, slot, showPlaceholder = true }: BannerSlotPro
   }
 
   const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
-  const bannerUrl = isMobile ? banner?.campaign.banner_mobile_url : banner?.campaign.banner_desktop_url;
+  const bannerUrl = banner?.imageUrl;
   const placeholderConfig = PLACEHOLDER_BANNERS[slot] || PLACEHOLDER_BANNERS.middle;
 
   // If we have a real banner, show it
@@ -101,12 +102,12 @@ export function BannerSlot({ page, slot, showPlaceholder = true }: BannerSlotPro
         slot === 'sidebar' ? 'h-auto' : ''
       )}>
         <a
-          href={banner.campaign.target_url}
+          href={banner.destinationUrl}
           target="_blank"
           rel="noopener noreferrer"
           onClick={async () => {
             try {
-              await logAdClick(banner.campaign.id, banner.booking.id, page, slot);
+              await recordCommercialEdgeEvent(banner.clickToken);
             } catch (error) {
               console.error('Error logging click:', error);
             }
@@ -115,7 +116,7 @@ export function BannerSlot({ page, slot, showPlaceholder = true }: BannerSlotPro
         >
           <img
             src={bannerUrl}
-            alt={banner.campaign.title}
+            alt={banner.alt}
             className="w-full h-auto object-cover"
             loading="lazy"
           />
