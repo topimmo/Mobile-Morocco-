@@ -146,7 +146,7 @@ Deno.serve(async (request: Request) => {
     if (slots.length !== 1) return jsonResponse({ campaign: null }, 200, origin);
 
     const bookings = await selectRows<CommercialBooking>(credentials, "ad_bookings", {
-      select: "id,campaign_id,page,slot,start_date,end_date,status,approved_at,hold_expires_at",
+      select: "id,campaign_id,page,slot,start_date,end_date,status,hold_expires_at",
       page: `eq.${page}`,
       slot: `eq.${slotName}`,
       status: "eq.confirmed",
@@ -160,13 +160,11 @@ Deno.serve(async (request: Request) => {
     const campaignIds = [...new Set(bookings.map((booking) => booking.campaign_id))];
     const campaigns = campaignIds.length
       ? await selectRows<CommercialCampaign>(credentials, "ad_campaigns", {
-        select: "id,title,slot,target_url,banner_desktop_url,banner_mobile_url,status,payment_status,creative_approved_at,payment_verified_at,approved_at,start_date,end_date,pricing_model",
+        select: "id,title,slot,target_url,banner_desktop_url,banner_mobile_url,status,payment_status,approved_by,approved_at,payment_method,payment_proof_url,payment_verified_by,payment_verified_at,start_date,end_date",
         id: `in.(${campaignIds.join(",")})`,
         status: "in.(approved,active)",
         payment_status: "eq.verified",
-        creative_approved_at: "not.is.null",
         payment_verified_at: "not.is.null",
-        pricing_model: "eq.fixed",
         start_date: `lte.${today}`,
         end_date: `gte.${today}`,
         limit: "20",
