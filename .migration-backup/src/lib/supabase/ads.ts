@@ -11,6 +11,7 @@ export interface AdCampaign {
   banner_mobile_url: string;
   target_url: string;
   status: 'pending' | 'active' | 'paused' | 'completed' | 'rejected';
+  payment_status: 'pending' | 'uploaded' | 'verified' | 'rejected';
 }
 
 export interface AdBooking {
@@ -49,7 +50,7 @@ export async function getActiveBanner(page: PageKey, slot: SlotType) {
   // and published. Keep unapproved/paused campaigns out of public delivery.
   const bookingWithCampaign = booking as typeof booking & { campaign?: AdCampaign };
   const campaign = bookingWithCampaign.campaign;
-  if (!campaign || campaign.status !== 'active') {
+  if (!campaign || campaign.status !== 'active' || campaign.payment_status !== 'verified') {
     return null;
   }
 
