@@ -3,26 +3,10 @@ import {
   originAllowed,
   serviceCredentials,
 } from "../_shared/http.ts";
-
-const TABLES = new Set([
-  "ads",
-  "items",
-  "listings",
-  "repair_services",
-  "repair_shops",
-  "stores",
-]);
-
-const COUNTERS_BY_TABLE: Record<string, Set<string>> = {
-  ads: new Set(["click", "impression"]),
-  items: new Set(["view", "phone", "whatsapp"]),
-  listings: new Set(["view", "phone", "whatsapp"]),
-  repair_services: new Set(["view", "phone", "whatsapp"]),
-  repair_shops: new Set(["view", "phone", "whatsapp"]),
-  stores: new Set(["view", "phone", "whatsapp"]),
-};
-
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+import {
+  isAllowedPublicAnalyticsCounter,
+  isValidPublicAnalyticsTargetId,
+} from "../_shared/public-analytics.ts";
 
 async function readBoundedBody(request: Request, maxBytes: number): Promise<string | null> {
   const reader = request.body?.getReader();
@@ -103,9 +87,8 @@ Deno.serve(async (request: Request) => {
     const id = typeof body?.id === "string" ? body.id : "";
     const counterType = typeof body?.counterType === "string" ? body.counterType : "";
     if (
-      !TABLES.has(table) ||
-      !UUID_PATTERN.test(id) ||
-      !COUNTERS_BY_TABLE[table]?.has(counterType)
+      !isValidPublicAnalyticsTargetId(id) ||
+      !isAllowedPublicAnalyticsCounter(table, counterType)
     ) {
       return jsonResponse({ accepted: false }, 400, origin);
     }
