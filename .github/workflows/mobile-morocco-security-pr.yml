@@ -50,6 +50,19 @@ jobs:
       - name: Production build
         run: npm run build
 
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: "2.1.4"
+
+      - name: Check commercial ad Edge Functions
+        run: |
+          deno check supabase/functions/commercial-ad-serve/index.ts
+          deno check supabase/functions/commercial-ad-events/index.ts
+
+      - name: Run commercial ad security tests
+        run: deno test supabase/functions/_shared/
+
       - name: Install Chromium for Playwright
         run: npx playwright install --with-deps chromium
 
