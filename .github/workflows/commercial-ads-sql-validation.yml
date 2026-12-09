@@ -209,6 +209,27 @@ jobs:
               RAISE EXCEPTION 'Booking hold was not created correctly';
             END IF;
 
+            PERFORM set_config('request.jwt.claim.sub', v_admin::text, false);
+            BEGIN
+              INSERT INTO public.ad_campaigns(
+                id, advertiser_id, title, target_url, start_date, end_date,
+                status, payment_status
+              ) VALUES (
+                v_second_campaign, v_user, 'Bypass attempt',
+                'https://example.com/bypass', current_date, current_date + 2,
+                'active', 'verified'
+              );
+              RAISE EXCEPTION 'Direct active campaign insert bypassed approval gates';
+            EXCEPTION WHEN raise_exception THEN
+              IF SQLERRM = 'Direct active campaign insert bypassed approval gates' THEN
+                RAISE;
+              END IF;
+              IF SQLERRM <> 'Campaign cannot be published until all fixed-price MAD approval gates are satisfied' THEN
+                RAISE;
+              END IF;
+            END;
+
+            PERFORM set_config('request.jwt.claim.sub', v_user::text, false);
             INSERT INTO storage.objects(bucket_id, name, owner_id)
             VALUES ('commercial-ad-payment-proofs',
                     v_user::text || '/' || v_second_campaign::text || '/proof.pdf',
