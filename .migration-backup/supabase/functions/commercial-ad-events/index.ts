@@ -104,8 +104,7 @@ Deno.serve(async (request: Request) => {
         page: `eq.${claims.page}`,
         slot: `eq.${claims.slot}`,
         status: "eq.confirmed",
-        approved_at: "not.is.null",
-        limit: "1",
+          limit: "1",
       }),
     ]);
     if (slots.length !== 1 || bookings.length !== 1) {
