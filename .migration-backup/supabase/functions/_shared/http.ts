@@ -76,7 +76,7 @@ export async function selectRows<T>(
 }
 
 export async function insertEvent(
-  credentials: { url: string; key: string },
+  credentials: ServiceCredentials,
   event: Record<string, unknown>,
 ): Promise<boolean> {
   const url = new URL(`${credentials.url}/rest/v1/ad_events`);
