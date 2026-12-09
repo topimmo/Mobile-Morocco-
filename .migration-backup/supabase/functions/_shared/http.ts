@@ -29,23 +29,37 @@ export function jsonResponse(
   return new Response(JSON.stringify(body), { status, headers });
 }
 
-export function serviceCredentials(): { url: string; key: string } | null {
+export interface ServiceCredentials {
+  url: string;
+  key: string;
+  authorization?: string;
+}
+
+export function serviceCredentials(): ServiceCredentials | null {
   const url = Deno.env.get("SUPABASE_URL");
   const legacyKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  let secretKey = legacyKey;
-  if (!secretKey) {
-    try {
-      const keys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
-      secretKey = keys.default;
-    } catch {
-      return null;
-    }
+  if (url && legacyKey) {
+    return {
+      url: url.replace(/\\/$/, ""),
+      key: legacyKey,
+      authorization: `Bearer ${legacyKey}`,
+    };
   }
-  return url && secretKey ? { url: url.replace(/\/$/, ""), key: secretKey } : null;
+
+  try {
+    const keys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+    const secretKey = keys.default;
+    // Opaque sb_secret_* keys belong in apikey only; they are not JWTs.
+    return url && typeof secretKey === "string"
+      ? { url: url.replace(/\\/$/, ""), key: secretKey }
+      : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function selectRows<T>(
-  credentials: { url: string; key: string },
+  credentials: ServiceCredentials,
   table: string,
   params: Record<string, string>,
 ): Promise<T[]> {
