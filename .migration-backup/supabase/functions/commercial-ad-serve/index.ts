@@ -203,7 +203,7 @@ Deno.serve(async (request: Request) => {
         slot: slotName,
         eventType,
         issuedAt,
-        expiresAt: issuedAt + 180,
+        expiresAt: issuedAt + (eventType === "click" ? 900 : 180),
         nonce: nonce(),
       }, secret);
 
