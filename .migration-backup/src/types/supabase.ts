@@ -420,6 +420,7 @@ export type Database = {
           brand: string | null
           city_id: string | null
           condition: string
+          computer_details: Json | null
           created_at: string | null
           currency: string | null
           description_ar: string | null
@@ -433,6 +434,7 @@ export type Database = {
           neighborhood_custom: string | null
           neighborhood_id: string | null
           phone: string | null
+          phone_details: Json
           phone_clicks: number | null
           price: number | null
           price_text: string | null
@@ -450,6 +452,7 @@ export type Database = {
           brand?: string | null
           city_id?: string | null
           condition: string
+          computer_details?: Json | null
           created_at?: string | null
           currency?: string | null
           description_ar?: string | null
@@ -463,6 +466,8 @@ export type Database = {
           neighborhood_custom?: string | null
           neighborhood_id?: string | null
           phone?: string | null
+          phone_details?: Json
+          phone_details?: Json
           phone_clicks?: number | null
           price?: number | null
           price_text?: string | null
@@ -480,6 +485,7 @@ export type Database = {
           brand?: string | null
           city_id?: string | null
           condition?: string
+          computer_details?: Json | null
           created_at?: string | null
           currency?: string | null
           description_ar?: string | null
