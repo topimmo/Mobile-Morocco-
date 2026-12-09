@@ -153,6 +153,19 @@ jobs:
             created_at timestamptz NOT NULL DEFAULT now()
           );
 
+          ALTER TABLE public.ad_campaigns ENABLE ROW LEVEL SECURITY;
+          ALTER TABLE public.ad_bookings ENABLE ROW LEVEL SECURITY;
+          CREATE POLICY ad_campaigns_public_read ON public.ad_campaigns
+            FOR SELECT TO public USING (status IN ('approved','active'));
+          CREATE POLICY ad_bookings_public_read ON public.ad_bookings
+            FOR SELECT TO public USING (
+              EXISTS (
+                SELECT 1 FROM public.ad_campaigns c
+                WHERE c.id = ad_bookings.campaign_id
+                  AND c.status IN ('approved','active')
+              )
+            );
+
           CREATE TABLE storage.buckets (
             id text PRIMARY KEY,
             name text NOT NULL,
@@ -355,6 +368,23 @@ jobs:
             IF (SELECT public FROM storage.buckets
                 WHERE id = 'commercial-ad-payment-proofs') IS DISTINCT FROM false THEN
               RAISE EXCEPTION 'Payment proof bucket must remain private';
+            END IF;
+            IF NOT EXISTS (
+              SELECT 1 FROM pg_policies
+              WHERE schemaname = 'public' AND tablename = 'ad_campaigns'
+                AND policyname = 'ad_campaigns_public_read'
+                AND qual LIKE '%payment_status%' AND qual LIKE '%verified%'
+                AND qual LIKE '%creative_approved_at%' AND qual LIKE '%fixed_total%'
+            ) THEN
+              RAISE EXCEPTION 'Public campaign read policy is not restricted to fully paid approved campaigns';
+            END IF;
+            IF NOT EXISTS (
+              SELECT 1 FROM pg_policies
+              WHERE schemaname = 'public' AND tablename = 'ad_bookings'
+                AND policyname = 'ad_bookings_public_read'
+                AND qual LIKE '%confirmed%' AND qual LIKE '%payment_status%'
+            ) THEN
+              RAISE EXCEPTION 'Public booking read policy is not restricted to confirmed paid campaigns';
             END IF;
           END
           $$;
