@@ -1,0 +1,40 @@
+name: Mobile Morocco dependency audit
+on:
+  push:
+    branches:
+      - security/dependency-audit-dec-2026
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .migration-backup
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: .migration-backup/package-lock.json
+      - name: Install project dependencies
+        run: npm ci --legacy-peer-deps
+      - name: Capture full npm audit report
+        run: npm audit --json > npm-audit.json || true
+      - name: Capture safe remediation plan
+        run: npm audit fix --dry-run --json > npm-audit-fix-plan.json || true
+      - name: Verify TypeScript and production build
+        run: |
+          npm run typecheck
+          npm run build
+      - name: Upload audit reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-morocco-dependency-audit
+          path: |
+            .migration-backup/npm-audit.json
+            .migration-backup/npm-audit-fix-plan.json
+          if-no-files-found: warn
