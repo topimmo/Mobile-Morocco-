@@ -371,6 +371,45 @@ create trigger commercial_ad_booking_audit
 after update of status, approved_at on public.ad_bookings
 for each row execute function private.capture_commercial_ad_admin_audit();
 
+-- Public campaign reads are limited to fully approved, paid, fixed-MAD ads.
+-- Replace the legacy permissive policy rather than adding a second permissive
+-- policy (PostgreSQL combines permissive policies with OR).
+drop policy if exists ad_campaigns_public_read on public.ad_campaigns;
+create policy ad_campaigns_public_read
+on public.ad_campaigns for select to public
+using (
+  status = 'active'
+  and payment_status = 'verified'
+  and payment_verified_at is not null
+  and creative_approved_at is not null
+  and approved_at is not null
+  and pricing_model = 'fixed'
+  and currency = 'MAD'
+  and fixed_total > 0
+);
+
+-- Public booking rows are visible only for a campaign that passes the same
+-- independent publication/payment gates.
+drop policy if exists ad_bookings_public_read on public.ad_bookings;
+create policy ad_bookings_public_read
+on public.ad_bookings for select to public
+using (
+  status = 'confirmed'
+  and exists (
+    select 1
+    from public.ad_campaigns c
+    where c.id = ad_bookings.campaign_id
+      and c.status = 'active'
+      and c.payment_status = 'verified'
+      and c.payment_verified_at is not null
+      and c.creative_approved_at is not null
+      and c.approved_at is not null
+      and c.pricing_model = 'fixed'
+      and c.currency = 'MAD'
+      and c.fixed_total > 0
+  )
+);
+
 -- Server-validated, deduplicated event ledger fields.
 alter table public.ad_events
   add column if not exists event_key text,
@@ -443,7 +482,7 @@ create index if not exists ad_bookings_campaign_dates_idx
   on public.ad_bookings (campaign_id, start_date, end_date);
 
 -- Deliberately NOT included in this draft:
--- * dropping/replacing ad_events_track or public campaign/booking read policies;
+-- * dropping/replacing ad_events_track; CPM remains disabled and event counts are not billable.
 -- * revoking increment_ad_click / increment_ad_impression (legacy ads still call them);
 -- * enabling any inventory slot for sale;
 -- * setting historical events to validated;
