@@ -1,0 +1,277 @@
+name: Commercial ads SQL validation
+
+on:
+  pull_request:
+    paths:
+      - 'docs/advertising/sql-drafts/**'
+      - '.github/workflows/commercial-ads-sql-validation.yml'
+  push:
+    branches:
+      - feat/commercial-ads-mainline
+    paths:
+      - 'docs/advertising/sql-drafts/**'
+      - '.github/workflows/commercial-ads-sql-validation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: commercial_ads_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d commercial_ads_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: commercial_ads_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Bootstrap a minimal schema matching live Supabase ad tables
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE anon NOLOGIN;
+          CREATE ROLE authenticated NOLOGIN;
+          CREATE SCHEMA auth;
+          CREATE SCHEMA storage;
+          CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+          CREATE TABLE auth.users (id uuid PRIMARY KEY);
+          CREATE OR REPLACE FUNCTION auth.uid()
+          RETURNS uuid LANGUAGE sql STABLE
+          AS $$ SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+
+          CREATE TABLE public.profiles (
+            id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+            role text NOT NULL DEFAULT 'user',
+            is_admin boolean NOT NULL DEFAULT false,
+            is_active boolean NOT NULL DEFAULT true,
+            user_type text
+          );
+
+          CREATE TABLE public.banner_slots (
+            id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+            page text NOT NULL,
+            slot text NOT NULL DEFAULT 'top' CHECK (slot IN ('top','bottom')),
+            desktop_sizes text[] NOT NULL DEFAULT '{}',
+            mobile_sizes text[] NOT NULL DEFAULT '{}',
+            is_active boolean NOT NULL DEFAULT true,
+            created_at timestamptz NOT NULL DEFAULT now(),
+            CHECK (slot IN ('top','bottom'))
+          );
+
+          CREATE TABLE public.ad_campaigns (
+            id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+            advertiser_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+            title text NOT NULL,
+            description text,
+            target_url text NOT NULL,
+            banner_desktop_url text,
+            banner_mobile_url text,
+            slot text NOT NULL DEFAULT 'top' CHECK (slot IN ('top','bottom')),
+            duration_days integer NOT NULL DEFAULT 30,
+            start_date date NOT NULL,
+            end_date date NOT NULL,
+            status text NOT NULL DEFAULT 'draft'
+              CHECK (status IN ('draft','submitted','pending_review','approved','active','expired','rejected','paused','completed')),
+            total_impressions integer NOT NULL DEFAULT 0,
+            total_clicks integer NOT NULL DEFAULT 0,
+            payment_method text,
+            payment_proof_url text,
+            payment_status text NOT NULL DEFAULT 'pending'
+              CHECK (payment_status IN ('pending','uploaded','verified','rejected')),
+            created_at timestamptz NOT NULL DEFAULT now(),
+            updated_at timestamptz NOT NULL DEFAULT now()
+          );
+
+          CREATE TABLE public.ad_bookings (
+            id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+            campaign_id uuid NOT NULL REFERENCES public.ad_campaigns(id) ON DELETE CASCADE,
+            page text NOT NULL,
+            slot text NOT NULL DEFAULT 'top' CHECK (slot IN ('top','bottom')),
+            start_date date NOT NULL,
+            end_date date NOT NULL,
+            status text NOT NULL DEFAULT 'pending'
+              CHECK (status IN ('pending','confirmed','cancelled')),
+            created_at timestamptz NOT NULL DEFAULT now()
+          );
+
+          CREATE TABLE public.ad_events (
+            id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+            campaign_id uuid NOT NULL REFERENCES public.ad_campaigns(id) ON DELETE CASCADE,
+            booking_id uuid REFERENCES public.ad_bookings(id) ON DELETE SET NULL,
+            event_type text NOT NULL CHECK (event_type IN ('impression','click')),
+            page text NOT NULL,
+            slot text NOT NULL,
+            user_agent text,
+            ip_address text,
+            created_at timestamptz NOT NULL DEFAULT now()
+          );
+
+          CREATE TABLE storage.buckets (
+            id text PRIMARY KEY,
+            name text NOT NULL,
+            public boolean NOT NULL DEFAULT false,
+            file_size_limit bigint,
+            allowed_mime_types text[]
+          );
+
+          CREATE TABLE storage.objects (
+            id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+            bucket_id text NOT NULL REFERENCES storage.buckets(id),
+            name text NOT NULL,
+            owner_id text,
+            created_at timestamptz NOT NULL DEFAULT now()
+          );
+          ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+
+          CREATE OR REPLACE FUNCTION storage.foldername(name text)
+          RETURNS text[] LANGUAGE sql IMMUTABLE
+          AS $$ SELECT string_to_array(name, '/') $$;
+          SQL
+
+      - name: Apply reviewed commercial schema drafts
+        run: |
+          psql -v ON_ERROR_STOP=1 -f docs/advertising/sql-drafts/commercial-ad-event-hardening.sql.draft
+          psql -v ON_ERROR_STOP=1 -f docs/advertising/sql-drafts/commercial-ad-submission-and-payment-storage.sql.draft
+
+      - name: Verify idempotent re-application
+        run: |
+          psql -v ON_ERROR_STOP=1 -f docs/advertising/sql-drafts/commercial-ad-event-hardening.sql.draft
+          psql -v ON_ERROR_STOP=1 -f docs/advertising/sql-drafts/commercial-ad-submission-and-payment-storage.sql.draft
+
+      - name: Exercise advertiser submission, booking conflict and admin audit
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          DECLARE
+            v_user uuid := '10000000-0000-4000-8000-000000000001';
+            v_admin uuid := '20000000-0000-4000-8000-000000000002';
+            v_campaign uuid := '30000000-0000-4000-8000-000000000003';
+            v_booking uuid := '40000000-0000-4000-8000-000000000004';
+            v_second_campaign uuid := '50000000-0000-4000-8000-000000000005';
+            v_second_booking uuid := '60000000-0000-4000-8000-000000000006';
+          BEGIN
+            INSERT INTO auth.users(id) VALUES (v_user), (v_admin);
+            INSERT INTO public.profiles(id, role, is_admin, is_active, user_type)
+            VALUES (v_user, 'user', false, true, 'advertiser'),
+                   (v_admin, 'admin', true, true, 'advertiser');
+            INSERT INTO public.banner_slots(page, slot) VALUES ('home', 'top');
+            INSERT INTO storage.objects(bucket_id, name, owner_id)
+            VALUES ('commercial-ad-payment-proofs',
+                    v_user::text || '/' || v_campaign::text || '/proof.pdf',
+                    v_user::text);
+
+            PERFORM set_config('request.jwt.claim.sub', v_user::text, false);
+            PERFORM * FROM public.submit_commercial_ad_booking(
+              v_campaign, v_booking, 'CI campaign', 'SQL integration test',
+              'home', 'top', 'https://example.com/landing',
+              'https://example.com/desktop.png', 'https://example.com/mobile.png',
+              current_date, current_date + 2, 1500,
+              v_user::text || '/' || v_campaign::text || '/proof.pdf'
+            );
+
+            IF NOT EXISTS (
+              SELECT 1 FROM public.ad_campaigns
+              WHERE id = v_campaign AND status = 'pending_review'
+                AND payment_status = 'uploaded'
+                AND pricing_model = 'fixed' AND currency = 'MAD'
+                AND fixed_total = 1500
+            ) THEN
+              RAISE EXCEPTION 'Campaign submission did not persist the expected pending fixed-MAD state';
+            END IF;
+            IF NOT EXISTS (
+              SELECT 1 FROM public.ad_bookings
+              WHERE id = v_booking AND status = 'pending'
+                AND hold_expires_at > now()
+            ) THEN
+              RAISE EXCEPTION 'Booking hold was not created correctly';
+            END IF;
+
+            INSERT INTO storage.objects(bucket_id, name, owner_id)
+            VALUES ('commercial-ad-payment-proofs',
+                    v_user::text || '/' || v_second_campaign::text || '/proof.pdf',
+                    v_user::text);
+
+            BEGIN
+              PERFORM * FROM public.submit_commercial_ad_booking(
+                v_second_campaign, v_second_booking, 'Conflicting campaign', null,
+                'home', 'top', 'https://example.com/landing-2',
+                'https://example.com/desktop-2.png', 'https://example.com/mobile-2.png',
+                current_date + 1, current_date + 3, 1700,
+                v_user::text || '/' || v_second_campaign::text || '/proof.pdf'
+              );
+              RAISE EXCEPTION 'Overlapping pending booking was incorrectly accepted';
+            EXCEPTION WHEN raise_exception THEN
+              IF SQLERRM = 'Overlapping pending booking was incorrectly accepted' THEN
+                RAISE;
+              END IF;
+              IF SQLERRM <> 'The requested inventory dates are no longer available' THEN
+                RAISE;
+              END IF;
+            END;
+
+            PERFORM set_config('request.jwt.claim.sub', v_admin::text, false);
+            UPDATE public.banner_slots
+            SET sales_enabled = true, verified_at = now()
+            WHERE page = 'home' AND slot = 'top';
+            IF (SELECT count(*) FROM private.commercial_ad_admin_audit
+                WHERE entity_type = 'inventory'
+                  AND action IN ('inventory_enabled','inventory_verified')) <> 2 THEN
+              RAISE EXCEPTION 'Admin inventory transitions were not both audited';
+            END IF;
+
+            PERFORM set_config('request.jwt.claim.sub', v_user::text, false);
+            BEGIN
+              UPDATE public.banner_slots SET is_active = false
+              WHERE page = 'home' AND slot = 'top';
+              RAISE EXCEPTION 'Non-admin inventory update was incorrectly accepted';
+            EXCEPTION WHEN raise_exception THEN
+              IF SQLERRM = 'Non-admin inventory update was incorrectly accepted' THEN
+                RAISE;
+              END IF;
+              IF SQLERRM <> 'Administrator identity required for commercial approval changes' THEN
+                RAISE;
+              END IF;
+            END;
+          END
+          $$;
+
+          DO $$
+          BEGIN
+            IF (SELECT count(*) FROM pg_policies
+                WHERE schemaname = 'storage' AND tablename = 'objects'
+                  AND policyname IN (
+                    'commercial proof owner upload',
+                    'commercial proof owner or admin read',
+                    'commercial proof owner delete'
+                  )) <> 3 THEN
+              RAISE EXCEPTION 'Expected all three private payment-proof Storage policies';
+            END IF;
+            IF (SELECT public FROM storage.buckets
+                WHERE id = 'commercial-ad-payment-proofs') IS DISTINCT FROM false THEN
+              RAISE EXCEPTION 'Payment proof bucket must remain private';
+            END IF;
+            IF EXISTS (SELECT 1 FROM public.banner_slots WHERE sales_enabled IS TRUE) THEN
+              RAISE EXCEPTION 'Migrations must not enable any existing inventory by default';
+            END IF;
+          END
+          $$;
+          SQL
