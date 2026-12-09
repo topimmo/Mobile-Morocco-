@@ -90,13 +90,12 @@ Deno.serve(async (request: Request) => {
 
     const [slots, bookings] = await Promise.all([
       selectRows<CommercialSlot>(credentials, "banner_slots", {
-        select: "id,page,slot,is_active,sales_enabled,verified_at",
+        select: "id,page,slot,is_active,sales_enabled",
         page: `eq.${claims.page}`,
         slot: `eq.${claims.slot}`,
         is_active: "eq.true",
         sales_enabled: "eq.true",
-        verified_at: "not.is.null",
-        limit: "2",
+          limit: "2",
       }),
       selectRows<CommercialBooking>(credentials, "ad_bookings", {
         select: "id,campaign_id,page,slot,start_date,end_date,status,approved_at,hold_expires_at",
