@@ -14,11 +14,11 @@ create table public.profiles (
   subscription_type text default 'free'
 );
 create or replace function public.is_admin() returns boolean language sql stable as $$ select false $$;
-create or replace function public.owns_store(target_store_id uuid) returns boolean
-language sql stable security definer set search_path = '' as $$
-  select exists(select 1 from public.stores s where s.id = target_store_id and s.user_id = (select auth.uid()))
-$$;
 create table public.stores (id uuid primary key default gen_random_uuid(), user_id uuid not null);
+create or replace function public.owns_store(target_store_id uuid) returns boolean
+language sql stable security definer set search_path = '' as $
+  select exists(select 1 from public.stores s where s.id = target_store_id and s.user_id = (select auth.uid()))
+$;
 create table public.items (id uuid primary key default gen_random_uuid(), store_id uuid not null);
 create table public.repair_shops (id uuid primary key default gen_random_uuid(), user_id uuid not null);
 create table public.repair_services (id uuid primary key default gen_random_uuid(), store_id uuid not null);
