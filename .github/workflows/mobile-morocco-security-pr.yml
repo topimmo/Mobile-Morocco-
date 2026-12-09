@@ -59,6 +59,7 @@ jobs:
         run: |
           deno check supabase/functions/commercial-ad-serve/index.ts
           deno check supabase/functions/commercial-ad-events/index.ts
+          deno check supabase/functions/public-analytics-events/index.ts
 
       - name: Run commercial ad security tests
         run: deno test supabase/functions/_shared/
