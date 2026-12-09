@@ -90,7 +90,6 @@ export function BannerSlot({ page, slot, showPlaceholder = true }: BannerSlotPro
     );
   }
 
-  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
   const bannerUrl = banner?.imageUrl;
   const placeholderConfig = PLACEHOLDER_BANNERS[slot] || PLACEHOLDER_BANNERS.middle;
 
