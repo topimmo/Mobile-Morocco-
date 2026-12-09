@@ -34,6 +34,12 @@ Deno.test("accepts fully approved, paid, verified fixed-price delivery", () => {
   }
 });
 
+Deno.test("accepts the admin-approved campaign state used by the review dashboard", () => {
+  if (!isEligibleCommercialDelivery(slot, booking, { ...campaign, status: "approved" }, now)) {
+    throw new Error("Admin-approved campaign was not eligible for delivery");
+  }
+});
+
 Deno.test("rejects an unverified slot and inactive inventory", () => {
   if (isEligibleCommercialDelivery({ ...slot, verified_at: null }, booking, campaign, now)) {
     throw new Error("Unverified slot was accepted");
