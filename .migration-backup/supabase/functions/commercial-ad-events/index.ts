@@ -98,7 +98,7 @@ Deno.serve(async (request: Request) => {
           limit: "2",
       }),
       selectRows<CommercialBooking>(credentials, "ad_bookings", {
-        select: "id,campaign_id,page,slot,start_date,end_date,status,approved_at,hold_expires_at",
+        select: "id,campaign_id,page,slot,start_date,end_date,status,hold_expires_at",
         id: `eq.${claims.bookingId}`,
         campaign_id: `eq.${claims.campaignId}`,
         page: `eq.${claims.page}`,
@@ -113,13 +113,11 @@ Deno.serve(async (request: Request) => {
     }
 
     const campaigns = await selectRows<CommercialCampaign>(credentials, "ad_campaigns", {
-      select: "id,title,slot,target_url,banner_desktop_url,banner_mobile_url,status,payment_status,creative_approved_at,payment_verified_at,approved_at,start_date,end_date,pricing_model",
+      select: "id,title,slot,target_url,banner_desktop_url,banner_mobile_url,status,payment_status,approved_by,approved_at,payment_method,payment_proof_url,payment_verified_by,payment_verified_at,start_date,end_date",
       id: `eq.${claims.campaignId}`,
       status: "in.(approved,active)",
       payment_status: "eq.verified",
-      creative_approved_at: "not.is.null",
       payment_verified_at: "not.is.null",
-      pricing_model: "eq.fixed",
       limit: "1",
     });
     if (campaigns.length !== 1 ||
