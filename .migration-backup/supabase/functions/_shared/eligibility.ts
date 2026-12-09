@@ -4,7 +4,6 @@ export interface CommercialSlot {
   slot: string;
   is_active: boolean;
   sales_enabled: boolean;
-  verified_at: string | null;
   is_exclusive?: boolean;
   capacity?: number;
 }
@@ -68,7 +67,6 @@ export function isEligibleCommercialDelivery(
 
   return slot.is_active &&
     slot.sales_enabled &&
-    Boolean(slot.verified_at) &&
     booking.page === slot.page &&
     booking.slot === slot.slot &&
     booking.status === "confirmed" &&
