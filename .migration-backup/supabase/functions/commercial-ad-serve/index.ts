@@ -136,12 +136,11 @@ Deno.serve(async (request: Request) => {
 
     const today = new Date().toISOString().slice(0, 10);
     const slots = await selectRows<CommercialSlot>(credentials, "banner_slots", {
-      select: "id,page,slot,is_active,sales_enabled,verified_at,is_exclusive,capacity",
+      select: "id,page,slot,is_active,sales_enabled,is_exclusive,capacity",
       page: `eq.${page}`,
       slot: `eq.${slotName}`,
       is_active: "eq.true",
       sales_enabled: "eq.true",
-      verified_at: "not.is.null",
       limit: "2",
     });
     if (slots.length !== 1) return jsonResponse({ campaign: null }, 200, origin);
