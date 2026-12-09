@@ -259,25 +259,9 @@ begin
   ) then
     alter table public.ad_events
       add constraint ad_events_event_key_format_check
-      check (event_key is null or event_key ~ '^[0-9a-f]{64}
-
-create index if not exists ad_events_campaign_created_idx
-  on public.ad_events (campaign_id, created_at desc);
-
-create index if not exists ad_bookings_campaign_dates_idx
-  on public.ad_bookings (campaign_id, start_date, end_date);
-
--- Deliberately NOT included in this draft:
--- * dropping/replacing ad_events_track or public campaign/booking read policies;
--- * revoking increment_ad_click / increment_ad_impression (legacy ads still call them);
--- * enabling any inventory slot for sale;
--- * setting historical events to validated;
--- * backfilling payment verification from legacy payment_status values.
--- Those require separate compatibility checks and trusted server endpoint rollout.
-
-commit;
-) not valid;
+      check (event_key is null or event_key ~ '^[0-9a-f]{64}$') not valid;
   end if;
+
   if not exists (
     select 1 from pg_constraint
     where conname = 'ad_events_event_source_check'
@@ -287,6 +271,7 @@ commit;
       add constraint ad_events_event_source_check
       check (event_source is null or event_source = 'trusted_edge') not valid;
   end if;
+
   if not exists (
     select 1 from pg_constraint
     where conname = 'ad_events_risk_class_check'
@@ -298,7 +283,6 @@ commit;
   end if;
 end
 $event_checks$;
-
 
 create index if not exists ad_events_campaign_created_idx
   on public.ad_events (campaign_id, created_at desc);
