@@ -1,0 +1,201 @@
+-- DRAFT ONLY — do not apply to production.
+-- Atomic advertiser submission for a verified, sellable commercial inventory slot.
+-- SECURITY DESIGN:
+-- Administrator actor IDs are never stored on publicly readable rows.
+-- They are written to private.commercial_ad_admin_audit by an authenticated,
+-- admin-checked SECURITY DEFINER RPC created in the prerequisite draft.
+-- sales_enabled and verified_at are deliberately public inventory state;
+-- they contain no administrator identity or private audit details.
+-- Depends on commercial-ad-event-hardening.sql.draft being reviewed and applied first.
+-- Approval actor IDs are written to private.commercial_ad_admin_audit, never public table columns.
+
+begin;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'commercial-ad-payment-proofs',
+  'commercial-ad-payment-proofs',
+  false,
+  10485760,
+  array['image/jpeg', 'image/png', 'application/pdf']
+)
+on conflict (id) do update set
+  public = false,
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "commercial proof owner upload" on storage.objects;
+create policy "commercial proof owner upload"
+on storage.objects for insert to authenticated
+with check (
+  bucket_id = 'commercial-ad-payment-proofs'
+  and (storage.foldername(name))[1] = (select auth.uid())::text
+);
+
+drop policy if exists "commercial proof owner or admin read" on storage.objects;
+create policy "commercial proof owner or admin read"
+on storage.objects for select to authenticated
+using (
+  bucket_id = 'commercial-ad-payment-proofs'
+  and (
+    (storage.foldername(name))[1] = (select auth.uid())::text
+    or exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid())
+        and p.is_active is true
+        and (p.role = 'admin' or p.is_admin is true)
+    )
+  )
+);
+
+drop policy if exists "commercial proof owner delete" on storage.objects;
+create policy "commercial proof owner delete"
+on storage.objects for delete to authenticated
+using (
+  bucket_id = 'commercial-ad-payment-proofs'
+  and (storage.foldername(name))[1] = (select auth.uid())::text
+  -- Once a proof is attached to a submitted campaign, keep the evidence immutable.
+  and not exists (
+    select 1
+    from public.ad_campaigns c
+    where c.payment_proof_url = name
+  )
+);
+
+create or replace function public.submit_commercial_ad_booking(
+  p_campaign_id uuid,
+  p_booking_id uuid,
+  p_title text,
+  p_description text,
+  p_page text,
+  p_slot text,
+  p_target_url text,
+  p_banner_desktop_url text,
+  p_banner_mobile_url text,
+  p_start_date date,
+  p_end_date date,
+  p_fixed_total numeric,
+  p_payment_proof_path text
+)
+returns table (campaign_id uuid, booking_id uuid)
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $$
+declare
+  v_user_id uuid := auth.uid();
+  v_slot_count integer;
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required';
+  end if;
+
+  if not exists (
+    select 1 from public.profiles p
+    where p.id = v_user_id and p.user_type = 'advertiser' and p.is_active is true
+  ) then
+    raise exception 'Advertiser account required';
+  end if;
+
+  if p_campaign_id is null or p_booking_id is null
+     or nullif(trim(p_title), '') is null
+     or p_page is null
+     or p_slot is null or p_slot not in ('top', 'bottom')
+     or p_start_date is null or p_start_date < current_date
+     or p_end_date is null or p_end_date < p_start_date
+     or p_fixed_total is null or p_fixed_total <= 0
+     or p_target_url is null or p_target_url !~* '^https://'
+     or split_part(split_part(p_target_url, '/', 3), '?', 1) = ''
+     or position('@' in split_part(p_target_url, '/', 3)) > 0
+     or p_banner_desktop_url is null or p_banner_desktop_url !~* '^https://'
+     or split_part(split_part(p_banner_desktop_url, '/', 3), '?', 1) = ''
+     or position('@' in split_part(p_banner_desktop_url, '/', 3)) > 0
+     or p_banner_mobile_url is null or p_banner_mobile_url !~* '^https://'
+     or split_part(split_part(p_banner_mobile_url, '/', 3), '?', 1) = ''
+     or position('@' in split_part(p_banner_mobile_url, '/', 3)) > 0
+     or p_payment_proof_path is null or p_payment_proof_path !~ ('^' || v_user_id::text || '/' || p_campaign_id::text || '/')
+  then
+    raise exception 'Invalid commercial campaign details';
+  end if;
+
+  if not exists (
+    select 1
+    from storage.objects o
+    where o.bucket_id = 'commercial-ad-payment-proofs'
+      and o.name = p_payment_proof_path
+      and o.owner_id = v_user_id::text
+  ) then
+    raise exception 'A payment proof uploaded by this advertiser is required';
+  end if;
+
+  -- Lock the inventory row to serialize competing booking submissions.
+  -- Lock every row for this page/slot in a deterministic order so two
+  -- concurrent submissions cannot pass the overlap check simultaneously.
+  perform 1
+  from public.banner_slots bs
+  where bs.page = p_page and bs.slot = p_slot
+  order by bs.id
+  for update;
+
+  select count(*) into v_slot_count
+  from public.banner_slots bs
+  where bs.page = p_page
+    and bs.slot = p_slot
+    and bs.is_active is true
+    and bs.sales_enabled is true
+    and bs.verified_at is not null;
+
+  if v_slot_count <> 1 then
+    raise exception 'This commercial inventory is not uniquely verified for sale';
+  end if;
+
+  if exists (
+    select 1
+    from public.ad_bookings b
+    where b.page = p_page
+      and b.slot = p_slot
+      and b.start_date <= p_end_date
+      and b.end_date >= p_start_date
+      and (
+        b.status = 'confirmed'
+        or (b.status = 'pending' and (b.hold_expires_at is null or b.hold_expires_at > now()))
+      )
+  ) then
+    raise exception 'The requested inventory dates are no longer available';
+  end if;
+
+  insert into public.ad_campaigns (
+    id, advertiser_id, title, description, slot, target_url,
+    banner_desktop_url, banner_mobile_url, start_date, end_date,
+    duration_days, status, payment_status, payment_method, payment_proof_url,
+    pricing_model, currency, fixed_total
+  ) values (
+    p_campaign_id, v_user_id, trim(p_title), nullif(trim(p_description), ''),
+    p_slot, p_target_url, p_banner_desktop_url, p_banner_mobile_url,
+    p_start_date, p_end_date, (p_end_date - p_start_date) + 1,
+    'pending_review', 'uploaded', 'manual_transfer', p_payment_proof_path,
+    'fixed', 'MAD', p_fixed_total
+  );
+
+  insert into public.ad_bookings (
+    id, campaign_id, page, slot, start_date, end_date, status, hold_expires_at
+  ) values (
+    p_booking_id, p_campaign_id, p_page, p_slot, p_start_date, p_end_date,
+    'pending', now() + interval '24 hours'
+  );
+
+  return query select p_campaign_id, p_booking_id;
+end;
+$$;
+
+revoke all on function public.submit_commercial_ad_booking(
+  uuid, uuid, text, text, text, text, text, text, text, date, date, numeric, text
+) from public;
+revoke all on function public.submit_commercial_ad_booking(
+  uuid, uuid, text, text, text, text, text, text, text, date, date, numeric, text
+) from anon;
+grant execute on function public.submit_commercial_ad_booking(
+  uuid, uuid, text, text, text, text, text, text, text, date, date, numeric, text
+) to authenticated;
+
+commit;
