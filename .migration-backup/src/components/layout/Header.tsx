@@ -8,14 +8,15 @@ import { Input } from '@/components/ui/input';
 const NAV_LINKS = [
   { path: '/phones', label: 'Produits', children: [
     { path: '/phones', label: 'Smartphones' },
-    { path: '/phone-parts', label: 'Pièces Téléphones' },
     { path: '/computers', label: 'Ordinateurs' },
+    { path: '/phone-parts', label: 'Pièces Téléphones' },
     { path: '/computer-parts', label: 'Pièces Ordinateurs' },
-    { path: '/equipment', label: 'Équipements' },
+    { path: '/equipment', label: 'Accessoires et équipements' },
   ]},
   { path: '/repair/phones', label: 'Services', children: [
     { path: '/repair/phones', label: 'Réparation Téléphones' },
     { path: '/repair/computers', label: 'Réparation Ordinateurs' },
+    { path: '/repair-shops', label: 'Ateliers de réparation' },
   ]},
   { path: '/stores', label: 'Boutiques' },
 ];

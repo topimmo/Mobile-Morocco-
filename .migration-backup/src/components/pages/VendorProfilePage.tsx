@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { EmptyState } from '@/components/shared';
 import { supabase } from '@/lib/supabase/client';
+import { getSafeExternalWebsiteUrl } from '@/lib/publicWebsite';
 
 type StoreProfile = {
   id: string;
@@ -135,7 +136,7 @@ export function VendorProfilePage() {
             <div className="flex flex-wrap gap-2">
               {store.phone && <a href={`tel:${store.phone}`} onClick={() => { void supabase.rpc('increment_store_counter', { p_store_id: store.id, p_counter_type: 'phone' }); }}><Button><Phone className="h-4 w-4 mr-2" />Appeler</Button></a>}
               {whatsappNumber && <a href={`https://wa.me/${whatsappNumber}`} onClick={() => { void supabase.rpc('increment_store_counter', { p_store_id: store.id, p_counter_type: 'whatsapp' }); }} target="_blank" rel="noreferrer"><Button variant="outline"><MessageCircle className="h-4 w-4 mr-2" />WhatsApp</Button></a>}
-              {store.website && <a href={store.website} target="_blank" rel="noreferrer"><Button variant="outline"><Globe className="h-4 w-4 mr-2" />Site web</Button></a>}
+              {websiteUrl && <a href={websiteUrl} target="_blank" rel="noopener noreferrer"><Button variant="outline"><Globe className="h-4 w-4 mr-2" />Site web officiel</Button></a>}
             </div>
           </div>
         </div>

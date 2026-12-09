@@ -7,12 +7,13 @@ const FOOTER_CATEGORIES = [
   { label: 'Pièces Téléphones', path: '/phone-parts' },
   { label: 'Ordinateurs', path: '/computers' },
   { label: 'Pièces Ordinateurs', path: '/computer-parts' },
-  { label: 'Équipements', path: '/equipment' },
+  { label: 'Accessoires et équipements', path: '/equipment' },
 ];
 
 const FOOTER_SERVICES = [
   { label: 'Réparation Téléphones', path: '/repair/phones' },
   { label: 'Réparation Ordinateurs', path: '/repair/computers' },
+  { label: 'Ateliers de réparation', path: '/repair-shops' },
   { label: 'Boutiques', path: '/stores' },
   { label: 'Comparer', path: '/compare' },
 ];

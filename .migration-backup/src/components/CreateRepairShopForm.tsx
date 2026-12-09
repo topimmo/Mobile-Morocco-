@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { CitySelector, NeighborhoodAutocomplete } from '@/components/search';
 import { createRepairShop, addShopImage } from '@/lib/supabase/repairShops';
+import { normalizePublicWebsiteUrl } from '@/lib/publicWebsite';
 import { City } from '@/lib/supabase/cities';
 import { Neighborhood } from '@/lib/supabase/neighborhoods';
 import { toast } from '@/components/ui/use-toast';
@@ -51,6 +52,7 @@ export function CreateRepairShopForm({ onSuccess, onCancel }: CreateRepairShopFo
   const [neighborhoodId, setNeighborhoodId] = useState('');
   const [phone, setPhone] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
+  const [website, setWebsite] = useState('');
   const [specialties, setSpecialties] = useState<string[]>([]);
   const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [uploadingImages, setUploadingImages] = useState(false);
@@ -69,6 +71,7 @@ export function CreateRepairShopForm({ onSuccess, onCancel }: CreateRepairShopFo
     contact: isRTL ? 'معلومات الاتصال' : 'Informations de contact',
     phone: isRTL ? 'رقم الهاتف *' : 'Numéro de téléphone *',
     whatsapp: isRTL ? 'واتساب' : 'WhatsApp',
+    website: isRTL ? 'الموقع الإلكتروني الرسمي (اختياري)' : 'Site web officiel (facultatif)',
     specialtiesLabel: isRTL ? 'التخصصات' : 'Spécialités',
     images: isRTL ? 'صور المحل' : 'Images de la boutique',
     uploadImages: isRTL ? 'رفع الصور' : 'Télécharger des images',
@@ -201,6 +204,7 @@ export function CreateRepairShopForm({ onSuccess, onCancel }: CreateRepairShopFo
         neighborhood_id: neighborhoodId || null,
         phone: phone.trim(),
         whatsapp: whatsapp.trim() || null,
+        website: normalizePublicWebsiteUrl(website),
         specialties: specialties.length > 0 ? specialties : null,
         status: 'pending',
         slug,
@@ -375,6 +379,11 @@ export function CreateRepairShopForm({ onSuccess, onCancel }: CreateRepairShopFo
                 onChange={(e) => setWhatsapp(e.target.value)}
                 placeholder="+212612345678"
               />
+            </div>
+            <div className="space-y-2">
+              <Label className={isRTL ? 'text-right block' : ''}>{labels.website}</Label>
+              <Input type="url" inputMode="url" dir="ltr" value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="https://exemple.ma" />
+              <p className="text-xs text-muted-foreground">{isRTL ? 'سيظهر رابط الموقع للزبائن بعد الموافقة على المحل.' : 'Le lien sera visible aux clients après approbation de l’atelier.'}</p>
             </div>
           </div>
         </CardContent>

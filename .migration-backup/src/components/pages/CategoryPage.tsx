@@ -26,7 +26,7 @@ const CATEGORY_MAP: Record<string, { title: string }> = {
   '/phone-parts': { title: 'Pièces Téléphones' },
   '/computers': { title: 'Ordinateurs' },
   '/computer-parts': { title: 'Pièces Ordinateurs' },
-  '/equipment': { title: 'Équipements' },
+  '/equipment': { title: 'Accessoires et équipements' },
   '/category': { title: 'Toutes les catégories' },
 };
 
