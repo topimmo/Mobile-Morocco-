@@ -1,5 +1,5 @@
--- Read-only checks for the paid-campaign delivery and booking security foundation.
--- Run only after 20261208140000_secure_paid_campaign_delivery.sql.
+-- Read-only checks for paid-campaign delivery after both security migrations.
+-- Run after 20261208140000_secure_paid_campaign_delivery.sql and 20261208140100_secure_paid_ad_event_ingestion.sql.
 -- This test creates no campaign, booking, event, or storage object.
 
 BEGIN;
@@ -31,11 +31,20 @@ BEGIN
     RAISE EXCEPTION 'Whole-table event INSERT remains granted';
   END IF;
 
-  IF NOT has_column_privilege('anon', 'public.ad_events', 'event_key', 'INSERT')
-     OR NOT has_column_privilege('anon', 'public.ad_events', 'campaign_id', 'INSERT')
-     OR has_column_privilege('anon', 'public.ad_events', 'ip_address', 'INSERT')
-     OR has_column_privilege('anon', 'public.ad_events', 'user_agent', 'INSERT') THEN
-    RAISE EXCEPTION 'Event column-level grants are not least-privilege';
+  IF has_column_privilege('anon', 'public.ad_events', 'event_key', 'INSERT')
+     OR has_column_privilege('anon', 'public.ad_events', 'campaign_id', 'INSERT')
+     OR has_column_privilege('anon', 'public.ad_events', 'booking_id', 'INSERT')
+     OR has_column_privilege('anon', 'public.ad_events', 'event_type', 'INSERT')
+     OR has_column_privilege('anon', 'public.ad_events', 'page', 'INSERT')
+     OR has_column_privilege('anon', 'public.ad_events', 'slot', 'INSERT')
+     OR has_column_privilege('authenticated', 'public.ad_events', 'event_key', 'INSERT') THEN
+    RAISE EXCEPTION 'Browser event column-level INSERT privileges remain';
+  END IF;
+
+  IF NOT has_column_privilege('service_role', 'public.ad_events', 'event_key', 'INSERT')
+     OR NOT has_column_privilege('service_role', 'public.ad_events', 'validated_at', 'INSERT')
+     OR NOT has_column_privilege('service_role', 'public.ad_events', 'event_source', 'INSERT') THEN
+    RAISE EXCEPTION 'Trusted service-role event INSERT grants are missing';
   END IF;
 
   IF EXISTS (
@@ -47,14 +56,35 @@ BEGIN
     RAISE EXCEPTION 'Legacy public raw campaign/booking policies still exist';
   END IF;
 
-  IF NOT EXISTS (
+  IF EXISTS (
     SELECT 1 FROM pg_policies
     WHERE schemaname = 'public'
       AND tablename = 'ad_events'
       AND policyname = 'ad_events_track'
-      AND cmd = 'INSERT'
   ) THEN
-    RAISE EXCEPTION 'Validated event insert policy is missing';
+    RAISE EXCEPTION 'Legacy browser event INSERT policy remains';
+  END IF;
+
+  IF has_function_privilege('anon', 'public.allow_commercial_ad_event_issue(text,text,text)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.allow_commercial_ad_event_issue(text,text,text)', 'EXECUTE')
+     OR NOT has_function_privilege('service_role', 'public.allow_commercial_ad_event_issue(text,text,text)', 'EXECUTE')
+     OR has_function_privilege('anon', 'private.consume_commercial_ad_event_rate_bucket(text,text,integer,timestamptz)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Commercial event rate-limit function grants are incorrect';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'private'
+      AND c.relname = 'commercial_ad_event_rate_buckets'
+      AND c.relrowsecurity
+  ) THEN
+    RAISE EXCEPTION 'Rate-limit bucket table is missing or RLS is disabled';
+  END IF;
+
+  IF (SELECT data_type FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'ad_events' AND column_name = 'event_key') <> 'text' THEN
+    RAISE EXCEPTION 'Event key must be text for SHA-256 token fingerprints';
   END IF;
 
   IF has_function_privilege('anon', 'private.sync_paid_banner_delivery(uuid)', 'EXECUTE')

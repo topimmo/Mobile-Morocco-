@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase/client';
+import { trackPublicCounter } from '@/lib/supabase/publicAnalytics';
 
 // Check if Supabase is properly configured
 const isSupabaseConfigured = () => {
@@ -436,13 +437,8 @@ export const recordImpression = async (
       return recordMockImpression();
     }
 
-    // Increment impression atomically using RPC
-    const { error } = await supabase.rpc('increment_ad_impression', { p_ad_id: id });
-
-    if (error) {
-      console.error('Record impression error:', error);
-      return undefined;
-    }
+    const recorded = await trackPublicCounter('ads', id, 'impression');
+    if (!recorded) return undefined;
 
     // Return updated ad data
     const { data } = await supabase
@@ -487,13 +483,8 @@ export const recordClick = async (
       return recordMockClick();
     }
 
-    // Increment click atomically using RPC
-    const { error } = await supabase.rpc('increment_ad_click', { p_ad_id: id });
-
-    if (error) {
-      console.error('Record click error:', error);
-      return undefined;
-    }
+    const recorded = await trackPublicCounter('ads', id, 'click');
+    if (!recorded) return undefined;
 
     // Return updated ad data
     const { data } = await supabase

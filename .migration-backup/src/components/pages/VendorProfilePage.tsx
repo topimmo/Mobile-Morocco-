@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { EmptyState } from '@/components/shared';
 import { supabase } from '@/lib/supabase/client';
+import { trackPublicCounter } from '@/lib/supabase/publicAnalytics';
 
 type StoreProfile = {
   id: string;
@@ -68,7 +69,7 @@ export function VendorProfilePage() {
       }
 
       const data = result.data;
-      void supabase.rpc('increment_store_counter', { p_store_id: data.id, p_counter_type: 'view' });
+      void trackPublicCounter('stores', data.id, 'view');
       const images = [...(data.images || [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
       const location = [data.city?.name_fr, data.neighborhood?.name || data.neighborhood_custom].filter(Boolean).join(' · ') || data.address_fr || 'Maroc';
       setStore({
@@ -133,8 +134,8 @@ export function VendorProfilePage() {
             <img src={store.logo} alt={store.name} className="w-24 h-24 rounded-xl object-cover border border-[#E7E2D9] bg-[#F5F2EC]" />
             <div className="flex-1 min-w-0"><div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl md:text-3xl font-bold text-[#17212B]">{store.name}</h1><Badge variant="outline">{store.type}</Badge><Badge className="bg-[#174A3A] text-white">Approuvé</Badge></div><p className="text-sm text-[#687482] mt-2">{store.description || 'Aucune description disponible.'}</p><div className="flex flex-wrap gap-4 mt-3 text-xs text-[#687482]"><span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{store.location}</span><span className="flex items-center gap-1"><Calendar className="h-3.5 w-3.5" />Membre depuis {store.memberSince}</span>{store.rating > 0 && <span className="flex items-center gap-1"><Star className="h-3.5 w-3.5 text-yellow-500" />{store.rating.toFixed(1)} ({store.reviews} avis)</span>}</div></div>
             <div className="flex flex-wrap gap-2">
-              {store.phone && <a href={`tel:${store.phone}`} onClick={() => { void supabase.rpc('increment_store_counter', { p_store_id: store.id, p_counter_type: 'phone' }); }}><Button><Phone className="h-4 w-4 mr-2" />Appeler</Button></a>}
-              {whatsappNumber && <a href={`https://wa.me/${whatsappNumber}`} onClick={() => { void supabase.rpc('increment_store_counter', { p_store_id: store.id, p_counter_type: 'whatsapp' }); }} target="_blank" rel="noreferrer"><Button variant="outline"><MessageCircle className="h-4 w-4 mr-2" />WhatsApp</Button></a>}
+              {store.phone && <a href={`tel:${store.phone}`} onClick={() => { void trackPublicCounter('stores', store.id, 'phone'); }}><Button><Phone className="h-4 w-4 mr-2" />Appeler</Button></a>}
+              {whatsappNumber && <a href={`https://wa.me/${whatsappNumber}`} onClick={() => { void trackPublicCounter('stores', store.id, 'whatsapp'); }} target="_blank" rel="noreferrer"><Button variant="outline"><MessageCircle className="h-4 w-4 mr-2" />WhatsApp</Button></a>}
               {store.website && <a href={store.website} target="_blank" rel="noreferrer"><Button variant="outline"><Globe className="h-4 w-4 mr-2" />Site web</Button></a>}
             </div>
           </div>

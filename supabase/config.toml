@@ -1,0 +1,4 @@
+project_id = "xijqpcpsalqgnwbqvpho"
+
+[functions.public-analytics-events]
+verify_jwt = false
