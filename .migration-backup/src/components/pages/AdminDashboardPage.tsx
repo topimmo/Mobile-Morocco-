@@ -14,7 +14,10 @@ import NeighborhoodList from '@/components/admin/NeighborhoodList';
 import SubscriptionList from '@/components/admin/SubscriptionList';
 import { AdminModerationQueue } from '@/components/admin/AdminModerationQueue';
 import { AdminUsersManagement } from '@/components/admin/AdminUsersManagement';
+import { CommercialAdsManager } from '@/components/admin/CommercialAdsManager';
 import { getPendingNeighborhoods, type PendingNeighborhood } from '@/lib/supabase/admin';
+
+const commercialAdsEnabled = import.meta.env.VITE_COMMERCIAL_ADS_ENABLED === 'true';
 
 export function AdminDashboardPage() {
   const { user, loading: authLoading } = useAuth();
@@ -74,13 +77,14 @@ export function AdminDashboardPage() {
           </div>
 
           <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-            <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-6" dir={ar ? 'rtl' : 'ltr'}>
+            <TabsList className={`grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-3 ${commercialAdsEnabled ? 'lg:grid-cols-7' : 'lg:grid-cols-6'}`} dir={ar ? 'rtl' : 'ltr'}>
               <TabsTrigger value="stats">{ar ? 'الإحصائيات' : 'Statistiques'}</TabsTrigger>
               <TabsTrigger value="ads">{ar ? 'الإعلانات' : 'Publicités'}</TabsTrigger>
               <TabsTrigger value="neighborhoods">{ar ? 'الأحياء' : 'Quartiers'}</TabsTrigger>
               <TabsTrigger value="subscriptions">{ar ? 'الاشتراكات' : 'Abonnements'}</TabsTrigger>
               <TabsTrigger value="moderation">{ar ? 'المراجعة' : 'Modération'}</TabsTrigger>
               <TabsTrigger value="users">{ar ? 'المستخدمون' : 'Utilisateurs'}</TabsTrigger>
+              {commercialAdsEnabled && <TabsTrigger value="commercial">{ar ? 'الإعلانات الممولة' : 'Publicités sponsorisées'}</TabsTrigger>}
             </TabsList>
 
             <TabsContent value="stats">
@@ -138,6 +142,10 @@ export function AdminDashboardPage() {
             <TabsContent value="users">
               <AdminUsersManagement language={panelLanguage} />
             </TabsContent>
+
+            {commercialAdsEnabled && <TabsContent value="commercial">
+              <CommercialAdsManager language={panelLanguage} />
+            </TabsContent>}
           </Tabs>
         </div>
         <Footer />
