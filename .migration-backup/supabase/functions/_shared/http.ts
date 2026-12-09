@@ -40,7 +40,7 @@ export function serviceCredentials(): ServiceCredentials | null {
   const legacyKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (url && legacyKey) {
     return {
-      url: url.replace(/\\/$/, ""),
+      url: url.endsWith("/") ? url.slice(0, -1) : url,
       key: legacyKey,
       authorization: `Bearer ${legacyKey}`,
     };
@@ -51,7 +51,7 @@ export function serviceCredentials(): ServiceCredentials | null {
     const secretKey = keys.default;
     // Opaque sb_secret_* keys belong in apikey only; they are not JWTs.
     return url && typeof secretKey === "string"
-      ? { url: url.replace(/\\/$/, ""), key: secretKey }
+      ? { url: url.endsWith("/") ? url.slice(0, -1) : url, key: secretKey }
       : null;
   } catch {
     return null;
