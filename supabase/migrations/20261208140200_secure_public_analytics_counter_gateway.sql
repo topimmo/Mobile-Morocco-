@@ -30,15 +30,15 @@ BEGIN
 
   IF p_table = 'ads' THEN
     CASE p_counter_type
-      WHEN 'click' THEN v_column := 'clicks'; v_limit := 10;
-      WHEN 'impression' THEN v_column := 'impressions'; v_limit := 40;
+      WHEN 'click' THEN v_column := 'clicks'; v_limit := 20;
+      WHEN 'impression' THEN v_column := 'impressions'; v_limit := 80;
       ELSE RETURN false;
     END CASE;
   ELSIF p_table IN ('items', 'listings', 'repair_services', 'repair_shops', 'stores') THEN
     CASE p_counter_type
-      WHEN 'view' THEN v_column := 'view_count'; v_limit := 30;
-      WHEN 'phone' THEN v_column := 'phone_clicks'; v_limit := 10;
-      WHEN 'whatsapp' THEN v_column := 'whatsapp_clicks'; v_limit := 10;
+      WHEN 'view' THEN v_column := 'view_count'; v_limit := 120;
+      WHEN 'phone' THEN v_column := 'phone_clicks'; v_limit := 30;
+      WHEN 'whatsapp' THEN v_column := 'whatsapp_clicks'; v_limit := 30;
       ELSE RETURN false;
     END CASE;
   ELSE
@@ -66,7 +66,7 @@ BEGIN
   END IF;
 
   IF NOT private.consume_commercial_ad_event_rate_bucket(
-    p_ip_hash, 'analytics:global', 120, v_bucket
+    p_ip_hash, 'analytics:global', 1200, v_bucket
   ) THEN
     RETURN false;
   END IF;
