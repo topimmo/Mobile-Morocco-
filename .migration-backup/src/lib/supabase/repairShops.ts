@@ -1,4 +1,5 @@
 import { supabase } from './client';
+import { trackPublicCounter } from './publicAnalytics';
 import type { Tables, TablesInsert, TablesUpdate } from '@/types/supabase';
 import { apiCache, CACHE_KEYS, SimpleCache, invalidateHomepageCache } from '@/lib/cache';
 
@@ -234,16 +235,14 @@ export const deleteShopImage = async (imageId: string) => {
 };
 
 export const incrementShopViewCount = async (id: string) => {
-  // Use atomic RPC function to prevent race conditions
-  await supabase.rpc('increment_shop_counter', { p_shop_id: id, p_counter_type: 'view' });
+  await trackPublicCounter('repair_shops', id, 'view');
 };
 
 export const trackShopContactClick = async (
   id: string,
   contactType: 'whatsapp' | 'phone'
 ) => {
-  // Use atomic RPC function to prevent race conditions
-  await supabase.rpc('increment_shop_counter', { p_shop_id: id, p_counter_type: contactType });
+  await trackPublicCounter('repair_shops', id, contactType);
 };
 
 // Admin functions
