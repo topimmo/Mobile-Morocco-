@@ -95,6 +95,70 @@ alter table private.commercial_ad_admin_audit enable row level security;
 create index if not exists commercial_ad_admin_audit_entity_created_idx
   on private.commercial_ad_admin_audit (entity_type, entity_id, created_at desc);
 
+-- Enforce the publication gates before INSERT or UPDATE, so even direct
+-- authenticated table writes cannot create or retain an unverified active ad.
+create or replace function private.enforce_commercial_ad_campaign_publication()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $publish_guard$
+begin
+  if new.status = 'active' then
+    if auth.uid() is null or not exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid()
+        and p.is_active is true
+        and (p.role = 'admin' or p.is_admin is true)
+    ) then
+      raise exception 'Administrator identity required to publish a commercial campaign';
+    end if;
+
+    if new.approved_at is null
+       or new.creative_approved_at is null
+       or new.payment_status is distinct from 'verified'
+       or new.payment_verified_at is null
+       or new.pricing_model is distinct from 'fixed'
+       or new.currency is distinct from 'MAD'
+       or new.fixed_total is null
+       or new.fixed_total <= 0
+       or new.end_date < current_date
+       or new.end_date < new.start_date then
+      raise exception 'Campaign cannot be published until all fixed-price MAD approval gates are satisfied';
+    end if;
+
+    if not exists (
+      select 1
+      from public.ad_bookings b
+      join public.banner_slots bs
+        on bs.page = b.page and bs.slot = b.slot
+      where b.campaign_id = new.id
+        and b.status = 'confirmed'
+        and b.approved_at is not null
+        and b.slot = new.slot
+        and b.start_date = new.start_date
+        and b.end_date = new.end_date
+        and bs.is_active is true
+        and bs.sales_enabled is true
+        and bs.verified_at is not null
+        and cardinality(coalesce(bs.desktop_sizes, '{}'::text[])) > 0
+        and cardinality(coalesce(bs.mobile_sizes, '{}'::text[])) > 0
+    ) then
+      raise exception 'Campaign requires a confirmed booking on verified sellable inventory';
+    end if;
+  end if;
+
+  return new;
+end
+$publish_guard$;
+
+revoke all on function private.enforce_commercial_ad_campaign_publication() from public, anon, authenticated;
+
+drop trigger if exists commercial_ad_campaign_publication_guard on public.ad_campaigns;
+create trigger commercial_ad_campaign_publication_guard
+before insert or update on public.ad_campaigns
+for each row execute function private.enforce_commercial_ad_campaign_publication();
+
 create or replace function private.capture_commercial_ad_admin_audit()
 returns trigger
 language plpgsql
