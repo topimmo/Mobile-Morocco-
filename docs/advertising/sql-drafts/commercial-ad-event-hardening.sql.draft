@@ -1,0 +1,301 @@
+-- DRAFT ONLY — do not apply to production.
+-- Commercial ad event hardening, additive schema extension.
+-- Reviewed against the current live column inventory on 2026-12-07.
+-- Existing marketplace ads and legacy counter RPCs are intentionally untouched.
+
+begin;
+
+-- Inventory is opt-in: no existing slot becomes sellable by default.
+alter table public.banner_slots
+  add column if not exists sales_enabled boolean not null default false,
+  add column if not exists verified_at timestamptz;
+
+-- Enforce one commercial inventory row per existing page/slot at the database level.
+-- This closes the race that a frontend-only duplicate check cannot prevent.
+-- Fail with an actionable message if pre-existing rows need manual reconciliation.
+do $preflight$
+begin
+  if exists (
+    select 1
+    from public.banner_slots
+    where sales_enabled is true
+    group by page, slot
+    having count(*) > 1
+  ) then
+    raise exception 'Duplicate sellable banner_slots rows exist; reconcile page/slot inventory before applying this migration';
+  end if;
+end
+$preflight$;
+
+create unique index if not exists banner_slots_one_sellable_page_slot_uidx
+  on public.banner_slots (page, slot)
+  where sales_enabled is true;
+
+-- Explicit evidence of separate creative and payment approvals.
+alter table public.ad_campaigns
+  add column if not exists creative_approved_at timestamptz,
+  add column if not exists payment_verified_at timestamptz,
+  add column if not exists approved_at timestamptz,
+  add column if not exists pricing_model text,
+  add column if not exists currency text not null default 'MAD',
+  add column if not exists fixed_total numeric(12,2),
+  add column if not exists cpm_rate numeric(12,2),
+  add column if not exists budget_total numeric(12,2),
+  add column if not exists impression_goal bigint;
+
+-- Preserve legacy rows (NULL pricing_model) while validating new commercial records.
+do $pricing$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'ad_campaigns_pricing_model_check') then
+    alter table public.ad_campaigns add constraint ad_campaigns_pricing_model_check
+      check (pricing_model is null or pricing_model in ('fixed', 'cpm')) not valid;
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'ad_campaigns_commercial_amounts_check') then
+    alter table public.ad_campaigns add constraint ad_campaigns_commercial_amounts_check
+      check (
+        pricing_model is null
+        or (pricing_model = 'fixed' and fixed_total > 0)
+        or (pricing_model = 'cpm' and cpm_rate > 0 and budget_total > 0 and impression_goal > 0)
+      ) not valid;
+  end if;
+end
+$pricing$;
+
+-- Booking approval is distinct from campaign/payment approval.
+alter table public.ad_bookings
+  add column if not exists approved_at timestamptz,
+  add column if not exists hold_expires_at timestamptz,
+  add column if not exists cancelled_at timestamptz;
+
+-- Administrator identities stay outside exposed public tables.
+-- Trigger-based audit writes are part of the same transaction as each admin update.
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+
+create table if not exists private.commercial_ad_admin_audit (
+  id bigint generated always as identity primary key,
+  actor_id uuid not null,
+  entity_type text not null check (entity_type in ('inventory', 'campaign', 'booking')),
+  entity_id uuid not null,
+  action text not null check (action in (
+    'inventory_enabled', 'inventory_disabled',
+    'inventory_verified', 'inventory_verification_revoked',
+    'inventory_activated', 'inventory_deactivated',
+    'creative_approved', 'creative_approval_revoked',
+    'payment_verified', 'payment_verification_revoked',
+    'campaign_published', 'campaign_unpublished',
+    'price_changed', 'booking_confirmed', 'booking_unconfirmed'
+  )),
+  created_at timestamptz not null default now()
+);
+revoke all on table private.commercial_ad_admin_audit from public, anon, authenticated;
+-- Defense in depth: even an accidental future grant cannot expose audit rows
+-- without an explicit policy. The SECURITY DEFINER trigger owner can still write.
+alter table private.commercial_ad_admin_audit enable row level security;
+create index if not exists commercial_ad_admin_audit_entity_created_idx
+  on private.commercial_ad_admin_audit (entity_type, entity_id, created_at desc);
+
+create or replace function private.capture_commercial_ad_admin_audit()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $audit$
+declare
+  v_actor_id uuid := auth.uid();
+  v_entity_type text;
+  v_entity_id uuid;
+begin
+  if v_actor_id is null or not exists (
+    select 1 from public.profiles p
+    where p.id = v_actor_id
+      and p.is_active is true
+      and (p.role = 'admin' or p.is_admin is true)
+  ) then
+    raise exception 'Administrator identity required for commercial approval changes';
+  end if;
+
+  if tg_table_name = 'banner_slots' then
+    v_entity_type := 'inventory';
+    v_entity_id := new.id;
+
+    -- Record every independently meaningful inventory transition. A single
+    -- UPDATE may change verification, sale availability and activation together.
+    if old.sales_enabled is distinct from new.sales_enabled then
+      insert into private.commercial_ad_admin_audit(actor_id, entity_type, entity_id, action)
+      values (v_actor_id, v_entity_type, v_entity_id,
+        case when new.sales_enabled is true then 'inventory_enabled' else 'inventory_disabled' end);
+    end if;
+    if old.verified_at is distinct from new.verified_at then
+      insert into private.commercial_ad_admin_audit(actor_id, entity_type, entity_id, action)
+      values (v_actor_id, v_entity_type, v_entity_id,
+        case when new.verified_at is not null then 'inventory_verified' else 'inventory_verification_revoked' end);
+    end if;
+    if old.is_active is distinct from new.is_active then
+      insert into private.commercial_ad_admin_audit(actor_id, entity_type, entity_id, action)
+      values (v_actor_id, v_entity_type, v_entity_id,
+        case when new.is_active is true then 'inventory_activated' else 'inventory_deactivated' end);
+    end if;
+
+  elsif tg_table_name = 'ad_campaigns' then
+    v_entity_type := 'campaign';
+    v_entity_id := new.id;
+
+    -- Use independent checks rather than ELSEIF: compound admin updates must
+    -- leave a complete audit trail for every approval transition.
+    if old.creative_approved_at is distinct from new.creative_approved_at then
+      insert into private.commercial_ad_admin_audit(actor_id, entity_type, entity_id, action)
+      values (v_actor_id, v_entity_type, v_entity_id,
+        case when new.creative_approved_at is not null then 'creative_approved' else 'creative_approval_revoked' end);
+    end if;
+    if old.payment_status is distinct from new.payment_status
+       or old.payment_verified_at is distinct from new.payment_verified_at then
+      if new.payment_status = 'verified' and new.payment_verified_at is not null then
+        insert into private.commercial_ad_admin_audit(actor_id, entity_type, entity_id, action)
+        values (v_actor_id, v_entity_type, v_entity_id, 'payment_verified');
+      elsif old.payment_status = 'verified' or old.payment_verified_at is not null then
+        insert into private.commercial_ad_admin_audit(actor_id, entity_type, entity_id, action)
+        values (v_actor_id, v_entity_type, v_entity_id, 'payment_verification_revoked');
+      end if;
+    end if;
+    if old.status is distinct from new.status or old.approved_at is distinct from new.approved_at then
+      if new.status = 'active' and new.approved_at is not null then
+        insert into private.commercial_ad_admin_audit(actor_id, entity_type, entity_id, action)
+        values (v_actor_id, v_entity_type, v_entity_id, 'campaign_published');
+      elsif old.status = 'active' then
+        insert into private.commercial_ad_admin_audit(actor_id, entity_type, entity_id, action)
+        values (v_actor_id, v_entity_type, v_entity_id, 'campaign_unpublished');
+      end if;
+    end if;
+    if old.fixed_total is distinct from new.fixed_total and new.pricing_model = 'fixed' then
+      insert into private.commercial_ad_admin_audit(actor_id, entity_type, entity_id, action)
+      values (v_actor_id, v_entity_type, v_entity_id, 'price_changed');
+    end if;
+
+  elsif tg_table_name = 'ad_bookings' then
+    v_entity_type := 'booking';
+    v_entity_id := new.id;
+
+    -- Do not allow a stale or malformed pending hold to be confirmed.
+    -- This guard runs in the same transaction as the approval update.
+    if new.status = 'confirmed' and old.status is distinct from 'confirmed'
+       and (
+         old.status is distinct from 'pending'
+         or old.hold_expires_at is null
+         or old.hold_expires_at <= now()
+       ) then
+      raise exception 'Booking hold is missing or expired; submit a new reservation';
+    end if;
+
+    if old.status is distinct from new.status or old.approved_at is distinct from new.approved_at then
+      if new.status = 'confirmed' and new.approved_at is not null then
+        insert into private.commercial_ad_admin_audit(actor_id, entity_type, entity_id, action)
+        values (v_actor_id, v_entity_type, v_entity_id, 'booking_confirmed');
+      elsif old.status = 'confirmed' then
+        insert into private.commercial_ad_admin_audit(actor_id, entity_type, entity_id, action)
+        values (v_actor_id, v_entity_type, v_entity_id, 'booking_unconfirmed');
+      end if;
+    end if;
+  end if;
+
+  return new;
+end
+$audit$;
+
+revoke all on function private.capture_commercial_ad_admin_audit() from public, anon, authenticated;
+
+drop trigger if exists commercial_ad_inventory_audit on public.banner_slots;
+create trigger commercial_ad_inventory_audit
+after update of sales_enabled, verified_at, is_active on public.banner_slots
+for each row execute function private.capture_commercial_ad_admin_audit();
+
+drop trigger if exists commercial_ad_campaign_audit on public.ad_campaigns;
+create trigger commercial_ad_campaign_audit
+after update of creative_approved_at, payment_status, payment_verified_at, status, approved_at, fixed_total on public.ad_campaigns
+for each row execute function private.capture_commercial_ad_admin_audit();
+
+drop trigger if exists commercial_ad_booking_audit on public.ad_bookings;
+create trigger commercial_ad_booking_audit
+after update of status, approved_at on public.ad_bookings
+for each row execute function private.capture_commercial_ad_admin_audit();
+
+-- Server-validated, deduplicated event ledger fields.
+alter table public.ad_events
+  add column if not exists event_key text,
+  add column if not exists validated_at timestamptz,
+  add column if not exists event_source text,
+  add column if not exists risk_class text;
+
+-- A full unique index still permits multiple NULL values and is inferable by
+-- PostgREST ON CONFLICT (event_key) for idempotent event insertion.
+-- Refuse to create a uniqueness guarantee if a partially completed prior
+-- rollout already populated duplicate non-null keys.
+do $event_key_preflight$
+begin
+  if exists (
+    select event_key
+    from public.ad_events
+    where event_key is not null
+    group by event_key
+    having count(*) > 1
+  ) then
+    raise exception 'Duplicate ad_events.event_key values exist; reconcile them before enabling idempotent ingestion';
+  end if;
+end
+$event_key_preflight$;
+
+-- Use a dedicated full unique index. It remains inferable by PostgREST
+-- ON CONFLICT (event_key); multiple historical NULL values are allowed.
+create unique index if not exists ad_events_event_key_conflict_uidx
+  on public.ad_events (event_key);
+-- Guard the trusted Edge Function's event metadata while preserving all
+-- pre-existing rows (the new columns remain nullable for legacy compatibility).
+do $event_checks$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'ad_events_event_key_format_check'
+      and conrelid = 'public.ad_events'::regclass
+  ) then
+    alter table public.ad_events
+      add constraint ad_events_event_key_format_check
+      check (event_key is null or event_key ~ '^[0-9a-f]{64}$') not valid;
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'ad_events_event_source_check'
+      and conrelid = 'public.ad_events'::regclass
+  ) then
+    alter table public.ad_events
+      add constraint ad_events_event_source_check
+      check (event_source is null or event_source = 'trusted_edge') not valid;
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'ad_events_risk_class_check'
+      and conrelid = 'public.ad_events'::regclass
+  ) then
+    alter table public.ad_events
+      add constraint ad_events_risk_class_check
+      check (risk_class is null or risk_class in ('unscored', 'low', 'medium', 'high')) not valid;
+  end if;
+end
+$event_checks$;
+
+create index if not exists ad_events_campaign_created_idx
+  on public.ad_events (campaign_id, created_at desc);
+
+create index if not exists ad_bookings_campaign_dates_idx
+  on public.ad_bookings (campaign_id, start_date, end_date);
+
+-- Deliberately NOT included in this draft:
+-- * dropping/replacing ad_events_track or public campaign/booking read policies;
+-- * revoking increment_ad_click / increment_ad_impression (legacy ads still call them);
+-- * enabling any inventory slot for sale;
+-- * setting historical events to validated;
+-- * backfilling payment verification from legacy payment_status values.
+-- Those require separate compatibility checks and trusted server endpoint rollout.
+
+commit;
