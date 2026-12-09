@@ -10,7 +10,7 @@ import {
 const now = new Date("2026-12-07T12:00:00.000Z");
 const slot: CommercialSlot = {
   id: "slot-1", page: "home", slot: "top",
-  is_active: true, sales_enabled: true, verified_at: "2026-12-01T00:00:00Z",
+  is_active: true, sales_enabled: true, is_exclusive: true, capacity: 1,
 };
 const booking: CommercialBooking = {
   id: "booking-1", campaign_id: "campaign-1", page: "home", slot: "top",
@@ -40,9 +40,9 @@ Deno.test("accepts the admin-approved campaign state used by the review dashboar
   }
 });
 
-Deno.test("rejects an unverified slot and inactive inventory", () => {
-  if (isEligibleCommercialDelivery({ ...slot, verified_at: null }, booking, campaign, now)) {
-    throw new Error("Unverified slot was accepted");
+Deno.test("rejects inactive inventory and slots disabled for sale", () => {
+  if (isEligibleCommercialDelivery({ ...slot, is_active: false }, booking, campaign, now)) {
+    throw new Error("Inactive slot was accepted");
   }
   if (isEligibleCommercialDelivery({ ...slot, sales_enabled: false }, booking, campaign, now)) {
     throw new Error("Inventory disabled for sale was accepted");
