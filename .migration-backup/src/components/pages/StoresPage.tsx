@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CitySelector, NeighborhoodAutocomplete } from '@/components/search';
 import { PublicLayout } from '@/components/layout';
+import { SEO } from '@/components/SEO';
 import { StoreCard, type StoreCardData } from '@/components/cards';
 import { EmptyState } from '@/components/shared';
 import { supabase } from '@/lib/supabase/client';
@@ -71,6 +72,7 @@ export function StoresPage() {
 
   return (
     <PublicLayout>
+      <SEO title="Boutiques de téléphones et informatique au Maroc" description="Découvrez les boutiques de téléphones, smartphones, ordinateurs et équipements informatiques au Maroc. Trouvez des vendeurs et magasins près de chez vous." canonical="/stores" />
       <div className="border-b border-[#E7E2D9]">
         <div className="container mx-auto px-4 py-3 flex items-center gap-2 text-xs text-[#687482]">
           <Link to="/" className="hover:text-[#B95120] transition-colors">Accueil</Link><ChevronRight className="h-3 w-3" /><span className="text-[#17212B]">Boutiques</span>
