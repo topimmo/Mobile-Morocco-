@@ -235,6 +235,40 @@ jobs:
             UPDATE public.banner_slots
             SET sales_enabled = true, verified_at = now()
             WHERE page = 'home' AND slot = 'top';
+
+            UPDATE public.ad_bookings
+            SET status = 'confirmed', approved_at = now(), hold_expires_at = null
+            WHERE id = v_booking;
+
+            UPDATE public.ad_campaigns
+            SET creative_approved_at = now(),
+                payment_status = 'verified',
+                payment_verified_at = now(),
+                approved_at = now(),
+                status = 'active'
+            WHERE id = v_campaign;
+
+            IF NOT EXISTS (
+              SELECT 1 FROM public.ad_campaigns
+              WHERE id = v_campaign AND status = 'active'
+            ) THEN
+              RAISE EXCEPTION 'Campaign did not publish after all approval gates passed';
+            END IF;
+
+            BEGIN
+              UPDATE public.ad_campaigns
+              SET payment_status = 'uploaded', payment_verified_at = null
+              WHERE id = v_campaign;
+              RAISE EXCEPTION 'Published campaign accepted a payment-verification bypass';
+            EXCEPTION WHEN raise_exception THEN
+              IF SQLERRM = 'Published campaign accepted a payment-verification bypass' THEN
+                RAISE;
+              END IF;
+              IF SQLERRM <> 'Campaign cannot be published until all fixed-price MAD approval gates are satisfied' THEN
+                RAISE;
+              END IF;
+            END;
+
             IF (SELECT count(*) FROM private.commercial_ad_admin_audit
                 WHERE entity_type = 'inventory'
                   AND action IN ('inventory_enabled','inventory_verified')) <> 2 THEN
