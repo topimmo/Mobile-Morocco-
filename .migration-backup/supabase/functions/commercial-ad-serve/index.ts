@@ -56,7 +56,7 @@ async function sha256(value: string): Promise<string> {
 }
 
 async function callBooleanRpc(
-  credentials: { url: string; key: string },
+  credentials: { url: string; key: string; authorization?: string },
   rpcName: string,
   body: Record<string, unknown>,
 ): Promise<boolean> {
@@ -64,7 +64,7 @@ async function callBooleanRpc(
     method: "POST",
     headers: {
       apikey: credentials.key,
-      Authorization: `Bearer ${credentials.key}`,
+      ...(credentials.authorization ? { Authorization: credentials.authorization } : {}),
       "Content-Type": "application/json",
     },
     body: JSON.stringify(body),
