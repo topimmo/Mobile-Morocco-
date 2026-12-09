@@ -172,10 +172,10 @@ begin
     if new.status = 'active' then
       if new.approved_at is null
          or new.creative_approved_at is null
-         or new.payment_status <> 'verified'
+         or new.payment_status is distinct from 'verified'
          or new.payment_verified_at is null
-         or new.pricing_model <> 'fixed'
-         or new.currency <> 'MAD'
+         or new.pricing_model is distinct from 'fixed'
+         or new.currency is distinct from 'MAD'
          or new.fixed_total is null
          or new.fixed_total <= 0
          or new.end_date < current_date
