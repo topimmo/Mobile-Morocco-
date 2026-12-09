@@ -5,3 +5,6 @@ verify_jwt = false
 
 [functions.commercial-ad-events]
 verify_jwt = false
+
+[functions.public-analytics-events]
+verify_jwt = false
