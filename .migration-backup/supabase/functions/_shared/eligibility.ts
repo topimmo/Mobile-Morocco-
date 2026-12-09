@@ -38,7 +38,7 @@ export interface CommercialCampaign {
   pricing_model: string | null;
 }
 
-/** Event ingestion stays off until a distributed rate limiter and fraud controls exist. */
+/** Event ingestion remains opt-in until operators enable the trusted pipeline. */
 export function isCommercialAdEventIngestionEnabled(value: string | undefined): boolean {
   return value === "true";
 }
