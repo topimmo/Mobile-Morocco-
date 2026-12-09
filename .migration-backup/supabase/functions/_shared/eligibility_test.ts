@@ -15,17 +15,20 @@ const slot: CommercialSlot = {
 const booking: CommercialBooking = {
   id: "booking-1", campaign_id: "campaign-1", page: "home", slot: "top",
   start_date: "2026-12-01", end_date: "2026-12-31", status: "confirmed",
-  approved_at: "2026-12-01T00:00:00Z", hold_expires_at: null,
+  hold_expires_at: null,
 };
 const campaign: CommercialCampaign = {
   id: "campaign-1", title: "Test", slot: "top", target_url: "https://example.com",
   banner_desktop_url: "https://cdn.example.com/banner.webp",
   banner_mobile_url: "https://cdn.example.com/banner-mobile.webp",
   status: "active", payment_status: "verified",
-  creative_approved_at: "2026-12-01T00:00:00Z",
-  payment_verified_at: "2026-12-01T00:00:00Z",
+  approved_by: "admin-1",
   approved_at: "2026-12-01T00:00:00Z",
-  start_date: "2026-12-01", end_date: "2026-12-31", pricing_model: "fixed",
+  payment_method: "manual",
+  payment_proof_url: "proofs/campaign-1.pdf",
+  payment_verified_by: "admin-1",
+  payment_verified_at: "2026-12-01T00:00:00Z",
+  start_date: "2026-12-01", end_date: "2026-12-31",
 };
 
 Deno.test("accepts fully approved, paid, verified fixed-price delivery", () => {
@@ -61,18 +64,21 @@ Deno.test("rejects mismatched campaign slot and unapproved booking", () => {
   }
 });
 
-Deno.test("rejects unpaid, unapproved and CPM campaigns", () => {
+Deno.test("rejects unpaid, unapproved and unverified campaigns", () => {
   if (isEligibleCommercialDelivery(slot, booking, { ...campaign, payment_status: "pending" }, now)) {
     throw new Error("Unpaid campaign was accepted");
   }
-  if (isEligibleCommercialDelivery(slot, booking, { ...campaign, creative_approved_at: null }, now)) {
+  if (isEligibleCommercialDelivery(slot, booking, { ...campaign, approved_at: null }, now)) {
     throw new Error("Unapproved creative was accepted");
   }
   if (isEligibleCommercialDelivery(slot, booking, { ...campaign, payment_verified_at: null }, now)) {
     throw new Error("Unverified payment was accepted");
   }
-  if (isEligibleCommercialDelivery(slot, booking, { ...campaign, pricing_model: "cpm" }, now)) {
-    throw new Error("CPM campaign was enabled before measurement gate");
+  if (isEligibleCommercialDelivery(slot, booking, { ...campaign, payment_method: "online" }, now)) {
+    throw new Error("Non-manual payment method was accepted");
+  }
+  if (isEligibleCommercialDelivery(slot, booking, { ...campaign, payment_proof_url: null }, now)) {
+    throw new Error("Campaign without payment proof was accepted");
   }
 });
 
