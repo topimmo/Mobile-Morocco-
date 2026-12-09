@@ -77,7 +77,7 @@ export function isEligibleCommercialDelivery(
     booking.start_date <= today &&
     booking.end_date >= today &&
     campaign.slot === slot.slot &&
-    campaign.status === "active" &&
+    ["approved", "active"].includes(campaign.status) &&
     campaign.payment_status === "verified" &&
     Boolean(campaign.creative_approved_at) &&
     Boolean(campaign.payment_verified_at) &&
