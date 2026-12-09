@@ -4,6 +4,7 @@ interface ImportMetaEnv {
   readonly VITE_SUPABASE_URL: string
   readonly VITE_SUPABASE_ANON_KEY: string
   readonly VITE_COMMERCIAL_AD_EDGE_ENABLED?: string
+  readonly VITE_PUBLIC_ANALYTICS_EDGE_ENABLED?: string
   // Automatic environment variables provided by Vercel
   readonly VERCEL_GIT_COMMIT_SHA?: string
   // Automatic environment variables provided by GitHub Actions
