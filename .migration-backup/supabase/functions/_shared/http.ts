@@ -51,13 +51,12 @@ export async function selectRows<T>(
 ): Promise<T[]> {
   const url = new URL(`${credentials.url}/rest/v1/${table}`);
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
-  const response = await fetch(url, {
-    headers: {
-      apikey: credentials.key,
-      Authorization: `Bearer ${credentials.key}`,
-      Accept: "application/json",
-    },
+  const headers = new Headers({
+    apikey: credentials.key,
+    Accept: "application/json",
   });
+  if (credentials.authorization) headers.set("Authorization", credentials.authorization);
+  const response = await fetch(url, { headers });
   if (!response.ok) throw new Error("Database query failed");
   return await response.json() as T[];
 }
@@ -72,7 +71,7 @@ export async function insertEvent(
     method: "POST",
     headers: {
       apikey: credentials.key,
-      Authorization: `Bearer ${credentials.key}`,
+      ...(credentials.authorization ? { Authorization: credentials.authorization } : {}),
       "Content-Type": "application/json",
       Prefer: "resolution=ignore-duplicates,return=representation",
     },
