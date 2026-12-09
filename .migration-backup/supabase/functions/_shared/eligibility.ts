@@ -16,7 +16,6 @@ export interface CommercialBooking {
   start_date: string;
   end_date: string;
   status: string;
-  approved_at: string | null;
   hold_expires_at: string | null;
 }
 
@@ -29,12 +28,14 @@ export interface CommercialCampaign {
   banner_mobile_url: string | null;
   status: string;
   payment_status: string;
-  creative_approved_at: string | null;
-  payment_verified_at: string | null;
+  approved_by: string | null;
   approved_at: string | null;
+  payment_method: string | null;
+  payment_proof_url: string | null;
+  payment_verified_by: string | null;
+  payment_verified_at: string | null;
   start_date: string;
   end_date: string;
-  pricing_model: string | null;
 }
 
 /** Event ingestion remains opt-in until operators enable the trusted pipeline. */
@@ -70,18 +71,19 @@ export function isEligibleCommercialDelivery(
     booking.page === slot.page &&
     booking.slot === slot.slot &&
     booking.status === "confirmed" &&
-    Boolean(booking.approved_at) &&
     holdIsValid &&
     booking.start_date <= today &&
     booking.end_date >= today &&
     campaign.slot === slot.slot &&
     ["approved", "active"].includes(campaign.status) &&
     campaign.payment_status === "verified" &&
-    Boolean(campaign.creative_approved_at) &&
-    Boolean(campaign.payment_verified_at) &&
+    Boolean(campaign.approved_by) &&
     Boolean(campaign.approved_at) &&
+    campaign.payment_method === "manual" &&
+    Boolean(campaign.payment_proof_url) &&
+    Boolean(campaign.payment_verified_by) &&
+    Boolean(campaign.payment_verified_at) &&
     campaign.start_date <= today &&
     campaign.end_date >= today &&
-    campaign.pricing_model === "fixed" &&
     isSafeHttpsUrl(campaign.target_url);
 }
