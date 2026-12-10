@@ -583,14 +583,3 @@ export function RegisterPage() {
     </div>
   );
 }
-
-// Badge component for permissions (if not imported)
-function Badge({ children, variant, className }: { children: React.ReactNode; variant?: string; className?: string }) {
-  return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs ${
-      variant === 'outline' ? 'border border-white/20 text-muted-foreground' : 'bg-primary/20 text-primary'
-    } ${className}`}>
-      {children}
-    </span>
-  );
-  }
