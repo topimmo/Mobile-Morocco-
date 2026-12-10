@@ -1,28 +1,5 @@
-import { Suspense } from "react";
+import { lazy, Suspense } from "react";
 import { Routes, Route } from "react-router-dom";
-import VendorDashboard from "./components/dashboards/VendorDashboard";
-import { 
-  HomePage, 
-  ProductPage, 
-  VendorProfilePage, 
-  CategoryPage, 
-  SearchResultsPage, 
-  RegisterPage, 
-  SiteMapPage, 
-  StoresPage, 
-  ServicesPage,
-  RepairShopsPage,
-  NotFoundPage,
-  LoginPage,
-  ProfilePage,
-  ForgotPasswordPage,
-  AdminDashboardPage,
-  ComparisonPage,
-  ResetPasswordPage,
-  DonorPhonesPage,
-  FavoritesPage,
-  AdvertisePage
-} from "./components/pages";
 import { AdsProvider } from "./lib/ads-context";
 import { AuthProvider } from "./contexts/AuthContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
@@ -30,6 +7,30 @@ import { Toaster } from "./components/ui/toaster";
 import { ComparisonProvider } from "./contexts/ComparisonContext";
 import { FavoritesProvider } from "./contexts/FavoritesContext";
 import ComparisonFloatingButton from "./components/ComparisonFloatingButton";
+
+// Keep route screens out of the initial bundle. Each page is downloaded only
+// when its route is visited; the existing Suspense boundary handles loading.
+const VendorDashboard = lazy(() => import("./components/dashboards/VendorDashboard"));
+const HomePage = lazy(() => import("./components/pages/HomePage").then((m) => ({ default: m.HomePage })));
+const ProductPage = lazy(() => import("./components/pages/ProductPage").then((m) => ({ default: m.ProductPage })));
+const VendorProfilePage = lazy(() => import("./components/pages/VendorProfilePage").then((m) => ({ default: m.VendorProfilePage })));
+const CategoryPage = lazy(() => import("./components/pages/CategoryPage").then((m) => ({ default: m.CategoryPage })));
+const SearchResultsPage = lazy(() => import("./components/pages/SearchResultsPage").then((m) => ({ default: m.SearchResultsPage })));
+const RegisterPage = lazy(() => import("./components/pages/RegisterPage").then((m) => ({ default: m.RegisterPage })));
+const SiteMapPage = lazy(() => import("./components/pages/SiteMapPage").then((m) => ({ default: m.SiteMapPage })));
+const StoresPage = lazy(() => import("./components/pages/StoresPage").then((m) => ({ default: m.StoresPage })));
+const ServicesPage = lazy(() => import("./components/pages/ServicesPage").then((m) => ({ default: m.ServicesPage })));
+const RepairShopsPage = lazy(() => import("./components/pages/RepairShopsPage").then((m) => ({ default: m.RepairShopsPage })));
+const NotFoundPage = lazy(() => import("./components/pages/NotFoundPage").then((m) => ({ default: m.NotFoundPage })));
+const LoginPage = lazy(() => import("./components/pages/LoginPage").then((m) => ({ default: m.LoginPage })));
+const ProfilePage = lazy(() => import("./components/pages/ProfilePage").then((m) => ({ default: m.ProfilePage })));
+const ForgotPasswordPage = lazy(() => import("./components/pages/ForgotPasswordPage").then((m) => ({ default: m.ForgotPasswordPage })));
+const AdminDashboardPage = lazy(() => import("./components/pages/AdminDashboardPage").then((m) => ({ default: m.AdminDashboardPage })));
+const ComparisonPage = lazy(() => import("./components/pages/ComparisonPage").then((m) => ({ default: m.ComparisonPage })));
+const ResetPasswordPage = lazy(() => import("./components/pages/ResetPasswordPage").then((m) => ({ default: m.ResetPasswordPage })));
+const DonorPhonesPage = lazy(() => import("./components/pages/DonorPhonesPage").then((m) => ({ default: m.DonorPhonesPage })));
+const FavoritesPage = lazy(() => import("./components/pages/FavoritesPage").then((m) => ({ default: m.FavoritesPage })));
+const AdvertisePage = lazy(() => import("./components/pages/AdvertisePage").then((m) => ({ default: m.AdvertisePage })));
 
 function App() {
   return (
