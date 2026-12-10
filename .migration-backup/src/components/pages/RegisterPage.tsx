@@ -18,6 +18,29 @@ import { supabase } from '@/lib/supabase/client';
 import { toast } from '@/components/ui/use-toast';
 import { getSiteUrl } from '@/config/env';
 
+const userTypeImages: Record<UserType, { src: string; alt: string }> = {
+  repair_shop: {
+    src: 'https://images.unsplash.com/photo-1597872200969-2b65d56bd16b?auto=format&fit=crop&w=640&q=82',
+    alt: 'Technicien réparant un smartphone dans un atelier',
+  },
+  seller: {
+    src: 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=640&q=82',
+    alt: 'Smartphone présenté dans une boutique',
+  },
+  technician: {
+    src: 'https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=640&q=82',
+    alt: 'Technicien travaillant avec des outils électroniques',
+  },
+  advertiser: {
+    src: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=640&q=82',
+    alt: 'Tableau de bord de marketing et de publicité numérique',
+  },
+  visitor: {
+    src: 'https://images.unsplash.com/photo-1512427691650-7f6d5f2f7a9f?auto=format&fit=crop&w=640&q=82',
+    alt: 'Personne consultant un smartphone',
+  },
+};
+
 const userTypeIcons: Record<UserType, React.ComponentType<{ className?: string }>> = {
   'repair_shop': Wrench,
   'seller': Store,
@@ -283,10 +306,21 @@ export function RegisterPage() {
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
                         onClick={() => handleUserTypeSelect(type)}
-                        className="flex items-center gap-4 p-5 rounded-xl border border-white/10 hover:border-primary/50 transition-all text-left"
+                        className="group flex flex-col sm:flex-row sm:items-center gap-4 p-4 sm:p-5 rounded-xl border border-[#E7E2D9] bg-white hover:border-primary/50 hover:shadow-md transition-all text-left focus-visible:outline-2 focus-visible:outline-primary"
+                        aria-label={info.label.fr}
                       >
-                        <div className="w-14 h-14 rounded-xl bg-primary/20 flex items-center justify-center">
-                          <Icon className="h-7 w-7 text-primary" />
+                        <div className="relative w-full sm:w-28 h-36 sm:h-24 rounded-lg overflow-hidden bg-[#F5F2EC] shrink-0">
+                          <img
+                            src={userTypeImages[type].src}
+                            alt={userTypeImages[type].alt}
+                            loading="lazy"
+                            decoding="async"
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                          />
+                          <div className="absolute bottom-2 left-2 rounded-md bg-white/95 p-1.5 shadow-sm">
+                            <Icon className="h-4 w-4 text-primary" aria-hidden="true" />
+                          </div>
                         </div>
                         <div className="flex-1">
                           <h4 className="font-semibold text-lg">{info.label.fr}</h4>
