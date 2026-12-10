@@ -19,3 +19,4 @@ export { DonorPhonesPage } from './DonorPhonesPage';
 export { RepairShopsPage } from './RepairShopsPage';
 export { NotFoundPage } from './NotFoundPage';
 export { FavoritesPage } from './FavoritesPage';
+export { AdvertisePage } from './AdvertisePage';
