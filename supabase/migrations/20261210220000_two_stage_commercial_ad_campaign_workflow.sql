@@ -33,7 +33,18 @@ DROP POLICY IF EXISTS commercial_ad_payment_instructions_enabled_read ON public.
 CREATE POLICY commercial_ad_payment_instructions_enabled_read
 ON public.commercial_ad_payment_instructions
 FOR SELECT TO authenticated
-USING (is_enabled = true OR public.is_admin());
+USING (
+  public.is_admin()
+  OR (
+    is_enabled = true
+    AND EXISTS (
+      SELECT 1 FROM public.ad_campaigns c
+      WHERE c.advertiser_id = (SELECT auth.uid())
+        AND c.status = 'preapproved'
+        AND c.payment_status = 'pending'
+    )
+  )
+);
 
 ALTER TABLE public.ad_payment_submissions
   ADD COLUMN IF NOT EXISTS payment_reference text;
