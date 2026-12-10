@@ -9,6 +9,7 @@ import { PublicLayout } from '@/components/layout';
 import { EmptyState } from '@/components/shared';
 import { supabase } from '@/lib/supabase/client';
 import { SEO } from '@/components/SEO';
+import { SEO } from '@/components/SEO';
 
 type ServiceCardData = {
   id: string;
