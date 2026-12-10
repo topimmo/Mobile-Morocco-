@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/shared';
 import { supabase } from '@/lib/supabase/client';
 import { getSafeExternalWebsiteUrl } from '@/lib/publicWebsite';
 import { SEO, generateLocalBusinessSchema } from '@/components/SEO';
+import { SEO, generateLocalBusinessSchema } from '@/components/SEO';
 
 type StoreProfile = {
   id: string;
