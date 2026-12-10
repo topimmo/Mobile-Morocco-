@@ -4,10 +4,9 @@ import { execFileSync } from 'node:child_process';
 const run = (args, options = {}) => execFileSync('npm', args, { stdio: 'inherit', ...options });
 
 try {
-  run(['uninstall', '--save-dev', 'tempo-devtools', '--no-fund']);
-  console.log('Removed unused tempo-devtools dependency.');
+  run(['audit', 'fix', '--no-fund', '--fetch-timeout=30000', '--fetch-retries=0']);
 } catch (error) {
-  console.warn('Could not remove tempo-devtools automatically; continuing with audit fix.', error?.message || error);
+  console.warn('Non-forced audit fix could not resolve every advisory; continuing to validate the compatible updates.', error?.message || error);
 }
 
 run(['run', 'build:app']);
