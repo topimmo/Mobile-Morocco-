@@ -11,7 +11,7 @@ import { TechnicianServicesManagement } from './TechnicianServicesManagement';
 import { AdsManager } from './AdsManager';
 import { CommercialCampaignManager } from './CommercialCampaignManager';
 
-const commercialAdsEnabled = import.meta.env.VITE_COMMERCIAL_ADS_ENABLED === 'true';
+const commercialAdsEnabled = import.meta.env.VITE_COMMERCIAL_ADS_ENABLED !== 'false';
 import { RepairShopManagement } from './RepairShopManagement';
 import { SellerStoreManagement } from './SellerStoreManagement';
 import { CreateItemForm } from './CreateItemForm';

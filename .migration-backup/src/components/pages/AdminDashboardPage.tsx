@@ -17,7 +17,7 @@ import { AdminUsersManagement } from '@/components/admin/AdminUsersManagement';
 import { CommercialAdsManager } from '@/components/admin/CommercialAdsManager';
 import { getPendingNeighborhoods, type PendingNeighborhood } from '@/lib/supabase/admin';
 
-const commercialAdsEnabled = import.meta.env.VITE_COMMERCIAL_ADS_ENABLED === 'true';
+const commercialAdsEnabled = import.meta.env.VITE_COMMERCIAL_ADS_ENABLED !== 'false';
 
 export function AdminDashboardPage() {
   const { user, loading: authLoading } = useAuth();
