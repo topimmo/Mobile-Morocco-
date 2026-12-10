@@ -424,7 +424,7 @@ BEGIN
     IF EXISTS (SELECT 1 FROM public.ad_payment_submissions WHERE campaign_id = p_campaign_id) THEN
       RAISE EXCEPTION 'Payment must not be submitted before preliminary approval';
     END IF;
-    IF NOT FOUND OR v_booking.status <> 'pending' THEN
+    IF v_booking.id IS NULL OR v_booking.status <> 'pending' THEN
       RAISE EXCEPTION 'Pending placement reservation not found';
     END IF;
     IF v_campaign.start_date < CURRENT_DATE OR v_campaign.end_date < v_campaign.start_date THEN
