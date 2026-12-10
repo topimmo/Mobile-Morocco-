@@ -110,7 +110,8 @@ export function Header() {
             </div>
           </form>
 
-          <div className="flex items-center gap-2">\n            <label className="hidden sm:flex items-center rounded-lg border border-[#E7E2D9] px-2 py-1.5 text-xs text-[#596675]">
+          <div className="flex items-center gap-2">
+            <label className="hidden sm:flex items-center rounded-lg border border-[#E7E2D9] px-2 py-1.5 text-xs text-[#596675]">
               <span className="sr-only">{copy.language}</span>
               <select value={language} onChange={event => setLanguage(event.target.value as 'ar' | 'fr' | 'en')} aria-label={copy.language} className="bg-transparent outline-none">
                 <option value="ar">العربية</option><option value="fr">FR</option><option value="en">EN</option>
