@@ -11,6 +11,7 @@ export interface AdCampaign {
   banner_mobile_url: string;
   target_url: string;
   status: 'pending' | 'active' | 'paused' | 'completed' | 'rejected';
+  payment_status: 'pending' | 'uploaded' | 'verified' | 'rejected';
 }
 
 export interface AdBooking {
@@ -20,7 +21,7 @@ export interface AdBooking {
   slot: SlotType;
   start_date: string;
   end_date: string;
-  status: 'pending' | 'approved' | 'rejected' | 'active' | 'completed';
+  status: 'pending' | 'confirmed' | 'cancelled';
 }
 
 export async function getActiveBanner(page: PageKey, slot: SlotType) {
@@ -34,7 +35,9 @@ export async function getActiveBanner(page: PageKey, slot: SlotType) {
     `)
     .eq('page', page)
     .eq('slot', slot)
-    .eq('status', 'active')
+    // The live ad_bookings constraint permits 'confirmed' (not 'active').
+    // Publication is represented by ad_campaigns.status = 'active'.
+    .eq('status', 'confirmed')
     .lte('start_date', today)
     .gte('end_date', today)
     .maybeSingle();
@@ -43,11 +46,17 @@ export async function getActiveBanner(page: PageKey, slot: SlotType) {
     return null;
   }
 
-  // Extract campaign from the response using type assertion for join query
+  // A confirmed booking is only served after the campaign itself is approved
+  // and published. Keep unapproved/paused campaigns out of public delivery.
   const bookingWithCampaign = booking as typeof booking & { campaign?: AdCampaign };
+  const campaign = bookingWithCampaign.campaign;
+  if (!campaign || campaign.status !== 'active' || campaign.payment_status !== 'verified') {
+    return null;
+  }
+
   return {
     booking,
-    campaign: bookingWithCampaign.campaign,
+    campaign,
   };
 }
 
