@@ -20,7 +20,8 @@ import {
   ComparisonPage,
   ResetPasswordPage,
   DonorPhonesPage,
-  FavoritesPage
+  FavoritesPage,
+  AdvertisePage
 } from "./components/pages";
 import { AdsProvider } from "./lib/ads-context";
 import { AuthProvider } from "./contexts/AuthContext";
@@ -41,6 +42,7 @@ function App() {
             <div className="dark">
               <Routes>
                 <Route path="/sitemap" element={<SiteMapPage />} />
+                <Route path="/advertise" element={<AdvertisePage />} />
                 <Route path="/dashboard" element={<VendorDashboard />} />
                 {/* Legacy publish URLs now lead to the authenticated account workspace. */}
                 <Route path="/publish-phone" element={<VendorDashboard />} />
