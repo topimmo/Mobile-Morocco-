@@ -79,7 +79,7 @@ const setMeta = (html, key, value, property = false) => {
   const escapedKey = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const tag = new RegExp('<meta\\s+[^>]*' + attr + '=["\\x27]' + escapedKey + '["\\x27][^>]*>', 'i');
   const replacement = '<meta ' + attr + '="' + key + '" content="' + escapeHtml(value) + '" />';
-  return tag.test(html) ? html.replace(tag, replacement) : html.replace('</head>', '    ' + replacement + '\\n  </head>');
+  return tag.test(html) ? html.replace(tag, replacement) : html.replace('</head>', '    ' + replacement + '\n  </head>');
 };
 
 for (const page of pages) {
@@ -105,7 +105,7 @@ for (const page of pages) {
     isPartOf: { '@type': 'WebSite', name: 'Mobile Morocco', url: 'https://www.mobilemorocco.com/' },
   };
   const schemaTag = '<script type="application/ld+json" data-prerender-seo>' + JSON.stringify(schema).replace(/</g, '\\u003c') + '</script>';
-  html = html.replace('</head>', '    ' + schemaTag + '\\n  </head>');
+  html = html.replace('</head>', '    ' + schemaTag + '\n  </head>');
   const output = path.join(dist, page.route.slice(1), 'index.html');
   await mkdir(path.dirname(output), { recursive: true });
   await writeFile(output, html, 'utf8');
