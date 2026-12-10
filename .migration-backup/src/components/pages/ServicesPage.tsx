@@ -81,7 +81,7 @@ export function ServicesPage() {
 
   return (
     <PublicLayout>
-      <SEO title="Services de réparation mobile et informatique au Maroc" description="Comparez les services de réparation de smartphones et d'ordinateurs au Maroc. Trouvez des techniciens, leurs spécialités et leurs coordonnées." canonical="/repair/phones" structuredData={{ '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Services de réparation mobile et informatique au Maroc', description: 'Services de réparation approuvés sur Mobile Morocco.', url: 'https://www.mobilemorocco.com/repair/phones' }} />
+      <SEO title="Services de réparation mobile et informatique au Maroc" description="Comparez les services de réparation de smartphones et d'ordinateurs au Maroc. Trouvez des techniciens, leurs spécialités et leurs coordonnées." canonical={window.location.pathname === '/repair/computers' ? '/repair/computers' : '/repair/phones'} structuredData={{ '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Services de réparation mobile et informatique au Maroc', description: 'Services de réparation approuvés sur Mobile Morocco.', url: 'https://www.mobilemorocco.com/repair/phones' }} />
       <div className="border-b border-[#E7E2D9]"><div className="container mx-auto px-4 py-3 flex items-center gap-2 text-xs text-[#687482]"><Link to="/" className="hover:text-[#B95120]">Accueil</Link><ChevronRight className="h-3 w-3" /><span className="text-[#17212B]">Services de réparation</span></div></div>
       <section className="container mx-auto px-4 py-8">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
