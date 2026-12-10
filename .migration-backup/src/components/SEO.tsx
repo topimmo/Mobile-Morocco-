@@ -36,8 +36,8 @@ export function SEO({
   const activeLocale = locale || (language === 'ar' ? 'ar_MA' : language === 'en' ? 'en_US' : 'fr_MA');
   const fullTitle = title ? `${title} | ${SITE_NAME}` : DEFAULT_TITLE;
   const rawCanonical = canonical || (typeof window !== 'undefined' ? window.location.pathname : '/');
-  const canonicalPath = rawCanonical.replace(/[?#].*$/, '').replace(/\\/+$/, '') || '/';
-  const canonicalUrl = /^https?:\\/\\//i.test(canonicalPath)
+  const canonicalPath = rawCanonical.replace(/[?#].*$/, '').replace(/\/+$/, '') || '/';
+  const canonicalUrl = /^https?:\/\//i.test(canonicalPath)
     ? canonicalPath
     : `${BASE_URL}${canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`}`;
   const imageUrl = image.startsWith('http') ? image : `${BASE_URL}${image.startsWith('/') ? image : `/${image}`}`;
