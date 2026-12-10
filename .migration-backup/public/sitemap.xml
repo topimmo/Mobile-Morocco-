@@ -11,4 +11,6 @@
   <url><loc>https://www.mobilemorocco.com/services</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://www.mobilemorocco.com/repair-shops</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://www.mobilemorocco.com/stores</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://www.mobilemorocco.com/category</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://www.mobilemorocco.com/computer-repair</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
 </urlset>
