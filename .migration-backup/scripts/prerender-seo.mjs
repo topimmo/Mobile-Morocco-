@@ -85,7 +85,7 @@ const setMeta = (html, key, value, property = false) => {
 for (const page of pages) {
   const canonical = 'https://www.mobilemorocco.com' + page.route;
   const title = page.title + ' | Mobile Morocco';
-  let html = source.replace(/<title>[^<]*<\\/title>/i, '<title>' + escapeHtml(title) + '</title>');
+  let html = source.replace(/<title>[^<]*<\/title>/i, '<title>' + escapeHtml(title) + '</title>');
   html = setMeta(html, 'description', page.description);
   html = setMeta(html, 'robots', 'index, follow');
   html = setMeta(html, 'og:type', 'website', true);
@@ -94,7 +94,7 @@ for (const page of pages) {
   html = setMeta(html, 'og:url', canonical, true);
   html = setMeta(html, 'twitter:title', title);
   html = setMeta(html, 'twitter:description', page.description);
-  html = html.replace(/<link\\s+rel=["\\x27]canonical["\\x27][^>]*>/i, '<link rel="canonical" href="' + canonical + '" />');
+  html = html.replace(/<link\s+rel=["\\x27]canonical["\\x27][^>]*>/i, '<link rel="canonical" href="' + canonical + '" />');
   const schema = {
     '@context': 'https://schema.org',
     '@type': page.type,
