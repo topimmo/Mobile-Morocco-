@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Tajawal:wght@400;500;600;700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -89,19 +87,19 @@
 
 @layer utilities {
   .font-grotesk {
-    font-family: 'Manrope', sans-serif;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, Arial, sans-serif;
   }
   
   .font-mono-jet {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   }
   
   .font-outfit {
-    font-family: 'DM Sans', sans-serif;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, Arial, sans-serif;
   }
   
   .font-tajawal {
-    font-family: 'Tajawal', sans-serif;
+    font-family: Tahoma, Arial, sans-serif;
   }
   
   .glass-card {
@@ -155,7 +153,7 @@
   .public-site, .auth-page {
     color: #17212B;
     background: #F7F5F0;
-    font-family: 'DM Sans', 'Tajawal', sans-serif;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, Arial, sans-serif;
   }
   .public-site h1, .public-site h2, .public-site h3,
   .auth-page h1, .auth-page h2, .auth-page h3 {
