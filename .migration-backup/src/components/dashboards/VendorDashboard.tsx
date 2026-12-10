@@ -18,7 +18,7 @@ import { CreateItemForm } from './CreateItemForm';
 
 function resolveDashboardView(search: string): DashboardView {
   const candidate = new URLSearchParams(search).get('view');
-  const allowed: DashboardView[] = ['dashboard', 'products', 'store', 'ads', 'subscription', 'support', ...(commercialAdsEnabled ? ['commercial' as DashboardView] : [])];
+  const allowed: DashboardView[] = ['dashboard', 'products', 'store', 'services', 'ads', 'subscription', 'support', ...(commercialAdsEnabled ? ['commercial' as DashboardView] : [])];
   return candidate && allowed.includes(candidate as DashboardView) ? candidate as DashboardView : 'dashboard';
 }
 
@@ -26,7 +26,7 @@ function DashboardContent({ language, activeView, accountType }: { language: 'ar
   const isArabic = language === 'ar';
   const [productsRefresh, setProductsRefresh] = useState(0);
   const allowedViews: Record<string, DashboardView[]> = {
-    repair_shop: ['dashboard', 'products', 'subscription', 'support'],
+    repair_shop: ['dashboard', 'products', 'store', 'services', 'subscription', 'support'],
     seller: ['dashboard', 'products', 'store', 'subscription', 'support'],
     technician: ['dashboard', 'subscription', 'support'],
     advertiser: ['dashboard', 'ads', ...(commercialAdsEnabled ? ['commercial' as DashboardView] : []), 'subscription', 'support'],
@@ -55,9 +55,11 @@ function DashboardContent({ language, activeView, accountType }: { language: 'ar
   }
 
   if (view === 'store') {
-    if (accountType === 'repair_shop') return <RepairShopManagement language={language} />;
+    if (accountType === 'repair_shop') return <SellerStoreManagement language={language} accountKind="seller" />;
     return accountType === 'seller' ? <SellerStoreManagement language={language} /> : null;
   }
+
+  if (view === 'services') return accountType === 'repair_shop' || accountType === 'technician' ? <TechnicianServicesManagement language={language} /> : null;
 
   if (view === 'subscription') return <SubscriptionWidget language={language} />;
   if (view === 'support') return <NotificationsFeed language={language} />;
