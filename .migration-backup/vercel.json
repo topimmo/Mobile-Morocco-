@@ -2,7 +2,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/((?!assets/|_vercel/|.*\\..*).*)", "destination": "/index.html" }
+    { "source": "/((?!api/|assets/|_vercel/|.*\\..*).*)", "destination": "/index.html" }
   ],
   "headers": [
     {
