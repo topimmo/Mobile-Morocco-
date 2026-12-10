@@ -28,7 +28,7 @@ function DashboardContent({ language, activeView, accountType }: { language: 'ar
   const allowedViews: Record<string, DashboardView[]> = {
     repair_shop: ['dashboard', 'products', 'store', 'services', 'subscription', 'support'],
     seller: ['dashboard', 'products', 'store', 'subscription', 'support'],
-    technician: ['dashboard', 'subscription', 'support'],
+    technician: ['dashboard', 'store', 'services', 'subscription', 'support'],
     advertiser: ['dashboard', 'ads', ...(commercialAdsEnabled ? ['commercial' as DashboardView] : []), 'subscription', 'support'],
     visitor: ['dashboard', 'support'],
     user: ['dashboard', 'support'],
@@ -56,6 +56,7 @@ function DashboardContent({ language, activeView, accountType }: { language: 'ar
 
   if (view === 'store') {
     if (accountType === 'repair_shop') return <SellerStoreManagement language={language} accountKind="seller" />;
+    if (accountType === 'technician') return <SellerStoreManagement language={language} accountKind="technician" />;
     return accountType === 'seller' ? <SellerStoreManagement language={language} /> : null;
   }
 
