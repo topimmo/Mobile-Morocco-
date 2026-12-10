@@ -9,6 +9,7 @@ import { PublicLayout } from '@/components/layout';
 import { StoreCard, type StoreCardData } from '@/components/cards';
 import { EmptyState } from '@/components/shared';
 import { supabase } from '@/lib/supabase/client';
+import { SEO } from '@/components/SEO';
 
 const stagger = { hidden: { opacity: 0 }, visible: { opacity: 1, transition: { staggerChildren: 0.05 } } };
 const fadeUp = { hidden: { opacity: 0, y: 15 }, visible: { opacity: 1, y: 0, transition: { duration: 0.3 } } };
@@ -71,6 +72,7 @@ export function StoresPage() {
 
   return (
     <PublicLayout>
+      <SEO title="Boutiques mobiles et magasins high-tech au Maroc" description="Découvrez les boutiques de téléphones, ordinateurs, accessoires et pièces détachées au Maroc. Comparez les magasins et contactez directement les vendeurs." canonical="/stores" structuredData={{ '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Boutiques mobiles et high-tech au Maroc', description: 'Annuaire des boutiques approuvées de Mobile Morocco.', url: 'https://www.mobilemorocco.com/stores' }} />
       <div className="border-b border-[#E7E2D9]">
         <div className="container mx-auto px-4 py-3 flex items-center gap-2 text-xs text-[#687482]">
           <Link to="/" className="hover:text-[#B95120] transition-colors">Accueil</Link><ChevronRight className="h-3 w-3" /><span className="text-[#17212B]">Boutiques</span>
