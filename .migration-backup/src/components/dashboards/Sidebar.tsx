@@ -43,7 +43,7 @@ const baseItems = {
 const viewsByAccountType: Record<UserType, DashboardView[]> = {
   repair_shop: ['dashboard', 'products', 'store', 'services', 'subscription', 'support'],
   seller: ['dashboard', 'products', 'store', 'subscription', 'support'],
-  technician: ['dashboard', 'subscription', 'support'],
+  technician: ['dashboard', 'store', 'services', 'subscription', 'support'],
   advertiser: ['dashboard', 'ads', ...(commercialAdsEnabled ? ['commercial' as DashboardView] : []), 'subscription', 'support'],
   visitor: ['dashboard', 'support'],
 };
