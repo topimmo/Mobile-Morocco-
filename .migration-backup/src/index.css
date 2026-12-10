@@ -371,3 +371,61 @@
 .public-site footer [class~="text-[#F0C58F]"] { color: #F0C58F !important; }
 .public-site footer [class~="text-[#E7A45B]"] { color: #E7A45B !important; }
 .public-site footer [class~="text-[#E4774F]"] { color: #E4774F !important; }
+
+/* Shared public-site polish: keyboard access, mobile overflow and reduced motion. */
+html {
+  scroll-padding-top: 5.5rem;
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-width: 320px;
+  overflow-x: clip;
+}
+
+#main-content:focus {
+  outline: none;
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 3px;
+}
+
+:where(button, a, input, select, textarea) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+img, video, canvas, svg {
+  max-width: 100%;
+}
+
+.public-site main {
+  min-width: 0;
+}
+
+.public-site :where(h1, h2, h3) {
+  text-wrap: balance;
+}
+
+.public-site :where(p, li) {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .public-site main > section,
+  .public-site main > div > section {
+    scroll-margin-top: 5.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
