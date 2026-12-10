@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/shared';
 import { supabase } from '@/lib/supabase/client';
 import { getSafeExternalWebsiteUrl } from '@/lib/publicWebsite';
 import { SEO } from '@/components/SEO';
+import { SEO } from '@/components/SEO';
 
 type RepairShop = {
   id: string;
