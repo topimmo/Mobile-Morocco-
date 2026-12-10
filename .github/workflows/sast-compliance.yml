@@ -2,7 +2,7 @@ name: Mobile Morocco SAST and dependency compliance
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, fix/site-ui-commercial-ads-security]
   push:
     branches: [main]
   workflow_dispatch:
