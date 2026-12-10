@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { User, Store, Wrench, Settings, Eye, Mail, Lock, Phone, MapPin, Building, ChevronRight, ChevronLeft, TriangleAlert as AlertTriangle, Check, Loader as Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -28,8 +28,10 @@ const userTypeIcons: Record<UserType, React.ComponentType<{ className?: string }
 
 export function RegisterPage() {
   const navigate = useNavigate();
-  const [step, setStep] = useState(1);
-  const [userType, setUserType] = useState<UserType | null>(null);
+  const [searchParams] = useSearchParams();
+  const initialType = searchParams.get('type') === 'advertiser' ? 'advertiser' : null;
+  const [step, setStep] = useState(initialType ? 2 : 1);
+  const [userType, setUserType] = useState<UserType | null>(initialType);
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formData, setFormData] = useState({
@@ -231,8 +233,7 @@ export function RegisterPage() {
           <div className="flex items-center gap-3 text-sm">
             <AlertTriangle className="h-5 w-5 text-yellow-400 flex-shrink-0" />
             <p className="text-yellow-200">
-              <strong>Important:</strong> Mobile Maroc est une plateforme d'annonces uniquement. 
-              Nous ne gérons aucune transaction ou paiement.
+              <strong>Important:</strong> Les achats entre utilisateurs ne sont pas encaissés par la plateforme. Les campagnes publicitaires sponsorisées font l’objet d’un paiement séparé par virement bancaire, après acceptation préalable.
             </p>
           </div>
         </div>
