@@ -10,12 +10,6 @@ try {
   console.warn('Could not remove tempo-devtools automatically; continuing with audit fix.', error?.message || error);
 }
 
-try {
-  run(['audit', 'fix', '--no-fund']);
-} catch (error) {
-  console.warn('Non-forced npm audit fix left unresolved advisories; preserving the safe updates.', error?.message || error);
-}
-
 run(['run', 'build:app']);
 
 let auditJson = '{}';
