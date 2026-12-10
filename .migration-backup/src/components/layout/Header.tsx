@@ -85,7 +85,7 @@ export function Header() {
 
           <nav className="hidden lg:flex items-center gap-1">
             {navLinks.map((link) => (
-              <div key={link.path} className="relative" onMouseEnter={() => link.children && setActiveDropdown(link.path)} onMouseLeave={() => setActiveDropdown(null)}>
+              <div key={link.path} className="relative" onMouseEnter={() => link.children && setActiveDropdown(link.path)} onMouseLeave={() => setActiveDropdown(null)} onFocus={() => link.children && setActiveDropdown(link.path)} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setActiveDropdown(null); }}>
                 <Link to={link.path} className={`flex items-center gap-1 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
                   location.pathname.startsWith(link.path) ? 'text-[#D65B2A] bg-[#D65B2A]/10' : 'text-[#596675] hover:text-[#D65B2A] hover:bg-[#F1EEE8]'
                 }`}>
@@ -93,7 +93,7 @@ export function Header() {
                   {link.children && <ChevronDown className="h-3.5 w-3.5" />}
                 </Link>
                 {link.children && activeDropdown === link.path && (
-                  <div className="absolute top-full left-0 mt-1 w-56 rounded-xl border border-[#E7E2D9] bg-white/98 backdrop-blur-xl shadow-2xl overflow-hidden">
+                  <div className="absolute top-full start-0 mt-1 w-56 rounded-xl border border-[#E7E2D9] bg-white/98 backdrop-blur-xl shadow-2xl overflow-hidden">
                     {link.children.map((child) => (
                       <Link key={child.path} to={child.path} className="flex items-center px-4 py-3 text-sm text-[#596675] hover:text-[#D65B2A] hover:bg-[#F1EEE8] transition-colors">{child.label}</Link>
                     ))}
