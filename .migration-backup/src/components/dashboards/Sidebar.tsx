@@ -7,7 +7,7 @@ import { USER_TYPES, type UserType } from '@/types/user';
 
 export type DashboardView = 'dashboard' | 'products' | 'store' | 'analytics' | 'subscription' | 'support' | 'ads' | 'commercial';
 
-const commercialAdsEnabled = import.meta.env.VITE_COMMERCIAL_ADS_ENABLED === 'true';
+const commercialAdsEnabled = import.meta.env.VITE_COMMERCIAL_ADS_ENABLED !== 'false';
 
 interface SidebarProps {
   collapsed: boolean;
