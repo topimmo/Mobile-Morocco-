@@ -12,7 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { PublicLayout } from '@/components/layout';
 import { ListingCard, FeaturedListingCard, StoreCard, type ListingCardData, type StoreCardData } from '@/components/cards';
 import { supabase } from '@/lib/supabase/client';
-import { AdBanner, SidebarAd, FooterAd } from '@/components/ads';
+import { CommercialBannerSlot } from '@/components/ads/CommercialBannerSlot';
 import { SEO, generateWebsiteSchema } from '@/components/SEO';
 
 const categories = [
@@ -205,7 +205,7 @@ export function HomePage() {
           </div>
         </div>
       </section>
-      <section className="container mx-auto px-4 py-6"><AdBanner placement="homepage" /></section>
+      <section className="container mx-auto px-4 py-6"><CommercialBannerSlot slot="top" /></section>
 
       {/* Categories */}
       <section className="container mx-auto px-4 py-12">
@@ -274,7 +274,6 @@ export function HomePage() {
             </motion.div> : <p className="rounded-xl border border-dashed border-[#D9D3C9] p-8 text-center text-sm text-[#71808D]">{catalogLoading ? 'Chargement des annonces...' : 'Aucune annonce approuvée pour le moment.'}</p>}
           </div>
           <div className="space-y-6">
-            <SidebarAd maxAds={2} />
             <div className="rounded-xl border border-[#E67E22]/20 bg-gradient-to-b from-[#E67E22]/10 to-transparent p-5">
               <h3 className="font-grotesk font-semibold text-[#17212B] text-sm mb-2">Vous vendez ?</h3>
               <p className="text-xs text-[#71808D] mb-4">Publiez votre annonce gratuitement et touchez des milliers d'acheteurs.</p>
@@ -358,7 +357,7 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="container mx-auto px-4 py-6"><FooterAd /></section>
+      <section className="container mx-auto px-4 py-6"><CommercialBannerSlot slot="bottom" /></section>
     </PublicLayout>
   );
 }
