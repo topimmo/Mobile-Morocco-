@@ -29,7 +29,10 @@ test.beforeEach(async ({ page }) => {
       if (
         !text.includes('favicon') &&
         !text.includes('chrome-extension') &&
-        !text.includes('net::ERR_BLOCKED_BY_CLIENT')
+        !text.includes('net::ERR_BLOCKED_BY_CLIENT') &&
+        // CI intentionally uses placeholder backend credentials; DNS failures
+        // from those unavailable external services are not frontend crashes.
+        !(process.env.CI && text.includes('net::ERR_NAME_NOT_RESOLVED'))
       ) {
         errors.push(text);
       }
@@ -69,7 +72,7 @@ test.describe('Production Smoke Tests', () => {
     await expect(page.locator('body')).toBeVisible();
     
     // Check that the navigation is present (indicates React rendered)
-    await expect(page.locator('nav').first()).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('banner')).toBeVisible({ timeout: 10000 });
     
     // Ensure no blank page (check for some content)
     const bodyText = await page.textContent('body');
@@ -84,7 +87,7 @@ test.describe('Production Smoke Tests', () => {
     await page.waitForLoadState('networkidle');
     
     // Check that we're on the correct page (not 404)
-    await expect(page.locator('nav').first()).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('banner')).toBeVisible({ timeout: 10000 });
     
     // Verify the URL is correct
     expect(page.url()).toContain('/phones');
@@ -94,14 +97,14 @@ test.describe('Production Smoke Tests', () => {
     expect(bodyText).toBeTruthy();
   });
 
-  test('3. SPA routing works - direct navigation to /listings', async ({ page }) => {
-    await page.goto('/listings');
+  test('3. SPA routing works - direct navigation to /computers', async ({ page }) => {
+    await page.goto('/computers');
     
     await page.waitForLoadState('networkidle');
     
-    await expect(page.locator('nav').first()).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('banner')).toBeVisible({ timeout: 10000 });
     
-    expect(page.url()).toContain('/listings');
+    expect(page.url()).toContain('/computers');
   });
 
   test('4. SPA routing works - direct navigation to /repair-shops', async ({ page }) => {
@@ -109,28 +112,23 @@ test.describe('Production Smoke Tests', () => {
     
     await page.waitForLoadState('networkidle');
     
-    await expect(page.locator('nav').first()).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('banner')).toBeVisible({ timeout: 10000 });
     
     expect(page.url()).toContain('/repair-shops');
   });
 
-  test('5. Auth-protected route redirects to login', async ({ page }) => {
-    // Try to access dashboard without being logged in
+  test('5. Dashboard redirects unauthenticated visitors to login', async ({ page }) => {
     await page.goto('/dashboard');
-    
-    await page.waitForLoadState('networkidle');
-    
-    // Should either redirect to login or show login prompt
-    // Wait for either login page URL or login form to appear
-    const currentUrl = page.url();
-    
-    // Check if redirected to login page or if on a page with login link
-    const hasLoginRoute = currentUrl.includes('/auth/login') || currentUrl.includes('/login');
-    const hasLoginLink = await page.locator('a[href*="login"], button:has-text("Login"), button:has-text("Sign In")').count() > 0;
-    const hasLoginContent = await page.locator('text=/login|sign in|connecter/i').count() > 0;
-    
-    // At least one of these should be true if auth protection is working
-    expect(hasLoginRoute || hasLoginLink || hasLoginContent).toBeTruthy();
+    await page.waitForURL('**/login', { timeout: 15000 });
+    expect(page.url()).toContain('/login');
+  });
+
+  test('Unauthenticated visitors cannot remain on profile or admin routes', async ({ page }) => {
+    for (const route of ['/profile', '/admin']) {
+      await page.goto(route);
+      await page.waitForURL('**/login', { timeout: 15000 });
+      expect(page.url()).toContain('/login');
+    }
   });
 
   test('6. Navigation links work (client-side routing)', async ({ page }) => {
@@ -138,18 +136,16 @@ test.describe('Production Smoke Tests', () => {
     
     await page.waitForLoadState('networkidle');
     
-    // Find and click a navigation link
-    const phonesLink = page.locator('a[href="/phones"]').first();
-    
-    if (await phonesLink.isVisible()) {
-      await phonesLink.click();
-      
-      // Wait for navigation
-      await page.waitForURL('**/phones');
-      
-      // Verify we navigated without full page reload
-      expect(page.url()).toContain('/phones');
+    // Desktop exposes the phone category link directly; mobile keeps it in the menu.
+    let phonesLink = page.locator('a[href="/phones"]:visible').last();
+    if (!(await phonesLink.count())) {
+      await page.getByRole('button', { name: /ouvrir le menu|open menu|فتح القائمة|menu/i }).click();
+      phonesLink = page.locator('a[href="/phones"]:visible').last();
     }
+    await expect(phonesLink).toBeVisible();
+    await phonesLink.click();
+    await page.waitForURL('**/phones');
+    expect(page.url()).toContain('/phones');
   });
 
   test('7. 404 page works for unknown routes', async ({ page }) => {
@@ -157,13 +153,37 @@ test.describe('Production Smoke Tests', () => {
     
     await page.waitForLoadState('networkidle');
     
-    // Should show 404 content or redirect to home
-    const bodyText = await page.textContent('body');
-    expect(bodyText).toBeTruthy();
-    
-    // Navigation should still be visible (app didn't crash)
-    await expect(page.locator('nav').first()).toBeVisible({ timeout: 10000 });
+    // The unknown path must render the actual not-found page, not just any app shell.
+    await expect(
+      page.getByRole('heading', { name: 'Cette page est introuvable' })
+    ).toBeVisible();
+    await expect(page.getByRole('banner')).toBeVisible({ timeout: 10000 });
   });
+});
+
+test.describe('Registered route coverage', () => {
+  const publicRoutes = [
+    '/', '/home', '/sitemap', '/category', '/categories', '/listings', '/phones', '/phone-parts',
+    '/spare-parts', '/spare-parts/banque', '/computers', '/computer-parts',
+    '/equipment', '/listing/phase1-smoke-id', '/product', '/search',
+    '/stores', '/repair/phones', '/services', '/repair-shops',
+    '/computer-repair', '/repair/computers', '/technicians', '/repair-shop/phase1-smoke-id/sample', '/listing/phase1-smoke-id/sample', '/seller/phase1-smoke-id',
+    '/vendor/phase1-smoke-id', '/compare', '/favorites',
+    '/register', '/auth/register', '/login', '/auth/login', '/forgot-password',
+    '/auth/reset-password', '/profile', '/dashboard', '/admin',
+    '/publish-phone', '/publish-computer', '/publish-computer-part', '/post-ad',
+  ];
+
+  for (const route of publicRoutes) {
+    test(`Direct route ${route} does not fall through to the 404 page`, async ({ page }) => {
+      await page.goto(route);
+      await page.waitForLoadState('domcontentloaded');
+      await expect(page.locator('body')).toBeVisible();
+      await expect(
+        page.getByRole('heading', { name: 'Cette page est introuvable' })
+      ).toHaveCount(0);
+    });
+  }
 });
 
 test.describe('API Integration Tests', () => {
@@ -175,7 +195,7 @@ test.describe('API Integration Tests', () => {
     
     // App should render even if data fetching fails
     await expect(page.locator('body')).toBeVisible();
-    await expect(page.locator('nav').first()).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('banner')).toBeVisible({ timeout: 15000 });
   });
 });
 
@@ -207,10 +227,15 @@ test.describe('Account type registration journey', () => {
     await expect(page.getByRole('button', { name: /Visiteur/ })).toBeVisible();
 
     await page.getByRole('button', { name: /Vendeur \/ Fournisseur/ }).click();
+    await expect(page.locator('#email')).toBeVisible();
+    await expect(page.locator('#shopName')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Suivant' }).click();
     await expect(page.locator('#shopName')).toBeVisible();
 
     await page.goto('/register');
     await page.getByRole('button', { name: /Visiteur/ }).click();
+    await expect(page.locator('#email')).toBeVisible();
+    await page.getByRole('button', { name: 'Suivant' }).click();
     await expect(page.locator('#shopName')).toHaveCount(0);
   });
 });
