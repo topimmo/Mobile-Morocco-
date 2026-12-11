@@ -16,15 +16,21 @@ const clean = (v, fallback) => String(v || fallback || '').replace(/<[^>]*>/g,' 
 const imageUrl = (v) => v && /^https?:\/\//i.test(v) ? v : site + '/brand-mark.svg';
 
 async function rows(table, fields) {
+  const result = [];
   const url = base + '/rest/v1/' + table + '?select=' + encodeURIComponent(fields) + '&status=eq.approved&order=created_at.desc&limit=1000';
   try {
-    const response = await fetch(url, { headers });
-    if (!response.ok) { console.warn('[SEO] ' + table + ' prerender query failed: ' + response.status); return []; }
-    const data = await response.json();
-    return Array.isArray(data) ? data : [];
+    for (let offset = 0; offset < 5000; offset += 1000) {
+      const response = await fetch(url, { headers: { ...headers, Range: offset + '-' + (offset + 999) } });
+      if (!response.ok) { console.warn('[SEO] ' + table + ' prerender query failed: ' + response.status); break; }
+      const data = await response.json();
+      if (!Array.isArray(data) || data.length === 0) break;
+      result.push(...data);
+      if (data.length < 1000) break;
+    }
+    return result;
   } catch (error) {
     console.warn('[SEO] ' + table + ' prerender request failed:', error);
-    return [];
+    return result;
   }
 }
 async function writePage(path, title, description, image, content, schema, type) {
