@@ -26,14 +26,14 @@ export default async function handler(_req: any, res: any) {
       fetch(`${baseUrl}/rest/v1/items?select=id,created_at&status=eq.approved&order=created_at.desc&limit=5000`, { headers }),
       fetch(`${baseUrl}/rest/v1/stores?select=id,slug,created_at&status=eq.approved&order=created_at.desc&limit=2000`, { headers }),
     ]);
-    if (itemsResponse.ok) {
-      const items = await itemsResponse.json();
+    if (itemsResult.status === 'fulfilled' && itemsResult.value.ok) {
+      const items = await itemsResult.value.json();
       for (const item of items) {
         if (typeof item.id === 'string' && /^[0-9a-f-]{36}$/i.test(item.id)) entries.push(urlEntry(`/listing/${item.id}`, item.created_at));
       }
     }
-    if (storesResponse.ok) {
-      const stores = await storesResponse.json();
+    if (storesResult.status === 'fulfilled' && storesResult.value.ok) {
+      const stores = await storesResult.value.json();
       for (const store of stores) {
         const identifier = typeof store.slug === 'string' && store.slug.length ? store.slug : store.id;
         if (typeof identifier === 'string' && /^[a-z0-9\u0600-\u06ff-]{1,120}$/i.test(identifier)) entries.push(urlEntry(`/seller/${encodeURIComponent(identifier)}`, store.created_at));
