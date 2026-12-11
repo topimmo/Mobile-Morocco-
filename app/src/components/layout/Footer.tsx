@@ -62,7 +62,7 @@ export function Footer() {
       </div>
 
       <div className="container mx-auto px-4 py-12">
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-8">
+        <div className="grid grid-cols-2 md:grid-cols-6 gap-8">
           <div className="col-span-2 md:col-span-1">
             <Link to="/" aria-label="Mobile Morocco - Accueil" className="flex items-center gap-2.5 mb-4">
               <img src="/brand-mark.svg" alt="" className="h-10 w-10 object-contain" />
