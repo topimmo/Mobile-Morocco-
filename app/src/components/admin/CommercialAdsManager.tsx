@@ -233,7 +233,7 @@ export function CommercialAdsManager({ language }: Props) {
     const labels: Record<string, { ar: string; fr: string }> = {
       pending: { ar: 'قيد الانتظار', fr: 'En attente' },
       pending_review: { ar: 'بانتظار الموافقة الأولية', fr: 'À prévalider' },
-      preapproved: { ar: 'مقبولة مبدئياً', fr: 'Prévalidée' },
+      approved: { ar: 'مقبولة مبدئياً', fr: 'Prévalidée' },
       uploaded: { ar: 'إثبات التحويل مرفوع', fr: 'Preuve reçue' },
       verified: { ar: 'تم التحقق', fr: 'Vérifié' },
       active: { ar: 'منشورة', fr: 'Publiée' },
@@ -302,7 +302,7 @@ export function CommercialAdsManager({ language }: Props) {
         const booking = (bookingsByCampaign.get(campaign.id) || [])[0];
         const busy = busyId === campaign.id;
         const canPreapprove = campaign.status === 'pending_review' && campaign.payment_status === 'pending' && booking?.status === 'pending';
-        const canVerify = campaign.status === 'preapproved' && campaign.payment_status === 'uploaded' && Boolean(proofLinks[campaign.id]);
+        const canVerify = campaign.status === 'approved' && campaign.payment_status === 'uploaded' && Boolean(proofLinks[campaign.id]);
         const canPublish = campaign.status === 'preapproved' && campaign.payment_status === 'verified' && booking?.status === 'pending';
         const canReject = !['active', 'rejected'].includes(campaign.status);
         return <article key={campaign.id} className="rounded-xl border bg-card p-4 sm:p-5 space-y-4">
