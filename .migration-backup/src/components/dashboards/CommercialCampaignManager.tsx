@@ -248,7 +248,6 @@ export function CommercialCampaignManager({ language }: Props) {
       pending: { ar: 'قيد المراجعة', fr: 'En attente' },
       pending_review: { ar: 'بانتظار الموافقة الأولية', fr: 'En attente de prévalidation' },
       preapproved: { ar: 'مقبولة مبدئياً - بانتظار التحويل', fr: 'Prévalidée – paiement attendu' },
-      preapproved: { ar: 'مقبولة مبدئياً - بانتظار التحويل', fr: 'Prévalidée – paiement attendu' },
       submitted: { ar: 'تم الإرسال', fr: 'Soumise' },
       active: { ar: 'نشطة', fr: 'Active' },
       rejected: { ar: 'مرفوضة', fr: 'Rejetée' },
