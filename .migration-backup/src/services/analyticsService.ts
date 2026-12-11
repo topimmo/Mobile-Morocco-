@@ -1,11 +1,8 @@
 /**
- * Analytics Service for Mobile Morocco
- * Privacy-focused event tracking without personal data collection
- * Supports Google Analytics 4 integration
+ * Privacy-first, first-party analytics for Mobile Morocco.
+ * Events are sanitized and stored locally; no third-party tracking is loaded.
  */
 
-// Analytics configuration
-const GA_MEASUREMENT_ID = 'G-XXXXXXXXXX'; // Replace with actual GA4 measurement ID
 const DEBUG_MODE = import.meta.env.DEV;
 
 // Types for analytics events
@@ -31,45 +28,9 @@ export interface AnalyticsEventData {
   [key: string]: string | number | boolean | undefined;
 }
 
-// Internal analytics state
-let isInitialized = false;
-const eventQueue: Array<{ event: AnalyticsEvent; data?: AnalyticsEventData }> = [];
-
-// Initialize Google Analytics
+// Compatibility initializer. Tracking is local and does not require remote setup.
 export const initAnalytics = (): void => {
-  if (isInitialized) return;
-
-  // Create gtag script
-  const script = document.createElement('script');
-  script.async = true;
-  script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`;
-  document.head.appendChild(script);
-
-  // Initialize gtag
-  window.dataLayer = window.dataLayer || [];
-  function gtag(...args: unknown[]) {
-    window.dataLayer.push(args);
-  }
-  window.gtag = gtag;
-
-  gtag('js', new Date());
-  gtag('config', GA_MEASUREMENT_ID, {
-    anonymize_ip: true, // Privacy: anonymize IP addresses
-    cookie_flags: 'SameSite=None;Secure',
-    send_page_view: false, // We'll send page views manually
-  });
-
-  isInitialized = true;
-
-  // Process queued events
-  while (eventQueue.length > 0) {
-    const { event, data } = eventQueue.shift()!;
-    trackEvent(event, data);
-  }
-
-  if (DEBUG_MODE) {
-    console.log('[Analytics] Initialized with GA4');
-  }
+  if (DEBUG_MODE) console.info('[Analytics] Local-only metrics enabled');
 };
 
 // Track custom events
@@ -77,18 +38,9 @@ export const trackEvent = (
   event: AnalyticsEvent,
   data?: AnalyticsEventData
 ): void => {
-  // Queue events if not initialized
-  if (!isInitialized) {
-    eventQueue.push({ event, data });
-    return;
-  }
-
   // Sanitize data to remove any potential PII
   const sanitizedData = sanitizeEventData(data);
 
-  if (window.gtag) {
-    window.gtag('event', event, sanitizedData);
-  }
 
   if (DEBUG_MODE) {
     console.log('[Analytics] Event tracked:', event, sanitizedData);
@@ -98,29 +50,10 @@ export const trackEvent = (
   trackLocalEvent(event, sanitizedData);
 };
 
-// Track page views
-export const trackPageView = (
-  path: string,
-  title?: string
-): void => {
-  if (!isInitialized) {
-    eventQueue.push({ 
-      event: 'page_view', 
-      data: { page_path: path, page_title: title } 
-    });
-    return;
-  }
-
-  if (window.gtag) {
-    window.gtag('event', 'page_view', {
-      page_path: path,
-      page_title: title,
-    });
-  }
-
-  if (DEBUG_MODE) {
-    console.log('[Analytics] Page view:', path);
-  }
+// Track page views through the same local, sanitized event pipeline.
+export const trackPageView = (path: string, title?: string): void => {
+  trackEvent('page_view', { page_path: path, page_title: title });
+  if (DEBUG_MODE) console.log('[Analytics] Page view:', path);
 };
 
 // Sanitize event data to remove PII
@@ -174,8 +107,7 @@ const trackLocalEvent = (
   data?: AnalyticsEventData
 ): void => {
   try {
-    const stored = localStorage.getItem(LOCAL_STORAGE_KEY);
-    const events: LocalEventRecord[] = stored ? JSON.parse(stored) : [];
+    const events = getLocalAnalytics();
 
     events.push({
       event,
@@ -195,7 +127,14 @@ const trackLocalEvent = (
 export const getLocalAnalytics = (): LocalEventRecord[] => {
   try {
     const stored = localStorage.getItem(LOCAL_STORAGE_KEY);
-    return stored ? JSON.parse(stored) : [];
+    if (!stored) return [];
+    const parsed: unknown = JSON.parse(stored);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((record): record is LocalEventRecord =>
+      record !== null && typeof record === 'object' &&
+      typeof record.event === 'string' &&
+      typeof record.timestamp === 'number' && Number.isFinite(record.timestamp)
+    );
   } catch {
     return [];
   }
@@ -268,7 +207,11 @@ export const getAnalyticsSummary = (): AnalyticsSummary => {
 
 // Clear local analytics (for privacy/GDPR)
 export const clearLocalAnalytics = (): void => {
-  localStorage.removeItem(LOCAL_STORAGE_KEY);
+  try {
+    localStorage.removeItem(LOCAL_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors in private browsing or restricted contexts.
+  }
 };
 
 // Convenience tracking functions
@@ -384,14 +327,6 @@ const getPriceRange = (price: number): string => {
   if (price < 10000) return '5000-10000';
   return '10000+';
 };
-
-// Type declarations for global gtag
-declare global {
-  interface Window {
-    dataLayer: unknown[];
-    gtag: (...args: unknown[]) => void;
-  }
-}
 
 export default {
   initAnalytics,

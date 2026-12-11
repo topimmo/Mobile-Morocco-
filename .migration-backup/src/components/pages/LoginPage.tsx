@@ -8,8 +8,8 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Eye, EyeOff, Mail, Lock, ArrowLeft, Loader as Loader2 } from 'lucide-react';
 import { SEO } from '@/components/SEO';
-import Navigation from '@/components/Navigation';
-import Footer from '@/components/Footer';
+import { PublicLayout } from '@/components/layout';
+import { startGoogleAuth } from '@/lib/auth/google';
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -34,6 +34,17 @@ export function LoginPage() {
       [e.target.name]: e.target.value
     });
     setError('');
+  };
+
+  const handleGoogleLogin = async () => {
+    setIsLoading(true);
+    setError('');
+    try {
+      await startGoogleAuth();
+    } catch (err: any) {
+      setError(err?.message || 'La connexion Google a échoué.');
+      setIsLoading(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -72,8 +83,8 @@ export function LoginPage() {
         description="Connectez-vous à votre compte Mobile Morocco"
         noindex
       />
-      <div className="auth-page min-h-screen bg-[#F7F5F0] text-[#17212B]">
-        <Navigation />
+      <PublicLayout>
+        <div className="auth-page min-h-screen bg-[#F7F5F0] text-[#17212B]">
         <div className="container mx-auto px-4 py-12">
           <div className="max-w-md mx-auto">
             <Button
@@ -175,6 +186,13 @@ export function LoginPage() {
                     )}
                   </Button>
 
+                  <div className="relative py-1 text-center text-xs text-muted-foreground">
+                    <span className="bg-card px-3">ou continuer avec</span>
+                  </div>
+                  <Button type="button" variant="outline" className="w-full" onClick={handleGoogleLogin} disabled={isLoading}>
+                    <span className="mr-2 font-semibold" aria-hidden="true">G</span>
+                    Continuer avec Google
+                  </Button>
                   <div className="text-center text-sm">
                     <span className="text-muted-foreground">
                       Pas encore de compte?{' '}
@@ -188,8 +206,8 @@ export function LoginPage() {
             </Card>
           </div>
         </div>
-        <Footer />
-      </div>
+        </div>
+      </PublicLayout>
     </>
   );
 }

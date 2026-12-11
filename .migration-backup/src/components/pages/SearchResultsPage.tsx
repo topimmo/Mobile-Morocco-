@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/shared';
 import { AdBanner, SidebarAd, FooterAd } from '@/components/ads';
 import { supabase } from '@/lib/supabase/client';
 import { CitySelector, NeighborhoodAutocomplete } from '@/components/search';
+import { SEO } from '@/components/SEO';
 
 type ServiceResult = {
   id: string;
@@ -99,6 +100,7 @@ export function SearchResultsPage() {
 
   return (
     <PublicLayout>
+      <SEO title={query ? 'Résultats pour ' + query + ' au Maroc' : 'Rechercher des annonces au Maroc'} description="Recherchez des smartphones, ordinateurs, pièces détachées, accessoires et services de réparation au Maroc." canonical="/search" noindex />
       <section className="border-b border-[#E7E2D9]"><div className="container mx-auto px-4 py-6">
         <form onSubmit={handleSearch} className="flex flex-col md:flex-row gap-3 items-center">
           <div className="relative flex-1 w-full"><Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-[#687482]" /><Input value={searchQuery} onChange={event => setSearchQuery(event.target.value)} placeholder="Rechercher un produit ou service..." className="pl-12 h-12 bg-white border-[#E7E2D9] text-base" />{searchQuery && <button type="button" onClick={() => setSearchQuery('')} className="absolute right-4 top-1/2 -translate-y-1/2 p-1 hover:bg-[#F1EEE8] rounded-full" aria-label="Effacer la recherche"><X className="h-4 w-4 text-[#687482]" /></button>}</div>

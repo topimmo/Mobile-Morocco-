@@ -149,7 +149,7 @@ export function CategoryPage() {
       <SEO
         title={pageTitle + ' au Maroc — Annonces et prix'}
         description={'Découvrez les annonces de ' + pageTitle.toLowerCase() + ' au Maroc. Comparez les prix, consultez les caractéristiques et contactez directement les vendeurs.'}
-        canonical={location.pathname}
+        canonical={location.pathname === '/spare-parts' ? '/phone-parts' : location.pathname}
       />
       {/* Breadcrumb */}
       <div className="border-b border-[#E7E2D9]">

@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { User, Store, Wrench, Settings, Eye, Mail, Lock, Phone, MapPin, Building, ChevronRight, ChevronLeft, TriangleAlert as AlertTriangle, Check, Loader as Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -17,6 +18,30 @@ import { UserType, USER_TYPES, MOROCCAN_CITIES } from '@/types/user';
 import { supabase } from '@/lib/supabase/client';
 import { toast } from '@/components/ui/use-toast';
 import { getSiteUrl } from '@/config/env';
+import { startGoogleAuth } from '@/lib/auth/google';
+
+const userTypeImages: Record<UserType, { src: string; alt: string }> = {
+  repair_shop: {
+    src: 'https://images.unsplash.com/photo-1597872200969-2b65d56bd16b?auto=format&fit=crop&w=640&q=82',
+    alt: 'Technicien réparant un smartphone dans un atelier',
+  },
+  seller: {
+    src: 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=640&q=82',
+    alt: 'Smartphone présenté dans une boutique',
+  },
+  technician: {
+    src: 'https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=640&q=82',
+    alt: 'Technicien travaillant avec des outils électroniques',
+  },
+  advertiser: {
+    src: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=640&q=82',
+    alt: 'Tableau de bord de marketing et de publicité numérique',
+  },
+  visitor: {
+    src: 'https://images.unsplash.com/photo-1512427691650-7f6d5f2f7a9f?auto=format&fit=crop&w=640&q=82',
+    alt: 'Personne consultant un smartphone',
+  },
+};
 
 const userTypeIcons: Record<UserType, React.ComponentType<{ className?: string }>> = {
   'repair_shop': Wrench,
@@ -28,8 +53,10 @@ const userTypeIcons: Record<UserType, React.ComponentType<{ className?: string }
 
 export function RegisterPage() {
   const navigate = useNavigate();
-  const [step, setStep] = useState(1);
-  const [userType, setUserType] = useState<UserType | null>(null);
+  const [searchParams] = useSearchParams();
+  const initialType = searchParams.get('type') === 'advertiser' ? 'advertiser' : null;
+  const [step, setStep] = useState(initialType ? 2 : 1);
+  const [userType, setUserType] = useState<UserType | null>(initialType);
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formData, setFormData] = useState({
@@ -221,6 +248,45 @@ export function RegisterPage() {
     }
   };
 
+  const handleGoogleSignUp = async () => {
+    if (!userType) {
+      toast({ title: 'Type de compte requis', description: 'Choisissez d’abord votre type de compte.', variant: 'destructive' });
+      setStep(1);
+      return;
+    }
+    const phone = formData.phone.replace(/[\s.\-()]/g, '');
+    const phoneValid = /^(?:\+212|00212|0)[5-7]\d{8}$/.test(phone);
+    if (!formData.displayName.trim() || !formData.city || !phoneValid ||
+        ((userType === 'repair_shop' || userType === 'seller') && !formData.shopName.trim())) {
+      toast({
+        title: 'Informations incomplètes',
+        description: 'Renseignez le nom, la ville, un téléphone marocain valide et le nom de la boutique si nécessaire.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      await startGoogleAuth({
+        user_type: userType,
+        full_name: formData.displayName.trim(),
+        phone,
+        city: formData.city,
+        shop_name: formData.shopName.trim(),
+        whatsapp: formData.whatsapp.trim(),
+        description: formData.description.trim(),
+      });
+    } catch (error) {
+      toast({
+        title: 'Inscription Google indisponible',
+        description: error instanceof Error ? error.message : 'Réessayez plus tard.',
+        variant: 'destructive',
+      });
+      setIsLoading(false);
+    }
+  };
+
   const showShopName = userType === 'repair_shop' || userType === 'seller';
 
   return (
@@ -231,8 +297,7 @@ export function RegisterPage() {
           <div className="flex items-center gap-3 text-sm">
             <AlertTriangle className="h-5 w-5 text-yellow-400 flex-shrink-0" />
             <p className="text-yellow-200">
-              <strong>Important:</strong> Mobile Maroc est une plateforme d'annonces uniquement. 
-              Nous ne gérons aucune transaction ou paiement.
+              <strong>Important:</strong> Les achats entre utilisateurs ne sont pas encaissés par la plateforme. Les campagnes publicitaires sponsorisées font l’objet d’un paiement séparé par virement bancaire, après acceptation préalable.
             </p>
           </div>
         </div>
@@ -282,10 +347,21 @@ export function RegisterPage() {
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
                         onClick={() => handleUserTypeSelect(type)}
-                        className="flex items-center gap-4 p-5 rounded-xl border border-white/10 hover:border-primary/50 transition-all text-left"
+                        className="group flex flex-col sm:flex-row sm:items-center gap-4 p-4 sm:p-5 rounded-xl border border-[#E7E2D9] bg-white hover:border-primary/50 hover:shadow-md transition-all text-left focus-visible:outline-2 focus-visible:outline-primary"
+                        aria-label={info.label.fr}
                       >
-                        <div className="w-14 h-14 rounded-xl bg-primary/20 flex items-center justify-center">
-                          <Icon className="h-7 w-7 text-primary" />
+                        <div className="relative w-full sm:w-28 h-36 sm:h-24 rounded-lg overflow-hidden bg-[#F5F2EC] shrink-0">
+                          <img
+                            src={userTypeImages[type].src}
+                            alt={userTypeImages[type].alt}
+                            loading="lazy"
+                            decoding="async"
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                          />
+                          <div className="absolute bottom-2 left-2 rounded-md bg-white/95 p-1.5 shadow-sm">
+                            <Icon className="h-4 w-4 text-primary" aria-hidden="true" />
+                          </div>
                         </div>
                         <div className="flex-1">
                           <h4 className="font-semibold text-lg">{info.label.fr}</h4>
@@ -531,6 +607,16 @@ export function RegisterPage() {
                     )}
                   </Button>
                 </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  onClick={handleGoogleSignUp}
+                  disabled={isLoading}
+                >
+                  <span className="mr-2 font-semibold" aria-hidden="true">G</span>
+                  Continuer l’inscription avec Google
+                </Button>
               </motion.div>
             )}
           </div>
@@ -547,14 +633,3 @@ export function RegisterPage() {
     </div>
   );
 }
-
-// Badge component for permissions (if not imported)
-function Badge({ children, variant, className }: { children: React.ReactNode; variant?: string; className?: string }) {
-  return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs ${
-      variant === 'outline' ? 'border border-white/20 text-muted-foreground' : 'bg-primary/20 text-primary'
-    } ${className}`}>
-      {children}
-    </span>
-  );
-  }

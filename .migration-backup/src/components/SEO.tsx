@@ -1,4 +1,5 @@
 import { useEffect, memo } from 'react';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 interface SEOProps {
   title?: string;
@@ -29,10 +30,13 @@ export function SEO({
   structuredData,
   keywords = 'téléphones au Maroc, smartphones, iPhone, Samsung, Xiaomi, ordinateurs, accessoires, pièces détachées, réparation mobile',
   author = SITE_NAME,
-  locale = 'fr_MA',
+  locale,
 }: SEOProps) {
+  const { language, isRTL } = useLanguage();
+  const activeLocale = locale || (language === 'ar' ? 'ar_MA' : language === 'en' ? 'en_US' : 'fr_MA');
   const fullTitle = title ? `${title} | ${SITE_NAME}` : DEFAULT_TITLE;
-  const canonicalPath = canonical || (typeof window !== 'undefined' ? window.location.pathname : '/');
+  const rawCanonical = canonical || (typeof window !== 'undefined' ? window.location.pathname : '/');
+  const canonicalPath = rawCanonical.replace(/[?#].*$/, '').replace(/\/+$/, '') || '/';
   const canonicalUrl = /^https?:\/\//i.test(canonicalPath)
     ? canonicalPath
     : `${BASE_URL}${canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`}`;
@@ -40,6 +44,8 @@ export function SEO({
 
   useEffect(() => {
     document.title = fullTitle;
+    document.documentElement.lang = language;
+    document.documentElement.dir = isRTL ? 'rtl' : 'ltr';
 
     const setMetaTag = (name: string, content: string, isProperty = false) => {
       const attr = isProperty ? 'property' : 'name';
@@ -67,8 +73,8 @@ export function SEO({
     setMetaTag('og:image:alt', fullTitle, true);
     setMetaTag('og:site_name', SITE_NAME, true);
     setMetaTag('og:url', canonicalUrl, true);
-    setMetaTag('og:locale', locale, true);
-    setMetaTag('og:locale:alternate', locale === 'ar_MA' ? 'fr_MA' : 'ar_MA', true);
+    setMetaTag('og:locale', activeLocale, true);
+    setMetaTag('og:locale:alternate', activeLocale === 'ar_MA' ? 'fr_MA' : 'ar_MA', true);
 
     setMetaTag('twitter:card', 'summary_large_image');
     setMetaTag('twitter:title', fullTitle);
@@ -96,7 +102,7 @@ export function SEO({
     return () => {
       document.querySelector('script[data-seo-structured]')?.remove();
     };
-  }, [fullTitle, description, keywords, author, noindex, type, imageUrl, locale, canonicalUrl, structuredData]);
+  }, [fullTitle, description, keywords, author, noindex, type, imageUrl, activeLocale, canonicalUrl, structuredData, language, isRTL]);
 
   return null;
 }

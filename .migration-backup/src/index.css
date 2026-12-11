@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Tajawal:wght@400;500;600;700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -89,19 +87,19 @@
 
 @layer utilities {
   .font-grotesk {
-    font-family: 'Manrope', sans-serif;
+    font-family: var(--mm-font-display);
   }
   
   .font-mono-jet {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   }
   
   .font-outfit {
-    font-family: 'DM Sans', sans-serif;
+    font-family: var(--mm-font-body);
   }
   
   .font-tajawal {
-    font-family: 'Tajawal', sans-serif;
+    font-family: var(--mm-font-body);
   }
   
   .glass-card {
@@ -155,7 +153,7 @@
   .public-site, .auth-page {
     color: #17212B;
     background: #F7F5F0;
-    font-family: 'DM Sans', 'Tajawal', sans-serif;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, Arial, sans-serif;
   }
   .public-site h1, .public-site h2, .public-site h3,
   .auth-page h1, .auth-page h2, .auth-page h3 {
@@ -371,3 +369,415 @@
 .public-site footer [class~="text-[#F0C58F]"] { color: #F0C58F !important; }
 .public-site footer [class~="text-[#E7A45B]"] { color: #E7A45B !important; }
 .public-site footer [class~="text-[#E4774F]"] { color: #E4774F !important; }
+
+/* Shared public-site polish: keyboard access, mobile overflow and reduced motion. */
+html {
+  scroll-padding-top: 5.5rem;
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-width: 320px;
+  overflow-x: clip;
+}
+
+#main-content:focus {
+  outline: none;
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 3px;
+}
+
+:where(button, a, input, select, textarea) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+img, video, canvas, svg {
+  max-width: 100%;
+}
+
+.public-site main {
+  min-width: 0;
+}
+
+.public-site :where(h1, h2, h3) {
+  text-wrap: balance;
+}
+
+.public-site :where(p, li) {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .public-site main > section,
+  .public-site main > div > section {
+    scroll-margin-top: 5.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+
+/* Mobile Morocco unified responsive layer — shared across public, auth and dashboards. */
+:root {
+  --mm-ink: #17212B;
+  --mm-muted: #687482;
+  --mm-paper: #F7F5F0;
+  --mm-line: #E7E2D9;
+  --mm-orange: #D65B2A;
+  --mm-green: #174A3A;
+  --mm-font-display: 'Space Grotesk', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --mm-font-body: 'Tajawal', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, sans-serif;
+  --mm-radius-control: .75rem;
+  --mm-radius-card: 1rem;
+  --mm-shadow-card: 0 12px 32px rgb(23 33 43 / .055);
+}
+html, body, #root { width: 100%; min-width: 320px; }
+body { overflow-x: clip; }
+#root { overflow-x: clip; }
+.public-site, .auth-page {
+  color: var(--mm-ink);
+  background: var(--mm-paper);
+  min-width: 0;
+}
+.public-site main, .auth-page main, .public-site section,
+.auth-page section, .public-site .container, .auth-page .container {
+  min-width: 0;
+  max-width: 100%;
+}
+.public-site :where(input,select,textarea), .auth-page :where(input,select,textarea) {
+  min-width: 0;
+  max-width: 100%;
+}
+.public-site :where(button,a), .auth-page :where(button,a) {
+  touch-action: manipulation;
+}
+.public-site img, .auth-page img {
+  max-width: 100%;
+  height: auto;
+}
+.public-site :where(h1,h2,h3,h4), .auth-page :where(h1,h2,h3,h4) {
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.public-site :where(p,li,label), .auth-page :where(p,li,label) {
+  overflow-wrap: anywhere;
+}
+.public-site [class*="grid-cols-"], .auth-page [class*="grid-cols-"] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+}
+.public-site .home-hero [class*="grid-cols-"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.public-site :where(.rounded-xl,.rounded-2xl,.glass-card,[data-slot="card"]) {
+  min-width: 0;
+}
+.public-site :where(.overflow-x-auto,.overflow-x-scroll) {
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+@media (max-width: 1024px) {
+  .public-site .home-hero > .container {
+    grid-template-columns: minmax(0,1fr) !important;
+    gap: 1.5rem !important;
+    padding-block: 2rem !important;
+  }
+  .public-site .home-hero > .container > * {
+    width: 100%;
+    max-width: 44rem;
+    min-width: 0;
+    margin-inline: auto;
+  }
+  .public-site .home-hero h1 {
+    font-size: clamp(2rem, 7vw, 3.5rem) !important;
+    line-height: 1.12 !important;
+  }
+  .public-site header form.hidden.md\\:flex { display: none !important; }
+}
+@media (max-width: 700px) {
+  .public-site header > .container {
+    padding-inline: .75rem;
+  }
+  .public-site header > .container > div {
+    gap: .45rem !important;
+  }
+  .public-site header a[aria-label="Mobile Morocco - Accueil"] {
+    min-width: 0;
+    flex: 1 1 auto;
+    gap: .4rem;
+  }
+  .public-site header a[aria-label="Mobile Morocco - Accueil"] img {
+    width: 2.25rem;
+    height: 2.25rem;
+    flex: 0 0 2.25rem;
+  }
+  .public-site header a[aria-label="Mobile Morocco - Accueil"] span {
+    display: inline !important;
+    font-size: clamp(.75rem, 3.7vw, .95rem);
+    white-space: nowrap;
+  }
+  .public-site header form.hidden.md\\:flex { display: none !important; }
+  .public-site .home-hero > .container {
+    padding-inline: 1rem !important;
+  }
+  .public-site .home-hero h1 {
+    font-size: clamp(1.9rem, 8vw, 2.75rem) !important;
+    line-height: 1.12 !important;
+  }
+  .public-site .home-hero p {
+    font-size: 1rem;
+    line-height: 1.65;
+  }
+  .public-site .home-hero form {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+  .public-site .home-hero form > *, .public-site .home-hero form input,
+  .public-site .home-hero form button {
+    width: 100%;
+    min-width: 0;
+  }
+  .public-site main > section {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+  .public-site main > section .container {
+    width: 100%;
+    max-width: 100%;
+    padding-inline: 1rem;
+  }
+  .public-site main :where(.grid) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .75rem;
+  }
+  .public-site main :where(.grid > *) {
+    min-width: 0;
+  }
+  .public-site :where(.home-hero,.glass-card,[data-slot="card"]) {
+    border-radius: 1rem;
+  }
+  .auth-page .container {
+    padding-inline: 1rem;
+  }
+  .auth-page [data-slot="card"] {
+    width: 100%;
+    max-width: 100%;
+  }
+  .auth-page :where(input,select,textarea,button) {
+    min-height: 2.75rem;
+    font-size: 16px;
+  }
+  .public-site footer .container {
+    padding-inline: 1rem;
+  }
+  .public-site footer .grid {
+    grid-template-columns: repeat(2, minmax(0,1fr));
+  }
+  /* Reserve space for a fixed mobile action/navigation bar when one is present. */
+  .public-site main, .auth-page main {
+    scroll-padding-bottom: 5rem;
+  }
+}
+@media (max-width: 380px) {
+  .public-site header a[aria-label="Mobile Morocco - Accueil"] span {
+    font-size: .72rem;
+  }
+  .public-site header > .container > div { gap: .25rem !important; }
+  .public-site main :where(.grid) {
+    grid-template-columns: minmax(0,1fr);
+  }
+  .public-site .home-hero [class*="grid-cols-"] {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,*::before,*::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+
+/* Responsive completion pass: public catalog, authentication, and account workspaces. */
+:root {
+  --mm-radius-card: 1rem;
+  --mm-content-width: 80rem;
+}
+#root { min-height: 100dvh; }
+.public-site, .auth-page { width: 100%; max-width: 100%; }
+.public-site .container, .auth-page .container {
+  width: min(100% - 2rem, var(--mm-content-width));
+}
+.public-site :where(.grid, [class*="grid-cols-"]) > *,
+.auth-page :where(.grid, [class*="grid-cols-"]) > * {
+  min-width: 0;
+}
+.public-site :where(input, select, textarea, button),
+.auth-page :where(input, select, textarea, button) {
+  max-width: 100%;
+}
+.public-site :where(table), .auth-page :where(table) {
+  width: 100%;
+  border-collapse: collapse;
+}
+.public-site :where(pre, code), .auth-page :where(pre, code) {
+  overflow-wrap: anywhere;
+}
+.public-site :where(.listing-card, .product-card, [data-slot="card"]),
+.auth-page :where([data-slot="card"]) {
+  min-width: 0;
+  border-radius: var(--mm-radius-card);
+}
+.public-site :where(.listing-card img, .product-card img) {
+  object-fit: cover;
+}
+.auth-page {
+  min-height: 100%;
+}
+.auth-page > .container {
+  padding-top: clamp(1.5rem, 5vw, 3.5rem);
+  padding-bottom: clamp(2rem, 6vw, 4rem);
+}
+.auth-page :where(form) {
+  min-width: 0;
+}
+.auth-page :where(input, select, textarea) {
+  min-height: 2.75rem;
+  font-size: 16px;
+}
+.auth-page :where(button, [role="button"]) {
+  min-height: 2.65rem;
+}
+[dir="rtl"] :where(input, textarea) { text-align: right; }
+
+@media (max-width: 1024px) {
+  .public-site main > section :where(.container) {
+    max-width: 100%;
+  }
+  .public-site :where(.sidebar, aside[data-filter-sidebar]) {
+    position: static;
+    width: 100%;
+    max-width: 100%;
+  }
+}
+@media (max-width: 768px) {
+  html { scroll-padding-top: 4.5rem; }
+  .public-site header { position: sticky; }
+  .public-site header > .container {
+    width: 100%;
+    max-width: 100%;
+  }
+  .public-site header nav { max-width: 100%; }
+  .public-site main { width: 100%; overflow-x: clip; }
+  .public-site main > section,
+  .public-site main > div > section {
+    width: 100%;
+    min-width: 0;
+  }
+  .public-site main > section .container,
+  .public-site main > div > section .container {
+    width: 100%;
+    padding-inline: 1rem;
+  }
+  .public-site main :where(.grid, [class*="grid-cols-"]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .75rem;
+  }
+  .public-site main :where(.grid > *, [class*="grid-cols-"] > *) {
+    min-width: 0;
+  }
+  .public-site main :where(.flex.items-center.justify-between) {
+    flex-wrap: wrap;
+  }
+  .public-site main :where(.overflow-x-auto, .overflow-x-scroll),
+  .auth-page :where(.overflow-x-auto, .overflow-x-scroll) {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+  }
+  .public-site main :where(table), .auth-page :where(table) {
+    min-width: 36rem;
+  }
+  .public-site footer .container {
+    padding-block: 1.5rem;
+  }
+  .public-site footer .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+  .auth-page > .container {
+    width: 100%;
+    max-width: 100%;
+    padding-inline: 1rem;
+  }
+  /* Dashboard keeps its drawer navigation off-canvas and gives content the full viewport. */
+  body:has(.grid-pattern) { overflow-x: clip; }
+  .grid-pattern > div[class*="transition-all"] {
+    width: 100%;
+    min-width: 0;
+    margin-inline: 0 !important;
+  }
+  .grid-pattern main {
+    width: 100%;
+    min-width: 0;
+    padding: 1rem !important;
+    padding-top: 5.25rem !important;
+    gap: 1.25rem !important;
+  }
+  .grid-pattern header > div {
+    min-width: 0;
+    gap: .5rem;
+    padding-inline: 4rem 1rem !important;
+  }
+  .grid-pattern header h2 {
+    max-width: 48vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 1rem;
+  }
+  .grid-pattern header p { font-size: .75rem; }
+  .grid-pattern :where(.glass-card, section, form, [data-slot="card"]) {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .grid-pattern :where(input, select, textarea) { min-width: 0; max-width: 100%; }
+}
+@media (max-width: 420px) {
+  .public-site header > .container { padding-inline: .5rem; }
+  .public-site header > .container > div { gap: .25rem !important; }
+  .public-site header a[aria-label="Mobile Morocco - Accueil"] { gap: .25rem; }
+  .public-site header a[aria-label="Mobile Morocco - Accueil"] span {
+    font-size: .76rem;
+    letter-spacing: -.035em;
+  }
+  .public-site main :where(.grid, [class*="grid-cols-"]) { gap: .55rem; }
+  .public-site main :where(.grid > *, [class*="grid-cols-"] > *) { min-width: 0; }
+  .public-site main :where(.grid h2, .grid h3, .grid p) { overflow-wrap: anywhere; }
+  .public-site footer .grid { grid-template-columns: minmax(0, 1fr); }
+  .auth-page :where(.grid-cols-2) { grid-template-columns: minmax(0, 1fr); }
+  .auth-page :where(.glass-card, [data-slot="card"]) { padding: 1rem; }
+  .grid-pattern main { padding-inline: .75rem !important; }
+  .grid-pattern header > div { padding-inline: 3.75rem .75rem !important; }
+}
+@media (max-width: 360px) {
+  .public-site header a[aria-label="Mobile Morocco - Accueil"] span { font-size: .69rem; }
+  .public-site main :where(.grid, [class*="grid-cols-"]) { grid-template-columns: minmax(0, 1fr); }
+  .public-site .home-hero :where(.grid, [class*="grid-cols-"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

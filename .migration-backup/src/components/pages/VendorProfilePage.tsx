@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { EmptyState } from '@/components/shared';
 import { supabase } from '@/lib/supabase/client';
 import { getSafeExternalWebsiteUrl } from '@/lib/publicWebsite';
+import { SEO, generateLocalBusinessSchema } from '@/components/SEO';
 
 type StoreProfile = {
   id: string;
@@ -128,6 +129,7 @@ export function VendorProfilePage() {
 
   return (
     <PublicLayout>
+      <SEO title={store.name + ' — Boutique au Maroc'} description={store.description || store.name + ' : coordonnées, produits et services au Maroc sur Mobile Morocco.'} canonical={'/seller/' + store.id} image={store.logo} type="local_business" structuredData={generateLocalBusinessSchema({ name: store.name, description: store.description || store.name + ' — boutique au Maroc', image: store.logo, address: { city: store.location.split(' · ')[0] || 'Maroc', country: 'MA' }, phone: store.phone || undefined, rating: store.rating || undefined, reviewCount: store.reviews || undefined })} />
       <div className="border-b border-[#E7E2D9]"><div className="container mx-auto px-4 py-3 flex items-center gap-2 text-xs text-[#687482]"><Link to="/" className="hover:text-[#B95120]">Accueil</Link><ChevronRight className="h-3 w-3" /><Link to="/stores" className="hover:text-[#B95120]">Boutiques</Link><ChevronRight className="h-3 w-3" /><span className="text-[#17212B] truncate">{store.name}</span></div></div>
       <section className="container mx-auto px-4 py-8">
         <div className="rounded-2xl border border-[#E7E2D9] bg-white p-5 md:p-7">

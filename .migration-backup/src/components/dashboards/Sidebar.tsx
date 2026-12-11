@@ -1,13 +1,13 @@
-import { LayoutDashboard, Package, Store, CreditCard, MessageSquare, ChevronLeft, Menu, Megaphone } from 'lucide-react';
+import { LayoutDashboard, Package, Store, Wrench, CreditCard, MessageSquare, ChevronLeft, Menu, Megaphone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { USER_TYPES, type UserType } from '@/types/user';
 
-export type DashboardView = 'dashboard' | 'products' | 'store' | 'analytics' | 'subscription' | 'support' | 'ads' | 'commercial';
+export type DashboardView = 'dashboard' | 'products' | 'store' | 'services' | 'analytics' | 'subscription' | 'support' | 'ads' | 'commercial';
 
-const commercialAdsEnabled = import.meta.env.VITE_COMMERCIAL_ADS_ENABLED === 'true';
+const commercialAdsEnabled = import.meta.env.VITE_COMMERCIAL_ADS_ENABLED !== 'false';
 
 interface SidebarProps {
   collapsed: boolean;
@@ -24,6 +24,7 @@ const baseItems = {
     { icon: Megaphone, label: 'Publicités', view: 'ads' as DashboardView },
     ...(commercialAdsEnabled ? [{ icon: Megaphone, label: 'Publicités sponsorisées', view: 'commercial' as DashboardView }] : []),
     { icon: Store, label: 'Profil du magasin', view: 'store' as DashboardView },
+    { icon: Wrench, label: 'Services de réparation', view: 'services' as DashboardView },
         { icon: CreditCard, label: 'Abonnement', view: 'subscription' as DashboardView },
     { icon: MessageSquare, label: 'Notifications', view: 'support' as DashboardView },
   ],
@@ -32,16 +33,17 @@ const baseItems = {
     { icon: Package, label: 'المنتجات', view: 'products' as DashboardView },
     { icon: Megaphone, label: 'الإعلانات', view: 'ads' as DashboardView },
     ...(commercialAdsEnabled ? [{ icon: Megaphone, label: 'الإعلانات الممولة', view: 'commercial' as DashboardView }] : []),
-    { icon: Store, label: 'ملف المتجر', view: 'store' as DashboardView },
+    { icon: Store, label: 'ملف النشاط التجاري', view: 'store' as DashboardView },
+    { icon: Wrench, label: 'خدمات الإصلاح', view: 'services' as DashboardView },
         { icon: CreditCard, label: 'الاشتراك', view: 'subscription' as DashboardView },
     { icon: MessageSquare, label: 'الإشعارات', view: 'support' as DashboardView },
   ],
 };
 
 const viewsByAccountType: Record<UserType, DashboardView[]> = {
-  repair_shop: ['dashboard', 'products', 'subscription', 'support'],
+  repair_shop: ['dashboard', 'products', 'store', 'services', 'subscription', 'support'],
   seller: ['dashboard', 'products', 'store', 'subscription', 'support'],
-  technician: ['dashboard', 'subscription', 'support'],
+  technician: ['dashboard', 'store', 'services', 'subscription', 'support'],
   advertiser: ['dashboard', 'ads', ...(commercialAdsEnabled ? ['commercial' as DashboardView] : []), 'subscription', 'support'],
   visitor: ['dashboard', 'support'],
 };

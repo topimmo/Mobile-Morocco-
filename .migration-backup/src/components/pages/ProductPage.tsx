@@ -92,7 +92,7 @@ export function ProductPage() {
         return;
       }
 
-      const select = 'id,item_type,title_ar,title_fr,price,currency,condition,description_ar,description_fr,brand,model,created_at,view_count,neighborhood_custom,phone,whatsapp,images:item_images(image_url,sort_order),store:stores(id,user_id,name_ar,name_fr,store_type,phone,whatsapp,address_ar,address_fr,status,rating_avg,rating_count,created_at),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)';
+      const select = 'id,item_type,title_ar,title_fr,price,currency,condition,description_ar,description_fr,brand,model,details,created_at,view_count,neighborhood_custom,phone,whatsapp,images:item_images(image_url,sort_order),store:stores(id,user_id,name_ar,name_fr,store_type,phone,whatsapp,address_ar,address_fr,status,rating_avg,rating_count,created_at),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)';
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
       const result = isUuid
         ? await supabase.from('items').select(select).eq('id', id).eq('status', 'approved').maybeSingle()
@@ -113,13 +113,34 @@ export function ProductPage() {
       void supabase.rpc('increment_item_counter', { p_item_id: item.id, p_counter_type: 'view' });
       const location = [item.city?.name_fr, item.neighborhood?.name || item.neighborhood_custom].filter(Boolean).join(' · ') || store?.address_fr || 'Maroc';
       const images = [...(item.images || [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)).map(image => image.image_url);
+      const detailLabels: Record<string, string> = {
+        partCategory: 'Type de pièce', deviceKind: 'Type d’appareil', compatibleModel: 'Modèle compatible',
+        partState: 'État de fonctionnement', storage: 'Stockage', ram: 'Mémoire RAM',
+        batteryHealth: 'Santé de la batterie (%)', warranty: 'Garantie', color: 'Couleur',
+      };
+      const detailValues: Record<string, string> = {
+        phone: 'Téléphone', laptop: 'Ordinateur portable', desktop: 'Ordinateur de bureau', tablet: 'Tablette',
+        working: 'Fonctionne', partial: 'Fonctionnement partiel', unknown: 'Non testée', damaged: 'Défectueuse',
+        yes: 'Disponible', no: 'Non disponible',
+        screen: 'Écran', battery: 'Batterie', camera: 'Caméra', motherboard: 'Carte mère',
+        charging_port: 'Connecteur de charge', back_cover: 'Cache arrière', buttons: 'Boutons',
+        speaker: 'Haut-parleur', flex_cable: 'Nappe', keyboard: 'Clavier', charger: 'Chargeur',
+        ram: 'Mémoire RAM', ssd_hdd: 'Disque SSD/HDD', processor: 'Processeur', fan: 'Ventilateur', gpu: 'Carte graphique',
+      };
+      const extraSpecs = Object.entries(item.details || {})
+        .filter(([key, value]) => key !== 'customPart' && value !== null && value !== undefined && String(value).trim() !== '')
+        .map(([key, value]) => ({
+          label: detailLabels[key] || key,
+          value: detailValues[String(value)] || String(value),
+        }));
       const specs = [
         ...(item.brand ? [{ label: 'Marque', value: item.brand }] : []),
         ...(item.model ? [{ label: 'Modèle', value: item.model }] : []),
+        ...extraSpecs,
         { label: 'Catégorie', value: item.item_type },
         { label: 'État', value: mapCondition(item.condition) },
         ...(item.city?.name_fr ? [{ label: 'Ville', value: item.city.name_fr }] : []),
-    ...((item.neighborhood?.name || item.neighborhood_custom) ? [{ label: 'Quartier', value: item.neighborhood?.name || item.neighborhood_custom }] : []),
+        ...((item.neighborhood?.name || item.neighborhood_custom) ? [{ label: 'Quartier', value: item.neighborhood?.name || item.neighborhood_custom }] : []),
       ];
       setListing({
         id: item.id,
