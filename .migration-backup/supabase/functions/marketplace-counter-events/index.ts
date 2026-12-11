@@ -11,6 +11,30 @@ import {
   serviceCredentials,
 } from "../_shared/http.ts";
 
+async function readBoundedBody(request: Request, maxBytes: number): Promise<string | null> {
+  const reader = request.body?.getReader();
+  if (!reader) return "";
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    totalBytes += value.byteLength;
+    if (totalBytes > maxBytes) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
 function clientIp(request: Request): string | null {
   const value = request.headers.get("cf-connecting-ip")?.trim() ?? "";
   if (!value || value.length > 64 || !/^[0-9a-fA-F:.]+$/.test(value)) return null;
@@ -71,10 +95,16 @@ Deno.serve(async (request: Request) => {
   const ipHash = await sha256(`${secret}:${ip}`);
 
   try {
+    const contentType = request.headers.get("content-type") ?? "";
+    if (!contentType.toLowerCase().startsWith("application/json")) {
+      return jsonResponse({ accepted: false }, 415, origin);
+    }
     const contentLength = Number(request.headers.get("content-length") ?? "0");
-    if (contentLength > 4096) return jsonResponse({ accepted: false }, 413, origin);
-    const rawBody = await request.text();
-    if (rawBody.length > 4096) return jsonResponse({ accepted: false }, 413, origin);
+    if (Number.isFinite(contentLength) && contentLength > 4096) {
+      return jsonResponse({ accepted: false }, 413, origin);
+    }
+    const rawBody = await readBoundedBody(request, 4096);
+    if (rawBody === null) return jsonResponse({ accepted: false }, 413, origin);
     let body: Record<string, unknown>;
     try { body = JSON.parse(rawBody) as Record<string, unknown>; }
     catch { return jsonResponse({ accepted: false }, 400, origin); }
