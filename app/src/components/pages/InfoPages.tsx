@@ -162,7 +162,7 @@ function PageShell({ title, description, children, structuredData }: { title: st
   return (
     <PublicLayout>
       <SEO title={title} description={description} canonical={typeof window !== 'undefined' ? window.location.pathname : '/'} locale={lang === 'ar' ? 'ar_MA' : 'fr_MA'} structuredData={structuredData || { '@context': 'https://schema.org', '@type': 'WebPage', name: title, description, url: typeof window !== 'undefined' ? window.location.href : 'https://www.mobilemorocco.com/', inLanguage: lang === 'ar' ? 'ar-MA' : lang === 'en' ? 'en' : 'fr-MA', isPartOf: { '@type': 'WebSite', name: 'Mobile Morocco', url: 'https://www.mobilemorocco.com/' } }} />
-      <main dir={isRTL ? 'rtl' : 'ltr'} lang={lang} className="min-h-[65vh] bg-[#F7F5F0]">
+      <div dir={isRTL ? 'rtl' : 'ltr'} lang={lang} className="min-h-[65vh] bg-[#F7F5F0]">
         <div className="mx-auto max-w-5xl px-4 py-12 sm:py-16">
           <div className="mb-8 max-w-3xl">
             <p className="mb-3 text-xs font-bold uppercase tracking-[0.18em] text-[#D65B2A]">Mobile Morocco</p>
@@ -175,7 +175,7 @@ function PageShell({ title, description, children, structuredData }: { title: st
             <Link to="/contact" className="inline-flex items-center gap-2 rounded-xl border border-[#D8D1C5] bg-white px-5 py-3 text-sm font-semibold text-[#17212B] hover:border-[#D65B2A]"><Mail className="h-4 w-4" />{copy[lang].contact}</Link>
           </div>
         </div>
-      </main>
+      </div>
     </PublicLayout>
   );
 }
@@ -196,7 +196,8 @@ export function AboutPage() {
 }
 
 export function ContactPage() {
-  const lang = (useLanguage().language in copy ? useLanguage().language : 'fr') as Lang;
+  const { language } = useLanguage();
+  const lang = (language in copy ? language : 'fr') as Lang;
   const c = copy[lang];
   return <PageShell title={c.contactTitle} description={c.contactDesc}>
     <section className="rounded-3xl border border-[#E7E2D9] bg-white p-6 shadow-sm sm:p-9">
@@ -212,7 +213,8 @@ export function ContactPage() {
 }
 
 export function FAQPage() {
-  const lang = (useLanguage().language in copy ? useLanguage().language : 'fr') as Lang;
+  const { language } = useLanguage();
+  const lang = (language in copy ? language : 'fr') as Lang;
   const c = copy[lang];
   const faqSchema = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: c.faqs.map(([question, answer]: string[]) => ({ '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text: answer } })) };\n  return <PageShell title={c.faqTitle} description={c.faqDesc} structuredData={faqSchema}>
     <div className="space-y-3">{c.faqs.map(([question, answer]: string[]) => <details key={question} className="group rounded-2xl border border-[#E7E2D9] bg-white p-5 open:border-[#E6B49D]"><summary className="cursor-pointer list-none font-semibold text-[#17212B] marker:hidden">{question}</summary><p className="mt-3 border-t border-[#F0ECE5] pt-3 text-sm leading-7 text-[#596675]">{answer}</p></details>)}</div>
@@ -220,7 +222,8 @@ export function FAQPage() {
 }
 
 function LegalPage({ kind }: { kind: 'terms' | 'privacy' }) {
-  const lang = (useLanguage().language in copy ? useLanguage().language : 'fr') as Lang;
+  const { language } = useLanguage();
+  const lang = (language in copy ? language : 'fr') as Lang;
   const c = copy[lang];
   const title = kind === 'terms' ? c.termsTitle : c.privacyTitle;
   const description = kind === 'terms' ? c.termsDesc : c.privacyDesc;
