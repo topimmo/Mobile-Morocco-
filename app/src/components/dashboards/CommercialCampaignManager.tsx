@@ -18,8 +18,8 @@ type Campaign = {
   end_date: string;
   status: string | null;
   payment_status: string | null;
-  price_amount_mad: number;
-  price_currency: string;
+  fixed_total: number;
+  currency: string;
 };
 
 const proofBucket = 'commercial-ad-payment-proofs';
@@ -76,7 +76,7 @@ export function CommercialCampaignManager({ language }: Props) {
     setLoading(true);
     const { data, error } = await (supabase as any)
       .from('ad_campaigns')
-      .select('id,title,slot,start_date,end_date,status,payment_status,price_amount_mad,price_currency')
+      .select('id,title,slot,start_date,end_date,status,payment_status,fixed_total,currency')
       .eq('advertiser_id', user?.id || '')
       .order('created_at', { ascending: false })
       .limit(50);
