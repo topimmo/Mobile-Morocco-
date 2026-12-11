@@ -38,12 +38,16 @@ type DonorListing = {
   store: { name_fr: string; name_ar: string; phone: string | null; whatsapp: string | null } | null;
 };
 
-const normalizeModel = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const normalizeModel = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
 export function DonorPhonesPage() {
   const { user } = useAuth();
   const [tab, setTab] = useState<'browse' | 'donate' | 'request'>('browse');
   const [listings, setListings] = useState<DonorListing[]>([]);
+  const [filterBrand, setFilterBrand] = useState('');
+  const [filterModel, setFilterModel] = useState('');
+  const [filterPart, setFilterPart] = useState('any');
+  const [filterState, setFilterState] = useState<'working' | 'partial' | 'any'>('working');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [store, setStore] = useState<any>(null);
@@ -81,6 +85,17 @@ export function DonorPhonesPage() {
   }, []);
 
   useEffect(() => { void loadListings(); }, [loadListings]);
+
+  // Exact model matching is intentional: similar variants are not assumed compatible.
+  const filteredListings = listings.filter(item => {
+    const brandMatches = !filterBrand.trim() || normalizeModel(item.brand || '') === normalizeModel(filterBrand);
+    const modelMatches = !filterModel.trim() || normalizeModel(item.model || '') === normalizeModel(filterModel);
+    const partMatches = item.item_parts?.some(part =>
+      (filterPart === 'any' || part.part === filterPart) &&
+      (filterState === 'any' || part.status === filterState)
+    );
+    return brandMatches && modelMatches && !!partMatches;
+  });
   useEffect(() => {
     if (!user?.id) { setStore(null); return; }
     void getStoreByUserId(user.id).then(setStore);
@@ -210,12 +225,22 @@ export function DonorPhonesPage() {
 
         {tab === 'browse' && (
           <section className="space-y-4">
-            <div className="flex items-center justify-between gap-3"><h2 className="text-xl font-semibold">Téléphones donneurs disponibles</h2><span className="text-xs text-muted-foreground">{listings.length} annonces</span></div>
-            {loading ? <div className="py-16 text-center"><Loader2 className="h-7 w-7 animate-spin mx-auto" /></div> : listings.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[#E7E2D9] p-8 text-center"><Smartphone className="h-8 w-8 mx-auto text-muted-foreground mb-3" /><p className="font-medium">Aucun téléphone donneur approuvé pour le moment</p><p className="text-sm text-muted-foreground mt-1">Vous cherchez une pièce ? Déposez une demande pour prévenir les vendeurs compatibles.</p><Button className="mt-4" onClick={() => setTab('request')}>Demander une pièce</Button></div>
+            <div className="space-y-3 rounded-xl border border-[#E7E2D9] bg-white p-4 md:p-5">
+              <div><h2 className="text-lg font-semibold text-[#17212B]">Trouver une pièce compatible</h2><p className="mt-1 text-xs text-muted-foreground">La recherche exige le modèle exact pour éviter de proposer une pièce d’une variante incompatible.</p></div>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="space-y-1"><Label>Marque</Label><Input value={filterBrand} onChange={e => setFilterBrand(e.target.value)} placeholder="Apple, Samsung…" /></div>
+                <div className="space-y-1"><Label>Modèle exact</Label><Input value={filterModel} onChange={e => setFilterModel(e.target.value)} placeholder="iPhone 12 Pro…" /></div>
+                <div className="space-y-1"><Label>Pièce recherchée</Label><select className="h-10 w-full rounded-md border border-[#E7E2D9] bg-background px-3 text-sm" value={filterPart} onChange={e => setFilterPart(e.target.value)}><option value="any">Toutes les pièces</option>{PARTS.map(([key, fr]) => <option key={key} value={key}>{fr}</option>)}</select></div>
+                <div className="space-y-1"><Label>État de la pièce</Label><select className="h-10 w-full rounded-md border border-[#E7E2D9] bg-background px-3 text-sm" value={filterState} onChange={e => setFilterState(e.target.value as 'working' | 'partial' | 'any')}><option value="working">Fonctionnelle uniquement</option><option value="partial">Partiellement endommagée</option><option value="any">Tous les états vérifiés</option></select></div>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs text-muted-foreground">{filteredListings.length} résultat(s) sur {listings.length}</span><div className="flex gap-2"><Button type="button" size="sm" variant="outline" onClick={() => { setFilterBrand(''); setFilterModel(''); setFilterPart('any'); setFilterState('working'); }}>Réinitialiser</Button><Button type="button" size="sm" onClick={() => setTab('request')}>Pièce introuvable ?</Button></div></div>
+            </div>
+            <div className="flex items-center justify-between gap-3"><h2 className="text-xl font-semibold">Téléphones donneurs disponibles</h2><span className="text-xs text-muted-foreground">{filteredListings.length} annonces</span></div>
+            {loading ? <div className="py-16 text-center"><Loader2 className="h-7 w-7 animate-spin mx-auto" /></div> : filteredListings.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-[#E7E2D9] p-8 text-center"><Smartphone className="h-8 w-8 mx-auto text-muted-foreground mb-3" /><p className="font-medium">{listings.length === 0 ? 'Aucun téléphone donneur approuvé pour le moment' : 'Aucune pièce ne correspond exactement à ces critères'}</p><p className="text-sm text-muted-foreground mt-1">{listings.length === 0 ? 'Vous cherchez une pièce ? Déposez une demande.' : 'Vérifiez le modèle exact ou élargissez les critères, ou déposez une demande de pièce.'}</p><Button className="mt-4" onClick={() => setTab('request')}>Demander une pièce</Button></div>
             ) : (
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {listings.map(item => (
+                {filteredListings.map(item => (
                   <article key={item.id} className="overflow-hidden rounded-xl border border-[#E7E2D9] bg-white">
                     <div className="grid grid-cols-2 gap-1 aspect-[16/9] bg-black/20">
                       {(item.item_images || []).slice().sort((a,b) => a.sort_order - b.sort_order).slice(0,4).map((photo,index) => <img key={photo.image_url} src={photo.image_url} alt={item.title_fr} className="h-full w-full object-cover" />)}
