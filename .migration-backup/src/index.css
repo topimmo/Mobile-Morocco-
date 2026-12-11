@@ -427,3 +427,183 @@ img, video, canvas, svg {
     scroll-behavior: auto !important;
   }
 }
+
+
+/* Mobile Morocco unified responsive layer — shared across public, auth and dashboards. */
+:root {
+  --mm-ink: #17212B;
+  --mm-muted: #687482;
+  --mm-paper: #F7F5F0;
+  --mm-line: #E7E2D9;
+  --mm-orange: #D65B2A;
+  --mm-green: #174A3A;
+}
+html, body, #root { width: 100%; min-width: 320px; }
+body { overflow-x: clip; }
+#root { overflow-x: clip; }
+.public-site, .auth-page {
+  color: var(--mm-ink);
+  background: var(--mm-paper);
+  min-width: 0;
+}
+.public-site main, .auth-page main, .public-site section,
+.auth-page section, .public-site .container, .auth-page .container {
+  min-width: 0;
+  max-width: 100%;
+}
+.public-site :where(input,select,textarea), .auth-page :where(input,select,textarea) {
+  min-width: 0;
+  max-width: 100%;
+}
+.public-site :where(button,a), .auth-page :where(button,a) {
+  touch-action: manipulation;
+}
+.public-site img, .auth-page img {
+  max-width: 100%;
+  height: auto;
+}
+.public-site :where(h1,h2,h3,h4), .auth-page :where(h1,h2,h3,h4) {
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.public-site :where(p,li,label), .auth-page :where(p,li,label) {
+  overflow-wrap: anywhere;
+}
+.public-site [class*="grid-cols-"], .auth-page [class*="grid-cols-"] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+}
+.public-site .home-hero [class*="grid-cols-"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.public-site :where(.rounded-xl,.rounded-2xl,.glass-card,[data-slot="card"]) {
+  min-width: 0;
+}
+.public-site :where(.overflow-x-auto,.overflow-x-scroll) {
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+@media (max-width: 1024px) {
+  .public-site .home-hero > .container {
+    grid-template-columns: minmax(0,1fr) !important;
+    gap: 1.5rem !important;
+    padding-block: 2rem !important;
+  }
+  .public-site .home-hero > .container > * {
+    width: 100%;
+    max-width: 44rem;
+    min-width: 0;
+    margin-inline: auto;
+  }
+  .public-site .home-hero h1 {
+    font-size: clamp(2rem, 7vw, 3.5rem) !important;
+    line-height: 1.12 !important;
+  }
+  .public-site header form.hidden.md\\:flex { display: none !important; }
+}
+@media (max-width: 700px) {
+  .public-site header > .container {
+    padding-inline: .75rem;
+  }
+  .public-site header > .container > div {
+    gap: .45rem !important;
+  }
+  .public-site header a[aria-label="Mobile Morocco - Accueil"] {
+    min-width: 0;
+    flex: 1 1 auto;
+    gap: .4rem;
+  }
+  .public-site header a[aria-label="Mobile Morocco - Accueil"] img {
+    width: 2.25rem;
+    height: 2.25rem;
+    flex: 0 0 2.25rem;
+  }
+  .public-site header a[aria-label="Mobile Morocco - Accueil"] span {
+    display: inline !important;
+    font-size: clamp(.75rem, 3.7vw, .95rem);
+    white-space: nowrap;
+  }
+  .public-site header form.hidden.md\\:flex { display: none !important; }
+  .public-site .home-hero > .container {
+    padding-inline: 1rem !important;
+  }
+  .public-site .home-hero h1 {
+    font-size: clamp(1.9rem, 8vw, 2.75rem) !important;
+    line-height: 1.12 !important;
+  }
+  .public-site .home-hero p {
+    font-size: 1rem;
+    line-height: 1.65;
+  }
+  .public-site .home-hero form {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+  .public-site .home-hero form > *, .public-site .home-hero form input,
+  .public-site .home-hero form button {
+    width: 100%;
+    min-width: 0;
+  }
+  .public-site main > section {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+  .public-site main > section .container {
+    width: 100%;
+    max-width: 100%;
+    padding-inline: 1rem;
+  }
+  .public-site main :where(.grid) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .75rem;
+  }
+  .public-site main :where(.grid > *) {
+    min-width: 0;
+  }
+  .public-site :where(.home-hero,.glass-card,[data-slot="card"]) {
+    border-radius: 1rem;
+  }
+  .auth-page .container {
+    padding-inline: 1rem;
+  }
+  .auth-page [data-slot="card"] {
+    width: 100%;
+    max-width: 100%;
+  }
+  .auth-page :where(input,select,textarea,button) {
+    min-height: 2.75rem;
+    font-size: 16px;
+  }
+  .public-site footer .container {
+    padding-inline: 1rem;
+  }
+  .public-site footer .grid {
+    grid-template-columns: repeat(2, minmax(0,1fr));
+  }
+  /* Reserve space for a fixed mobile action/navigation bar when one is present. */
+  .public-site main, .auth-page main {
+    scroll-padding-bottom: 5rem;
+  }
+}
+@media (max-width: 380px) {
+  .public-site header a[aria-label="Mobile Morocco - Accueil"] span {
+    font-size: .72rem;
+  }
+  .public-site header > .container > div { gap: .25rem !important; }
+  .public-site main :where(.grid) {
+    grid-template-columns: minmax(0,1fr);
+  }
+  .public-site .home-hero [class*="grid-cols-"] {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,*::before,*::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
