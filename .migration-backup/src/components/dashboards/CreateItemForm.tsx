@@ -77,7 +77,7 @@ export function CreateItemForm({ language, onCreated }: Props) {
         model: form.model.trim() || null,
         details: {
           ...details,
-          partCategory: details.partCategory === '__other__' ? details.customPart.trim() : details.partCategory,
+          partCategory: details.partCategory === 'other' ? details.customPart.trim() : details.partCategory,
         },
         phone: form.phone.trim() || null,
         whatsapp: form.whatsapp.trim() || null,
