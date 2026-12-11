@@ -8,8 +8,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Eye, EyeOff, Mail, Lock, ArrowLeft, Loader as Loader2 } from 'lucide-react';
 import { SEO } from '@/components/SEO';
-import Navigation from '@/components/Navigation';
-import Footer from '@/components/Footer';
+import { PublicLayout } from '@/components/layout';
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -72,8 +71,8 @@ export function LoginPage() {
         description="Connectez-vous à votre compte Mobile Morocco"
         noindex
       />
-      <div className="auth-page min-h-screen bg-[#F7F5F0] text-[#17212B]">
-        <Navigation />
+      <PublicLayout>
+        <div className="auth-page min-h-screen bg-[#F7F5F0] text-[#17212B]">
         <div className="container mx-auto px-4 py-12">
           <div className="max-w-md mx-auto">
             <Button
@@ -188,8 +187,7 @@ export function LoginPage() {
             </Card>
           </div>
         </div>
-        <Footer />
-      </div>
+      </PublicLayout>
     </>
   );
 }
