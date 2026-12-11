@@ -157,6 +157,13 @@ export function ProductPage() {
         addSpec('Capacité stockage', storedComputerDetails.storage_gb, 'GB');
         addSpec('Carte graphique', storedComputerDetails.gpu);
         addSpec('Écran', storedComputerDetails.screen_size);
+        addSpec('Résolution écran', storedComputerDetails.screen_resolution);
+        addSpec('Fréquence écran', storedComputerDetails.refresh_rate_hz, 'Hz');
+        addSpec('Batterie', storedComputerDetails.battery_capacity_wh, 'Wh');
+        addSpec('Santé batterie', storedComputerDetails.battery_health, '%');
+        addSpec('Poids', storedComputerDetails.weight_kg, 'kg');
+        addSpec('Ports', storedComputerDetails.ports);
+        addSpec('Clavier', storedComputerDetails.keyboard_layout);
         addSpec('Système', storedComputerDetails.os);
         addSpec('Garantie', storedComputerDetails.warranty);
         addSpec('Durée garantie', storedComputerDetails.warranty_months, 'mois');
