@@ -25,7 +25,8 @@ export interface StoreWithRelations extends Store {
   services_count?: number;
 }
 
-export interface ItemWithRelations extends Item {
+export interface ItemWithRelations extends Omit<Item, 'details'> {
+  details?: Item['details'];
   images?: ItemImage[];
   store?: Store | null;
   city?: City | null;
