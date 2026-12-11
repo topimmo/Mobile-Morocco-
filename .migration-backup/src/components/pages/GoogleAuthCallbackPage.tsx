@@ -26,6 +26,7 @@ export function GoogleAuthCallbackPage() {
             throw new Error('Type de compte invalide. Recommencez l’inscription.');
           }
 
+          const selectedUserType = userType as typeof allowedTypes[number];
           const profile = {
             full_name: typeof parsed.full_name === 'string' ? parsed.full_name.slice(0, 120) : user.user_metadata?.full_name ?? '',
             display_name: typeof parsed.full_name === 'string' ? parsed.full_name.slice(0, 120) : user.user_metadata?.full_name ?? '',
@@ -34,7 +35,7 @@ export function GoogleAuthCallbackPage() {
             city: typeof parsed.city === 'string' ? parsed.city.slice(0, 80) : null,
             whatsapp: typeof parsed.whatsapp === 'string' ? parsed.whatsapp.slice(0, 30) : null,
             description: typeof parsed.description === 'string' ? parsed.description.slice(0, 1000) : null,
-            user_type: userType,
+            user_type: selectedUserType,
           };
 
           const { error: profileError } = await supabase
