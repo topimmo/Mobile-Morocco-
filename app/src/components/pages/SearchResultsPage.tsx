@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Search, X, Phone, MessageCircle, RefreshCw, Wrench } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -27,7 +27,8 @@ const suggestedSearches = ['Gaming', 'PlayStation 5', 'Xbox', 'Nintendo Switch',
 
 export function SearchResultsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const query = searchParams.get('q') || '';
+  const location = useLocation();
+  const query = searchParams.get('q') || (location.pathname === '/gaming' ? 'gaming' : '');
   const [searchQuery, setSearchQuery] = useState(query);
   const [items, setItems] = useState<ListingCardData[]>([]);
   const [services, setServices] = useState<ServiceResult[]>([]);
@@ -51,10 +52,10 @@ export function SearchResultsPage() {
       if (/^(gaming|jeux? video|jeux? vidéos?)$/i.test(safeQuery)) {
         // Gaming is a cross-category discovery page: consoles, PC components,
         // games, peripherals and repair services share existing catalogue types.
-        const gamingTerms = ['gaming', 'PlayStation', 'PS5', 'PS4', 'Xbox', 'Nintendo', 'Switch', 'console', 'manette', 'joystick', 'carte graphique', 'GeForce', 'Radeon', 'RTX', 'gaming PC', 'gamer', 'jeu vidéo', 'jeux vidéo', 'casque gaming', 'clavier gaming'];
+        const gamingTerms = ['gaming', 'PlayStation', 'PS5', 'PS4', 'Xbox', 'Nintendo', 'Switch', 'console', 'manette', 'joystick', 'carte graphique', 'GeForce', 'Radeon', 'RTX', 'gaming PC', 'gamer', 'jeu vidéo', 'jeux vidéo', 'casque gaming', 'clavier gaming', 'بلايستيشن', 'بلاي ستيشن', 'إكس بوكس', 'نينتندو', 'ألعاب إلكترونية', 'ألعاب الفيديو', 'يد تحكم', 'كارت شاشة'];
         const itemFields = ['title_fr', 'title_ar', 'description_fr', 'description_ar', 'brand', 'model'];
         itemQuery = itemQuery.or(gamingTerms.flatMap(term => itemFields.map(field => `${field}.ilike.%${term}%`)).join(','));
-        const serviceTerms = ['gaming', 'PlayStation', 'PS5', 'PS4', 'Xbox', 'Nintendo', 'console', 'manette'];
+        const serviceTerms = ['gaming', 'PlayStation', 'PS5', 'PS4', 'Xbox', 'Nintendo', 'console', 'manette', 'بلايستيشن', 'إكس بوكس', 'نينتندو', 'صيانة أجهزة الألعاب'];
         const serviceFields = ['service_name_fr', 'service_name_ar', 'description_fr', 'description_ar'];
         serviceQuery = serviceQuery.or(serviceTerms.flatMap(term => serviceFields.map(field => `${field}.ilike.%${term}%`)).join(','));
       } else if (safeQuery) {
