@@ -7,7 +7,7 @@
       "destination": "/api/sitemap"
     },
     {
-      "source": "/((?!assets/|_vercel/|.*\\\\..*).*)",
+      "source": "/((?!assets/|_vercel/|.*\\..*).*)",
       "destination": "/index.html"
     }
   ],
