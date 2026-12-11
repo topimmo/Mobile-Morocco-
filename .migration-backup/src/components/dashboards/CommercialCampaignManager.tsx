@@ -53,6 +53,10 @@ export function CommercialCampaignManager({ language }: Props) {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [inventory, setInventory] = useState<SellableInventory[]>([]);
   const [pricingPackages, setPricingPackages] = useState<{ slot: string; duration_days: number; price_mad: number; name_ar: string; name_fr: string }[]>([]);
+  const [paymentInstructions, setPaymentInstructions] = useState<{ bank_name: string; beneficiary_name: string; rib: string; iban: string | null; instructions_ar: string | null; instructions_fr: string | null } | null>(null);
+  const [proofFiles, setProofFiles] = useState<Record<string, File>>({});
+  const [paymentReferences, setPaymentReferences] = useState<Record<string, string>>({});
+  const [proofSavingId, setProofSavingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -97,6 +101,20 @@ export function CommercialCampaignManager({ language }: Props) {
         return;
       }
       setPricingPackages((packageResult.data || []) as typeof pricingPackages);
+      const needsPaymentInstructions = ((data || []) as Campaign[]).some(campaign => campaign.status === 'preapproved' && campaign.payment_status === 'pending');
+      if (needsPaymentInstructions) {
+        const instructionResult = await (supabase as any).from('commercial_ad_payment_instructions')
+          .select('bank_name,beneficiary_name,rib,iban,instructions_ar,instructions_fr')
+          .eq('id', true).eq('is_enabled', true).maybeSingle();
+        if (instructionResult.error) {
+          console.error('Commercial payment instructions load failed:', instructionResult.error);
+          setPaymentInstructions(null);
+        } else {
+          setPaymentInstructions(instructionResult.data);
+        }
+      } else {
+        setPaymentInstructions(null);
+      }
       const inventoryResult = await (supabase as any)
         .from('banner_slots')
         .select('page,slot')
@@ -191,10 +209,45 @@ export function CommercialCampaignManager({ language }: Props) {
     }
   };
 
+  const submitPaymentProof = async (campaign: Campaign) => {
+    const file = proofFiles[campaign.id];
+    if (!user?.id || campaign.status !== 'preapproved' || campaign.payment_status !== 'pending' || !paymentInstructions) return;
+    if (!file || !['image/jpeg', 'image/png', 'image/webp', 'application/pdf'].includes(file.type) || file.size > 10 * 1024 * 1024) {
+      toast({ title: ar ? 'اختر إثباتاً بصيغة JPG أو PNG أو WebP أو PDF وبحجم لا يتجاوز 10 ميغابايت.' : 'Choisissez une preuve JPG, PNG, WebP ou PDF de 10 Mo maximum.', variant: 'destructive' });
+      return;
+    }
+    setProofSavingId(campaign.id);
+    const extension = file.type === 'application/pdf' ? 'pdf' : file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+    const proofPath = `${user.id}/${campaign.id}/proof.${extension}`;
+    try {
+      const { error: uploadError } = await supabase.storage.from(proofBucket).upload(proofPath, file, { contentType: file.type, cacheControl: '3600', upsert: false });
+      if (uploadError) throw uploadError;
+      const { error } = await (supabase as any).rpc('submit_commercial_ad_payment_proof', {
+        p_campaign_id: campaign.id,
+        p_payment_method: 'bank_transfer',
+        p_payment_reference: paymentReferences[campaign.id]?.trim() || null,
+        p_payment_proof_path: proofPath,
+      });
+      if (error) {
+        await supabase.storage.from(proofBucket).remove([proofPath]);
+        throw error;
+      }
+      toast({ title: ar ? 'تم إرسال إثبات التحويل للمراجعة.' : 'Preuve de virement envoyée pour vérification.' });
+      setProofFiles(current => { const next = { ...current }; delete next[campaign.id]; return next; });
+      await load();
+    } catch (error) {
+      console.error('Commercial payment proof submission failed:', error);
+      toast({ title: ar ? 'تعذر إرسال إثبات التحويل' : 'Envoi de la preuve impossible', description: error instanceof Error ? error.message : undefined, variant: 'destructive' });
+    } finally {
+      setProofSavingId(null);
+    }
+  };
+
   const label = (value: string | null) => {
     const labels: Record<string, { ar: string; fr: string }> = {
       pending: { ar: 'قيد المراجعة', fr: 'En attente' },
       pending_review: { ar: 'بانتظار الموافقة الأولية', fr: 'En attente de prévalidation' },
+      preapproved: { ar: 'مقبولة مبدئياً - بانتظار التحويل', fr: 'Prévalidée – paiement attendu' },
       preapproved: { ar: 'مقبولة مبدئياً - بانتظار التحويل', fr: 'Prévalidée – paiement attendu' },
       submitted: { ar: 'تم الإرسال', fr: 'Soumise' },
       active: { ar: 'نشطة', fr: 'Active' },
@@ -250,7 +303,7 @@ export function CommercialCampaignManager({ language }: Props) {
 
       {loading ? <p className="py-8 text-center text-muted-foreground">{ar ? 'جارٍ تحميل الحملات...' : 'Chargement...'}</p>
         : campaigns.length === 0 ? <div className="rounded-xl border border-dashed p-10 text-center text-muted-foreground"><Megaphone className="h-8 w-8 mx-auto mb-3" />{ar ? 'لم ترسل أي حملة تجارية بعد.' : 'Vous n’avez pas encore soumis de campagne commerciale.'}</div>
-        : <div className="grid md:grid-cols-2 gap-4">{campaigns.map(campaign => <article key={campaign.id} className="rounded-xl border bg-card p-4 space-y-2"><div className="flex items-start justify-between gap-3"><h3 className="font-semibold">{campaign.title}</h3><span className="text-xs rounded-full bg-muted px-2 py-1">{label(campaign.status)}</span></div><p className="text-sm text-muted-foreground">{campaign.slot} · {new Date(campaign.start_date).toLocaleDateString(ar ? 'ar-MA' : 'fr-FR')} – {new Date(campaign.end_date).toLocaleDateString(ar ? 'ar-MA' : 'fr-FR')}</p><div className="flex items-center justify-between text-sm"><span>{ar ? 'الدفع:' : 'Paiement :'} {label(campaign.payment_status)}</span><strong>{campaign.fixed_total} {campaign.currency || 'MAD'}</strong></div><div className="text-xs text-muted-foreground flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" />{ar ? 'يتم النشر بعد استكمال جميع الموافقات.' : 'Publication après toutes les validations.'}</div></article>)}</div>}
+        : <div className="grid md:grid-cols-2 gap-4">{campaigns.map(campaign => <article key={campaign.id} className="rounded-xl border bg-card p-4 space-y-2"><div className="flex items-start justify-between gap-3"><h3 className="font-semibold">{campaign.title}</h3><span className="text-xs rounded-full bg-muted px-2 py-1">{label(campaign.status)}</span></div><p className="text-sm text-muted-foreground">{campaign.slot} · {new Date(campaign.start_date).toLocaleDateString(ar ? 'ar-MA' : 'fr-FR')} – {new Date(campaign.end_date).toLocaleDateString(ar ? 'ar-MA' : 'fr-FR')}</p><div className="flex items-center justify-between text-sm"><span>{ar ? 'الدفع:' : 'Paiement :'} {label(campaign.payment_status)}</span><strong>{Number(campaign.fixed_total || 0).toLocaleString(ar ? 'ar-MA' : 'fr-FR')} {campaign.currency || 'MAD'}</strong></div>{campaign.status === 'preapproved' && campaign.payment_status === 'pending' && <div className="rounded-lg border p-3 space-y-3"><h4 className="font-medium">{ar ? 'تمت الموافقة الأولية — إتمام التحويل البنكي' : 'Prévalidation accordée — effectuer le virement'}</h4>{paymentInstructions ? <><div className="text-sm space-y-1"><p><strong>{ar ? 'البنك:' : 'Banque :'} </strong>{paymentInstructions.bank_name}</p><p><strong>{ar ? 'المستفيد:' : 'Bénéficiaire :'} </strong>{paymentInstructions.beneficiary_name}</p><p><strong>RIB : </strong><span dir="ltr">{paymentInstructions.rib}</span></p>{paymentInstructions.iban && <p><strong>IBAN : </strong><span dir="ltr">{paymentInstructions.iban}</span></p>}{(ar ? paymentInstructions.instructions_ar : paymentInstructions.instructions_fr) && <p className="text-muted-foreground">{ar ? paymentInstructions.instructions_ar : paymentInstructions.instructions_fr}</p>}</div><div className="space-y-2"><Label>{ar ? 'مرجع التحويل (اختياري)' : 'Référence du virement (facultatif)'}</Label><Input maxLength={100} value={paymentReferences[campaign.id] || ''} onChange={e => setPaymentReferences(current => ({ ...current, [campaign.id]: e.target.value }))} /><Label>{ar ? 'إثبات التحويل (JPG / PNG / WebP / PDF، 10MB)' : 'Preuve de virement (JPG / PNG / WebP / PDF, 10 Mo)'}</Label><Input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={e => { const file = e.target.files?.[0]; if (file) setProofFiles(current => ({ ...current, [campaign.id]: file })); }} /><Button type="button" disabled={!proofFiles[campaign.id] || proofSavingId === campaign.id} onClick={() => void submitPaymentProof(campaign)}>{proofSavingId === campaign.id ? (ar ? 'جارٍ الإرسال...' : 'Envoi...') : (ar ? 'إرسال إثبات التحويل' : 'Envoyer la preuve')}</Button></div></> : <p className="text-sm text-amber-700">{ar ? 'بيانات التحويل البنكي غير مهيأة من الإدارة بعد. سيتم إتاحة رفع الإثبات عند إضافتها.' : 'Les coordonnées bancaires ne sont pas encore configurées par l’administration. Le dépôt de preuve sera disponible dès leur ajout.'}</p>}</div>}{campaign.status !== 'active' && <div className="text-xs text-muted-foreground flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" />{ar ? 'لن يتم النشر قبل اكتمال الموافقات والتحقق اليدوي.' : 'La campagne ne sera publiée qu’après toutes les validations manuelles.'}</div>}</article>)}</div>}
     </section>
   );
 }
