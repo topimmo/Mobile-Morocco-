@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   Search, ChevronRight, Star, MapPin, Wrench, Store,
-  Smartphone, Settings, Package, Monitor, Cpu, HardDrive,
+  Smartphone, Settings, Package, Monitor, Cpu, HardDrive, Gamepad2,
   ArrowRight, Shield, Clock, MessageCircle, Zap
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,7 @@ const categories = [
   { name: 'Smartphones', icon: Smartphone, path: '/phones', color: 'from-blue-500/20 to-blue-600/10', itemType: 'phone' },
   { name: 'Pièces Téléphones', icon: Settings, path: '/phone-parts', color: 'from-purple-500/20 to-purple-600/10', itemType: 'spare_part' },
   { name: 'Ordinateurs', icon: Monitor, path: '/computers', color: 'from-green-500/20 to-green-600/10', itemType: 'computer' },
+  { name: 'Gaming & jeux vidéo', icon: Gamepad2, path: '/search?q=gaming', color: 'from-violet-500/20 to-violet-600/10', itemType: 'gaming', featuredOnly: true },
   { name: 'Pièces Ordinateurs', icon: Cpu, path: '/computer-parts', color: 'from-cyan-500/20 to-cyan-600/10', itemType: 'computer_part' },
   { name: 'Accessoires et équipements', icon: HardDrive, path: '/equipment', color: 'from-orange-500/20 to-orange-600/10', itemType: 'equipment' },
   { name: 'Réparation', icon: Wrench, path: '/repair/phones', color: 'from-red-500/20 to-red-600/10', itemType: 'service' },
@@ -225,7 +226,7 @@ export function HomePage() {
                     <category.icon className="h-5 w-5 md:h-6 md:w-6 text-[#17212B] group-hover:text-[#E67E22] transition-colors" />
                   </div>
                   <h3 className="font-grotesk font-semibold text-[#17212B] text-xs md:text-sm group-hover:text-[#E67E22] transition-colors">{category.name}</h3>
-                  <p className="font-mono-jet text-[10px] md:text-xs text-[#71808D] mt-1">{(categoryCounts[category.path] || 0).toLocaleString('fr-MA')} annonces</p>
+                  <p className="font-mono-jet text-[10px] md:text-xs text-[#71808D] mt-1">{category.featuredOnly ? 'Consoles · PC · Jeux · Accessoires' : `${(categoryCounts[category.path] || 0).toLocaleString('fr-MA')} annonces`}</p>
                 </div>
               </Link>
             </motion.div>
