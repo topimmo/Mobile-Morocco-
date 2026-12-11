@@ -90,12 +90,6 @@ CREATE POLICY subscription_requests_owner_insert
     )
   );
 
-DROP POLICY IF EXISTS subscription_requests_owner_cancel ON public.subscription_requests;
-CREATE POLICY subscription_requests_owner_cancel
-  ON public.subscription_requests FOR UPDATE TO authenticated
-  USING (auth.uid() = user_id AND status = 'pending')
-  WITH CHECK (auth.uid() = user_id AND status = 'cancelled');
-
 DROP POLICY IF EXISTS subscription_requests_admin_all ON public.subscription_requests;
 CREATE POLICY subscription_requests_admin_all
   ON public.subscription_requests FOR ALL TO authenticated
@@ -103,7 +97,7 @@ CREATE POLICY subscription_requests_admin_all
   WITH CHECK (public.is_admin());
 
 GRANT SELECT ON public.subscription_plans TO anon, authenticated;
-GRANT SELECT, INSERT, UPDATE ON public.subscription_requests TO authenticated;
+GRANT SELECT, INSERT ON public.subscription_requests TO authenticated;
 REVOKE ALL ON public.subscription_requests FROM anon;
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_subscription_requests_one_pending_per_owner
