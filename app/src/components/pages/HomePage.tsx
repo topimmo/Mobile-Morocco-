@@ -19,7 +19,7 @@ const categories = [
   { name: 'Smartphones', icon: Smartphone, path: '/phones', color: 'from-blue-500/20 to-blue-600/10', itemType: 'phone' },
   { name: 'Pièces Téléphones', icon: Settings, path: '/phone-parts', color: 'from-purple-500/20 to-purple-600/10', itemType: 'spare_part' },
   { name: 'Ordinateurs', icon: Monitor, path: '/computers', color: 'from-green-500/20 to-green-600/10', itemType: 'computer' },
-  { name: 'Gaming & jeux vidéo', icon: Gamepad2, path: '/search?q=gaming', color: 'from-violet-500/20 to-violet-600/10', itemType: 'gaming', featuredOnly: true },
+  { name: 'Gaming & jeux vidéo', icon: Gamepad2, path: '/gaming', color: 'from-violet-500/20 to-violet-600/10', itemType: 'gaming', featuredOnly: true },
   { name: 'Pièces Ordinateurs', icon: Cpu, path: '/computer-parts', color: 'from-cyan-500/20 to-cyan-600/10', itemType: 'computer_part' },
   { name: 'Accessoires et équipements', icon: HardDrive, path: '/equipment', color: 'from-orange-500/20 to-orange-600/10', itemType: 'equipment' },
   { name: 'Réparation', icon: Wrench, path: '/repair/phones', color: 'from-red-500/20 to-red-600/10', itemType: 'service' },
