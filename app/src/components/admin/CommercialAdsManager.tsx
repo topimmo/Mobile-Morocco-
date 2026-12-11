@@ -22,9 +22,8 @@ type Campaign = {
   start_date: string;
   end_date: string;
   duration_days: number;
-  price_amount_mad: number;
-  price_currency: string;
-  package_id: string | null;
+  fixed_total: number;
+  currency: string;
 };
 type InventorySlot = {
   id: string;
@@ -44,11 +43,10 @@ type Booking = {
   start_date: string;
   end_date: string;
   status: string;
-  price_amount_mad: number;
-  price_currency: string;
+
 };
 
-const campaignColumns = 'id,advertiser_id,title,description,slot,target_url,banner_desktop_url,banner_mobile_url,payment_status,payment_proof_url,status,start_date,end_date,duration_days,price_amount_mad,price_currency,package_id';
+const campaignColumns = 'id,advertiser_id,title,description,slot,target_url,banner_desktop_url,banner_mobile_url,payment_status,payment_proof_url,status,start_date,end_date,duration_days,fixed_total,currency';
 
 export function CommercialAdsManager({ language }: Props) {
   const ar = language === 'ar';
@@ -132,7 +130,7 @@ export function CommercialAdsManager({ language }: Props) {
     }
 
     const bookingResult = await db.from('ad_bookings')
-      .select('id,campaign_id,page,slot,start_date,end_date,status,price_amount_mad,price_currency')
+      .select('id,campaign_id,page,slot,start_date,end_date,status')
       .order('created_at', { ascending: false })
       .limit(200);
     if (bookingResult.error) {
@@ -314,7 +312,7 @@ export function CommercialAdsManager({ language }: Props) {
               <h3 className="font-semibold">{campaign.title}</h3>
               <p className="text-xs text-muted-foreground">{booking?.page || '—'} / {campaign.slot} · {date(campaign.start_date)} – {date(campaign.end_date)}</p>
               <p className="text-xs text-muted-foreground">{ar ? 'الحملة:' : 'Campagne :'} {status(campaign.status)} · {ar ? 'الدفع:' : 'Paiement :'} {status(campaign.payment_status)}</p>
-              <p className="text-sm font-semibold">{Number(campaign.price_amount_mad || 0).toLocaleString(ar ? 'ar-MA' : 'fr-FR')} {campaign.price_currency || 'MAD'}</p>
+              <p className="text-sm font-semibold">{Number(campaign.fixed_total || 0).toLocaleString(ar ? 'ar-MA' : 'fr-FR')} {campaign.currency || 'MAD'}</p>
               {campaign.description && <p className="text-sm text-muted-foreground">{campaign.description}</p>}
             </div>
             <div className="flex flex-wrap gap-2">
