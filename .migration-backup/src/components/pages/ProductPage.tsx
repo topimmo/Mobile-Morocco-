@@ -92,11 +92,14 @@ export function ProductPage() {
         return;
       }
 
-      const select = 'id,item_type,title_ar,title_fr,price,currency,condition,description_ar,description_fr,brand,model,created_at,view_count,neighborhood_custom,phone,whatsapp,images:item_images(image_url,sort_order),store:stores(id,user_id,name_ar,name_fr,store_type,phone,whatsapp,address_ar,address_fr,status,rating_avg,rating_count,created_at),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)';
+      const select = 'id,item_type,title_ar,title_fr,price,currency,condition,description_ar,description_fr,brand,model,phone_details,computer_details,details,created_at,view_count,neighborhood_custom,phone,whatsapp,images:item_images(image_url,sort_order),store:stores(id,user_id,name_ar,name_fr,store_type,phone,whatsapp,address_ar,address_fr,status,rating_avg,rating_count,created_at),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)';
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
+      // Generated client types lag behind the live JSONB columns; keep the query
+      // typed at the boundary and normalize the JSON fields below.
+      const itemsTable = (supabase as any).from('items');
       const result = isUuid
-        ? await supabase.from('items').select(select).eq('id', id).eq('status', 'approved').maybeSingle()
-        : await supabase.from('items').select(select).eq('slug', id).eq('status', 'approved').maybeSingle();
+        ? await itemsTable.select(select).eq('id', id).eq('status', 'approved').maybeSingle()
+        : await itemsTable.select(select).eq('slug', id).eq('status', 'approved').maybeSingle();
 
       if (!active) return;
       if (result.error || !result.data) {
@@ -108,7 +111,11 @@ export function ProductPage() {
         return;
       }
 
-      const item = result.data;
+      const item = result.data as typeof result.data & {
+        phone_details?: Record<string, unknown> | null;
+        computer_details?: Record<string, unknown> | null;
+        details?: Record<string, unknown> | null;
+      };
       const store = item.store;
       void supabase.rpc('increment_item_counter', { p_item_id: item.id, p_counter_type: 'view' });
       const location = [item.city?.name_fr, item.neighborhood?.name || item.neighborhood_custom].filter(Boolean).join(' · ') || store?.address_fr || 'Maroc';
@@ -119,8 +126,41 @@ export function ProductPage() {
         { label: 'Catégorie', value: item.item_type },
         { label: 'État', value: mapCondition(item.condition) },
         ...(item.city?.name_fr ? [{ label: 'Ville', value: item.city.name_fr }] : []),
-    ...((item.neighborhood?.name || item.neighborhood_custom) ? [{ label: 'Quartier', value: item.neighborhood?.name || item.neighborhood_custom }] : []),
+        ...((item.neighborhood?.name || item.neighborhood_custom) ? [{ label: 'Quartier', value: item.neighborhood?.name || item.neighborhood_custom }] : []),
       ];
+      const addSpec = (label: string, value: unknown, suffix = '') => {
+        if (value === null || value === undefined || value === '') return;
+        const formatted = Array.isArray(value) ? value.filter(Boolean).join(', ') : typeof value === 'boolean' ? (value ? 'Oui' : 'Non') : String(value);
+        if (formatted) specs.push({ label, value: suffix && typeof value !== 'boolean' ? `${formatted} ${suffix}` : formatted });
+      };
+      const storedPhoneDetails = item.phone_details && Object.keys(item.phone_details).length
+        ? item.phone_details
+        : (item.details?.phone as Record<string, unknown> | undefined) || {};
+      const storedComputerDetails = item.computer_details && Object.keys(item.computer_details).length
+        ? item.computer_details
+        : (item.details?.computer as Record<string, unknown> | undefined) || {};
+
+      if (item.item_type === 'phone') {
+        addSpec('Couleur', storedPhoneDetails.color);
+        addSpec('Stockage', storedPhoneDetails.storage);
+        addSpec('RAM', storedPhoneDetails.ram);
+        addSpec('Santé batterie', storedPhoneDetails.battery_health, typeof storedPhoneDetails.battery_health === 'number' ? '%' : '');
+        addSpec('Capacité batterie', storedPhoneDetails.battery_capacity_mah, 'mAh');
+        addSpec('Garantie', storedPhoneDetails.warranty);
+        addSpec('Accessoires', storedPhoneDetails.accessories);
+        addSpec('Type SIM', storedPhoneDetails.sim_type);
+        addSpec('Réseau', storedPhoneDetails.network);
+      } else if (item.item_type === 'computer') {
+        addSpec('Processeur', storedComputerDetails.processor);
+        addSpec('RAM', storedComputerDetails.ram_gb, 'GB');
+        addSpec('Type de stockage', storedComputerDetails.storage_type);
+        addSpec('Capacité stockage', storedComputerDetails.storage_gb, 'GB');
+        addSpec('Carte graphique', storedComputerDetails.gpu);
+        addSpec('Écran', storedComputerDetails.screen_size);
+        addSpec('Système', storedComputerDetails.os);
+        addSpec('Garantie', storedComputerDetails.warranty);
+        addSpec('Durée garantie', storedComputerDetails.warranty_months, 'mois');
+      }
       setListing({
         id: item.id,
         itemType: item.item_type,

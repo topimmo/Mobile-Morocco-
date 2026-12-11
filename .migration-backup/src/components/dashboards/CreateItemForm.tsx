@@ -30,6 +30,8 @@ export function CreateItemForm({ language, onCreated }: Props) {
     title_ar: '', title_fr: '', description_ar: '', description_fr: '',
     item_type: 'phone', condition: 'used', price: '', brand: '', model: '',
     phone: '', whatsapp: '',
+    phone_color: '', phone_storage: '', phone_ram: '', phone_battery_health: '', phone_battery_capacity_mah: '', phone_warranty: '', phone_accessories: '', phone_sim_type: '', phone_network: '',
+    computer_processor: '', computer_ram_gb: '', computer_storage_type: 'SSD', computer_storage_gb: '', computer_gpu: '', computer_screen_size: '', computer_os: '', computer_warranty: '', computer_warranty_months: '',
   });
 
   const loadStore = useCallback(async () => {
@@ -45,6 +47,30 @@ export function CreateItemForm({ language, onCreated }: Props) {
   useEffect(() => { void loadStore(); }, [loadStore]);
 
   const update = (key: keyof typeof form, value: string) => setForm(current => ({ ...current, [key]: value }));
+
+  const buildPhoneDetails = () => form.item_type === 'phone' ? {
+    ...(form.phone_color.trim() && { color: form.phone_color.trim() }),
+    ...(form.phone_storage.trim() && { storage: form.phone_storage.trim() }),
+    ...(form.phone_ram.trim() && { ram: form.phone_ram.trim() }),
+    ...(form.phone_battery_health.trim() && { battery_health: Number(form.phone_battery_health) }),
+    ...(form.phone_battery_capacity_mah.trim() && { battery_capacity_mah: Number(form.phone_battery_capacity_mah) }),
+    ...(form.phone_warranty && { warranty: form.phone_warranty === 'yes' }),
+    ...(form.phone_accessories.trim() && { accessories: form.phone_accessories.split(',').map(value => value.trim()).filter(Boolean) }),
+    ...(form.phone_sim_type.trim() && { sim_type: form.phone_sim_type.trim() }),
+    ...(form.phone_network.trim() && { network: form.phone_network.trim() }),
+  } : {};
+
+  const buildComputerDetails = () => form.item_type === 'computer' ? {
+    ...(form.computer_processor.trim() && { processor: form.computer_processor.trim() }),
+    ...(form.computer_ram_gb.trim() && { ram_gb: Number(form.computer_ram_gb) }),
+    ...(form.computer_storage_type && { storage_type: form.computer_storage_type }),
+    ...(form.computer_storage_gb.trim() && { storage_gb: Number(form.computer_storage_gb) }),
+    ...(form.computer_gpu.trim() && { gpu: form.computer_gpu.trim() }),
+    ...(form.computer_screen_size.trim() && { screen_size: form.computer_screen_size.trim() }),
+    ...(form.computer_os.trim() && { os: form.computer_os.trim() }),
+    ...(form.computer_warranty && { warranty: form.computer_warranty === 'yes' }),
+    ...(form.computer_warranty_months.trim() && { warranty_months: Number(form.computer_warranty_months) }),
+  } : {};
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -78,7 +104,10 @@ export function CreateItemForm({ language, onCreated }: Props) {
         whatsapp: form.whatsapp.trim() || null,
         status: 'pending',
         is_demo: false,
-      });
+        phone_details: buildPhoneDetails(),
+        computer_details: form.item_type === 'computer' ? buildComputerDetails() : null,
+        details: { ...(form.item_type === 'phone' ? { phone: buildPhoneDetails() } : {}), ...(form.item_type === 'computer' ? { computer: buildComputerDetails() } : {}) },
+      } as Parameters<typeof createItem>[0] & { phone_details: Record<string, unknown>; computer_details: Record<string, unknown> | null; details: Record<string, unknown> });
       if (!item) throw new Error('ITEM_CREATE_FAILED');
 
       let imageWarning = '';
@@ -107,7 +136,7 @@ export function CreateItemForm({ language, onCreated }: Props) {
         title: ar ? 'تم إرسال المنتج للمراجعة' : 'Produit envoyé pour validation',
         description: imageWarning || (ar ? 'سيظهر للزوار بعد موافقة الإدارة.' : 'Il sera visible après validation par l’administration.'),
       });
-      setForm({ title_ar: '', title_fr: '', description_ar: '', description_fr: '', item_type: 'phone', condition: 'used', price: '', brand: '', model: '', phone: '', whatsapp: '' });
+      setForm({ title_ar: '', title_fr: '', description_ar: '', description_fr: '', item_type: 'phone', condition: 'used', price: '', brand: '', model: '', phone: '', whatsapp: '', phone_color: '', phone_storage: '', phone_ram: '', phone_battery_health: '', phone_battery_capacity_mah: '', phone_warranty: '', phone_accessories: '', phone_sim_type: '', phone_network: '', computer_processor: '', computer_ram_gb: '', computer_storage_type: 'SSD', computer_storage_gb: '', computer_gpu: '', computer_screen_size: '', computer_os: '', computer_warranty: '', computer_warranty_months: '' });
       setImageFiles([]);
       setOpen(false);
       onCreated?.();
@@ -137,6 +166,28 @@ export function CreateItemForm({ language, onCreated }: Props) {
           <div className="space-y-2"><Label>{ar ? 'السعر بالدرهم' : 'Prix en MAD'}</Label><Input type="number" min="0" step="0.01" value={form.price} onChange={e => update('price', e.target.value)} /></div>
           <div className="space-y-2"><Label>{ar ? 'العلامة التجارية' : 'Marque'}</Label><Input value={form.brand} onChange={e => update('brand', e.target.value)} /></div>
           <div className="space-y-2"><Label>{ar ? 'الموديل' : 'Modèle'}</Label><Input value={form.model} onChange={e => update('model', e.target.value)} /></div>
+          {form.item_type === 'phone' && <div className="md:col-span-2 rounded-xl border p-4 space-y-3"><h3 className="font-semibold">{ar ? 'المواصفات التقنية للهاتف' : 'Caractéristiques techniques du téléphone'}</h3><div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="space-y-1"><Label>{ar ? 'اللون' : 'Couleur'}</Label><Input value={form.phone_color} onChange={e => update('phone_color', e.target.value)} /></div>
+            <div className="space-y-1"><Label>{ar ? 'سعة التخزين' : 'Stockage'}</Label><Input placeholder="128 GB" value={form.phone_storage} onChange={e => update('phone_storage', e.target.value)} /></div>
+            <div className="space-y-1"><Label>RAM</Label><Input placeholder="8 GB" value={form.phone_ram} onChange={e => update('phone_ram', e.target.value)} /></div>
+            <div className="space-y-1"><Label>{ar ? 'صحة البطارية (%)' : 'Santé batterie (%)'}</Label><Input type="number" min="0" max="100" value={form.phone_battery_health} onChange={e => update('phone_battery_health', e.target.value)} /></div>
+            <div className="space-y-1"><Label>{ar ? 'سعة البطارية (mAh)' : 'Capacité batterie (mAh)'}</Label><Input type="number" min="1" max="30000" value={form.phone_battery_capacity_mah} onChange={e => update('phone_battery_capacity_mah', e.target.value)} /></div>
+            <div className="space-y-1"><Label>{ar ? 'الضمان' : 'Garantie'}</Label><select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={form.phone_warranty} onChange={e => update('phone_warranty', e.target.value)}><option value="">{ar ? 'غير محدد' : 'Non précisé'}</option><option value="yes">{ar ? 'نعم' : 'Oui'}</option><option value="no">{ar ? 'لا' : 'Non'}</option></select></div>
+            <div className="space-y-1"><Label>{ar ? 'نوع الشريحة' : 'Type SIM'}</Label><Input placeholder="Nano-SIM / eSIM" value={form.phone_sim_type} onChange={e => update('phone_sim_type', e.target.value)} /></div>
+            <div className="space-y-1"><Label>{ar ? 'الشبكة' : 'Réseau'}</Label><Input placeholder="4G / 5G" value={form.phone_network} onChange={e => update('phone_network', e.target.value)} /></div>
+            <div className="space-y-1 sm:col-span-2 lg:col-span-3"><Label>{ar ? 'الملحقات (افصل بينها بفاصلة)' : 'Accessoires (séparés par des virgules)'}</Label><Input placeholder={ar ? 'الشاحن، العلبة، السماعات' : 'Chargeur, boîte, écouteurs'} value={form.phone_accessories} onChange={e => update('phone_accessories', e.target.value)} /></div>
+          </div></div>}
+          {form.item_type === 'computer' && <div className="md:col-span-2 rounded-xl border p-4 space-y-3"><h3 className="font-semibold">{ar ? 'المواصفات التقنية للحاسوب' : 'Caractéristiques techniques de l’ordinateur'}</h3><div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="space-y-1"><Label>{ar ? 'المعالج' : 'Processeur'}</Label><Input placeholder="Intel Core i7 / Ryzen 7" value={form.computer_processor} onChange={e => update('computer_processor', e.target.value)} /></div>
+            <div className="space-y-1"><Label>{ar ? 'الذاكرة RAM (GB)' : 'Mémoire RAM (GB)'}</Label><Input type="number" min="1" max="1024" value={form.computer_ram_gb} onChange={e => update('computer_ram_gb', e.target.value)} /></div>
+            <div className="space-y-1"><Label>{ar ? 'نوع التخزين' : 'Type de stockage'}</Label><select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={form.computer_storage_type} onChange={e => update('computer_storage_type', e.target.value)}><option value="SSD">SSD</option><option value="HDD">HDD</option><option value="SSD+HDD">SSD + HDD</option></select></div>
+            <div className="space-y-1"><Label>{ar ? 'سعة التخزين (GB)' : 'Capacité stockage (GB)'}</Label><Input type="number" min="1" max="100000" value={form.computer_storage_gb} onChange={e => update('computer_storage_gb', e.target.value)} /></div>
+            <div className="space-y-1"><Label>GPU</Label><Input value={form.computer_gpu} onChange={e => update('computer_gpu', e.target.value)} /></div>
+            <div className="space-y-1"><Label>{ar ? 'حجم الشاشة' : 'Taille écran'}</Label><Input placeholder="15.6 pouces" value={form.computer_screen_size} onChange={e => update('computer_screen_size', e.target.value)} /></div>
+            <div className="space-y-1"><Label>{ar ? 'نظام التشغيل' : 'Système'}</Label><Input placeholder="Windows 11 / Linux" value={form.computer_os} onChange={e => update('computer_os', e.target.value)} /></div>
+            <div className="space-y-1"><Label>{ar ? 'الضمان' : 'Garantie'}</Label><select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={form.computer_warranty} onChange={e => update('computer_warranty', e.target.value)}><option value="">{ar ? 'غير محدد' : 'Non précisé'}</option><option value="yes">{ar ? 'نعم' : 'Oui'}</option><option value="no">{ar ? 'لا' : 'Non'}</option></select></div>
+            <div className="space-y-1"><Label>{ar ? 'مدة الضمان (شهر)' : 'Durée garantie (mois)'}</Label><Input type="number" min="0" max="120" value={form.computer_warranty_months} onChange={e => update('computer_warranty_months', e.target.value)} /></div>
+          </div></div>}
           <div className="space-y-2"><Label>{ar ? 'الهاتف للتواصل' : 'Téléphone de contact'}</Label><Input value={form.phone} onChange={e => update('phone', e.target.value)} /></div>
           <div className="space-y-2"><Label>WhatsApp</Label><Input value={form.whatsapp} onChange={e => update('whatsapp', e.target.value)} /></div>
           <div className="space-y-2"><Label>{ar ? 'الوصف بالعربية' : 'Description en arabe'}</Label><Textarea rows={3} value={form.description_ar} onChange={e => update('description_ar', e.target.value)} /></div>
