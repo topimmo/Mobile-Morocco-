@@ -49,9 +49,10 @@ export function CommercialCampaignManager({ language }: Props) {
   const { user } = useAuth();
   const today = new Date().toISOString().slice(0, 10);
   const defaultStart = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
-  const defaultEnd = new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10);
+  const defaultEnd = new Date(Date.now() + 9 * 86400000).toISOString().slice(0, 10);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [inventory, setInventory] = useState<SellableInventory[]>([]);
+  const [pricingPackages, setPricingPackages] = useState<{ slot: string; duration_days: number; price_mad: number; name_ar: string; name_fr: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -67,9 +68,7 @@ export function CommercialCampaignManager({ language }: Props) {
     mobileUrl: '',
     startDate: defaultStart,
     endDate: defaultEnd,
-    amount: '',
   });
-  const [proof, setProof] = useState<File | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -87,6 +86,17 @@ export function CommercialCampaignManager({ language }: Props) {
       setSchemaUnavailable(true);
     } else {
       setCampaigns((data || []) as Campaign[]);
+      const packageResult = await (supabase as any).from('ad_pricing_packages').select('slot,duration_days,price_mad,name_ar,name_fr').eq('is_active', true);
+      if (packageResult.error) {
+        console.error('Commercial pricing packages load failed:', packageResult.error);
+        setPricingPackages([]);
+        setInventory([]);
+        setSchemaReady(false);
+        setSchemaUnavailable(true);
+        setLoading(false);
+        return;
+      }
+      setPricingPackages((packageResult.data || []) as typeof pricingPackages);
       const inventoryResult = await (supabase as any)
         .from('banner_slots')
         .select('page,slot')
@@ -132,33 +142,21 @@ export function CommercialCampaignManager({ language }: Props) {
         return url.protocol === 'https:' && !url.username && !url.password;
       } catch { return false; }
     };
+    const durationDays = Math.round((Date.parse(form.endDate) - Date.parse(form.startDate)) / 86400000) + 1;
+    const selectedPackage = pricingPackages.find((item) => item.slot === form.slot && item.duration_days === durationDays);
     if (
       !schemaReady || !form.title.trim() ||
       !validHttps(form.targetUrl) || !validHttps(form.desktopUrl) ||
       !validHttps(form.mobileUrl) || form.startDate < today ||
-      form.endDate < form.startDate || !Number.isFinite(Number(form.amount)) ||
-      Number(form.amount) <= 0 || !proof
+      form.endDate < form.startDate || !selectedPackage
     ) {
-      toast({ title: ar ? 'أكمل البيانات وتأكد من الروابط والتواريخ والمبلغ وإثبات التحويل.' : 'Vérifiez les champs, les liens HTTPS, les dates, le montant et la preuve de virement.', variant: 'destructive' });
+      toast({ title: ar ? 'أكمل البيانات واختر مدة متاحة ضمن باقات الأسعار.' : 'Complétez les champs et choisissez une durée correspondant à un forfait disponible.', variant: 'destructive' });
       return;
     }
-    if (!['image/jpeg', 'image/png', 'application/pdf'].includes(proof.type) || proof.size > 10 * 1024 * 1024) {
-      toast({ title: ar ? 'إثبات التحويل يجب أن يكون JPG أو PNG أو PDF وأقل من 10 ميغابايت.' : 'La preuve doit être JPG, PNG ou PDF et faire moins de 10 Mo.', variant: 'destructive' });
-      return;
-    }
-
-    setSaving(true);
+remove initial proof validation    setSaving(true);
     const campaignId = crypto.randomUUID();
     const bookingId = crypto.randomUUID();
-    const extension = proof.type === 'application/pdf' ? 'pdf' : proof.type === 'image/png' ? 'png' : 'jpg';
-    const proofPath = `${userId}/${campaignId}/proof.${extension}`;
-
     try {
-      const { error: uploadError } = await supabase.storage
-        .from(proofBucket)
-        .upload(proofPath, proof, { contentType: proof.type, cacheControl: '3600', upsert: false });
-      if (uploadError) throw uploadError;
-
       const db = supabase as any;
       const { error: submitError } = await db.rpc('submit_commercial_ad_booking', {
         p_campaign_id: campaignId,
@@ -172,18 +170,14 @@ export function CommercialCampaignManager({ language }: Props) {
         p_banner_mobile_url: form.mobileUrl.trim(),
         p_start_date: form.startDate,
         p_end_date: form.endDate,
-        p_fixed_total: Number(form.amount),
-        p_payment_proof_path: proofPath,
+        p_fixed_total: Number(selectedPackage.price_mad),
+        p_payment_proof_path: null,
       });
-      if (submitError) {
-        await supabase.storage.from(proofBucket).remove([proofPath]);
-        throw submitError;
-      }
+      if (submitError) throw submitError;
 
-      toast({ title: ar ? 'تم إرسال طلب الحملة والحجز وإثبات التحويل للمراجعة.' : 'Campagne, réservation et preuve de paiement envoyées pour validation.' });
+      toast({ title: ar ? 'تم إرسال طلب الحملة والحجز للموافقة الأولية.' : 'Demande de campagne et réservation envoyées pour prévalidation.' });
       setShowForm(false);
-      setProof(null);
-      setForm({ title: '', description: '', page: 'home', slot: 'top', targetUrl: '', desktopUrl: '', mobileUrl: '', startDate: defaultStart, endDate: defaultEnd, amount: '' });
+      setForm({ title: '', description: '', page: 'home', slot: 'top', targetUrl: '', desktopUrl: '', mobileUrl: '', startDate: defaultStart, endDate: defaultEnd });
       await load();
     } catch (error) {
       console.error('Commercial campaign submission failed:', error);
@@ -200,7 +194,8 @@ export function CommercialCampaignManager({ language }: Props) {
   const label = (value: string | null) => {
     const labels: Record<string, { ar: string; fr: string }> = {
       pending: { ar: 'قيد المراجعة', fr: 'En attente' },
-      pending_review: { ar: 'قيد المراجعة', fr: 'En attente de validation' },
+      pending_review: { ar: 'بانتظار الموافقة الأولية', fr: 'En attente de prévalidation' },
+      preapproved: { ar: 'مقبولة مبدئياً - بانتظار التحويل', fr: 'Prévalidée – paiement attendu' },
       submitted: { ar: 'تم الإرسال', fr: 'Soumise' },
       active: { ar: 'نشطة', fr: 'Active' },
       rejected: { ar: 'مرفوضة', fr: 'Rejetée' },
@@ -237,21 +232,18 @@ export function CommercialCampaignManager({ language }: Props) {
         <form onSubmit={submit} className="rounded-xl border bg-card p-4 sm:p-6 space-y-4">
           <div className="grid sm:grid-cols-2 gap-4">
             <div className="space-y-2"><Label>{ar ? 'اسم الحملة *' : 'Nom de la campagne *'}</Label><Input required maxLength={120} value={form.title} onChange={e => setForm(v => ({ ...v, title: e.target.value }))} /></div>
-            <div className="space-y-2"><Label>{ar ? 'المبلغ المقترح (MAD) *' : 'Montant proposé (MAD) *'}</Label><Input required type="number" min="1" step="0.01" value={form.amount} onChange={e => setForm(v => ({ ...v, amount: e.target.value }))} /></div>
+
             <div className="space-y-2"><Label>{ar ? 'صفحة العرض' : 'Page'}</Label><select className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm" value={form.page} onChange={e => { const page = e.target.value as PageKey; const firstSlot = inventory.find(item => item.page === page)?.slot || 'top'; setForm(v => ({ ...v, page, slot: firstSlot })); }}>{pages.filter(page => inventory.some(item => item.page === page.value)).map(page => <option key={page.value} value={page.value}>{ar ? page.ar : page.fr}</option>)}</select></div>
             <div className="space-y-2"><Label>{ar ? 'الموضع الموجود' : 'Emplacement existant'}</Label><select className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm" value={form.slot} onChange={e => setForm(v => ({ ...v, slot: e.target.value as 'top' | 'bottom' }))}>{inventory.filter(item => item.page === form.page).map(item => <option key={item.slot} value={item.slot}>{item.slot === 'top' ? (ar ? 'أعلى الصفحة' : 'Haut de page') : (ar ? 'أسفل الصفحة' : 'Bas de page')}</option>)}</select></div>
             <div className="space-y-2"><Label>{ar ? 'تاريخ البداية' : 'Date de début'}</Label><Input required type="date" min={today} value={form.startDate} onChange={e => setForm(v => ({ ...v, startDate: e.target.value }))} /></div>
             <div className="space-y-2"><Label>{ar ? 'تاريخ النهاية' : 'Date de fin'}</Label><Input required type="date" min={form.startDate} value={form.endDate} onChange={e => setForm(v => ({ ...v, endDate: e.target.value }))} /></div>
+            <div className="sm:col-span-2 rounded-lg bg-muted/50 p-3 text-sm">{(() => { const days = Math.round((Date.parse(form.endDate) - Date.parse(form.startDate)) / 86400000) + 1; const pack = pricingPackages.find(item => item.slot === form.slot && item.duration_days === days); return pack ? <><strong>{ar ? pack.name_ar : pack.name_fr}</strong><span className="ms-2">{Number(pack.price_mad).toLocaleString(ar ? 'ar-MA' : 'fr-FR')} MAD</span></> : (ar ? 'لا توجد باقة سعرية لهذه المدة. اختر 7 أو 15 أو 30 أو 60 أو 90 يوماً.' : 'Aucun forfait pour cette durée. Choisissez 7, 15, 30, 60 ou 90 jours.'); })()}</div>
             <div className="space-y-2 sm:col-span-2"><Label>{ar ? 'وصف مختصر' : 'Description'}</Label><Input maxLength={500} value={form.description} onChange={e => setForm(v => ({ ...v, description: e.target.value }))} /></div>
             <div className="space-y-2 sm:col-span-2"><Label>{ar ? 'رابط الوجهة HTTPS *' : 'URL de destination HTTPS *'}</Label><Input required type="url" placeholder="https://" value={form.targetUrl} onChange={e => setForm(v => ({ ...v, targetUrl: e.target.value }))} /></div>
             <div className="space-y-2"><Label>{ar ? 'صورة الحاسوب HTTPS *' : 'Création ordinateur HTTPS *'}</Label><Input required type="url" placeholder="https://" value={form.desktopUrl} onChange={e => setForm(v => ({ ...v, desktopUrl: e.target.value }))} /></div>
             <div className="space-y-2"><Label>{ar ? 'صورة الهاتف HTTPS *' : 'Création mobile HTTPS *'}</Label><Input required type="url" placeholder="https://" value={form.mobileUrl} onChange={e => setForm(v => ({ ...v, mobileUrl: e.target.value }))} /></div>
-            <div className="space-y-2 sm:col-span-2">
-              <Label>{ar ? 'إثبات التحويل البنكي * (JPG / PNG / PDF، 10MB كحد أقصى)' : 'Preuve de virement * (JPG / PNG / PDF, 10 Mo max)'}</Label>
-              <Input required type="file" accept="image/jpeg,image/png,application/pdf" onChange={e => setProof(e.target.files?.[0] || null)} />
-            </div>
           </div>
-          <div className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground flex gap-2"><FileCheck2 className="h-4 w-4 shrink-0" />{ar ? 'سيتم حجز الموضع مؤقتاً لمدة 24 ساعة. لا ينشر الإعلان حتى موافقة التصميم والحجز والتحقق اليدوي من التحويل والموافقة النهائية.' : 'La réservation est conservée 24 heures. La campagne ne sera publiée qu’après validation du visuel, de la réservation, du virement et approbation finale.'}</div>
+          <div className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground flex gap-2"><FileCheck2 className="h-4 w-4 shrink-0" />{ar ? 'هذه مرحلة الطلب والحجز فقط. بعد الموافقة الأولية ستتمكن من إرسال إثبات التحويل. لا ينشر الإعلان إلا بعد التحقق اليدوي والموافقة النهائية.' : 'Cette première étape crée la demande et la réservation. Après prévalidation, vous pourrez envoyer la preuve de virement. La campagne ne sera publiée qu’après vérification manuelle et approbation finale.'}</div>
           <div className="flex flex-wrap gap-2"><Button type="submit" disabled={saving}>{saving ? (ar ? 'جارٍ الإرسال...' : 'Envoi...') : (ar ? 'إرسال الطلب وإثبات التحويل' : 'Envoyer la demande et la preuve')}</Button><Button type="button" variant="outline" onClick={() => setShowForm(false)}>{ar ? 'إلغاء' : 'Annuler'}</Button></div>
         </form>
       )}
