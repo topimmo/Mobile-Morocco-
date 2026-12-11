@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Search, MapPin, Phone, MessageCircle, Wrench, RefreshCw, ChevronRight, Globe } from 'lucide-react';
 import { PublicLayout } from '@/components/layout';
+import { SEO } from '@/components/SEO';
 import { Input } from '@/components/ui/input';
 import { CitySelector, NeighborhoodAutocomplete } from '@/components/search';
 import { Button } from '@/components/ui/button';
@@ -72,6 +73,7 @@ export function RepairShopsPage() {
 
   return (
     <PublicLayout>
+      <SEO title="Ateliers de réparation au Maroc" description="Trouvez des ateliers spécialisés dans la réparation de téléphones, smartphones et équipements informatiques partout au Maroc." canonical="/repair-shops" />
       <div className="border-b border-[#E7E2D9]"><div className="container mx-auto px-4 py-3 flex items-center gap-2 text-xs text-[#687482]"><Link to="/" className="hover:text-[#B95120]">Accueil</Link><ChevronRight className="h-3 w-3" /><span className="text-[#17212B]">Ateliers de réparation</span></div></div>
       <section className="container mx-auto px-4 py-8"><div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4"><div><h1 className="text-2xl md:text-3xl font-grotesk font-bold text-[#17212B]">Ateliers de réparation</h1><p className="text-sm text-[#687482] mt-1">{loading ? 'Chargement...' : shops.length + ' ateliers approuvés'}</p></div><div className="flex flex-col sm:flex-row gap-2"><div className="relative flex-1 md:w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#687482]" /><Input value={search} onChange={event => setSearch(event.target.value)} placeholder="Rechercher un atelier..." className="pl-10 h-10 bg-white border-[#E7E2D9]" /></div><div className="w-full md:w-56"><CitySelector value={cityId || undefined} onChange={(value) => { setCityId(value); setNeighborhoodId(''); }} language="fr" /></div>{cityId && <div className="w-full md:w-56"><NeighborhoodAutocomplete cityId={cityId} value={neighborhoodId || undefined} onChange={setNeighborhoodId} language="fr" /></div>}</div></div></section>
       <section className="container mx-auto px-4 pb-12">
