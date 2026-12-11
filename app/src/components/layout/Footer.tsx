@@ -19,6 +19,9 @@ const FOOTER_SERVICES = [
 ];
 
 const FOOTER_EXPLORE = [
+  { label: 'À propos', path: '/about' },
+  { label: 'Contact', path: '/contact' },
+  { label: 'FAQ', path: '/faq' },
   { label: 'Mes favoris', path: '/favorites' },
   { label: 'Comparer les appareils', path: '/compare' },
   { label: 'Boutiques', path: '/stores' },
@@ -72,6 +75,11 @@ export function Footer() {
           <div><h5 className="font-grotesk font-semibold text-white text-sm mb-4">Catégories</h5><ul className="space-y-2.5">{FOOTER_CATEGORIES.map((item) => <li key={item.path}><Link to={item.path} className="text-sm text-white/65 hover:text-[#E4774F] transition-colors">{item.label}</Link></li>)}</ul></div>
           <div><h5 className="font-grotesk font-semibold text-white text-sm mb-4">Services</h5><ul className="space-y-2.5">{FOOTER_SERVICES.map((item) => <li key={item.path}><Link to={item.path} className="text-sm text-white/65 hover:text-[#E4774F] transition-colors">{item.label}</Link></li>)}</ul></div>
           <div><h5 className="font-grotesk font-semibold text-white text-sm mb-4">Explorer</h5><ul className="space-y-2.5">{FOOTER_EXPLORE.map((item) => <li key={item.label}><Link to={item.path} className="text-sm text-white/65 hover:text-[#E4774F] transition-colors">{item.label}</Link></li>)}</ul></div>
+          <div><h5 className="font-grotesk font-semibold text-white text-sm mb-4">Informations légales</h5><ul className="space-y-2.5">
+            <li><Link to="/terms" className="text-sm text-white/65 hover:text-[#E4774F] transition-colors">Conditions d’utilisation</Link></li>
+            <li><Link to="/privacy" className="text-sm text-white/65 hover:text-[#E4774F] transition-colors">Confidentialité</Link></li>
+            <li><a href="mailto:info@mobilemorocco.com" className="text-sm text-white/65 hover:text-[#E4774F] transition-colors">info@mobilemorocco.com</a></li>
+          </ul></div>
           <div><h5 className="font-grotesk font-semibold text-white text-sm mb-4">Votre espace</h5><ul className="space-y-2.5">
             <li><Link to="/register" className="text-sm text-white/65 hover:text-[#E4774F] transition-colors">Créer un compte</Link></li>
             <li><Link to="/login" className="text-sm text-white/65 hover:text-[#E4774F] transition-colors">Se connecter</Link></li>
