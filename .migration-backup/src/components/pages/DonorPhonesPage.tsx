@@ -38,7 +38,7 @@ type DonorListing = {
   store: { name_fr: string; name_ar: string; phone: string | null; whatsapp: string | null } | null;
 };
 
-const normalizeModel = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const normalizeModel = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
 export function DonorPhonesPage() {
   const { user } = useAuth();
