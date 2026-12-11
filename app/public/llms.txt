@@ -6,13 +6,13 @@
 
 Mobile Morocco helps people in Morocco discover and compare mobile phones, smartphones, computers, accessories, spare parts, and repair services. Public listings and store information are provided by participating sellers and service providers.
 
-## Main public sections
+## Main public sections\n\n- About Mobile Morocco: https://www.mobilemorocco.com/about\n- Contact: https://www.mobilemorocco.com/contact (info@mobilemorocco.com)\n- Frequently asked questions: https://www.mobilemorocco.com/faq\n- Terms of use: https://www.mobilemorocco.com/terms\n- Privacy policy: https://www.mobilemorocco.com/privacy\n- HTML site map: https://www.mobilemorocco.com/sitemap
 
 - Homepage: https://www.mobilemorocco.com/
 - Smartphones and phones: https://www.mobilemorocco.com/phones
 - Computers: https://www.mobilemorocco.com/computers
 - Phone parts: https://www.mobilemorocco.com/phone-parts
-- Spare parts: https://www.mobilemorocco.com/spare-parts
+- Spare parts: https://www.mobilemorocco.com/spare-parts\n- Donor phone parts bank: https://www.mobilemorocco.com/spare-parts/banque
 - Computer parts: https://www.mobilemorocco.com/computer-parts
 - Equipment: https://www.mobilemorocco.com/equipment
 - Phone repair services: https://www.mobilemorocco.com/repair/phones
@@ -24,7 +24,7 @@ Mobile Morocco helps people in Morocco discover and compare mobile phones, smart
 
 The website provides Arabic and French experiences, with some English support. Product and store content may vary by the language and information supplied by each publisher.
 
-## Content and accuracy
+## Platform role\n\nMobile Morocco is a classifieds and connection platform. Transactions, payments, delivery, warranties and negotiations are arranged directly between users; the platform does not act as the seller of listed goods.\n\n## Content and accuracy
 
 - Product availability, prices, condition, specifications, seller details, and locations are listing-specific and may change.
 - Do not assume that a product is available or that a price is current without checking its live public listing.
