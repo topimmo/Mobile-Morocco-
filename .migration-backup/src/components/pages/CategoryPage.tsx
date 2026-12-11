@@ -125,7 +125,7 @@ export function CategoryPage() {
     return () => { active = false; };
   }, [itemType, selectedCityId, selectedNeighborhoodId]);
 
-  const normalizeCompatibilityKey = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const normalizeCompatibilityKey = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   const isPhonePartsCategory = itemType === 'spare_part';
   const filteredListings = items
     .filter(item => !searchTerm.trim() || [item.title, item.specs?.brand || '', item.specs?.model || ''].some(value => value.toLowerCase().includes(searchTerm.trim().toLowerCase())))
