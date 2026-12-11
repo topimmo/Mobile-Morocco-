@@ -483,6 +483,7 @@ export type Database = {
           city_id?: string | null
           condition?: string
           created_at?: string | null
+          details?: Json
           currency?: string | null
           description_ar?: string | null
           description_fr?: string | null
