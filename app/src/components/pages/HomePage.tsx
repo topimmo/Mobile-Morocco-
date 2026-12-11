@@ -71,7 +71,7 @@ export function HomePage() {
         supabase.from('repair_services').select('id,service_name_ar,service_name_fr,price,price_on_request,neighborhood_custom,store:stores(name_fr,name_ar,status,rating_avg,rating_count),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('status', 'approved').order('created_at', { ascending: false }).limit(3),
         supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,neighborhood_custom,status,rating_avg,rating_count,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,sort_order)').eq('status', 'approved').order('rating_avg', { ascending: false }).limit(4),
         supabase.from('items').select('store_id').eq('status', 'approved').limit(5000),
-        ...categories.slice(0, 5).map(category => supabase.from('items').select('id', { count: 'exact', head: true }).eq('status', 'approved').eq('item_type', category.itemType)),
+        ...categories.filter(category => !category.featuredOnly && category.itemType !== 'service').map(category => supabase.from('items').select('id', { count: 'exact', head: true }).eq('status', 'approved').eq('item_type', category.itemType)),
         supabase.from('repair_services').select('id', { count: 'exact', head: true }).eq('status', 'approved'),
         supabase.from('items').select('id', { count: 'exact', head: true }).eq('status', 'approved'),
         supabase.from('stores').select('id', { count: 'exact', head: true }).eq('status', 'approved'),
@@ -123,7 +123,7 @@ export function HomePage() {
         };
       }));
       const counts: Record<string, number> = {};
-      categories.slice(0, 5).forEach((category, index) => { counts[category.path] = countResults[index]?.count ?? 0; });
+      categories.filter(category => !category.featuredOnly && category.itemType !== 'service').forEach((category, index) => { counts[category.path] = countResults[index]?.count ?? 0; });
       counts['/repair/phones'] = countResults[5]?.count ?? 0;
       setCategoryCounts(counts);
       setPlatformStats({
