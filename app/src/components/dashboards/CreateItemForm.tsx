@@ -31,7 +31,7 @@ export function CreateItemForm({ language, onCreated }: Props) {
     item_type: 'phone', condition: 'used', price: '', brand: '', model: '',
     phone: '', whatsapp: '',
     phone_color: '', phone_storage: '', phone_ram: '', phone_battery_health: '', phone_battery_capacity_mah: '', phone_warranty: '', phone_accessories: '', phone_sim_type: '', phone_network: '',
-    computer_processor: '', computer_ram_gb: '', computer_storage_type: 'SSD', computer_storage_gb: '', computer_gpu: '', computer_screen_size: '', computer_os: '', computer_warranty: '', computer_warranty_months: '',
+    computer_processor: '', computer_ram_gb: '', computer_storage_type: 'SSD', computer_storage_gb: '', computer_gpu: '', computer_screen_size: '', computer_screen_resolution: '', computer_refresh_rate: '', computer_battery_capacity_wh: '', computer_battery_health: '', computer_ports: '', computer_weight_kg: '', computer_keyboard_layout: '', computer_os: '', computer_warranty: '', computer_warranty_months: '',
   });
 
   const loadStore = useCallback(async () => {
@@ -67,6 +67,13 @@ export function CreateItemForm({ language, onCreated }: Props) {
     ...(form.computer_storage_gb.trim() && { storage_gb: Number(form.computer_storage_gb) }),
     ...(form.computer_gpu.trim() && { gpu: form.computer_gpu.trim() }),
     ...(form.computer_screen_size.trim() && { screen_size: form.computer_screen_size.trim() }),
+    ...(form.computer_screen_resolution.trim() && { screen_resolution: form.computer_screen_resolution.trim() }),
+    ...(form.computer_refresh_rate.trim() && { refresh_rate_hz: Number(form.computer_refresh_rate) }),
+    ...(form.computer_battery_capacity_wh.trim() && { battery_capacity_wh: Number(form.computer_battery_capacity_wh) }),
+    ...(form.computer_battery_health.trim() && { battery_health: Number(form.computer_battery_health) }),
+    ...(form.computer_ports.trim() && { ports: form.computer_ports.split(',').map(value => value.trim()).filter(Boolean) }),
+    ...(form.computer_weight_kg.trim() && { weight_kg: Number(form.computer_weight_kg) }),
+    ...(form.computer_keyboard_layout.trim() && { keyboard_layout: form.computer_keyboard_layout.trim() }),
     ...(form.computer_os.trim() && { os: form.computer_os.trim() }),
     ...(form.computer_warranty && { warranty: form.computer_warranty === 'yes' }),
     ...(form.computer_warranty_months.trim() && { warranty_months: Number(form.computer_warranty_months) }),
@@ -136,7 +143,7 @@ export function CreateItemForm({ language, onCreated }: Props) {
         title: ar ? 'تم إرسال المنتج للمراجعة' : 'Produit envoyé pour validation',
         description: imageWarning || (ar ? 'سيظهر للزوار بعد موافقة الإدارة.' : 'Il sera visible après validation par l’administration.'),
       });
-      setForm({ title_ar: '', title_fr: '', description_ar: '', description_fr: '', item_type: 'phone', condition: 'used', price: '', brand: '', model: '', phone: '', whatsapp: '', phone_color: '', phone_storage: '', phone_ram: '', phone_battery_health: '', phone_battery_capacity_mah: '', phone_warranty: '', phone_accessories: '', phone_sim_type: '', phone_network: '', computer_processor: '', computer_ram_gb: '', computer_storage_type: 'SSD', computer_storage_gb: '', computer_gpu: '', computer_screen_size: '', computer_os: '', computer_warranty: '', computer_warranty_months: '' });
+      setForm({ title_ar: '', title_fr: '', description_ar: '', description_fr: '', item_type: 'phone', condition: 'used', price: '', brand: '', model: '', phone: '', whatsapp: '', phone_color: '', phone_storage: '', phone_ram: '', phone_battery_health: '', phone_battery_capacity_mah: '', phone_warranty: '', phone_accessories: '', phone_sim_type: '', phone_network: '', computer_processor: '', computer_ram_gb: '', computer_storage_type: 'SSD', computer_storage_gb: '', computer_gpu: '', computer_screen_size: '', computer_screen_resolution: '', computer_refresh_rate: '', computer_battery_capacity_wh: '', computer_battery_health: '', computer_ports: '', computer_weight_kg: '', computer_keyboard_layout: '', computer_os: '', computer_warranty: '', computer_warranty_months: '' });
       setImageFiles([]);
       setOpen(false);
       onCreated?.();
@@ -187,6 +194,13 @@ export function CreateItemForm({ language, onCreated }: Props) {
             <div className="space-y-1"><Label>{ar ? 'سعة التخزين (GB)' : 'Capacité stockage (GB)'}</Label><Input type="number" min="1" max="100000" value={form.computer_storage_gb} onChange={e => update('computer_storage_gb', e.target.value)} /></div>
             <div className="space-y-1"><Label>GPU</Label><Input value={form.computer_gpu} onChange={e => update('computer_gpu', e.target.value)} /></div>
             <div className="space-y-1"><Label>{ar ? 'حجم الشاشة' : 'Taille écran'}</Label><Input placeholder="15.6 pouces" value={form.computer_screen_size} onChange={e => update('computer_screen_size', e.target.value)} /></div>
+            <div className="space-y-1"><Label>{ar ? 'دقة الشاشة' : 'Résolution écran'}</Label><Input placeholder="1920 × 1080 (Full HD)" value={form.computer_screen_resolution} onChange={e => update('computer_screen_resolution', e.target.value)} /></div>
+            <div className="space-y-1"><Label>{ar ? 'معدل التحديث (Hz)' : 'Fréquence (Hz)'}</Label><Input type="number" min="1" max="1000" value={form.computer_refresh_rate} onChange={e => update('computer_refresh_rate', e.target.value)} /></div>
+            <div className="space-y-1"><Label>{ar ? 'سعة البطارية (Wh)' : 'Batterie (Wh)'}</Label><Input type="number" min="1" max="1000" value={form.computer_battery_capacity_wh} onChange={e => update('computer_battery_capacity_wh', e.target.value)} /></div>
+            <div className="space-y-1"><Label>{ar ? 'صحة البطارية (%)' : 'Santé batterie (%)'}</Label><Input type="number" min="0" max="100" value={form.computer_battery_health} onChange={e => update('computer_battery_health', e.target.value)} /></div>
+            <div className="space-y-1"><Label>{ar ? 'الوزن (kg)' : 'Poids (kg)'}</Label><Input type="number" min="0.1" max="100" step="0.01" value={form.computer_weight_kg} onChange={e => update('computer_weight_kg', e.target.value)} /></div>
+            <div className="space-y-1"><Label>{ar ? 'لوحة المفاتيح' : 'Clavier'}</Label><Input placeholder="AZERTY / QWERTY / عربي" value={form.computer_keyboard_layout} onChange={e => update('computer_keyboard_layout', e.target.value)} /></div>
+            <div className="space-y-1 sm:col-span-2 lg:col-span-3"><Label>{ar ? 'المنافذ (افصل بينها بفاصلة)' : 'Ports (séparés par des virgules)'}</Label><Input placeholder="USB-A, USB-C, HDMI, Ethernet, Jack" value={form.computer_ports} onChange={e => update('computer_ports', e.target.value)} /></div>
             <div className="space-y-1"><Label>{ar ? 'نظام التشغيل' : 'Système'}</Label><Input placeholder="Windows 11 / Linux" value={form.computer_os} onChange={e => update('computer_os', e.target.value)} /></div>
             <div className="space-y-1"><Label>{ar ? 'الضمان' : 'Garantie'}</Label><select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={form.computer_warranty} onChange={e => update('computer_warranty', e.target.value)}><option value="">{ar ? 'غير محدد' : 'Non précisé'}</option><option value="yes">{ar ? 'نعم' : 'Oui'}</option><option value="no">{ar ? 'لا' : 'Non'}</option></select></div>
             <div className="space-y-1"><Label>{ar ? 'مدة الضمان (شهر)' : 'Durée garantie (mois)'}</Label><Input type="number" min="0" max="120" value={form.computer_warranty_months} onChange={e => update('computer_warranty_months', e.target.value)} /></div>
