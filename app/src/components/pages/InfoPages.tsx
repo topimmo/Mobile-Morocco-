@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Mail, Users, MessageCircle, ChevronRight } from 'lucide-react';
 import { PublicLayout } from '@/components/layout/PublicLayout';
@@ -156,7 +157,7 @@ const copy = {
   },
 } satisfies Record<Lang, any>;
 
-function PageShell({ title, description, children, structuredData }: { title: string; description: string; children: React.ReactNode; structuredData?: object }) {
+function PageShell({ title, description, children, structuredData }: { title: string; description: string; children: ReactNode; structuredData?: object }) {
   const { language, isRTL } = useLanguage();
   const lang = (language in copy ? language : 'fr') as Lang;
   return (
