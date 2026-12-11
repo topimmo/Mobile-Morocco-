@@ -87,7 +87,7 @@
 
 @layer utilities {
   .font-grotesk {
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, Arial, sans-serif;
+    font-family: var(--mm-font-display);
   }
   
   .font-mono-jet {
@@ -95,11 +95,11 @@
   }
   
   .font-outfit {
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, Arial, sans-serif;
+    font-family: var(--mm-font-body);
   }
   
   .font-tajawal {
-    font-family: Tahoma, Arial, sans-serif;
+    font-family: var(--mm-font-body);
   }
   
   .glass-card {
@@ -437,6 +437,11 @@ img, video, canvas, svg {
   --mm-line: #E7E2D9;
   --mm-orange: #D65B2A;
   --mm-green: #174A3A;
+  --mm-font-display: 'Space Grotesk', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --mm-font-body: 'Tajawal', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, sans-serif;
+  --mm-radius-control: .75rem;
+  --mm-radius-card: 1rem;
+  --mm-shadow-card: 0 12px 32px rgb(23 33 43 / .055);
 }
 html, body, #root { width: 100%; min-width: 320px; }
 body { overflow-x: clip; }
