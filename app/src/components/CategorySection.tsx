@@ -2,7 +2,7 @@ import React from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
-import { Smartphone, Laptop, Cpu, Settings, Wrench, Store, Monitor } from "lucide-react";
+import { Smartphone, Laptop, Cpu, Settings, Wrench, Store, Monitor, Gamepad2 } from "lucide-react";
 import { Language } from "@/contexts/LanguageContext";
 
 interface CategoryProps {
@@ -20,7 +20,8 @@ interface CategoryProps {
 const CategorySection = ({ categories: propCategories, title, language = "ar" }: CategoryProps) => {
   const defaults = [
     { id: "phones", name: language === "ar" ? "الهواتف الذكية" : "Smartphones", icon: <Smartphone />, description: language === "ar" ? "هواتف جديدة ومستعملة من مختلف العلامات التجارية" : "Téléphones neufs et d'occasion de toutes marques", link: "/phones" },
-    { id: "computers", name: language === "ar" ? "الحواسيب" : "Ordinateurs", icon: <Laptop />, description: language === "ar" ? "حواسيب محمولة ومكتبية ومعدات Gaming" : "PC portables, ordinateurs de bureau et Gaming", link: "/computers" },
+    { id: "computers", name: language === "ar" ? "الحواسيب" : "Ordinateurs", icon: <Laptop />, description: language === "ar" ? "حواسيب محمولة ومكتبية ومعدات الحاسوب" : "PC portables et ordinateurs de bureau", link: "/computers" },
+    { id: "gaming", name: language === "ar" ? "الألعاب الإلكترونية Gaming" : "Gaming & jeux vidéo", icon: <Gamepad2 />, description: language === "ar" ? "أجهزة الألعاب والحواسيب والألعاب والملحقات والصيانة" : "Consoles, PC gaming, jeux, accessoires et réparation", link: "/search?q=gaming" },
     { id: "phone-parts", name: language === "ar" ? "قطع غيار الهواتف" : "Pièces téléphones", icon: <Settings />, description: language === "ar" ? "شاشات وبطاريات وقطع إصلاح الهواتف" : "Écrans, batteries et pièces de réparation", link: "/phone-parts" },
     { id: "computer-parts", name: language === "ar" ? "قطع غيار الحواسيب" : "Pièces informatiques", icon: <Cpu />, description: language === "ar" ? "ذاكرة وتخزين ومعالجات ومكونات الحاسوب" : "Mémoire, stockage, processeurs et composants", link: "/computer-parts" },
     { id: "equipment", name: language === "ar" ? "الإكسسوارات والمعدات" : "Accessoires et équipements", icon: <Monitor />, description: language === "ar" ? "معدات تقنية وملحقات وأدوات متنوعة" : "Équipements, accessoires et périphériques", link: "/equipment" },
