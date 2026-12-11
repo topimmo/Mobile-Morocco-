@@ -303,7 +303,7 @@ export function CommercialAdsManager({ language }: Props) {
         const busy = busyId === campaign.id;
         const canPreapprove = campaign.status === 'pending_review' && campaign.payment_status === 'pending' && booking?.status === 'pending';
         const canVerify = campaign.status === 'approved' && campaign.payment_status === 'uploaded' && Boolean(proofLinks[campaign.id]);
-        const canPublish = campaign.status === 'preapproved' && campaign.payment_status === 'verified' && booking?.status === 'pending';
+        const canPublish = campaign.status === 'approved' && campaign.payment_status === 'verified' && booking?.status === 'confirmed';
         const canReject = !['active', 'rejected'].includes(campaign.status);
         return <article key={campaign.id} className="rounded-xl border bg-card p-4 sm:p-5 space-y-4">
           <div className="flex flex-col sm:flex-row gap-4">
