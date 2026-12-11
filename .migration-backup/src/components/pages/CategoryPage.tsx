@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { Search, ChevronRight, ChevronDown, SlidersHorizontal, Grid2x2 as Grid, List, MapPin, Filter, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   Select,
@@ -59,6 +60,8 @@ export function CategoryPage() {
   const [sortBy, setSortBy] = useState('recent');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [compatibleBrand, setCompatibleBrand] = useState('');
+  const [compatibleModel, setCompatibleModel] = useState('');
   const [selectedCityId, setSelectedCityId] = useState('');
   const [selectedNeighborhoodId, setSelectedNeighborhoodId] = useState('');
   const [selectedConditions, setSelectedConditions] = useState<string[]>([]);
@@ -122,8 +125,12 @@ export function CategoryPage() {
     return () => { active = false; };
   }, [itemType, selectedCityId, selectedNeighborhoodId]);
 
+  const normalizeCompatibilityKey = (value: string) => value.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const isPhonePartsCategory = itemType === 'spare_part';
   const filteredListings = items
-    .filter(item => !searchTerm.trim() || item.title.toLowerCase().includes(searchTerm.trim().toLowerCase()))
+    .filter(item => !searchTerm.trim() || [item.title, item.specs?.brand || '', item.specs?.model || ''].some(value => value.toLowerCase().includes(searchTerm.trim().toLowerCase())))
+    .filter(item => !isPhonePartsCategory || !compatibleBrand.trim() || normalizeCompatibilityKey(item.specs?.brand || '') === normalizeCompatibilityKey(compatibleBrand))
+    .filter(item => !isPhonePartsCategory || !compatibleModel.trim() || normalizeCompatibilityKey(item.specs?.model || '') === normalizeCompatibilityKey(compatibleModel))
     .filter(item => selectedConditions.length === 0 || selectedConditions.includes(item.condition))
     .filter(item => selectedPriceRanges.length === 0 || selectedPriceRanges.some(range => {
       if (range === 'Moins de 3000 MAD') return item.price < 3000;
@@ -134,6 +141,8 @@ export function CategoryPage() {
     .sort((a, b) => sortBy === 'price-asc' ? a.price - b.price : sortBy === 'price-desc' ? b.price - a.price : sortBy === 'views' ? b.views - a.views : 0);
   const resetFilters = () => {
     setSearchTerm('');
+    setCompatibleBrand('');
+    setCompatibleModel('');
     setSelectedCityId('');
     setSelectedNeighborhoodId('');
     setSelectedConditions([]);
@@ -181,6 +190,20 @@ export function CategoryPage() {
           </div>
         </div>
       </section>
+
+      {isPhonePartsCategory && (
+        <section className="container mx-auto px-4 pb-3">
+          <div className="rounded-xl border border-[#E7E2D9] bg-white p-4">
+            <h2 className="font-semibold text-[#17212B]">Recherche par compatibilité de modèle</h2>
+            <p className="mt-1 text-xs text-[#687482]">Les résultats sont filtrés sur la marque et le modèle exacts enregistrés par le vendeur. Une correspondance textuelle ne remplace pas une vérification technique de compatibilité.</p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1"><Label>Marque de l’appareil</Label><Input value={compatibleBrand} onChange={event => setCompatibleBrand(event.target.value)} placeholder="Apple, Samsung…" /></div>
+              <div className="space-y-1"><Label>Modèle exact</Label><Input value={compatibleModel} onChange={event => setCompatibleModel(event.target.value)} placeholder="iPhone 14 Pro…" /></div>
+            </div>
+            {(compatibleBrand || compatibleModel) && <button type="button" onClick={() => { setCompatibleBrand(''); setCompatibleModel(''); }} className="mt-2 text-xs font-medium text-[#B95120] underline">Effacer les filtres de compatibilité</button>}
+          </div>
+        </section>
+      )}
 
       {location.pathname === '/spare-parts' && (
         <section className="container mx-auto px-4 pb-3">
