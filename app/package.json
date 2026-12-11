@@ -16,7 +16,8 @@
     "deploy:safe": "npm run deploy:check && echo '🚀 Safe to deploy!'",
     "deploy:vercel": "node scripts/vercel-validate.cjs",
     "types:supabase": "npx supabase gen types typescript --project-id $SUPABASE_PROJECT_ID > src/types/supabase.ts",
-    "test:load": "k6 run load-tests/public-traffic.js"
+    "test:load": "k6 run load-tests/public-traffic.js",
+    "postbuild": "node scripts/prerender-public-pages.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.6.0",
