@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Mail, ShieldCheck, Store, Users, MessageCircle, ChevronRight } from 'lucide-react';
+import { Mail, Users, MessageCircle, ChevronRight } from 'lucide-react';
 import { PublicLayout } from '@/components/layout/PublicLayout';
 import SEO from '@/components/SEO';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -181,7 +181,8 @@ function PageShell({ title, description, children }: { title: string; descriptio
 }
 
 export function AboutPage() {
-  const lang = (useLanguage().language in copy ? useLanguage().language : 'fr') as Lang;
+  const { language } = useLanguage();
+  const lang = (language in copy ? language : 'fr') as Lang;
   const c = copy[lang];
   return <PageShell title={c.aboutTitle} description={c.aboutDesc}>
     <section className="rounded-3xl border border-[#E7E2D9] bg-white p-6 shadow-sm sm:p-9">
