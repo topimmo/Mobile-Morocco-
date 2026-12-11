@@ -1,0 +1,15 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/.migration-backup"
+    schedule:
+      interval: daily
+      time: "04:00"
+      timezone: "Africa/Casablanca"
+    open-pull-requests-limit: 10
+    rebase-strategy: auto
+    groups:
+      npm-security-fixes:
+        applies-to: security-updates
+        patterns:
+          - "*"
