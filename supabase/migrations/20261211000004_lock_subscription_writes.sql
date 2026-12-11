@@ -7,6 +7,10 @@ DROP POLICY IF EXISTS "owner_update_subscriptions" ON public.subscriptions;
 DROP POLICY IF EXISTS owner_insert_subscriptions ON public.subscriptions;
 DROP POLICY IF EXISTS owner_update_subscriptions ON public.subscriptions;
 
+ALTER TABLE public.subscriptions DROP CONSTRAINT IF EXISTS subscriptions_plan_type_check;
+ALTER TABLE public.subscriptions ADD CONSTRAINT subscriptions_plan_type_check
+  CHECK (plan_type IN ('free', 'standard', 'professional', 'starter', 'pro', 'business'));
+
 REVOKE INSERT, UPDATE, DELETE ON TABLE public.subscriptions FROM anon, authenticated;
 
 DROP POLICY IF EXISTS subscriptions_admin_read ON public.subscriptions;
