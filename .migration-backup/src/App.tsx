@@ -23,6 +23,7 @@ const ServicesPage = lazy(() => import("./components/pages/ServicesPage").then((
 const RepairShopsPage = lazy(() => import("./components/pages/RepairShopsPage").then((m) => ({ default: m.RepairShopsPage })));
 const NotFoundPage = lazy(() => import("./components/pages/NotFoundPage").then((m) => ({ default: m.NotFoundPage })));
 const LoginPage = lazy(() => import("./components/pages/LoginPage").then((m) => ({ default: m.LoginPage })));
+const GoogleAuthCallbackPage = lazy(() => import("./components/pages/GoogleAuthCallbackPage").then((m) => ({ default: m.GoogleAuthCallbackPage })));
 const ProfilePage = lazy(() => import("./components/pages/ProfilePage").then((m) => ({ default: m.ProfilePage })));
 const ForgotPasswordPage = lazy(() => import("./components/pages/ForgotPasswordPage").then((m) => ({ default: m.ForgotPasswordPage })));
 const AdminDashboardPage = lazy(() => import("./components/pages/AdminDashboardPage").then((m) => ({ default: m.AdminDashboardPage })));
@@ -53,6 +54,7 @@ function App() {
                 <Route path="/admin" element={<AdminDashboardPage />} />
                 <Route path="/profile" element={<ProfilePage />} />
                 <Route path="/login" element={<LoginPage />} />
+                <Route path="/auth/callback" element={<GoogleAuthCallbackPage />} />
                 {/* Backward-compatible auth URLs used by navigation and email links */}
                 <Route path="/auth/login" element={<LoginPage />} />
                 <Route path="/forgot-password" element={<ForgotPasswordPage />} />
