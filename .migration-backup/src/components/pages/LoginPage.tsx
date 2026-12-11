@@ -9,6 +9,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Eye, EyeOff, Mail, Lock, ArrowLeft, Loader as Loader2 } from 'lucide-react';
 import { SEO } from '@/components/SEO';
 import { PublicLayout } from '@/components/layout';
+import { startGoogleAuth } from '@/lib/auth/google';
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -33,6 +34,17 @@ export function LoginPage() {
       [e.target.name]: e.target.value
     });
     setError('');
+  };
+
+  const handleGoogleLogin = async () => {
+    setIsLoading(true);
+    setError('');
+    try {
+      await startGoogleAuth();
+    } catch (err: any) {
+      setError(err?.message || 'La connexion Google a échoué.');
+      setIsLoading(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -174,6 +186,13 @@ export function LoginPage() {
                     )}
                   </Button>
 
+                  <div className="relative py-1 text-center text-xs text-muted-foreground">
+                    <span className="bg-card px-3">ou continuer avec</span>
+                  </div>
+                  <Button type="button" variant="outline" className="w-full" onClick={handleGoogleLogin} disabled={isLoading}>
+                    <span className="mr-2 font-semibold" aria-hidden="true">G</span>
+                    Continuer avec Google
+                  </Button>
                   <div className="text-center text-sm">
                     <span className="text-muted-foreground">
                       Pas encore de compte?{' '}
