@@ -371,3 +371,51 @@
 .public-site footer [class~="text-[#F0C58F]"] { color: #F0C58F !important; }
 .public-site footer [class~="text-[#E7A45B]"] { color: #E7A45B !important; }
 .public-site footer [class~="text-[#E4774F]"] { color: #E4774F !important; }
+
+
+/* Navigation polish: clearer focus, comfortable touch targets and stable mobile widths */
+@layer components {
+  .public-site header a:focus-visible,
+  .public-site header button:focus-visible,
+  .public-site header input:focus-visible {
+    outline: 2px solid #D65B2A;
+    outline-offset: 2px;
+  }
+
+  .public-site header nav a,
+  .public-site header nav button {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@media (max-width: 700px) {
+  .public-site header {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  .public-site header .container {
+    max-width: 100%;
+  }
+
+  .public-site header button,
+  .public-site header a {
+    touch-action: manipulation;
+  }
+
+  .public-site header #mobile-primary-navigation {
+    max-height: calc(100dvh - 4rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .public-site header *,
+  .public-site header *::before,
+  .public-site header *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
