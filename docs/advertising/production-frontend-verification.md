@@ -111,3 +111,8 @@ This confirms the current displayed legacy ad placeholder is not a durable, serv
 
 ### Migration reconciliation status
 A direct read-only query of `supabase_migrations.schema_migrations` confirmed the applied row exactly as `version=20261207000014`, `name=harden_advertiser_campaign_permissions`. The SQL file inspected on the security branch is timestamped `20261207090000` and has a different filename. Its SQL content is a targeted advertiser-owner RLS hardening migration, but the repository timestamp/name mismatch remains unresolved. No migration was replayed, renamed, or applied.
+
+
+## Repository restructure follow-up (2026-12-11)
+
+The active application directory was moved from `.migration-backup/` to `app/` without changing application file contents. All workflows and Vercel project settings were updated to use `app` as the project root. The earlier paths and settings above are retained as historical observations from 2026-12-07 and should not be used as current deployment instructions.

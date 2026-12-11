@@ -4,15 +4,15 @@ on:
   pull_request:
     paths:
       - 'docs/advertising/sql-drafts/**'
-      - '.migration-backup/src/components/admin/CommercialAdsManager.tsx'
-      - '.migration-backup/src/components/dashboards/CommercialCampaignManager.tsx'
-      - '.migration-backup/src/components/dashboards/Sidebar.tsx'
-      - '.migration-backup/src/components/dashboards/VendorDashboard.tsx'
-      - '.migration-backup/src/components/pages/AdminDashboardPage.tsx'
-      - '.migration-backup/src/lib/supabase/ads.ts'
-      - '.migration-backup/src/vite-env.d.ts'
-      - '.migration-backup/package.json'
-      - '.migration-backup/package-lock.json'
+      - 'app/src/components/admin/CommercialAdsManager.tsx'
+      - 'app/src/components/dashboards/CommercialCampaignManager.tsx'
+      - 'app/src/components/dashboards/Sidebar.tsx'
+      - 'app/src/components/dashboards/VendorDashboard.tsx'
+      - 'app/src/components/pages/AdminDashboardPage.tsx'
+      - 'app/src/lib/supabase/ads.ts'
+      - 'app/src/vite-env.d.ts'
+      - 'app/package.json'
+      - 'app/package-lock.json'
       - '.github/workflows/commercial-ads-sql-validation.yml'
   push:
     branches:
@@ -29,14 +29,14 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: .migration-backup
+        working-directory: app
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: .migration-backup/package-lock.json
+          cache-dependency-path: app/package-lock.json
       - name: Install locked dependencies
         run: npm ci
       - name: TypeScript validation

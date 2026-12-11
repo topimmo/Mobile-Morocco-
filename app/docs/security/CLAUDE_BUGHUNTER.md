@@ -8,7 +8,7 @@ Agent Skills bundle as an optional developer-side security review aid.
 From the repository root on a machine with Git and Bash:
 
 \`\`\`bash
-bash .migration-backup/scripts/install-claude-bughunter.sh
+bash app/scripts/install-claude-bughunter.sh
 \`\`\`
 
 The installer pins upstream commit \`3174adf992df1b790f3551b8a530888e38609a7b\`
