@@ -1,0 +1,92 @@
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+
+const dist = join(process.cwd(), 'dist');
+const template = await readFile(join(dist, 'index.html'), 'utf8');
+const base = process.env.VITE_SUPABASE_URL;
+const key = process.env.VITE_SUPABASE_ANON_KEY;
+const site = 'https://www.mobilemorocco.com';
+if (!base || !key) {
+  console.warn('[SEO] Supabase build variables missing; catalog prerender skipped.');
+  process.exit(0);
+}
+const headers = { apikey: key, Authorization: 'Bearer ' + key };
+const esc = (v) => String(v ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
+const clean = (v, fallback) => String(v || fallback || '').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,280);
+const imageUrl = (v) => v && /^https?:\/\//i.test(v) ? v : site + '/brand-mark.svg';
+
+async function rows(table, fields) {
+  const url = base + '/rest/v1/' + table + '?select=' + encodeURIComponent(fields) + '&status=eq.approved&order=created_at.desc&limit=1000';
+  try {
+    const response = await fetch(url, { headers });
+    if (!response.ok) { console.warn('[SEO] ' + table + ' prerender query failed: ' + response.status); return []; }
+    const data = await response.json();
+    return Array.isArray(data) ? data : [];
+  } catch (error) {
+    console.warn('[SEO] ' + table + ' prerender request failed:', error);
+    return [];
+  }
+}
+async function writePage(path, title, description, image, content, schema, type) {
+  const canonical = site + path;
+  const safeImage = esc(imageUrl(image));
+  let html = template
+    .replace(/<title>[^<]*<\/title>/, '<title>' + esc(title) + ' | Mobile Morocco</title>')
+    .replace(/<meta name="description" content="[^"]*"\s*\/>/, '<meta name="description" content="' + esc(description) + '" />')
+    .replace(/<link rel="canonical" href="[^"]*"\s*\/>/, '<link rel="canonical" href="' + canonical + '" />')
+    .replace(/<meta property="og:type" content="[^"]*"\s*\/>/, '<meta property="og:type" content="' + esc(type || 'website') + '" />')
+    .replace(/<meta property="og:title" content="[^"]*"\s*\/>/, '<meta property="og:title" content="' + esc(title) + ' | Mobile Morocco" />')
+    .replace(/<meta property="og:description" content="[^"]*"\s*\/>/, '<meta property="og:description" content="' + esc(description) + '" />')
+    .replace(/<meta property="og:url" content="[^"]*"\s*\/>/, '<meta property="og:url" content="' + canonical + '" />')
+    .replace(/<meta property="og:image" content="[^"]*"\s*\/>/, '<meta property="og:image" content="' + safeImage + '" />')
+    .replace(/<meta name="twitter:image" content="[^"]*"\s*\/>/, '<meta name="twitter:image" content="' + safeImage + '" />')
+    .replace('<div id="root"></div>', '<div id="root">' + content + '</div>')
+    .replace('</head>', '<script type="application/ld+json">' + JSON.stringify(schema).replaceAll('<','\\u003c') + '</script></head>');
+  const target = join(dist, path.replace(/^\/+/, ''), 'index.html');
+  await mkdir(dirname(target), { recursive: true });
+  await writeFile(target, html, 'utf8');
+}
+
+const items = await rows('items', 'id,item_type,title_fr,title_ar,description_fr,description_ar,price,currency,condition,brand,model,created_at,images:item_images(image_url,sort_order)');
+let itemCount = 0;
+for (const item of items) {
+  if (!item.id || !/^[0-9a-f-]{36}$/i.test(item.id)) continue;
+  const title = clean(item.title_fr || item.title_ar, 'Annonce Mobile Morocco');
+  const description = clean(item.description_fr || item.description_ar, title + ' — annonce publiée sur Mobile Morocco au Maroc.');
+  const imgs = Array.isArray(item.images) ? item.images.slice().sort((a,b)=>(a.sort_order||0)-(b.sort_order||0)) : [];
+  const image = imageUrl(imgs[0] && imgs[0].image_url);
+  const path = '/listing/' + item.id;
+  const price = Number(item.price);
+  const hasPrice = item.price !== null && item.price !== undefined && Number.isFinite(price) && price >= 0;
+  const schema = {
+    '@context':'https://schema.org', '@type':'Product', name:title, description:description,
+    image:imgs.map(x=>imageUrl(x.image_url)), sku:item.id, url:site+path,
+    category:item.item_type || undefined,
+    brand:item.brand ? {'@type':'Brand',name:item.brand} : undefined,
+    model:item.model || undefined,
+    offers:hasPrice ? {'@type':'Offer',price:String(price),priceCurrency:item.currency||'MAD',availability:'https://schema.org/InStock',itemCondition:item.condition==='new'?'https://schema.org/NewCondition':item.condition==='refurbished'?'https://schema.org/RefurbishedCondition':'https://schema.org/UsedCondition',url:site+path} : undefined
+  };
+  const priceHtml = hasPrice ? '<p><strong>Prix :</strong> ' + esc(price.toLocaleString('fr-MA')) + ' ' + esc(item.currency || 'MAD') + '</p>' : '';
+  const details = [item.brand && 'Marque : '+item.brand,item.model && 'Modèle : '+item.model,item.condition && 'État : '+item.condition].filter(Boolean);
+  const content = '<main lang="fr" dir="ltr"><nav aria-label="Fil d’Ariane"><a href="/">Accueil</a> / <a href="/' + (item.item_type==='computer'?'computers':item.item_type==='phone'?'phones':'spare-parts') + '">Annonces</a> / <span>' + esc(title) + '</span></nav><h1>' + esc(title) + '</h1><p>' + esc(description) + '</p><img src="' + esc(image) + '" alt="' + esc(title) + '" width="640" loading="eager" />' + priceHtml + '<ul>' + details.map(x=>'<li>'+esc(x)+'</li>').join('') + '</ul><p><a href="/contact">Contacter Mobile Morocco</a></p></main>';
+  await writePage(path,title,description,image,content,schema,'product');
+  itemCount++;
+}
+
+const stores = await rows('stores','id,slug,name_fr,name_ar,description_fr,description_ar,address_fr,created_at,city:cities(name_fr),images:store_images(image_url,sort_order)');
+let storeCount = 0;
+for (const store of stores) {
+  const identifier = typeof store.slug==='string' && /^[a-z0-9\u0600-\u06ff-]{1,120}$/i.test(store.slug) ? store.slug : store.id;
+  if (!identifier || !/^[a-z0-9\u0600-\u06ff-]{1,120}$/i.test(identifier)) continue;
+  const title = clean(store.name_fr || store.name_ar,'Boutique Mobile Morocco');
+  const description = clean(store.description_fr || store.description_ar,title+' — boutique référencée sur Mobile Morocco au Maroc.');
+  const imgs = Array.isArray(store.images) ? store.images.slice().sort((a,b)=>(a.sort_order||0)-(b.sort_order||0)) : [];
+  const image = imageUrl(imgs[0] && imgs[0].image_url);
+  const path = '/seller/' + encodeURIComponent(identifier);
+  const schema = {'@context':'https://schema.org','@type':'WebPage',name:title,description:description,url:site+path,primaryImageOfPage:{'@type':'ImageObject',url:image},mainEntity:{'@type':'Organization',name:title,description:description,url:site+path},isPartOf:{'@type':'WebSite',name:'Mobile Morocco',url:site+'/'}};
+  const city = store.city && store.city.name_fr ? '<p>'+esc(store.city.name_fr)+'</p>' : '';
+  const content = '<main lang="fr" dir="ltr"><nav aria-label="Fil d’Ariane"><a href="/">Accueil</a> / <a href="/stores">Boutiques</a> / <span>'+esc(title)+'</span></nav><h1>'+esc(title)+'</h1><p>'+esc(description)+'</p><img src="'+esc(image)+'" alt="'+esc(title)+'" width="640" loading="eager" />'+city+'<p><a href="/contact">Contacter Mobile Morocco</a></p></main>';
+  await writePage(path,title,description,image,content,schema,'website');
+  storeCount++;
+}
+console.log('[SEO] Prerendered '+itemCount+' approved listings and '+storeCount+' approved stores.');
