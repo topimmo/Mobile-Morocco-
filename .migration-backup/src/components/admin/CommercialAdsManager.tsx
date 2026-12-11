@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Clock3, ExternalLink, RefreshCw, ShieldAlert } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { toast } from '@/components/ui/use-toast';
 
 type Props = { language: 'ar' | 'fr' };
@@ -58,6 +60,9 @@ export function CommercialAdsManager({ language }: Props) {
   const [schemaReady, setSchemaReady] = useState(false);
   const [schemaError, setSchemaError] = useState(false);
   const [proofLinks, setProofLinks] = useState<Record<string, string>>({});
+  const [paymentForm, setPaymentForm] = useState({ bank_name: '', beneficiary_name: '', rib: '', iban: '', instructions_ar: '', instructions_fr: '' });
+  const [paymentConfigured, setPaymentConfigured] = useState(false);
+  const [savingPayment, setSavingPayment] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -80,6 +85,19 @@ export function CommercialAdsManager({ language }: Props) {
     }
 
     const rows = (campaignResult.data || []) as Campaign[];
+    const paymentResult = await db.from('commercial_ad_payment_instructions')
+      .select('bank_name,beneficiary_name,rib,iban,instructions_ar,instructions_fr,is_enabled')
+      .eq('id', true).maybeSingle();
+    if (paymentResult.error) {
+      console.error('Commercial payment settings read failed:', paymentResult.error);
+      setPaymentConfigured(false);
+    } else if (paymentResult.data) {
+      const settings = paymentResult.data;
+      setPaymentForm({ bank_name: settings.bank_name || '', beneficiary_name: settings.beneficiary_name || '', rib: settings.rib || '', iban: settings.iban || '', instructions_ar: settings.instructions_ar || '', instructions_fr: settings.instructions_fr || '' });
+      setPaymentConfigured(Boolean(settings.is_enabled && settings.bank_name && settings.beneficiary_name && settings.rib));
+    } else {
+      setPaymentConfigured(false);
+    }
     const proofRows = rows.filter(row => row.payment_proof_url);
     if (proofRows.length) {
       const { data, error } = await supabase.storage.from('commercial-ad-payment-proofs')
@@ -162,6 +180,30 @@ export function CommercialAdsManager({ language }: Props) {
     }
   };
 
+  const savePaymentInstructions = async () => {
+    if (!paymentForm.bank_name.trim() || !paymentForm.beneficiary_name.trim() || !paymentForm.rib.trim()) {
+      toast({ title: ar ? 'اسم البنك واسم المستفيد وRIB حقول إلزامية.' : 'La banque, le bénéficiaire et le RIB sont obligatoires.', variant: 'destructive' });
+      return;
+    }
+    setSavingPayment(true);
+    try {
+      const { error } = await (supabase as any).from('commercial_ad_payment_instructions').upsert({
+        id: true, bank_name: paymentForm.bank_name.trim(), beneficiary_name: paymentForm.beneficiary_name.trim(),
+        rib: paymentForm.rib.trim(), iban: paymentForm.iban.trim() || null,
+        instructions_ar: paymentForm.instructions_ar.trim() || null, instructions_fr: paymentForm.instructions_fr.trim() || null,
+        is_enabled: true, updated_at: new Date().toISOString(),
+      }, { onConflict: 'id' });
+      if (error) throw error;
+      setPaymentConfigured(true);
+      toast({ title: ar ? 'تم حفظ بيانات التحويل البنكي.' : 'Coordonnées bancaires enregistrées.' });
+    } catch (error) {
+      console.error('Saving commercial payment instructions failed:', error);
+      toast({ title: ar ? 'تعذر حفظ بيانات التحويل' : 'Enregistrement impossible', description: error instanceof Error ? error.message : undefined, variant: 'destructive' });
+    } finally {
+      setSavingPayment(false);
+    }
+  };
+
   const runAction = async (campaign: Campaign, action: 'preapprove' | 'verify' | 'publish' | 'reject') => {
     if (!schemaReady) return;
     setBusyId(campaign.id);
@@ -217,6 +259,19 @@ export function CommercialAdsManager({ language }: Props) {
         <Button type="button" variant="outline" onClick={() => void load()} disabled={loading}>
           <RefreshCw className="h-4 w-4 me-2" />{ar ? 'تحديث' : 'Actualiser'}
         </Button>
+      </div>
+
+      <div className="rounded-xl border bg-card p-4 sm:p-5 space-y-4">
+        <div><h3 className="font-semibold">{ar ? 'بيانات التحويل البنكي للمعلنين' : 'Coordonnées bancaires pour les annonceurs'}</h3><p className="text-xs text-muted-foreground">{ar ? 'لا تُعرض هذه البيانات إلا للمعلن الذي حصل على الموافقة الأولية. لا تفعّل الدفع قبل إدخال بيانات صحيحة.' : 'Ces coordonnées ne sont visibles que par un annonceur prévalidé. N’activez pas le paiement avant de saisir des informations exactes.'}</p><p className="text-xs mt-1">{paymentConfigured ? (ar ? 'التحويل البنكي مفعّل' : 'Virement activé') : (ar ? 'بيانات التحويل غير مهيأة' : 'Coordonnées non configurées')}</p></div>
+        <div className="grid sm:grid-cols-2 gap-3">
+          <div className="space-y-1"><Label>{ar ? 'اسم البنك *' : 'Banque *'}</Label><Input value={paymentForm.bank_name} onChange={e => setPaymentForm(v => ({ ...v, bank_name: e.target.value }))} maxLength={120} /></div>
+          <div className="space-y-1"><Label>{ar ? 'اسم المستفيد *' : 'Bénéficiaire *'}</Label><Input value={paymentForm.beneficiary_name} onChange={e => setPaymentForm(v => ({ ...v, beneficiary_name: e.target.value }))} maxLength={160} /></div>
+          <div className="space-y-1"><Label>RIB *</Label><Input dir="ltr" value={paymentForm.rib} onChange={e => setPaymentForm(v => ({ ...v, rib: e.target.value }))} maxLength={64} /></div>
+          <div className="space-y-1"><Label>IBAN</Label><Input dir="ltr" value={paymentForm.iban} onChange={e => setPaymentForm(v => ({ ...v, iban: e.target.value }))} maxLength={64} /></div>
+          <div className="space-y-1"><Label>{ar ? 'تعليمات بالعربية' : 'Instructions en arabe'}</Label><Input value={paymentForm.instructions_ar} onChange={e => setPaymentForm(v => ({ ...v, instructions_ar: e.target.value }))} maxLength={500} /></div>
+          <div className="space-y-1"><Label>{ar ? 'تعليمات بالفرنسية' : 'Instructions en français'}</Label><Input value={paymentForm.instructions_fr} onChange={e => setPaymentForm(v => ({ ...v, instructions_fr: e.target.value }))} maxLength={500} /></div>
+        </div>
+        <Button type="button" onClick={() => void savePaymentInstructions()} disabled={savingPayment}>{savingPayment ? (ar ? 'جارٍ الحفظ...' : 'Enregistrement...') : (ar ? 'حفظ بيانات التحويل' : 'Enregistrer les coordonnées')}</Button>
       </div>
 
       <div className="rounded-xl border bg-card p-4 sm:p-5 space-y-3">
