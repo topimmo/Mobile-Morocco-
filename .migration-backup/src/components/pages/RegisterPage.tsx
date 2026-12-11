@@ -254,8 +254,8 @@ export function RegisterPage() {
       setStep(1);
       return;
     }
-    const phone = formData.phone.replace(/[\\s.\\-()]/g, '');
-    const phoneValid = /^(?:\\+212|00212|0)[5-7]\\d{8}$/.test(phone);
+    const phone = formData.phone.replace(/[\s.\-()]/g, '');
+    const phoneValid = /^(?:\+212|00212|0)[5-7]\d{8}$/.test(phone);
     if (!formData.displayName.trim() || !formData.city || !phoneValid ||
         ((userType === 'repair_shop' || userType === 'seller') && !formData.shopName.trim())) {
       toast({
