@@ -92,7 +92,7 @@ export function ProductPage() {
         return;
       }
 
-      const select = 'id,item_type,title_ar,title_fr,price,currency,condition,description_ar,description_fr,brand,model,created_at,view_count,neighborhood_custom,phone,whatsapp,images:item_images(image_url,sort_order),store:stores(id,user_id,name_ar,name_fr,store_type,phone,whatsapp,address_ar,address_fr,status,rating_avg,rating_count,created_at),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)';
+      const select = 'id,item_type,title_ar,title_fr,price,currency,condition,description_ar,description_fr,brand,model,phone_details,computer_details,created_at,view_count,neighborhood_custom,phone,whatsapp,images:item_images(image_url,sort_order),store:stores(id,user_id,name_ar,name_fr,store_type,phone,whatsapp,address_ar,address_fr,status,rating_avg,rating_count,created_at),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)';
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
       const result = isUuid
         ? await supabase.from('items').select(select).eq('id', id).eq('status', 'approved').maybeSingle()
@@ -113,14 +113,49 @@ export function ProductPage() {
       void supabase.rpc('increment_item_counter', { p_item_id: item.id, p_counter_type: 'view' });
       const location = [item.city?.name_fr, item.neighborhood?.name || item.neighborhood_custom].filter(Boolean).join(' · ') || store?.address_fr || 'Maroc';
       const images = [...(item.images || [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)).map(image => image.image_url);
-      const specs = [
-        ...(item.brand ? [{ label: 'Marque', value: item.brand }] : []),
-        ...(item.model ? [{ label: 'Modèle', value: item.model }] : []),
-        { label: 'Catégorie', value: item.item_type },
-        { label: 'État', value: mapCondition(item.condition) },
-        ...(item.city?.name_fr ? [{ label: 'Ville', value: item.city.name_fr }] : []),
-    ...((item.neighborhood?.name || item.neighborhood_custom) ? [{ label: 'Quartier', value: item.neighborhood?.name || item.neighborhood_custom }] : []),
-      ];
+      const specs: { label: string; value: string }[] = [];
+      const addSpec = (label: string, value: unknown) => {
+        if (value === null || value === undefined || value === '') return;
+        const formatted = Array.isArray(value) ? value.join(', ') : typeof value === 'boolean' ? (value ? 'Oui' : 'Non') : String(value);
+        if (formatted) specs.push({ label, value: formatted });
+      };
+      addSpec('Marque', item.brand);
+      addSpec('Modèle', item.model);
+      addSpec('Catégorie', item.item_type);
+      addSpec('État', mapCondition(item.condition));
+
+      const phoneDetails = (item.phone_details || {}) as Record<string, unknown>;
+      addSpec('Couleur', phoneDetails.color);
+      addSpec('Stockage', phoneDetails.storage);
+      addSpec('Mémoire RAM', phoneDetails.ram);
+      addSpec('Capacité batterie (mAh)', phoneDetails.battery_capacity_mah);
+      addSpec('Santé batterie (%)', phoneDetails.battery_health);
+      addSpec('Réseau', phoneDetails.network);
+      addSpec('Type SIM', phoneDetails.sim_type);
+      addSpec('Garantie', phoneDetails.warranty);
+      addSpec('Accessoires', phoneDetails.accessories);
+      addSpec('État écran', phoneDetails.screen_condition);
+      addSpec('État châssis', phoneDetails.body_condition);
+
+      const computerDetails = (item.computer_details || {}) as Record<string, unknown>;
+      addSpec('Processeur', computerDetails.processor);
+      addSpec('RAM (Go)', computerDetails.ram_gb);
+      addSpec('Type de stockage', computerDetails.storage_type);
+      addSpec('Capacité stockage (Go)', computerDetails.storage_gb);
+      addSpec('Carte graphique', computerDetails.gpu);
+      addSpec('Taille écran (pouces)', computerDetails.screen_size);
+      addSpec('Système d’exploitation', computerDetails.os);
+      addSpec('Garantie', computerDetails.warranty);
+      addSpec('Durée garantie (mois)', computerDetails.warranty_months);
+      addSpec('Catégorie de pièce', computerDetails.part_category);
+      addSpec('Type / norme', computerDetails.part_type);
+      addSpec('Capacité pièce', computerDetails.capacity);
+      addSpec('Vitesse', computerDetails.speed);
+      addSpec('Modèles compatibles', computerDetails.compatible_models);
+      addSpec('Quantité en stock', computerDetails.stock_quantity);
+
+      addSpec('Ville', item.city?.name_fr);
+      addSpec('Quartier', item.neighborhood?.name || item.neighborhood_custom);
       setListing({
         id: item.id,
         itemType: item.item_type,

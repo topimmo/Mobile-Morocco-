@@ -25,7 +25,7 @@ export interface StoreWithRelations extends Store {
   services_count?: number;
 }
 
-export interface ItemWithRelations extends Item {
+export interface ItemWithRelations extends Omit<Item, 'phone_details' | 'computer_details'> {
   images?: ItemImage[];
   store?: Store | null;
   city?: City | null;
@@ -33,6 +33,9 @@ export interface ItemWithRelations extends Item {
   phone_details?: {
     color?: string;
     storage?: string;
+    battery_capacity_mah?: number;
+    screen_condition?: string;
+    body_condition?: string;
     ram?: string;
     battery_health?: number;
     warranty?: boolean;
@@ -40,6 +43,23 @@ export interface ItemWithRelations extends Item {
     sim_type?: string;
     network?: string;
   };
+  computer_details?: {
+    processor?: string;
+    ram_gb?: number;
+    storage_type?: 'SSD' | 'HDD' | 'SSD+HDD';
+    storage_gb?: number;
+    gpu?: string;
+    screen_size?: string;
+    os?: string;
+    warranty?: boolean;
+    warranty_months?: number;
+    part_category?: string;
+    part_type?: string;
+    capacity?: string;
+    speed?: string;
+    compatible_models?: string[];
+    stock_quantity?: number;
+  } | null;
 }
 
 export interface ServiceWithRelations extends RepairService {
