@@ -17,6 +17,11 @@ const CategoryPage = lazy(() => import("./components/pages/CategoryPage").then((
 const SearchResultsPage = lazy(() => import("./components/pages/SearchResultsPage").then((m) => ({ default: m.SearchResultsPage })));
 const RegisterPage = lazy(() => import("./components/pages/RegisterPage").then((m) => ({ default: m.RegisterPage })));
 const SiteMapPage = lazy(() => import("./components/pages/SiteMapPage").then((m) => ({ default: m.SiteMapPage })));
+const AboutPage = lazy(() => import("./components/pages/InfoPages").then((m) => ({ default: m.AboutPage })));
+const ContactPage = lazy(() => import("./components/pages/InfoPages").then((m) => ({ default: m.ContactPage })));
+const FAQPage = lazy(() => import("./components/pages/InfoPages").then((m) => ({ default: m.FAQPage })));
+const TermsPage = lazy(() => import("./components/pages/InfoPages").then((m) => ({ default: m.TermsPage })));
+const PrivacyPage = lazy(() => import("./components/pages/InfoPages").then((m) => ({ default: m.PrivacyPage })));
 const StoresPage = lazy(() => import("./components/pages/StoresPage").then((m) => ({ default: m.StoresPage })));
 const ServicesPage = lazy(() => import("./components/pages/ServicesPage").then((m) => ({ default: m.ServicesPage })));
 const RepairShopsPage = lazy(() => import("./components/pages/RepairShopsPage").then((m) => ({ default: m.RepairShopsPage })));
@@ -41,6 +46,11 @@ function App() {
                 <div className="dark">
                   <Routes>
                     <Route path="/sitemap" element={<SiteMapPage />} />
+                    <Route path="/about" element={<AboutPage />} />
+                    <Route path="/contact" element={<ContactPage />} />
+                    <Route path="/faq" element={<FAQPage />} />
+                    <Route path="/terms" element={<TermsPage />} />
+                    <Route path="/privacy" element={<PrivacyPage />} />
                     <Route path="/dashboard" element={<VendorDashboard />} />
                     {/* Legacy publish URLs now lead to the authenticated account workspace. */}
                     <Route path="/publish-phone" element={<VendorDashboard />} />
