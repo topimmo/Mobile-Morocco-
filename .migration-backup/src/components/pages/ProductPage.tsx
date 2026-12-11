@@ -218,7 +218,32 @@ export function ProductPage() {
       sellerRating: listing.seller.rating,
       location: listing.location,
       deviceType: listing.itemType === 'computer' ? 'computer' : 'phone',
-      specs: Object.fromEntries(listing.specs.map(spec => [spec.label.toLowerCase(), spec.value])),
+      specs: (() => {
+        const comparisonSpecs: Record<string, string> = {};
+        const keyByLabel: Record<string, string> = {
+          'marque': 'brand',
+          'modèle': 'model',
+          'processeur': 'processor',
+          'ram': 'ram',
+          'écran': 'display',
+          'carte graphique': 'graphics',
+          'capacité stockage': 'storage',
+          'stockage': 'storage',
+          'santé batterie': 'battery_health',
+          'capacité batterie': 'battery',
+          'caméra': 'camera',
+          'système': 'os',
+          'couleur': 'color',
+          'garantie': 'warranty',
+        };
+        listing.specs.forEach(spec => {
+          const key = keyByLabel[spec.label.trim().toLocaleLowerCase('fr')];
+          if (key) comparisonSpecs[key] = comparisonSpecs[key]
+            ? `${comparisonSpecs[key]} · ${spec.value}`
+            : spec.value;
+        });
+        return comparisonSpecs;
+      })(),
     });
     if (!added) toast({ title: 'Limite atteinte', description: 'Vous pouvez comparer jusqu’à 3 appareils du même type.', variant: 'destructive' });
     else if (!alreadyAdded) toast({ title: 'Ajouté à la comparaison', description: 'Ouvrez le comparateur pour voir les différences.' });
