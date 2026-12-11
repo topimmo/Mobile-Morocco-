@@ -209,7 +209,7 @@ export function CommercialCampaignManager({ language }: Props) {
 
   const submitPaymentProof = async (campaign: Campaign) => {
     const file = proofFiles[campaign.id];
-    if (!user?.id || campaign.status !== 'preapproved' || campaign.payment_status !== 'pending' || !paymentInstructions) return;
+    if (!user?.id || campaign.status !== 'approved' || campaign.payment_status !== 'pending' || !paymentInstructions) return;
     if (!file || !['image/jpeg', 'image/png', 'image/webp', 'application/pdf'].includes(file.type) || file.size > 10 * 1024 * 1024) {
       toast({ title: ar ? 'اختر إثباتاً بصيغة JPG أو PNG أو WebP أو PDF وبحجم لا يتجاوز 10 ميغابايت.' : 'Choisissez une preuve JPG, PNG, WebP ou PDF de 10 Mo maximum.', variant: 'destructive' });
       return;
