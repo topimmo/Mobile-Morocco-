@@ -30,7 +30,7 @@ export function SiteMapPage() {
         description="Retrouvez les principales rubriques publiques de Mobile Morocco : téléphones, ordinateurs, pièces détachées, boutiques, réparation et informations."
         canonical="/sitemap"
       />
-      <main className="min-h-[65vh] bg-[#F7F5F0]">
+      <div className="min-h-[65vh] bg-[#F7F5F0]">
         <div className="mx-auto max-w-5xl px-4 py-12 sm:py-16">
           <p className="mb-3 text-xs font-bold uppercase tracking-[0.18em] text-[#D65B2A]">Mobile Morocco</p>
           <h1 className="font-grotesk text-3xl font-bold tracking-tight text-[#17212B] sm:text-4xl">Plan du site</h1>
@@ -54,7 +54,7 @@ export function SiteMapPage() {
             ))}
           </div>
         </div>
-      </main>
+      </div>
     </PublicLayout>
   );
 }
