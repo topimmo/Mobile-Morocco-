@@ -607,3 +607,172 @@ body { overflow-x: clip; }
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Responsive completion pass: public catalog, authentication, and account workspaces. */
+:root {
+  --mm-radius-card: 1rem;
+  --mm-content-width: 80rem;
+}
+#root { min-height: 100dvh; }
+.public-site, .auth-page { width: 100%; max-width: 100%; }
+.public-site .container, .auth-page .container {
+  width: min(100% - 2rem, var(--mm-content-width));
+}
+.public-site :where(.grid, [class*="grid-cols-"]) > *,
+.auth-page :where(.grid, [class*="grid-cols-"]) > * {
+  min-width: 0;
+}
+.public-site :where(input, select, textarea, button),
+.auth-page :where(input, select, textarea, button) {
+  max-width: 100%;
+}
+.public-site :where(table), .auth-page :where(table) {
+  width: 100%;
+  border-collapse: collapse;
+}
+.public-site :where(pre, code), .auth-page :where(pre, code) {
+  overflow-wrap: anywhere;
+}
+.public-site :where(.listing-card, .product-card, [data-slot="card"]),
+.auth-page :where([data-slot="card"]) {
+  min-width: 0;
+  border-radius: var(--mm-radius-card);
+}
+.public-site :where(.listing-card img, .product-card img) {
+  object-fit: cover;
+}
+.auth-page {
+  min-height: 100%;
+}
+.auth-page > .container {
+  padding-top: clamp(1.5rem, 5vw, 3.5rem);
+  padding-bottom: clamp(2rem, 6vw, 4rem);
+}
+.auth-page :where(form) {
+  min-width: 0;
+}
+.auth-page :where(input, select, textarea) {
+  min-height: 2.75rem;
+  font-size: 16px;
+}
+.auth-page :where(button, [role="button"]) {
+  min-height: 2.65rem;
+}
+[dir="rtl"] :where(input, textarea) { text-align: right; }
+
+@media (max-width: 1024px) {
+  .public-site main > section :where(.container) {
+    max-width: 100%;
+  }
+  .public-site :where(.sidebar, aside[data-filter-sidebar]) {
+    position: static;
+    width: 100%;
+    max-width: 100%;
+  }
+}
+@media (max-width: 768px) {
+  html { scroll-padding-top: 4.5rem; }
+  .public-site header { position: sticky; }
+  .public-site header > .container {
+    width: 100%;
+    max-width: 100%;
+  }
+  .public-site header nav { max-width: 100%; }
+  .public-site main { width: 100%; overflow-x: clip; }
+  .public-site main > section,
+  .public-site main > div > section {
+    width: 100%;
+    min-width: 0;
+  }
+  .public-site main > section .container,
+  .public-site main > div > section .container {
+    width: 100%;
+    padding-inline: 1rem;
+  }
+  .public-site main :where(.grid, [class*="grid-cols-"]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .75rem;
+  }
+  .public-site main :where(.grid > *, [class*="grid-cols-"] > *) {
+    min-width: 0;
+  }
+  .public-site main :where(.flex.items-center.justify-between) {
+    flex-wrap: wrap;
+  }
+  .public-site main :where(.overflow-x-auto, .overflow-x-scroll),
+  .auth-page :where(.overflow-x-auto, .overflow-x-scroll) {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+  }
+  .public-site main :where(table), .auth-page :where(table) {
+    min-width: 36rem;
+  }
+  .public-site footer .container {
+    padding-block: 1.5rem;
+  }
+  .public-site footer .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+  .auth-page > .container {
+    width: 100%;
+    max-width: 100%;
+    padding-inline: 1rem;
+  }
+  /* Dashboard keeps its drawer navigation off-canvas and gives content the full viewport. */
+  body:has(.grid-pattern) { overflow-x: clip; }
+  .grid-pattern > div[class*="transition-all"] {
+    width: 100%;
+    min-width: 0;
+    margin-inline: 0 !important;
+  }
+  .grid-pattern main {
+    width: 100%;
+    min-width: 0;
+    padding: 1rem !important;
+    padding-top: 5.25rem !important;
+    gap: 1.25rem !important;
+  }
+  .grid-pattern header > div {
+    min-width: 0;
+    gap: .5rem;
+    padding-inline: 4rem 1rem !important;
+  }
+  .grid-pattern header h2 {
+    max-width: 48vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 1rem;
+  }
+  .grid-pattern header p { font-size: .75rem; }
+  .grid-pattern :where(.glass-card, section, form, [data-slot="card"]) {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .grid-pattern :where(input, select, textarea) { min-width: 0; max-width: 100%; }
+}
+@media (max-width: 420px) {
+  .public-site header > .container { padding-inline: .5rem; }
+  .public-site header > .container > div { gap: .25rem !important; }
+  .public-site header a[aria-label="Mobile Morocco - Accueil"] { gap: .25rem; }
+  .public-site header a[aria-label="Mobile Morocco - Accueil"] span {
+    font-size: .76rem;
+    letter-spacing: -.035em;
+  }
+  .public-site main :where(.grid, [class*="grid-cols-"]) { gap: .55rem; }
+  .public-site main :where(.grid > *, [class*="grid-cols-"] > *) { min-width: 0; }
+  .public-site main :where(.grid h2, .grid h3, .grid p) { overflow-wrap: anywhere; }
+  .public-site footer .grid { grid-template-columns: minmax(0, 1fr); }
+  .auth-page :where(.grid-cols-2) { grid-template-columns: minmax(0, 1fr); }
+  .auth-page :where(.glass-card, [data-slot="card"]) { padding: 1rem; }
+  .grid-pattern main { padding-inline: .75rem !important; }
+  .grid-pattern header > div { padding-inline: 3.75rem .75rem !important; }
+}
+@media (max-width: 360px) {
+  .public-site header a[aria-label="Mobile Morocco - Accueil"] span { font-size: .69rem; }
+  .public-site main :where(.grid, [class*="grid-cols-"]) { grid-template-columns: minmax(0, 1fr); }
+  .public-site .home-hero :where(.grid, [class*="grid-cols-"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
