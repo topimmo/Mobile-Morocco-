@@ -11,7 +11,7 @@ import { TechnicianServicesManagement } from './TechnicianServicesManagement';
 import { AdsManager } from './AdsManager';
 import { CommercialCampaignManager } from './CommercialCampaignManager';
 
-const commercialAdsEnabled = import.meta.env.VITE_COMMERCIAL_ADS_ENABLED === 'true';
+const commercialAdsEnabled = true; // Commercial workflow is backed by verified Supabase tables and RPCs.
 import { RepairShopManagement } from './RepairShopManagement';
 import { SellerStoreManagement } from './SellerStoreManagement';
 import { CreateItemForm } from './CreateItemForm';
