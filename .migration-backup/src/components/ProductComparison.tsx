@@ -214,18 +214,6 @@ const ProductComparison = () => {
                             <span>{product.specs.storage}</span>
                           </div>
                         )}
-                        {product.specs?.ram && (
-                          <div className="flex justify-between">
-                            <span className="text-gray-500">RAM:</span>
-                            <span>{product.specs.ram}</span>
-                          </div>
-                        )}
-                        {product.specs?.display && (
-                          <div className="flex justify-between">
-                            <span className="text-gray-500">Display:</span>
-                            <span>{product.specs.display}</span>
-                          </div>
-                        )}
                         {product.specs?.camera && (
                           <div className="flex justify-between">
                             <span className="text-gray-500">Camera:</span>
@@ -236,6 +224,12 @@ const ProductComparison = () => {
                           <div className="flex justify-between">
                             <span className="text-gray-500">Battery:</span>
                             <span>{product.specs.battery}</span>
+                          </div>
+                        )}
+                        {product.specs?.battery_health && (
+                          <div className="flex justify-between">
+                            <span className="text-gray-500">Santé batterie :</span>
+                            <span>{product.specs.battery_health}</span>
                           </div>
                         )}
                         {product.specs?.os && (
