@@ -764,6 +764,7 @@ export interface Database {
           city_id: string | null;
           neighborhood_id: string | null;
           neighborhood_custom: string | null;
+          details: Json;
           phone: string | null;
           whatsapp: string | null;
           status: ListingStatus;
