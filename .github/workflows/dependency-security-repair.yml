@@ -1,13 +1,12 @@
 name: Dependency security repair
 on:
-  push:
-    branches:
-      - fix/site-ui-commercial-ads-security
+  pull_request:
+    branches: [main]
     paths:
       - .github/workflows/dependency-security-repair.yml
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   repair:
     runs-on: ubuntu-latest
@@ -33,23 +32,14 @@ jobs:
         run: npm audit --json > ../audit-after.json || true
       - name: Typecheck and production build
         run: npm run build
-      - name: Save audit reports
+      - name: Save verified lockfile and audit reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: dependency-security-audit
+          name: dependency-security-repair
           path: |
+            .migration-backup/package.json
+            .migration-backup/package-lock.json
             audit-before.json
             audit-after.json
           if-no-files-found: ignore
-      - name: Commit verified dependency updates
-        run: |
-          if ! git diff --quiet -- .migration-backup/package.json .migration-backup/package-lock.json; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add .migration-backup/package.json .migration-backup/package-lock.json
-            git commit -m "fix: apply verified dependency security updates"
-            git push origin HEAD:fix/site-ui-commercial-ads-security
-          else
-            echo "No dependency changes were needed."
-          fi
