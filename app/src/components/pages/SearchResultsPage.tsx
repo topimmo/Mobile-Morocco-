@@ -23,7 +23,7 @@ type ServiceResult = {
   whatsapp: string | null;
 };
 
-const suggestedSearches = ['iPhone 15 Pro', 'Samsung S24', 'Réparation écran', 'Chargeur rapide', 'Coque protection'];
+const suggestedSearches = ['Gaming', 'PlayStation 5', 'Xbox', 'Nintendo Switch', 'PC Gaming', 'Réparation écran'];
 
 export function SearchResultsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -48,7 +48,16 @@ export function SearchResultsPage() {
       let serviceQuery = supabase.from('repair_services').select('id,service_name_ar,service_name_fr,description_ar,description_fr,price,price_on_request,phone,whatsapp,city_id,neighborhood_id,neighborhood_custom,store:stores(name_ar,name_fr,phone,whatsapp),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('status', 'approved');
       if (cityId) { itemQuery = itemQuery.eq('city_id', cityId); serviceQuery = serviceQuery.eq('city_id', cityId); }
       if (neighborhoodId) { itemQuery = itemQuery.eq('neighborhood_id', neighborhoodId); serviceQuery = serviceQuery.eq('neighborhood_id', neighborhoodId); }
-      if (safeQuery) {
+      if (/^(gaming|jeux? video|jeux? vidéos?)$/i.test(safeQuery)) {
+        // Gaming is a cross-category discovery page: consoles, PC components,
+        // games, peripherals and repair services share existing catalogue types.
+        const gamingTerms = ['gaming', 'PlayStation', 'PS5', 'PS4', 'Xbox', 'Nintendo', 'Switch', 'console', 'manette', 'joystick', 'carte graphique', 'GeForce', 'Radeon', 'RTX', 'gaming PC', 'gamer', 'jeu vidéo', 'jeux vidéo', 'casque gaming', 'clavier gaming'];
+        const itemFields = ['title_fr', 'title_ar', 'description_fr', 'description_ar', 'brand', 'model'];
+        itemQuery = itemQuery.or(gamingTerms.flatMap(term => itemFields.map(field => `${field}.ilike.%${term}%`)).join(','));
+        const serviceTerms = ['gaming', 'PlayStation', 'PS5', 'PS4', 'Xbox', 'Nintendo', 'console', 'manette'];
+        const serviceFields = ['service_name_fr', 'service_name_ar', 'description_fr', 'description_ar'];
+        serviceQuery = serviceQuery.or(serviceTerms.flatMap(term => serviceFields.map(field => `${field}.ilike.%${term}%`)).join(','));
+      } else if (safeQuery) {
         const pattern = '%' + safeQuery + '%';
         itemQuery = itemQuery.or('title_fr.ilike.' + pattern + ',title_ar.ilike.' + pattern + ',description_fr.ilike.' + pattern + ',description_ar.ilike.' + pattern + ',brand.ilike.' + pattern + ',model.ilike.' + pattern);
         serviceQuery = serviceQuery.or('service_name_fr.ilike.' + pattern + ',service_name_ar.ilike.' + pattern + ',description_fr.ilike.' + pattern + ',description_ar.ilike.' + pattern);
