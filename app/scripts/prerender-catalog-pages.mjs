@@ -60,11 +60,11 @@ for (const item of items) {
   const hasPrice = item.price !== null && item.price !== undefined && Number.isFinite(price) && price >= 0;
   const schema = {
     '@context':'https://schema.org', '@type':'Product', name:title, description:description,
-    image:imgs.map(x=>imageUrl(x.image_url)), sku:item.id, url:site+path,
+    image:imgs.length ? imgs.map(x=>imageUrl(x.image_url)) : [image], sku:item.id, url:site+path,
     category:item.item_type || undefined,
     brand:item.brand ? {'@type':'Brand',name:item.brand} : undefined,
     model:item.model || undefined,
-    offers:hasPrice ? {'@type':'Offer',price:String(price),priceCurrency:item.currency||'MAD',availability:'https://schema.org/InStock',itemCondition:item.condition==='new'?'https://schema.org/NewCondition':item.condition==='refurbished'?'https://schema.org/RefurbishedCondition':'https://schema.org/UsedCondition',url:site+path} : undefined
+    offers:hasPrice ? {'@type':'Offer',price:String(price),priceCurrency:item.currency||'MAD',itemCondition:item.condition==='new'?'https://schema.org/NewCondition':item.condition==='refurbished'?'https://schema.org/RefurbishedCondition':'https://schema.org/UsedCondition',url:site+path} : undefined
   };
   const priceHtml = hasPrice ? '<p><strong>Prix :</strong> ' + esc(price.toLocaleString('fr-MA')) + ' ' + esc(item.currency || 'MAD') + '</p>' : '';
   const details = [item.brand && 'Marque : '+item.brand,item.model && 'Modèle : '+item.model,item.condition && 'État : '+item.condition].filter(Boolean);
