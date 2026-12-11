@@ -22,7 +22,7 @@ export default async function handler(_req: any, res: any) {
 
   if (baseUrl && anonKey) {
     const headers = { apikey: anonKey, Authorization: `Bearer ${anonKey}` };
-    const [itemsResponse, storesResponse] = await Promise.all([
+    const [itemsResult, storesResult] = await Promise.allSettled([
       fetch(`${baseUrl}/rest/v1/items?select=id,created_at&status=eq.approved&order=created_at.desc&limit=5000`, { headers }),
       fetch(`${baseUrl}/rest/v1/stores?select=id,slug,created_at&status=eq.approved&order=created_at.desc&limit=2000`, { headers }),
     ]);
