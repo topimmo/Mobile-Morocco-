@@ -217,7 +217,8 @@ export function FAQPage() {
   const { language } = useLanguage();
   const lang = (language in copy ? language : 'fr') as Lang;
   const c = copy[lang];
-  const faqSchema = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: c.faqs.map(([question, answer]: string[]) => ({ '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text: answer } })) };\n  return <PageShell title={c.faqTitle} description={c.faqDesc} structuredData={faqSchema}>
+  const faqSchema = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: c.faqs.map(([question, answer]: string[]) => ({ '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text: answer } })) };
+  return <PageShell title={c.faqTitle} description={c.faqDesc} structuredData={faqSchema}>
     <div className="space-y-3">{c.faqs.map(([question, answer]: string[]) => <details key={question} className="group rounded-2xl border border-[#E7E2D9] bg-white p-5 open:border-[#E6B49D]"><summary className="cursor-pointer list-none font-semibold text-[#17212B] marker:hidden">{question}</summary><p className="mt-3 border-t border-[#F0ECE5] pt-3 text-sm leading-7 text-[#596675]">{answer}</p></details>)}</div>
   </PageShell>;
 }
