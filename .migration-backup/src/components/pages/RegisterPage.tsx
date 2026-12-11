@@ -18,6 +18,7 @@ import { UserType, USER_TYPES, MOROCCAN_CITIES } from '@/types/user';
 import { supabase } from '@/lib/supabase/client';
 import { toast } from '@/components/ui/use-toast';
 import { getSiteUrl } from '@/config/env';
+import { startGoogleAuth } from '@/lib/auth/google';
 
 const userTypeImages: Record<UserType, { src: string; alt: string }> = {
   repair_shop: {
@@ -243,6 +244,45 @@ export function RegisterPage() {
         variant: 'destructive',
       });
     } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleGoogleSignUp = async () => {
+    if (!userType) {
+      toast({ title: 'Type de compte requis', description: 'Choisissez d’abord votre type de compte.', variant: 'destructive' });
+      setStep(1);
+      return;
+    }
+    const phone = formData.phone.replace(/[\\s.\\-()]/g, '');
+    const phoneValid = /^(?:\\+212|00212|0)[5-7]\\d{8}$/.test(phone);
+    if (!formData.displayName.trim() || !formData.city || !phoneValid ||
+        ((userType === 'repair_shop' || userType === 'seller') && !formData.shopName.trim())) {
+      toast({
+        title: 'Informations incomplètes',
+        description: 'Renseignez le nom, la ville, un téléphone marocain valide et le nom de la boutique si nécessaire.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      await startGoogleAuth({
+        user_type: userType,
+        full_name: formData.displayName.trim(),
+        phone,
+        city: formData.city,
+        shop_name: formData.shopName.trim(),
+        whatsapp: formData.whatsapp.trim(),
+        description: formData.description.trim(),
+      });
+    } catch (error) {
+      toast({
+        title: 'Inscription Google indisponible',
+        description: error instanceof Error ? error.message : 'Réessayez plus tard.',
+        variant: 'destructive',
+      });
       setIsLoading(false);
     }
   };
@@ -567,6 +607,16 @@ export function RegisterPage() {
                     )}
                   </Button>
                 </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  onClick={handleGoogleSignUp}
+                  disabled={isLoading}
+                >
+                  <span className="mr-2 font-semibold" aria-hidden="true">G</span>
+                  Continuer l’inscription avec Google
+                </Button>
               </motion.div>
             )}
           </div>
