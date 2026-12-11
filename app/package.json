@@ -17,7 +17,7 @@
     "deploy:vercel": "node scripts/vercel-validate.cjs",
     "types:supabase": "npx supabase gen types typescript --project-id $SUPABASE_PROJECT_ID > src/types/supabase.ts",
     "test:load": "k6 run load-tests/public-traffic.js",
-    "postbuild": "node scripts/prerender-public-pages.mjs"
+    "postbuild": "node scripts/prerender-public-pages.mjs && node scripts/prerender-catalog-pages.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.6.0",
