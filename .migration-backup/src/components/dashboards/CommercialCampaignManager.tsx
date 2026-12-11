@@ -153,7 +153,7 @@ export function CommercialCampaignManager({ language }: Props) {
       toast({ title: ar ? 'أكمل البيانات واختر مدة متاحة ضمن باقات الأسعار.' : 'Complétez les champs et choisissez une durée correspondant à un forfait disponible.', variant: 'destructive' });
       return;
     }
-remove initial proof validation    setSaving(true);
+    setSaving(true);
     const campaignId = crypto.randomUUID();
     const bookingId = crypto.randomUUID();
     try {
