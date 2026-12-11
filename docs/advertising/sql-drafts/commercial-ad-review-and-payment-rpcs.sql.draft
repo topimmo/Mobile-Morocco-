@@ -1,0 +1,183 @@
+-- DRAFT ONLY — do not apply to production.
+-- Completes the advertiser -> preapproval -> manual payment proof -> admin verification -> publication workflow.
+-- Depends on commercial-ad-event-hardening.sql.draft and commercial-ad-submission-and-payment-storage.sql.draft.
+-- Review against the exact staging schema before applying.
+
+begin;
+
+alter table public.ad_campaigns
+  add column if not exists payment_reference text;
+
+create or replace function public.submit_commercial_ad_payment_proof(
+  p_campaign_id uuid,
+  p_payment_method text,
+  p_payment_reference text,
+  p_payment_proof_path text
+)
+returns void
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $proof$
+declare
+  v_user_id uuid := auth.uid();
+  v_campaign public.ad_campaigns%rowtype;
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required';
+  end if;
+  if p_payment_method is distinct from 'bank_transfer'
+     or p_payment_proof_path is null
+     or p_payment_proof_path !~ ('^' || v_user_id::text || '/' || p_campaign_id::text || '/')
+  then
+    raise exception 'Invalid payment proof details';
+  end if;
+
+  select * into v_campaign
+  from public.ad_campaigns
+  where id = p_campaign_id and advertiser_id = v_user_id
+  for update;
+
+  if not found or v_campaign.status is distinct from 'approved'
+     or v_campaign.payment_status is distinct from 'pending'
+  then
+    raise exception 'Campaign is not eligible for payment proof submission';
+  end if;
+
+  if not exists (
+    select 1 from storage.objects o
+    where o.bucket_id = 'commercial-ad-payment-proofs'
+      and o.name = p_payment_proof_path
+      and o.owner_id = v_user_id::text
+  ) then
+    raise exception 'A payment proof uploaded by this advertiser is required';
+  end if;
+
+  update public.ad_campaigns
+  set payment_method = p_payment_method,
+      payment_reference = nullif(trim(p_payment_reference), ''),
+      payment_proof_url = p_payment_proof_path,
+      payment_status = 'uploaded',
+      updated_at = now()
+  where id = p_campaign_id;
+end
+$proof$;
+
+revoke all on function public.submit_commercial_ad_payment_proof(uuid, text, text, text) from public, anon;
+grant execute on function public.submit_commercial_ad_payment_proof(uuid, text, text, text) to authenticated;
+
+create or replace function public.admin_review_commercial_ad_campaign(
+  p_campaign_id uuid,
+  p_action text,
+  p_admin_note text default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $review$
+declare
+  v_campaign public.ad_campaigns%rowtype;
+  v_booking public.ad_bookings%rowtype;
+begin
+  if auth.uid() is null or not exists (
+    select 1 from public.profiles p
+    where p.id = auth.uid()
+      and p.is_active is true
+      and (p.role = 'admin' or p.is_admin is true)
+  ) then
+    raise exception 'Administrator identity required';
+  end if;
+
+  if p_action not in ('preapprove', 'verify', 'publish', 'reject') then
+    raise exception 'Invalid commercial campaign action';
+  end if;
+
+  select * into v_campaign
+  from public.ad_campaigns
+  where id = p_campaign_id
+  for update;
+
+  if not found then
+    raise exception 'Campaign not found';
+  end if;
+
+  select * into v_booking
+  from public.ad_bookings
+  where campaign_id = p_campaign_id
+  order by created_at desc
+  limit 1
+  for update;
+
+  if not found then
+    raise exception 'Campaign booking not found';
+  end if;
+
+  if p_action = 'preapprove' then
+    if v_campaign.status is distinct from 'pending_review'
+       or v_campaign.payment_status is distinct from 'pending'
+       or v_booking.status is distinct from 'pending'
+       or v_booking.hold_expires_at is null
+       or v_booking.hold_expires_at <= now()
+    then
+      raise exception 'Campaign or booking is not eligible for preapproval';
+    end if;
+
+    update public.ad_campaigns
+    set status = 'approved', creative_approved_at = now(), updated_at = now()
+    where id = p_campaign_id;
+
+    update public.ad_bookings
+    set status = 'confirmed', approved_at = now()
+    where id = v_booking.id;
+
+  elsif p_action = 'verify' then
+    if v_campaign.status is distinct from 'approved'
+       or v_campaign.payment_status is distinct from 'uploaded'
+       or v_campaign.payment_proof_url is null
+       or v_booking.status is distinct from 'confirmed'
+    then
+      raise exception 'Campaign is not eligible for payment verification';
+    end if;
+
+    update public.ad_campaigns
+    set payment_status = 'verified', payment_verified_at = now(), updated_at = now()
+    where id = p_campaign_id;
+
+  elsif p_action = 'publish' then
+    if v_campaign.status is distinct from 'approved'
+       or v_campaign.payment_status is distinct from 'verified'
+       or v_campaign.payment_verified_at is null
+       or v_campaign.creative_approved_at is null
+       or v_booking.status is distinct from 'confirmed'
+       or v_booking.approved_at is null
+       or v_campaign.end_date < current_date
+    then
+      raise exception 'Campaign cannot be published before creative, booking and payment approval';
+    end if;
+
+    update public.ad_campaigns
+    set status = 'active', approved_at = now(), updated_at = now()
+    where id = p_campaign_id;
+
+  elsif p_action = 'reject' then
+    if v_campaign.status = 'active' then
+      raise exception 'Published campaigns require a separate pause workflow';
+    end if;
+
+    update public.ad_campaigns
+    set status = 'rejected', updated_at = now()
+    where id = p_campaign_id;
+
+    update public.ad_bookings
+    set status = 'cancelled', cancelled_at = now()
+    where id = v_booking.id and status in ('pending', 'confirmed');
+  end if;
+end
+$review$;
+
+revoke all on function public.admin_review_commercial_ad_campaign(uuid, text, text) from public, anon;
+grant execute on function public.admin_review_commercial_ad_campaign(uuid, text, text) to authenticated;
+
+notify pgrst, 'reload schema';
+commit;
