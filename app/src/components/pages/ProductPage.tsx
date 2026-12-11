@@ -243,7 +243,6 @@ export function ProductPage() {
           'carte graphique': 'graphics',
           'capacité stockage': 'storage',
           'stockage': 'storage',
-          'santé batterie': 'battery_health',
           'capacité batterie': 'battery',
           'caméra': 'camera',
           'système': 'os',
