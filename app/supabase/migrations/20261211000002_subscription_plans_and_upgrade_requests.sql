@@ -80,7 +80,7 @@ CREATE POLICY subscription_requests_owner_insert
     AND EXISTS (
       SELECT 1 FROM public.profiles profile
       WHERE profile.id = auth.uid()
-        AND profile.user_type = user_type
+        AND profile.user_type = subscription_requests.user_type
     )
     AND EXISTS (
       SELECT 1 FROM public.subscription_plans p
