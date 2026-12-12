@@ -46,7 +46,6 @@ In your Vercel project dashboard, add these environment variables:
 | `VITE_BASE_URL` | `/` | Base URL for the app |
 | `VITE_ADMIN_ADS_EMAIL` | - | Admin email for ad requests |
 | `VITE_FROM_EMAIL` | - | From email for notifications |
-| `VITE_RESEND_API_KEY` | - | Resend API key for emails |
 
 #### Automatic Variables (No Setup Required)
 
