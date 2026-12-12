@@ -647,19 +647,20 @@ export async function updateItem(id: string, update: Database['public']['Tables'
 }
 
 export async function deleteItem(id: string): Promise<boolean> {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('items')
     .delete()
-    .eq('id', id);
+    .eq('id', id)
+    .select('id')
+    .maybeSingle();
 
-  if (error) {
-    console.error('Error deleting item:', error);
+  if (error || !data) {
+    if (error) console.error('Error deleting item:', error);
     return false;
   }
 
-  // Invalidate cache when item is deleted
+  // Invalidate cache only after the database confirms a deleted row.
   invalidateHomepageCache();
-
   return true;
 }
 
