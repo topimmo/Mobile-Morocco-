@@ -163,7 +163,7 @@ Tables restricted to admin role:
 - `VITE_SITE_URL` - Site URL for auth redirects
 - `VITE_ADMIN_ADS_EMAIL` - Admin email for ad requests
 - `VITE_FROM_EMAIL` - From email for notifications
-- `VITE_RESEND_API_KEY` - Resend API key for emails
+- Email provider API keys are server-side secrets only; never prefix them with VITE_.
 
 ### Security: **EXCELLENT** ✅
 - ✅ Service key never exposed to frontend
