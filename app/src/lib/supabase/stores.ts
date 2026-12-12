@@ -792,7 +792,7 @@ export async function getServiceBySlug(slug: string): Promise<ServiceWithRelatio
     .from('repair_services')
     .select(`
       *,
-      store:stores(*, images:store_images(*), city:cities(*)),
+      store:stores!inner(*, images:store_images(*), city:cities(*)),
       city:cities(*),
       neighborhood:neighborhoods(*)
     `)
