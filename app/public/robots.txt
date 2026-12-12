@@ -1,5 +1,5 @@
-# Mobile Morocco — public discovery and AI search access
-# Public pages are crawlable by default. Private account routes remain excluded.
+# Mobile Morocco — search discovery policy
+# Public marketplace pages may be indexed. Private account areas must not be indexed.
 
 User-agent: *
 Allow: /
@@ -10,12 +10,82 @@ Disallow: /login
 Disallow: /register
 Disallow: /auth/
 Disallow: /forgot-password
-Disallow: /favorites
 Disallow: /compare
+Disallow: /favorites
 Disallow: /search
 
-# Opt out of model-training crawlers while keeping search crawlers available.
-# OAI-SearchBot (ChatGPT Search) remains allowed through the wildcard rule.
+# OpenAI search indexing (ChatGPT Search), not model training.
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /profile
+Disallow: /login
+Disallow: /register
+Disallow: /auth/
+Disallow: /forgot-password
+Disallow: /compare
+Disallow: /favorites
+Disallow: /search
+
+# User-requested page retrieval in ChatGPT.
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /profile
+Disallow: /login
+Disallow: /register
+Disallow: /auth/
+Disallow: /forgot-password
+Disallow: /compare
+Disallow: /favorites
+Disallow: /search
+
+# Perplexity search indexing.
+User-agent: PerplexityBot
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /profile
+Disallow: /login
+Disallow: /register
+Disallow: /auth/
+Disallow: /forgot-password
+Disallow: /compare
+Disallow: /favorites
+Disallow: /search
+
+# Anthropic search indexing.
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /profile
+Disallow: /login
+Disallow: /register
+Disallow: /auth/
+Disallow: /forgot-password
+Disallow: /compare
+Disallow: /favorites
+Disallow: /search
+
+# Microsoft Bing / Copilot discovery.
+User-agent: Bingbot
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /profile
+Disallow: /login
+Disallow: /register
+Disallow: /auth/
+Disallow: /forgot-password
+Disallow: /compare
+Disallow: /favorites
+Disallow: /search
+
+# Keep the existing opt-out from model-training crawlers.
+# This does not block the separate search crawlers listed above.
 User-agent: GPTBot
 Disallow: /
 
