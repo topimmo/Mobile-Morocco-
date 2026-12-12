@@ -97,9 +97,12 @@ export function ProductPage() {
       // Generated client types lag behind the live JSONB columns; keep the query
       // typed at the boundary and normalize the JSON fields below.
       const itemsTable = (supabase as any).from('items');
+      const publicItemQuery = itemsTable.select(select)
+        .eq('status', 'approved')
+        .eq('store.status', 'approved');
       const result = isUuid
-        ? await itemsTable.select(select).eq('id', id).eq('status', 'approved').maybeSingle()
-        : await itemsTable.select(select).eq('slug', id).eq('status', 'approved').eq('store.status', 'approved').maybeSingle();
+        ? await publicItemQuery.eq('id', id).maybeSingle()
+        : await publicItemQuery.eq('slug', id).maybeSingle();
 
       if (!active) return;
       if (result.error || !result.data) {
