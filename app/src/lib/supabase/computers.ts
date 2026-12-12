@@ -10,6 +10,13 @@ export interface ComputerDetails {
   storage_gb?: number;
   gpu?: string;
   screen_size?: string;
+  screen_resolution?: string;
+  refresh_rate_hz?: number;
+  battery_capacity_wh?: number;
+  battery_health?: number;
+  ports?: string[];
+  weight_kg?: number;
+  keyboard_layout?: string;
   os?: string;
   warranty?: boolean;
   warranty_months?: number;

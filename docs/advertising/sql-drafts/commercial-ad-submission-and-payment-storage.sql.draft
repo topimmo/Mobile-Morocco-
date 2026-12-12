@@ -17,7 +17,7 @@ values (
   'commercial-ad-payment-proofs',
   false,
   10485760,
-  array['image/jpeg', 'image/png', 'application/pdf']
+  array['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
 )
 on conflict (id) do update set
   public = false,
@@ -85,6 +85,9 @@ as $$
 declare
   v_user_id uuid := auth.uid();
   v_slot_count integer;
+  v_package_count integer;
+  v_package_price numeric;
+  v_duration_days integer;
 begin
   if v_user_id is null then
     raise exception 'Authentication required';
@@ -113,19 +116,25 @@ begin
      or p_banner_mobile_url is null or p_banner_mobile_url !~* '^https://'
      or split_part(split_part(p_banner_mobile_url, '/', 3), '?', 1) = ''
      or position('@' in split_part(p_banner_mobile_url, '/', 3)) > 0
-     or p_payment_proof_path is null or p_payment_proof_path !~ ('^' || v_user_id::text || '/' || p_campaign_id::text || '/')
   then
     raise exception 'Invalid commercial campaign details';
   end if;
 
-  if not exists (
-    select 1
-    from storage.objects o
-    where o.bucket_id = 'commercial-ad-payment-proofs'
-      and o.name = p_payment_proof_path
-      and o.owner_id = v_user_id::text
-  ) then
-    raise exception 'A payment proof uploaded by this advertiser is required';
+  v_duration_days := (p_end_date - p_start_date) + 1;
+  if v_duration_days < 1 or v_duration_days > 365 then
+    raise exception 'Invalid commercial campaign duration';
+  end if;
+
+  -- Never trust a client-supplied amount: resolve the exact active price on the server.
+  select count(*), max(ap.price_mad)::numeric
+    into v_package_count, v_package_price
+  from public.ad_pricing_packages ap
+  where ap.slot = p_slot
+    and ap.duration_days = v_duration_days
+    and ap.is_active is true;
+
+  if v_package_count <> 1 or p_fixed_total is distinct from v_package_price then
+    raise exception 'Commercial campaign price does not match the active server package';
   end if;
 
   -- Lock the inventory row to serialize competing booking submissions.
@@ -173,7 +182,7 @@ begin
     p_campaign_id, v_user_id, trim(p_title), nullif(trim(p_description), ''),
     p_slot, p_target_url, p_banner_desktop_url, p_banner_mobile_url,
     p_start_date, p_end_date, (p_end_date - p_start_date) + 1,
-    'pending_review', 'uploaded', 'manual_transfer', p_payment_proof_path,
+    'pending_review', 'pending', null, null,
     'fixed', 'MAD', p_fixed_total
   );
 

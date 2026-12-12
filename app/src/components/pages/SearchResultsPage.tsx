@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Search, X, Phone, MessageCircle, RefreshCw, Wrench } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/shared';
 import { AdBanner, SidebarAd, FooterAd } from '@/components/ads';
 import { supabase } from '@/lib/supabase/client';
 import { CitySelector, NeighborhoodAutocomplete } from '@/components/search';
+import { SEO } from '@/components/SEO';
 
 type ServiceResult = {
   id: string;
@@ -23,11 +24,12 @@ type ServiceResult = {
   whatsapp: string | null;
 };
 
-const suggestedSearches = ['iPhone 15 Pro', 'Samsung S24', 'Réparation écran', 'Chargeur rapide', 'Coque protection'];
+const suggestedSearches = ['Gaming', 'PlayStation 5', 'Xbox', 'Nintendo Switch', 'PC Gaming', 'Réparation écran'];
 
 export function SearchResultsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const query = searchParams.get('q') || '';
+  const location = useLocation();
+  const query = searchParams.get('q') || (location.pathname === '/gaming' ? 'gaming' : '');
   const [searchQuery, setSearchQuery] = useState(query);
   const [items, setItems] = useState<ListingCardData[]>([]);
   const [services, setServices] = useState<ServiceResult[]>([]);
@@ -48,7 +50,16 @@ export function SearchResultsPage() {
       let serviceQuery = supabase.from('repair_services').select('id,service_name_ar,service_name_fr,description_ar,description_fr,price,price_on_request,phone,whatsapp,city_id,neighborhood_id,neighborhood_custom,store:stores(name_ar,name_fr,phone,whatsapp),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('status', 'approved');
       if (cityId) { itemQuery = itemQuery.eq('city_id', cityId); serviceQuery = serviceQuery.eq('city_id', cityId); }
       if (neighborhoodId) { itemQuery = itemQuery.eq('neighborhood_id', neighborhoodId); serviceQuery = serviceQuery.eq('neighborhood_id', neighborhoodId); }
-      if (safeQuery) {
+      if (/^(gaming|jeux? video|jeux? vidéos?)$/i.test(safeQuery)) {
+        // Gaming is a cross-category discovery page: consoles, PC components,
+        // games, peripherals and repair services share existing catalogue types.
+        const gamingTerms = ['gaming', 'PlayStation', 'PS5', 'PS4', 'Xbox', 'Nintendo', 'Switch', 'console', 'manette', 'joystick', 'carte graphique', 'GeForce', 'Radeon', 'RTX', 'gaming PC', 'gamer', 'jeu vidéo', 'jeux vidéo', 'casque gaming', 'clavier gaming', 'بلايستيشن', 'بلاي ستيشن', 'إكس بوكس', 'نينتندو', 'ألعاب إلكترونية', 'ألعاب الفيديو', 'يد تحكم', 'كارت شاشة'];
+        const itemFields = ['title_fr', 'title_ar', 'description_fr', 'description_ar', 'brand', 'model'];
+        itemQuery = itemQuery.or(gamingTerms.flatMap(term => itemFields.map(field => `${field}.ilike.%${term}%`)).join(','));
+        const serviceTerms = ['gaming', 'PlayStation', 'PS5', 'PS4', 'Xbox', 'Nintendo', 'console', 'manette', 'بلايستيشن', 'إكس بوكس', 'نينتندو', 'صيانة أجهزة الألعاب'];
+        const serviceFields = ['service_name_fr', 'service_name_ar', 'description_fr', 'description_ar'];
+        serviceQuery = serviceQuery.or(serviceTerms.flatMap(term => serviceFields.map(field => `${field}.ilike.%${term}%`)).join(','));
+      } else if (safeQuery) {
         const pattern = '%' + safeQuery + '%';
         itemQuery = itemQuery.or('title_fr.ilike.' + pattern + ',title_ar.ilike.' + pattern + ',description_fr.ilike.' + pattern + ',description_ar.ilike.' + pattern + ',brand.ilike.' + pattern + ',model.ilike.' + pattern);
         serviceQuery = serviceQuery.or('service_name_fr.ilike.' + pattern + ',service_name_ar.ilike.' + pattern + ',description_fr.ilike.' + pattern + ',description_ar.ilike.' + pattern);
@@ -99,6 +110,7 @@ export function SearchResultsPage() {
 
   return (
     <PublicLayout>
+      {location.pathname === '/gaming' && <SEO title="Gaming au Maroc — Consoles, PC, jeux et accessoires" description="Découvrez les consoles PlayStation, Xbox et Nintendo, les PC Gaming, jeux vidéo, composants, accessoires et services de réparation au Maroc." canonical="/gaming" />}
       <section className="border-b border-[#E7E2D9]"><div className="container mx-auto px-4 py-6">
         <form onSubmit={handleSearch} className="flex flex-col md:flex-row gap-3 items-center">
           <div className="relative flex-1 w-full"><Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-[#687482]" /><Input value={searchQuery} onChange={event => setSearchQuery(event.target.value)} placeholder="Rechercher un produit ou service..." className="pl-12 h-12 bg-white border-[#E7E2D9] text-base" />{searchQuery && <button type="button" onClick={() => setSearchQuery('')} className="absolute right-4 top-1/2 -translate-y-1/2 p-1 hover:bg-[#F1EEE8] rounded-full" aria-label="Effacer la recherche"><X className="h-4 w-4 text-[#687482]" /></button>}</div>
