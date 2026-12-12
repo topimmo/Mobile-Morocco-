@@ -103,7 +103,7 @@ export function CreateItemForm({ language, onCreated }: Props) {
         title_fr: form.title_fr.trim(),
         slug,
         description_ar: form.item_type === 'gaming' ? [
-          `قسم الألعاب: ${{console:'أجهزة الألعاب',pc:'حواسيب الألعاب',game:'ألعاب الفيديو',accessory:'ملحقات الألعاب'}[form.gaming_category]}`,
+          `قسم الألعاب: ${({console:'أجهزة الألعاب',pc:'حواسيب الألعاب',game:'ألعاب الفيديو',accessory:'ملحقات الألعاب'} as Record<string,string>)[form.gaming_category]}`,
           form.gaming_platform.trim() && `المنصة: ${form.gaming_platform.trim()}`,
           form.gaming_storage.trim() && `التخزين: ${form.gaming_storage.trim()}`,
           form.gaming_edition.trim() && `الإصدار: ${form.gaming_edition.trim()}`,
@@ -111,7 +111,7 @@ export function CreateItemForm({ language, onCreated }: Props) {
           form.description_ar.trim(),
         ].filter(Boolean).join('\n') : form.description_ar.trim() || null,
         description_fr: form.item_type === 'gaming' ? [
-          `Catégorie gaming : ${{console:'Consoles',pc:'PC Gaming',game:'Jeux vidéo',accessory:'Accessoires Gaming'}[form.gaming_category]}`,
+          `Catégorie gaming : ${({console:'Consoles',pc:'PC Gaming',game:'Jeux vidéo',accessory:'Accessoires Gaming'} as Record<string,string>)[form.gaming_category]}`,
           form.gaming_platform.trim() && `Plateforme : ${form.gaming_platform.trim()}`,
           form.gaming_storage.trim() && `Stockage : ${form.gaming_storage.trim()}`,
           form.gaming_edition.trim() && `Édition : ${form.gaming_edition.trim()}`,
