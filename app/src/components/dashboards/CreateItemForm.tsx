@@ -128,6 +128,7 @@ export function CreateItemForm({ language, onCreated }: Props) {
         is_demo: false,
         phone_details: buildPhoneDetails(),
         computer_details: form.item_type === 'computer' ? buildComputerDetails() : null,
+        gaming_details: form.item_type === 'gaming' ? { category: form.gaming_category, platform: form.gaming_platform.trim() || null, storage: form.gaming_storage.trim() || null, edition: form.gaming_edition.trim() || null, accessories: form.gaming_accessories.split(',').map(value => value.trim()).filter(Boolean) } : null,
         details: { ...(form.item_type === 'phone' ? { phone: buildPhoneDetails() } : {}), ...(form.item_type === 'computer' ? { computer: buildComputerDetails() } : {}) },
       } as Parameters<typeof createItem>[0] & { phone_details: Record<string, unknown>; computer_details: Record<string, unknown> | null; details: Record<string, unknown> });
       if (!item) throw new Error('ITEM_CREATE_FAILED');
