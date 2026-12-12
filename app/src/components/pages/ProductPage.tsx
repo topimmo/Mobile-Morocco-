@@ -92,7 +92,7 @@ export function ProductPage() {
         return;
       }
 
-      const select = 'id,item_type,title_ar,title_fr,price,currency,condition,description_ar,description_fr,brand,model,phone_details,computer_details,details,created_at,view_count,neighborhood_custom,phone,whatsapp,images:item_images(image_url,sort_order),store:stores!inner(id,user_id,name_ar,name_fr,store_type,phone,whatsapp,address_ar,address_fr,status,rating_avg,rating_count,created_at),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)';
+      const select = 'id,item_type,title_ar,title_fr,price,currency,condition,description_ar,description_fr,brand,model,phone_details,computer_details,gaming_details,details,created_at,view_count,neighborhood_custom,phone,whatsapp,images:item_images(image_url,sort_order),store:stores!inner(id,user_id,name_ar,name_fr,store_type,phone,whatsapp,address_ar,address_fr,status,rating_avg,rating_count,created_at),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)';
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
       // Generated client types lag behind the live JSONB columns; keep the query
       // typed at the boundary and normalize the JSON fields below.
@@ -117,6 +117,7 @@ export function ProductPage() {
       const item = result.data as typeof result.data & {
         phone_details?: Record<string, unknown> | null;
         computer_details?: Record<string, unknown> | null;
+        gaming_details?: Record<string, unknown> | null;
         details?: Record<string, unknown> | null;
       };
       const store = item.store;
@@ -153,6 +154,14 @@ export function ProductPage() {
         addSpec('Accessoires', storedPhoneDetails.accessories);
         addSpec('Type SIM', storedPhoneDetails.sim_type);
         addSpec('Réseau', storedPhoneDetails.network);
+      } else if (item.item_type === 'gaming') {
+        const gaming = item.gaming_details || {};
+        const gamingCategoryLabels: Record<string, string> = { console: 'Consoles', pc: 'PC Gaming', game: 'Jeux vidéo', accessory: 'Accessoires Gaming' };
+        addSpec('Sous-catégorie', gamingCategoryLabels[String(gaming.category || '')] || gaming.category);
+        addSpec('Plateforme / appareil', gaming.platform);
+        addSpec('Stockage', gaming.storage);
+        addSpec('Édition', gaming.edition);
+        addSpec('Accessoires inclus', gaming.accessories);
       } else if (item.item_type === 'computer') {
         addSpec('Processeur', storedComputerDetails.processor);
         addSpec('RAM', storedComputerDetails.ram_gb, 'GB');
