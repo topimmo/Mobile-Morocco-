@@ -425,6 +425,10 @@ export type Database = {
           description_ar: string | null
           description_fr: string | null
           id: string
+          published_at: string | null
+          expires_at: string | null
+          expired_at: string | null
+          renewal_count: number
           gaming_details: Json | null
           is_demo: boolean | null
           item_type: string
@@ -456,6 +460,10 @@ export type Database = {
           description_ar?: string | null
           description_fr?: string | null
           id?: string
+          published_at?: string | null
+          expires_at?: string | null
+          expired_at?: string | null
+          renewal_count?: number
           gaming_details?: Json | null
           is_demo?: boolean | null
           item_type: string
@@ -487,6 +495,10 @@ export type Database = {
           description_ar?: string | null
           description_fr?: string | null
           id?: string
+          published_at?: string | null
+          expires_at?: string | null
+          expired_at?: string | null
+          renewal_count?: number
           gaming_details?: Json | null
           is_demo?: boolean | null
           item_type?: string

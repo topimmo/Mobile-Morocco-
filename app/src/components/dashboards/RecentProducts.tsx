@@ -12,7 +12,7 @@ interface RecentProductsProps { language: 'ar' | 'fr'; refreshKey?: number }
 type ProductRow = {
   id: string; title_ar: string | null; title_fr: string | null; price: number | null;
   price_text: string | null; currency: string | null; status: string | null;
-  view_count: number | null; images?: { image_url: string }[] | null;
+  view_count: number | null; expires_at: string | null; renewal_count: number | null; images?: { image_url: string }[] | null;
 };
 
 export function RecentProducts({ language, refreshKey = 0 }: RecentProductsProps) {
@@ -32,7 +32,7 @@ export function RecentProducts({ language, refreshKey = 0 }: RecentProductsProps
       if (!store) { setHasStore(false); setItems([]); return; }
       setHasStore(true);
       const { data, error } = await supabase.from('items')
-        .select('id,title_ar,title_fr,price,price_text,currency,status,view_count,images:item_images(image_url)')
+        .select('id,title_ar,title_fr,price,price_text,currency,status,view_count,expires_at,renewal_count,images:item_images(image_url)')
         .eq('store_id', store.id)
         .order('created_at', { ascending: false })
         .limit(20);
@@ -47,7 +47,7 @@ export function RecentProducts({ language, refreshKey = 0 }: RecentProductsProps
   useEffect(() => { void load(); }, [load, refreshKey]);
 
   const toggleVisibility = async (item: ProductRow) => {
-    const nextStatus = item.status === 'hidden' ? 'pending' : 'hidden';
+    const nextStatus = item.status === 'hidden' || item.status === 'expired' ? 'pending' : 'hidden';
     setUpdatingId(item.id);
     const updated = await updateItem(item.id, { status: nextStatus });
     setUpdatingId(null);
@@ -55,7 +55,7 @@ export function RecentProducts({ language, refreshKey = 0 }: RecentProductsProps
       toast({ title: ar ? 'تعذر تحديث حالة المنتج' : 'Impossible de modifier le statut du produit', variant: 'destructive' });
       return;
     }
-    toast({ title: nextStatus === 'hidden' ? (ar ? 'تم إخفاء المنتج' : 'Produit masqué') : (ar ? 'أُرسل المنتج مجدداً للمراجعة' : 'Produit renvoyé pour validation') });
+    toast({ title: nextStatus === 'hidden' ? (ar ? 'تم إخفاء المنتج' : 'Produit masqué') : (ar ? 'تم إرسال المنتج لإعادة النشر بعد المراجعة' : 'Produit soumis pour une nouvelle validation') });
     await load();
   };
 
@@ -81,6 +81,7 @@ export function RecentProducts({ language, refreshKey = 0 }: RecentProductsProps
     if (status === 'approved') return ar ? 'مقبول' : 'Approuvé';
     if (status === 'rejected') return ar ? 'مرفوض' : 'Refusé';
     if (status === 'hidden') return ar ? 'مخفي' : 'Masqué';
+    if (status === 'expired') return ar ? 'منتهي الصلاحية' : 'Expiré';
     return ar ? 'قيد المراجعة' : 'En attente';
   };
 
@@ -108,9 +109,9 @@ export function RecentProducts({ language, refreshKey = 0 }: RecentProductsProps
                 <span className={ar ? 'font-tajawal' : ''}>{(ar ? item.title_ar : item.title_fr) || item.title_ar || item.title_fr || (ar ? 'منتج بدون اسم' : 'Article sans titre')}</span>
               </div></TableCell>
               <TableCell className="whitespace-nowrap">{item.price_text || (item.price != null ? `${item.price.toLocaleString()} ${item.currency || 'MAD'}` : '—')}</TableCell>
-              <TableCell><Badge variant={item.status === 'approved' ? 'default' : 'secondary'}>{statusLabel(item.status)}</Badge></TableCell>
+              <TableCell><div className="space-y-1"><Badge variant={item.status === 'approved' ? 'default' : item.status === 'expired' ? 'destructive' : 'secondary'}>{statusLabel(item.status)}</Badge>{item.status === 'approved' && item.expires_at && <p className="text-xs text-muted-foreground">{ar ? 'ينتهي: ' : 'Expire : '}{new Date(item.expires_at).toLocaleDateString(ar ? 'ar-MA' : 'fr-FR')}</p>}</div></TableCell>
               <TableCell>{(item.view_count || 0).toLocaleString()}</TableCell>
-              <TableCell><div className="flex items-center gap-2 min-w-max"><Button size="sm" variant="outline" disabled={updatingId === item.id || deletingId === item.id} onClick={() => void toggleVisibility(item)}>{updatingId === item.id ? (ar ? 'جارٍ التحديث...' : 'Mise à jour...') : item.status === 'hidden' ? (ar ? 'إعادة للمراجعة' : 'Remettre en ligne') : (ar ? 'إخفاء' : 'Masquer')}</Button><Button size="sm" variant="destructive" disabled={updatingId === item.id || deletingId === item.id} onClick={() => void removeProduct(item)} aria-label={ar ? 'حذف المنتج' : 'Supprimer le produit'}>{deletingId === item.id ? (ar ? 'جارٍ الحذف...' : 'Suppression...') : <><Trash2 className="h-4 w-4 me-1" />{ar ? 'حذف' : 'Supprimer'}</>}</Button></div></TableCell>
+              <TableCell><div className="flex items-center gap-2 min-w-max"><Button size="sm" variant="outline" disabled={updatingId === item.id || deletingId === item.id} onClick={() => void toggleVisibility(item)}>{updatingId === item.id ? (ar ? 'جارٍ التحديث...' : 'Mise à jour...') : item.status === 'expired' ? (ar ? 'إعادة النشر' : 'Renouveler') : item.status === 'hidden' ? (ar ? 'إعادة للمراجعة' : 'Remettre en ligne') : (ar ? 'إخفاء' : 'Masquer')}</Button><Button size="sm" variant="destructive" disabled={updatingId === item.id || deletingId === item.id} onClick={() => void removeProduct(item)} aria-label={ar ? 'حذف المنتج' : 'Supprimer le produit'}>{deletingId === item.id ? (ar ? 'جارٍ الحذف...' : 'Suppression...') : <><Trash2 className="h-4 w-4 me-1" />{ar ? 'حذف' : 'Supprimer'}</>}</Button></div></TableCell>
             </TableRow>
           ))}</TableBody>
         </Table></div>}

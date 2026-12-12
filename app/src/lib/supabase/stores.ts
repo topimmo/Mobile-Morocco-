@@ -25,7 +25,11 @@ export interface StoreWithRelations extends Store {
   services_count?: number;
 }
 
-export interface ItemWithRelations extends Omit<Item, 'gaming_details'> {
+export interface ItemWithRelations extends Omit<Item, 'gaming_details' | 'published_at' | 'expires_at' | 'expired_at' | 'renewal_count'> {
+  published_at?: Item['published_at'];
+  expires_at?: Item['expires_at'];
+  expired_at?: Item['expired_at'];
+  renewal_count?: Item['renewal_count'];
   gaming_details?: Item['gaming_details'];
   images?: ItemImage[];
   store?: Store | null;
