@@ -45,11 +45,7 @@ These MUST be set in Vercel for the application to work:
 - **Example**: `noreply@mobilemaroc.ma`
 - **Environment**: Production, Preview
 
-#### VITE_RESEND_API_KEY
-- **Description**: Resend API key for email sending
-- **Note**: Falls back to mailto links if not set
-- **Example**: `re_xxxxxxxxxxxx`
-- **Environment**: Production
+Email provider API keys (such as Resend) must be stored as Supabase Edge Function secrets and must never use a `VITE_` prefix. If a real provider key was previously configured as `VITE_RESEND_API_KEY`, rotate it and remove the old variable from every Vercel environment.
 
 ---
 
