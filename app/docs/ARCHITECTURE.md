@@ -214,7 +214,7 @@ All tables have RLS enabled with policies:
 
 ### Environment Variables
 Required (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY)
-Optional (VITE_APP_ENV, VITE_SITE_URL, VITE_ADMIN_ADS_EMAIL, VITE_RESEND_API_KEY)
+Optional (VITE_APP_ENV, VITE_SITE_URL, VITE_ADMIN_ADS_EMAIL)
 
 ### Deployment Targets
 - **Vercel** (primary) - Auto env var detection
