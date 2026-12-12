@@ -80,7 +80,7 @@ function App() {
                     <Route path="/listing/:id" element={<ProductPage />} />
                     <Route path="/product" element={<ProductPage />} />
                     <Route path="/search" element={<SearchResultsPage />} />
-                    <Route path="/gaming" element={<SearchResultsPage />} />
+                    <Route path="/gaming" element={<CategoryPage />} />
                     <Route path="/stores" element={<StoresPage />} />
                     <Route path="/repair/phones" element={<ServicesPage />} />
                     <Route path="/services" element={<ServicesPage />} />
