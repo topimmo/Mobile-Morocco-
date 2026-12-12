@@ -28,6 +28,7 @@ const CATEGORY_MAP: Record<string, { title: string }> = {
   '/computers': { title: 'Ordinateurs' },
   '/computer-parts': { title: 'Pièces Ordinateurs' },
   '/equipment': { title: 'Accessoires et équipements' },
+  '/gaming': { title: 'Gaming & jeux vidéo' },
   '/category': { title: 'Toutes les catégories' },
 };
 
@@ -38,6 +39,8 @@ const ITEM_TYPE_BY_ROUTE: Record<string, string> = {
   '/computers': 'computer',
   '/computer-parts': 'computer_part',
   '/equipment': 'equipment',
+  '/gaming': 'gaming',
+  gaming: 'gaming',
   phones: 'phone',
   smartphones: 'phone',
   'spare-parts': 'spare_part',
@@ -83,9 +86,9 @@ export function CategoryPage() {
       setLoading(true);
       setLoadError(false);
       let query = supabase.from('items').select(
-        'id,item_type,title_ar,title_fr,price,price_text,currency,condition,brand,model,created_at,view_count,city_id,neighborhood_id,neighborhood_custom,phone,images:item_images(image_url),store:stores(name_ar,name_fr,store_type,phone),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)',
+        'id,item_type,title_ar,title_fr,description_ar,description_fr,price,price_text,currency,condition,brand,model,created_at,view_count,city_id,neighborhood_id,neighborhood_custom,phone,images:item_images(image_url),store:stores!inner(name_ar,name_fr,store_type,phone,status),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)',
         { count: 'exact' }
-      ).eq('status', 'approved');
+      ).eq('status', 'approved').eq('store.status', 'approved');
       if (itemType) query = query.eq('item_type', itemType);
       if (selectedCityId) query = query.eq('city_id', selectedCityId);
       if (selectedNeighborhoodId) query = query.eq('neighborhood_id', selectedNeighborhoodId);
