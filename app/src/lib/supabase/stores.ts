@@ -4,7 +4,7 @@ import { invalidateHomepageCache } from '@/lib/cache';
 
 export type ListingStatus = 'pending' | 'approved' | 'rejected' | 'hidden';
 export type StoreType = 'shop' | 'individual';
-export type ItemType = 'phone' | 'spare_part' | 'equipment' | 'computer' | 'computer_part' | 'gaming';
+export type ItemType = 'phone' | 'spare_part' | 'equipment' | 'computer' | 'computer_part' | 'donor_phone' | 'gaming';
 export type ItemCondition = 'new' | 'used';
 
 type Store = Database['public']['Tables']['stores']['Row'];
