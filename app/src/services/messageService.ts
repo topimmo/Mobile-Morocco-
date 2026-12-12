@@ -11,8 +11,24 @@ export interface Message {
   createdAt: string;
 }
 
+const isUuid = (value: string) =>
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+
+const getCurrentUser = async () => {
+  const { data, error } = await supabase.auth.getUser();
+  if (error) throw error;
+  if (!data.user) throw new Error('User not authenticated');
+  return data.user;
+};
+
 export const getConversation = async (userId1: string, userId2: string) => {
   try {
+    const user = await getCurrentUser();
+    if (!isUuid(userId1) || !isUuid(userId2) || userId1 === userId2 ||
+        (user.id !== userId1 && user.id !== userId2)) {
+      return { messages: [], error: 'Invalid conversation participants' };
+    }
+
     const { data, error } = await supabase
       .from('messages')
       .select('*')
@@ -23,52 +39,55 @@ export const getConversation = async (userId1: string, userId2: string) => {
       console.error('Get conversation error:', error);
       return { messages: [], error: error.message };
     }
-
-    const messages = data.map(mapDatabaseMessageToModel);
-    return { messages, error: null };
+    return { messages: (data || []).map(mapDatabaseMessageToModel), error: null };
   } catch (error) {
     console.error('Get conversation error:', error);
-    return { messages: [], error: 'Failed to get conversation' };
+    return { messages: [], error: error instanceof Error ? error.message : 'Failed to get conversation' };
   }
 };
 
 export const getUserMessages = async (userId: string) => {
   try {
+    const user = await getCurrentUser();
+    if (!isUuid(userId) || user.id !== userId) {
+      return { messages: [], error: 'Not authorized to read these messages' };
+    }
     const { data, error } = await supabase
       .from('messages')
       .select('*')
-      .or(`sender_id.eq.${userId},receiver_id.eq.${userId}`)
+      .or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`)
       .order('created_at', { ascending: false });
 
     if (error) {
       console.error('Get user messages error:', error);
       return { messages: [], error: error.message };
     }
-
-    const messages = data.map(mapDatabaseMessageToModel);
-    return { messages, error: null };
+    return { messages: (data || []).map(mapDatabaseMessageToModel), error: null };
   } catch (error) {
     console.error('Get user messages error:', error);
-    return { messages: [], error: 'Failed to get user messages' };
+    return { messages: [], error: error instanceof Error ? error.message : 'Failed to get user messages' };
   }
 };
 
 export const sendMessage = async (messageData: Omit<Message, 'id' | 'createdAt'>) => {
   try {
-    const { data: userData, error: userError } = await supabase.auth.getUser();
-    const user = userData?.user;
-    
-    if (userError || !user) {
-      return { message: null, error: userError?.message || 'User not authenticated' };
+    const user = await getCurrentUser();
+    const receiverId = messageData.receiverId;
+    const content = typeof messageData.content === 'string' ? messageData.content.trim() : '';
+    if (!isUuid(receiverId) || receiverId === user.id) {
+      return { message: null, error: 'Invalid message recipient' };
+    }
+    if (!content || content.length > 5000) {
+      return { message: null, error: 'Message must contain between 1 and 5000 characters' };
     }
 
     const dbMessageData = {
       sender_id: user.id,
-      receiver_id: messageData.receiverId,
-      content: messageData.content,
+      receiver_id: receiverId,
+      content,
       is_read: false,
-      related_to_type: messageData.relatedToType,
-      related_to_id: messageData.relatedToId
+      related_to_type: messageData.relatedToType?.slice(0, 80) || null,
+      related_to_id: messageData.relatedToId?.slice(0, 128) || null,
     };
 
     const { data, error } = await supabase
@@ -81,107 +100,114 @@ export const sendMessage = async (messageData: Omit<Message, 'id' | 'createdAt'>
       console.error('Send message error:', error);
       return { message: null, error: error.message };
     }
-
-    const message = mapDatabaseMessageToModel(data);
-    return { message, error: null };
+    return { message: mapDatabaseMessageToModel(data), error: null };
   } catch (error) {
     console.error('Send message error:', error);
-    return { message: null, error: 'Failed to send message' };
+    return { message: null, error: error instanceof Error ? error.message : 'Failed to send message' };
   }
 };
 
 export const markMessageAsRead = async (id: string) => {
   try {
-    const { error } = await supabase
+    const user = await getCurrentUser();
+    if (!isUuid(id)) return { success: false, error: 'Invalid message id' };
+    const { data, error } = await supabase
       .from('messages')
       .update({ is_read: true })
-      .eq('id', id);
+      .eq('id', id)
+      .eq('receiver_id', user.id)
+      .select('id')
+      .maybeSingle();
 
     if (error) {
       console.error('Mark message as read error:', error);
       return { success: false, error: error.message };
     }
-
-    return { success: true, error: null };
+    return { success: Boolean(data), error: data ? null : 'Message not found or not owned by current user' };
   } catch (error) {
     console.error('Mark message as read error:', error);
-    return { success: false, error: 'Failed to mark message as read' };
+    return { success: false, error: error instanceof Error ? error.message : 'Failed to mark message as read' };
   }
 };
 
 export const markConversationAsRead = async (userId: string, otherUserId: string) => {
   try {
+    const user = await getCurrentUser();
+    if (user.id !== userId || !isUuid(otherUserId) || otherUserId === user.id) {
+      return { success: false, error: 'Not authorized to mark this conversation as read' };
+    }
     const { error } = await supabase
       .from('messages')
       .update({ is_read: true })
       .eq('sender_id', otherUserId)
-      .eq('receiver_id', userId)
+      .eq('receiver_id', user.id)
       .eq('is_read', false);
 
     if (error) {
       console.error('Mark conversation as read error:', error);
       return { success: false, error: error.message };
     }
-
     return { success: true, error: null };
   } catch (error) {
     console.error('Mark conversation as read error:', error);
-    return { success: false, error: 'Failed to mark conversation as read' };
+    return { success: false, error: error instanceof Error ? error.message : 'Failed to mark conversation as read' };
   }
 };
 
 export const getUnreadCount = async (userId: string) => {
   try {
+    const user = await getCurrentUser();
+    if (user.id !== userId) return { count: 0, error: 'Not authorized to read this inbox' };
     const { count, error } = await supabase
       .from('messages')
-      .select('*', { count: 'exact', head: true })
-      .eq('receiver_id', userId)
+      .select('id', { count: 'exact', head: true })
+      .eq('receiver_id', user.id)
       .eq('is_read', false);
 
     if (error) {
       console.error('Get unread count error:', error);
       return { count: 0, error: error.message };
     }
-
     return { count: count || 0, error: null };
   } catch (error) {
     console.error('Get unread count error:', error);
-    return { count: 0, error: 'Failed to get unread count' };
+    return { count: 0, error: error instanceof Error ? error.message : 'Failed to get unread count' };
   }
 };
 
 export const subscribeToMessages = (userId: string, callback: (message: Message) => void) => {
+  let active = true;
   const subscription = supabase
-    .channel('messages-channel')
+    .channel(`messages-channel:${userId}`)
     .on(
       'postgres_changes',
       {
         event: 'INSERT',
         schema: 'public',
         table: 'messages',
-        filter: `receiver_id=eq.${userId}`
+        filter: `receiver_id=eq.${userId}`,
       },
       (payload) => {
-        const newMessage = mapDatabaseMessageToModel(payload.new);
-        callback(newMessage);
-      }
+        if (active && payload.new?.receiver_id === userId) {
+          callback(mapDatabaseMessageToModel(payload.new));
+        }
+      },
     )
     .subscribe();
 
   return () => {
-    supabase.removeChannel(subscription);
+    active = false;
+    void supabase.removeChannel(subscription);
   };
 };
 
-const mapDatabaseMessageToModel = (dbMessage: any): Message => {
-  return {
-    id: dbMessage.id,
-    senderId: dbMessage.sender_id,
-    receiverId: dbMessage.receiver_id,
-    content: dbMessage.content,
-    isRead: dbMessage.is_read,
-    relatedToType: dbMessage.related_to_type,
-    relatedToId: dbMessage.related_to_id,
-    createdAt: dbMessage.created_at
-  };
-};
+const mapDatabaseMessageToModel = (dbMessage: any): Message => ({
+  id: dbMessage.id,
+  senderId: dbMessage.sender_id,
+  receiverId: dbMessage.receiver_id,
+  content: dbMessage.content,
+  isRead: dbMessage.is_read,
+  relatedToType: dbMessage.related_to_type,
+  relatedToId: dbMessage.related_to_id,
+  createdAt: dbMessage.created_at,
+});
