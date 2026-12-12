@@ -493,7 +493,7 @@ export async function getItemBySlug(slug: string): Promise<ItemWithRelations | n
       .select(`
         *,
         images:item_images(*),
-        store:stores(*, images:store_images(*), city:cities(*)),
+        store:stores!inner(*, images:store_images(*), city:cities(*)),
         city:cities(*),
         neighborhood:neighborhoods(*)
       `)
