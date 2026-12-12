@@ -85,6 +85,9 @@ as $$
 declare
   v_user_id uuid := auth.uid();
   v_slot_count integer;
+  v_package_count integer;
+  v_package_price numeric;
+  v_duration_days integer;
 begin
   if v_user_id is null then
     raise exception 'Authentication required';
@@ -115,6 +118,23 @@ begin
      or position('@' in split_part(p_banner_mobile_url, '/', 3)) > 0
   then
     raise exception 'Invalid commercial campaign details';
+  end if;
+
+  v_duration_days := (p_end_date - p_start_date) + 1;
+  if v_duration_days < 1 or v_duration_days > 365 then
+    raise exception 'Invalid commercial campaign duration';
+  end if;
+
+  -- Never trust a client-supplied amount: resolve the exact active price on the server.
+  select count(*), max(ap.price_mad)::numeric
+    into v_package_count, v_package_price
+  from public.ad_pricing_packages ap
+  where ap.slot = p_slot
+    and ap.duration_days = v_duration_days
+    and ap.is_active is true;
+
+  if v_package_count <> 1 or p_fixed_total is distinct from v_package_price then
+    raise exception 'Commercial campaign price does not match the active server package';
   end if;
 
   -- Lock the inventory row to serialize competing booking submissions.
