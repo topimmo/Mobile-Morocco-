@@ -371,3 +371,166 @@
 .public-site footer [class~="text-[#F0C58F]"] { color: #F0C58F !important; }
 .public-site footer [class~="text-[#E7A45B]"] { color: #E7A45B !important; }
 .public-site footer [class~="text-[#E4774F]"] { color: #E4774F !important; }
+
+
+/* Mobile Morocco site-wide design system — aligned with Figma Full Website System */
+@layer base {
+  :root {
+    --background: 210 45% 97%;
+    --foreground: 216 42% 14%;
+    --card: 0 0% 100%;
+    --card-foreground: 216 42% 14%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 216 42% 14%;
+    --primary: 213 80% 40%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 210 38% 94%;
+    --secondary-foreground: 216 42% 18%;
+    --muted: 210 32% 94%;
+    --muted-foreground: 213 14% 43%;
+    --accent: 174 100% 31%;
+    --accent-foreground: 0 0% 100%;
+    --border: 212 26% 89%;
+    --input: 212 26% 89%;
+    --ring: 213 80% 40%;
+    --radius: 0.9rem;
+  }
+
+  html { background: #f2f7fc; }
+  body {
+    background: #f2f7fc;
+    color: #172b3f;
+    font-family: 'Tajawal', 'DM Sans', sans-serif;
+    text-rendering: optimizeLegibility;
+  }
+}
+
+@layer components {
+  .public-site, .auth-page {
+    background: #f2f7fc;
+    color: #172b3f;
+    font-family: 'Tajawal', 'DM Sans', sans-serif;
+  }
+
+  .public-site h1, .public-site h2, .public-site h3,
+  .public-site h4, .auth-page h1, .auth-page h2, .auth-page h3 {
+    color: #0e1f38;
+    font-family: 'Tajawal', sans-serif;
+    letter-spacing: -0.015em;
+  }
+
+  .public-site main, .auth-page main {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .public-site main .container,
+  .public-site footer .container,
+  .auth-page .container {
+    width: min(100% - 2rem, 80rem);
+    margin-inline: auto;
+  }
+
+  .public-site :where(input, select, textarea),
+  .auth-page :where(input, select, textarea) {
+    min-width: 0;
+    max-width: 100%;
+    border-radius: 0.8rem;
+    border-color: #dfe8f1;
+    background: #fff;
+    color: #172b3f;
+  }
+
+  .public-site :where(button, a, input, select, textarea),
+  .auth-page :where(button, a, input, select, textarea) {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .public-site :where(button, [role="button"], a[class*="rounded"]) {
+    transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+  }
+
+  .public-site :where(.glass-card, [data-slot="card"]),
+  .auth-page :where(.glass-card, [data-slot="card"]) {
+    border: 1px solid #e0e8f0;
+    border-radius: 1rem;
+    background: #fff;
+    box-shadow: 0 8px 28px rgb(14 31 56 / .055);
+  }
+
+  .public-site :where(table) {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  .public-site :where(img, video, iframe) {
+    max-width: 100%;
+  }
+}
+
+/* Responsive behavior shared by catalogue, details, forms, dashboards and services */
+@media (max-width: 900px) {
+  .public-site main, .auth-page main { overflow-x: clip; }
+  .public-site main .container,
+  .public-site footer .container,
+  .auth-page .container {
+    width: min(100% - 1.5rem, 48rem);
+  }
+  .public-site :where(.grid) { min-width: 0; }
+  .public-site :where(.grid.grid-cols-3, .grid.grid-cols-4, .grid.grid-cols-5) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .public-site :where(.overflow-x-auto) {
+    max-width: 100%;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+  .public-site :where(input, select, textarea) { font-size: 16px; }
+}
+
+@media (max-width: 640px) {
+  .public-site, .auth-page { font-size: 15px; }
+  .public-site main .container,
+  .public-site footer .container,
+  .auth-page .container {
+    width: min(100% - 1.25rem, 40rem);
+  }
+  .public-site :where(.grid.grid-cols-2, .grid.grid-cols-3, .grid.grid-cols-4, .grid.grid-cols-5) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .public-site :where(.flex.items-center.justify-between) {
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+  .public-site :where(button, a[role="button"]) { min-height: 2.65rem; }
+  .public-site :where(input, select, textarea) {
+    width: 100%;
+    min-height: 2.8rem;
+  }
+  .public-site :where(textarea) { min-height: 6rem; }
+  .public-site :where(.rounded-2xl, .rounded-3xl) { border-radius: 1rem; }
+  .public-site :where(.p-8, .p-10, .p-12) { padding: 1rem !important; }
+  .public-site :where(.gap-8, .gap-10, .gap-12) { gap: 1rem !important; }
+  .public-site :where(.text-4xl, .text-5xl, .text-6xl) {
+    font-size: clamp(1.65rem, 7vw, 2.25rem) !important;
+    line-height: 1.2 !important;
+  }
+  .public-site :where(.text-3xl) {
+    font-size: clamp(1.4rem, 6vw, 1.8rem) !important;
+    line-height: 1.25 !important;
+  }
+  .public-site :where(.min-w-max) { min-width: max-content; }
+  .public-site :where(.w-screen) { width: 100%; }
+  .public-site :where(.fixed, .sticky) { max-width: 100vw; }
+  .public-site footer { padding-bottom: max(1.5rem, env(safe-area-inset-bottom)); }
+}
+
+@media (max-width: 380px) {
+  .public-site main .container,
+  .public-site footer .container,
+  .auth-page .container { width: calc(100% - 1rem); }
+  .public-site :where(.grid.grid-cols-2, .grid.grid-cols-3, .grid.grid-cols-4, .grid.grid-cols-5) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
