@@ -425,6 +425,7 @@ export type Database = {
           description_ar: string | null
           description_fr: string | null
           id: string
+          gaming_details: Json | null
           is_demo: boolean | null
           item_type: string
           meta_description: string | null
@@ -455,6 +456,7 @@ export type Database = {
           description_ar?: string | null
           description_fr?: string | null
           id?: string
+          gaming_details?: Json | null
           is_demo?: boolean | null
           item_type: string
           meta_description?: string | null
@@ -485,6 +487,7 @@ export type Database = {
           description_ar?: string | null
           description_fr?: string | null
           id?: string
+          gaming_details?: Json | null
           is_demo?: boolean | null
           item_type?: string
           meta_description?: string | null

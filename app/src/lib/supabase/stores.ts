@@ -4,7 +4,7 @@ import { invalidateHomepageCache } from '@/lib/cache';
 
 export type ListingStatus = 'pending' | 'approved' | 'rejected' | 'hidden';
 export type StoreType = 'shop' | 'individual';
-export type ItemType = 'phone' | 'spare_part' | 'equipment';
+export type ItemType = 'phone' | 'spare_part' | 'equipment' | 'computer' | 'computer_part' | 'donor_phone' | 'gaming';
 export type ItemCondition = 'new' | 'used';
 
 type Store = Database['public']['Tables']['stores']['Row'];
@@ -25,7 +25,8 @@ export interface StoreWithRelations extends Store {
   services_count?: number;
 }
 
-export interface ItemWithRelations extends Item {
+export interface ItemWithRelations extends Omit<Item, 'gaming_details'> {
+  gaming_details?: Item['gaming_details'];
   images?: ItemImage[];
   store?: Store | null;
   city?: City | null;

@@ -30,6 +30,7 @@ export function CreateItemForm({ language, onCreated }: Props) {
     title_ar: '', title_fr: '', description_ar: '', description_fr: '',
     item_type: 'phone', condition: 'used', price: '', brand: '', model: '',
     phone: '', whatsapp: '',
+    gaming_category: 'console', gaming_platform: '', gaming_storage: '', gaming_accessories: '', gaming_edition: '',
     phone_color: '', phone_storage: '', phone_ram: '', phone_battery_health: '', phone_battery_capacity_mah: '', phone_warranty: '', phone_accessories: '', phone_sim_type: '', phone_network: '',
     computer_processor: '', computer_ram_gb: '', computer_storage_type: 'SSD', computer_storage_gb: '', computer_gpu: '', computer_screen_size: '', computer_screen_resolution: '', computer_refresh_rate: '', computer_battery_capacity_wh: '', computer_battery_health: '', computer_ports: '', computer_weight_kg: '', computer_keyboard_layout: '', computer_os: '', computer_warranty: '', computer_warranty_months: '',
   });
@@ -83,8 +84,8 @@ export function CreateItemForm({ language, onCreated }: Props) {
     event.preventDefault();
     if (!user?.id || !store) return;
     const price = form.price.trim() ? Number(form.price) : null;
-    if (!form.title_ar.trim() || !form.title_fr.trim() || (price !== null && (!Number.isFinite(price) || price < 0))) {
-      toast({ title: ar ? 'يرجى إدخال العنوانين والتحقق من السعر' : 'Vérifiez les deux titres et le prix', variant: 'destructive' });
+    if (!form.title_ar.trim() || !form.title_fr.trim() || (price !== null && (!Number.isFinite(price) || price < 0)) || (form.item_type === 'gaming' && imageFiles.length === 0)) {
+      toast({ title: ar ? (form.item_type === 'gaming' && imageFiles.length === 0 ? 'أضف صورة واحدة على الأقل لمنتج الألعاب' : 'يرجى إدخال العنوانين والتحقق من السعر') : (form.item_type === 'gaming' && imageFiles.length === 0 ? 'Ajoutez au moins une photo du produit gaming' : 'Vérifiez les deux titres et le prix'), variant: 'destructive' });
       return;
     }
     setSaving(true);
@@ -101,8 +102,22 @@ export function CreateItemForm({ language, onCreated }: Props) {
         title_ar: form.title_ar.trim(),
         title_fr: form.title_fr.trim(),
         slug,
-        description_ar: form.description_ar.trim() || null,
-        description_fr: form.description_fr.trim() || null,
+        description_ar: form.item_type === 'gaming' ? [
+          `قسم الألعاب: ${({console:'أجهزة الألعاب',pc:'حواسيب الألعاب',game:'ألعاب الفيديو',accessory:'ملحقات الألعاب'} as Record<string,string>)[form.gaming_category]}`,
+          form.gaming_platform.trim() && `المنصة: ${form.gaming_platform.trim()}`,
+          form.gaming_storage.trim() && `التخزين: ${form.gaming_storage.trim()}`,
+          form.gaming_edition.trim() && `الإصدار: ${form.gaming_edition.trim()}`,
+          form.gaming_accessories.trim() && `الملحقات: ${form.gaming_accessories.trim()}`,
+          form.description_ar.trim(),
+        ].filter(Boolean).join('\n') : form.description_ar.trim() || null,
+        description_fr: form.item_type === 'gaming' ? [
+          `Catégorie gaming : ${({console:'Consoles',pc:'PC Gaming',game:'Jeux vidéo',accessory:'Accessoires Gaming'} as Record<string,string>)[form.gaming_category]}`,
+          form.gaming_platform.trim() && `Plateforme : ${form.gaming_platform.trim()}`,
+          form.gaming_storage.trim() && `Stockage : ${form.gaming_storage.trim()}`,
+          form.gaming_edition.trim() && `Édition : ${form.gaming_edition.trim()}`,
+          form.gaming_accessories.trim() && `Accessoires : ${form.gaming_accessories.trim()}`,
+          form.description_fr.trim(),
+        ].filter(Boolean).join('\n') : form.description_fr.trim() || null,
         price,
         currency: 'MAD',
         brand: form.brand.trim() || null,
@@ -113,6 +128,7 @@ export function CreateItemForm({ language, onCreated }: Props) {
         is_demo: false,
         phone_details: buildPhoneDetails(),
         computer_details: form.item_type === 'computer' ? buildComputerDetails() : null,
+        gaming_details: form.item_type === 'gaming' ? { category: form.gaming_category, platform: form.gaming_platform.trim() || null, storage: form.gaming_storage.trim() || null, edition: form.gaming_edition.trim() || null, accessories: form.gaming_accessories.split(',').map(value => value.trim()).filter(Boolean) } : null,
         details: { ...(form.item_type === 'phone' ? { phone: buildPhoneDetails() } : {}), ...(form.item_type === 'computer' ? { computer: buildComputerDetails() } : {}) },
       } as Parameters<typeof createItem>[0] & { phone_details: Record<string, unknown>; computer_details: Record<string, unknown> | null; details: Record<string, unknown> });
       if (!item) throw new Error('ITEM_CREATE_FAILED');
@@ -143,7 +159,7 @@ export function CreateItemForm({ language, onCreated }: Props) {
         title: ar ? 'تم إرسال المنتج للمراجعة' : 'Produit envoyé pour validation',
         description: imageWarning || (ar ? 'سيظهر للزوار بعد موافقة الإدارة.' : 'Il sera visible après validation par l’administration.'),
       });
-      setForm({ title_ar: '', title_fr: '', description_ar: '', description_fr: '', item_type: 'phone', condition: 'used', price: '', brand: '', model: '', phone: '', whatsapp: '', phone_color: '', phone_storage: '', phone_ram: '', phone_battery_health: '', phone_battery_capacity_mah: '', phone_warranty: '', phone_accessories: '', phone_sim_type: '', phone_network: '', computer_processor: '', computer_ram_gb: '', computer_storage_type: 'SSD', computer_storage_gb: '', computer_gpu: '', computer_screen_size: '', computer_screen_resolution: '', computer_refresh_rate: '', computer_battery_capacity_wh: '', computer_battery_health: '', computer_ports: '', computer_weight_kg: '', computer_keyboard_layout: '', computer_os: '', computer_warranty: '', computer_warranty_months: '' });
+      setForm({ title_ar: '', title_fr: '', description_ar: '', description_fr: '', item_type: 'phone', condition: 'used', price: '', brand: '', model: '', phone: '', whatsapp: '', gaming_category: 'console', gaming_platform: '', gaming_storage: '', gaming_accessories: '', gaming_edition: '', phone_color: '', phone_storage: '', phone_ram: '', phone_battery_health: '', phone_battery_capacity_mah: '', phone_warranty: '', phone_accessories: '', phone_sim_type: '', phone_network: '', computer_processor: '', computer_ram_gb: '', computer_storage_type: 'SSD', computer_storage_gb: '', computer_gpu: '', computer_screen_size: '', computer_screen_resolution: '', computer_refresh_rate: '', computer_battery_capacity_wh: '', computer_battery_health: '', computer_ports: '', computer_weight_kg: '', computer_keyboard_layout: '', computer_os: '', computer_warranty: '', computer_warranty_months: '' });
       setImageFiles([]);
       setOpen(false);
       onCreated?.();
@@ -171,7 +187,7 @@ export function CreateItemForm({ language, onCreated }: Props) {
           <div className="space-y-2"><Label>{ar ? 'العنوان بالفرنسية *' : 'Titre en français *'}</Label><Input required value={form.title_fr} onChange={e => update('title_fr', e.target.value)} /></div>
           <div className="space-y-2"><Label>{ar ? 'المدينة' : 'Ville'}</Label><CitySelector value={cityId || undefined} onChange={(value) => { setCityId(value); setNeighborhoodId(''); }} language={ar ? 'ar' : 'fr'} /></div>
           <div className="space-y-2"><Label>{ar ? 'الحي' : 'Quartier'}</Label>{cityId ? <NeighborhoodAutocomplete cityId={cityId} value={neighborhoodId || undefined} onChange={(value) => setNeighborhoodId(value)} language={ar ? 'ar' : 'fr'} userId={user?.id} /> : <p className="text-xs text-muted-foreground">{ar ? 'اختر المدينة أولاً' : 'Choisissez d’abord une ville'}</p>}</div>
-          <div className="space-y-2"><Label>{ar ? 'نوع المنتج' : 'Type de produit'}</Label><select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={form.item_type} onChange={e => update('item_type', e.target.value)}><option value="phone">{ar ? 'هاتف' : 'Téléphone'}</option><option value="spare_part">{ar ? 'قطعة غيار' : 'Pièce détachée'}</option><option value="equipment">{ar ? 'معدات' : 'Équipement'}</option><option value="computer">{ar ? 'حاسوب' : 'Ordinateur'}</option><option value="computer_part">{ar ? 'قطعة حاسوب' : 'Pièce informatique'}</option></select></div>
+          <div className="space-y-2"><Label>{ar ? 'نوع المنتج' : 'Type de produit'}</Label><select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={form.item_type} onChange={e => update('item_type', e.target.value)}><option value="phone">{ar ? 'هاتف' : 'Téléphone'}</option><option value="spare_part">{ar ? 'قطعة غيار' : 'Pièce détachée'}</option><option value="equipment">{ar ? 'معدات' : 'Équipement'}</option><option value="computer">{ar ? 'حاسوب' : 'Ordinateur'}</option><option value="computer_part">{ar ? 'قطعة حاسوب' : 'Pièce informatique'}</option><option value="gaming">{ar ? 'منتج ألعاب فيديو' : 'Gaming & jeux vidéo'}</option></select></div>
           <div className="space-y-2"><Label>{ar ? 'الحالة' : 'État'}</Label><select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={form.condition} onChange={e => update('condition', e.target.value)}><option value="new">{ar ? 'جديد' : 'Neuf'}</option><option value="used">{ar ? 'مستعمل' : 'Occasion'}</option><option value="refurbished">{ar ? 'مجدد' : 'Reconditionné'}</option></select></div>
           <div className="space-y-2"><Label>{ar ? 'السعر بالدرهم' : 'Prix en MAD'}</Label><Input type="number" min="0" step="0.01" value={form.price} onChange={e => update('price', e.target.value)} /></div>
           <div className="space-y-2"><Label>{ar ? 'العلامة التجارية' : 'Marque'}</Label><Input value={form.brand} onChange={e => update('brand', e.target.value)} /></div>
@@ -204,6 +220,14 @@ export function CreateItemForm({ language, onCreated }: Props) {
             <div className="space-y-1"><Label>{ar ? 'نظام التشغيل' : 'Système'}</Label><Input placeholder="Windows 11 / Linux" value={form.computer_os} onChange={e => update('computer_os', e.target.value)} /></div>
             <div className="space-y-1"><Label>{ar ? 'الضمان' : 'Garantie'}</Label><select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={form.computer_warranty} onChange={e => update('computer_warranty', e.target.value)}><option value="">{ar ? 'غير محدد' : 'Non précisé'}</option><option value="yes">{ar ? 'نعم' : 'Oui'}</option><option value="no">{ar ? 'لا' : 'Non'}</option></select></div>
             <div className="space-y-1"><Label>{ar ? 'مدة الضمان (شهر)' : 'Durée garantie (mois)'}</Label><Input type="number" min="0" max="120" value={form.computer_warranty_months} onChange={e => update('computer_warranty_months', e.target.value)} /></div>
+          </div></div>}
+          {form.item_type === 'gaming' && <div className="md:col-span-2 rounded-xl border border-[#D8C8F2] bg-[#F8F5FC] p-4 space-y-3"><h3 className="font-semibold text-[#17212B]">{ar ? 'مواصفات منتج الألعاب' : 'Détails du produit gaming'}</h3><div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1"><Label>{ar ? 'القسم' : 'Sous-catégorie'}</Label><select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={form.gaming_category} onChange={e => update('gaming_category', e.target.value)}><option value="console">{ar ? 'أجهزة الألعاب' : 'Consoles'}</option><option value="pc">{ar ? 'حواسيب الألعاب' : 'PC Gaming'}</option><option value="game">{ar ? 'ألعاب الفيديو' : 'Jeux vidéo'}</option><option value="accessory">{ar ? 'ملحقات الألعاب' : 'Accessoires Gaming'}</option></select></div>
+            <div className="space-y-1"><Label>{ar ? 'المنصة / الجهاز' : 'Plateforme / appareil'}</Label><Input placeholder="PS5, Xbox Series X, Nintendo Switch, PC..." value={form.gaming_platform} onChange={e => update('gaming_platform', e.target.value)} /></div>
+            <div className="space-y-1"><Label>{ar ? 'سعة التخزين' : 'Capacité de stockage'}</Label><Input placeholder="1 To SSD / 512 Go" value={form.gaming_storage} onChange={e => update('gaming_storage', e.target.value)} /></div>
+            <div className="space-y-1"><Label>{ar ? 'الإصدار / النسخة' : 'Édition / version'}</Label><Input placeholder="Slim, Digital, Disc, édition spéciale..." value={form.gaming_edition} onChange={e => update('gaming_edition', e.target.value)} /></div>
+            <div className="space-y-1 sm:col-span-2"><Label>{ar ? 'الملحقات المرفقة' : 'Accessoires inclus'}</Label><Input placeholder={ar ? 'يد تحكم، شاحن، علبة، ألعاب...' : 'Manette, chargeur, boîte, jeux...'} value={form.gaming_accessories} onChange={e => update('gaming_accessories', e.target.value)} /></div>
+            <p className="sm:col-span-2 text-xs text-[#6B6475]">{ar ? 'أضف صورة واضحة واحدة على الأقل. ستتم مراجعة الإعلان قبل ظهوره للزوار.' : 'Ajoutez au moins une photo claire. L’annonce sera vérifiée avant sa publication.'}</p>
           </div></div>}
           <div className="space-y-2"><Label>{ar ? 'الهاتف للتواصل' : 'Téléphone de contact'}</Label><Input value={form.phone} onChange={e => update('phone', e.target.value)} /></div>
           <div className="space-y-2"><Label>WhatsApp</Label><Input value={form.whatsapp} onChange={e => update('whatsapp', e.target.value)} /></div>
