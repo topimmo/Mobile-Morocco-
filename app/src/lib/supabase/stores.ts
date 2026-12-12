@@ -498,21 +498,19 @@ export async function getItemBySlug(slug: string): Promise<ItemWithRelations | n
         neighborhood:neighborhoods(*)
       `)
       .eq('slug', slug)
+      .eq('status', 'approved')
+      .eq('store.status', 'approved')
       .maybeSingle();
 
     if (error || !data) {
-      console.error('Error fetching item:', error);
-      // Try to find in mock data as fallback
-      const mockItems = getMockItems();
-      return mockItems.find(item => item.slug === slug) || null;
+      if (error) console.error('Error fetching item:', error);
+      return null;
     }
 
     return data as ItemWithRelations;
   } catch (err) {
     console.error('Error fetching item:', err);
-    // Fallback to mock data
-    const mockItems = getMockItems();
-    return mockItems.find(item => item.slug === slug) || null;
+    return null;
   }
 }
 
@@ -531,21 +529,18 @@ export async function getItemWithSimilar(slug: string, similarLimit: number = 4)
       .select(`
         *,
         images:item_images(*),
-        store:stores(*, images:store_images(*), city:cities(*)),
+        store:stores!inner(*, images:store_images(*), city:cities(*)),
         city:cities(*),
         neighborhood:neighborhoods(*)
       `)
       .eq('slug', slug)
+      .eq('status', 'approved')
+      .eq('store.status', 'approved')
       .maybeSingle();
 
     if (error || !item) {
-      console.error('Error fetching item:', error);
-      const mockItems = getMockItems();
-      const mockItem = mockItems.find(i => i.slug === slug) || null;
-      return { 
-        item: mockItem, 
-        similarItems: mockItem ? mockItems.filter(i => i.id !== mockItem.id && i.item_type === mockItem.item_type).slice(0, similarLimit) : []
-      };
+      if (error) console.error('Error fetching item:', error);
+      return { item: null, similarItems: [] };
     }
 
     // Fetch similar items in parallel (same type and condition, excluding current)
@@ -553,9 +548,11 @@ export async function getItemWithSimilar(slug: string, similarLimit: number = 4)
       .from('items')
       .select(`
         *,
-        images:item_images(*)
+        images:item_images(*),
+        store:stores!inner(status)
       `)
       .eq('status', 'approved')
+      .eq('store.status', 'approved')
       .eq('item_type', item.item_type)
       .neq('id', item.id)
       .order('created_at', { ascending: false })
@@ -567,12 +564,7 @@ export async function getItemWithSimilar(slug: string, similarLimit: number = 4)
     return { item: item as ItemWithRelations, similarItems };
   } catch (err) {
     console.error('Error fetching item with similar:', err);
-    const mockItems = getMockItems();
-    const mockItem = mockItems.find(i => i.slug === slug) || null;
-    return { 
-      item: mockItem, 
-      similarItems: mockItem ? mockItems.filter(i => i.id !== mockItem.id && i.item_type === mockItem.item_type).slice(0, similarLimit) : []
-    };
+    return { item: null, similarItems: [] };
   }
 }
 
