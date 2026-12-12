@@ -12,6 +12,7 @@ ALTER TABLE public.items
     'equipment',
     'computer',
     'computer_part',
+    'donor_phone',
     'gaming'
   ));
 
