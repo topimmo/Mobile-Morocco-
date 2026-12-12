@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshCw, Package } from 'lucide-react';
+import { RefreshCw, Package, Trash2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { getStoreByUserId, updateItem } from '@/lib/supabase/stores';
+import { getStoreByUserId, updateItem, deleteItem } from '@/lib/supabase/stores';
 import { supabase } from '@/lib/supabase/client';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -22,6 +22,7 @@ export function RecentProducts({ language, refreshKey = 0 }: RecentProductsProps
   const [loading, setLoading] = useState(true);
   const [hasStore, setHasStore] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!user?.id) { setItems([]); setLoading(false); return; }
@@ -58,6 +59,24 @@ export function RecentProducts({ language, refreshKey = 0 }: RecentProductsProps
     await load();
   };
 
+  const removeProduct = async (item: ProductRow) => {
+    const title = (ar ? item.title_ar : item.title_fr) || item.title_ar || item.title_fr || (ar ? 'هذا المنتج' : 'ce produit');
+    const confirmed = window.confirm(ar
+      ? `هل تريد حذف «${title}» نهائياً؟ لا يمكن التراجع عن هذا الإجراء.`
+      : `Supprimer définitivement «${title} » ? Cette action est irréversible.`);
+    if (!confirmed) return;
+
+    setDeletingId(item.id);
+    const deleted = await deleteItem(item.id);
+    setDeletingId(null);
+    if (!deleted) {
+      toast({ title: ar ? 'تعذر حذف المنتج. تحقق من صلاحيات الحساب ثم أعد المحاولة.' : 'Suppression impossible. Vérifiez les autorisations du compte.', variant: 'destructive' });
+      return;
+    }
+    setItems(current => current.filter(product => product.id !== item.id));
+    toast({ title: ar ? 'تم حذف المنتج' : 'Produit supprimé' });
+  };
+
   const statusLabel = (status: string | null) => {
     if (status === 'approved') return ar ? 'مقبول' : 'Approuvé';
     if (status === 'rejected') return ar ? 'مرفوض' : 'Refusé';
@@ -91,7 +110,7 @@ export function RecentProducts({ language, refreshKey = 0 }: RecentProductsProps
               <TableCell className="whitespace-nowrap">{item.price_text || (item.price != null ? `${item.price.toLocaleString()} ${item.currency || 'MAD'}` : '—')}</TableCell>
               <TableCell><Badge variant={item.status === 'approved' ? 'default' : 'secondary'}>{statusLabel(item.status)}</Badge></TableCell>
               <TableCell>{(item.view_count || 0).toLocaleString()}</TableCell>
-              <TableCell><Button size="sm" variant="outline" disabled={updatingId === item.id} onClick={() => void toggleVisibility(item)}>{updatingId === item.id ? (ar ? 'جارٍ التحديث...' : 'Mise à jour...') : item.status === 'hidden' ? (ar ? 'إعادة للمراجعة' : 'Remettre en ligne') : (ar ? 'إخفاء' : 'Masquer')}</Button></TableCell>
+              <TableCell><div className="flex items-center gap-2 min-w-max"><Button size="sm" variant="outline" disabled={updatingId === item.id || deletingId === item.id} onClick={() => void toggleVisibility(item)}>{updatingId === item.id ? (ar ? 'جارٍ التحديث...' : 'Mise à jour...') : item.status === 'hidden' ? (ar ? 'إعادة للمراجعة' : 'Remettre en ligne') : (ar ? 'إخفاء' : 'Masquer')}</Button><Button size="sm" variant="destructive" disabled={updatingId === item.id || deletingId === item.id} onClick={() => void removeProduct(item)} aria-label={ar ? 'حذف المنتج' : 'Supprimer le produit'}>{deletingId === item.id ? (ar ? 'جارٍ الحذف...' : 'Suppression...') : <><Trash2 className="h-4 w-4 me-1" />{ar ? 'حذف' : 'Supprimer'}</>}</Button></div></TableCell>
             </TableRow>
           ))}</TableBody>
         </Table></div>}
