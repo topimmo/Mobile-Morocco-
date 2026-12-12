@@ -65,6 +65,7 @@ export function CategoryPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [compatibleBrand, setCompatibleBrand] = useState('');
   const [compatibleModel, setCompatibleModel] = useState('');
+  const [selectedGamingCategory, setSelectedGamingCategory] = useState('all');
   const [selectedCityId, setSelectedCityId] = useState('');
   const [selectedNeighborhoodId, setSelectedNeighborhoodId] = useState('');
   const [selectedConditions, setSelectedConditions] = useState<string[]>([]);
@@ -104,6 +105,8 @@ export function CategoryPage() {
           const specs: Record<string, string> = {};
           if (item.brand) specs.brand = item.brand;
           if (item.model) specs.model = item.model;
+          const gamingCategory = item.description_fr?.match(/^Catégorie gaming\s*:\s*(.+)$/m)?.[1]?.trim();
+          if (gamingCategory) specs.gamingCategory = gamingCategory;
           return {
             id: item.id,
             title: item.title_fr || item.title_ar,
@@ -134,6 +137,7 @@ export function CategoryPage() {
     .filter(item => !searchTerm.trim() || [item.title, item.specs?.brand || '', item.specs?.model || ''].some(value => value.toLowerCase().includes(searchTerm.trim().toLowerCase())))
     .filter(item => !isPhonePartsCategory || !compatibleBrand.trim() || normalizeCompatibilityKey(item.specs?.brand || '') === normalizeCompatibilityKey(compatibleBrand))
     .filter(item => !isPhonePartsCategory || !compatibleModel.trim() || normalizeCompatibilityKey(item.specs?.model || '') === normalizeCompatibilityKey(compatibleModel))
+    .filter(item => itemType !== 'gaming' || selectedGamingCategory === 'all' || item.specs?.gamingCategory === selectedGamingCategory)
     .filter(item => selectedConditions.length === 0 || selectedConditions.includes(item.condition))
     .filter(item => selectedPriceRanges.length === 0 || selectedPriceRanges.some(range => {
       if (range === 'Moins de 3000 MAD') return item.price < 3000;
@@ -146,6 +150,7 @@ export function CategoryPage() {
     setSearchTerm('');
     setCompatibleBrand('');
     setCompatibleModel('');
+    setSelectedGamingCategory('all');
     setSelectedCityId('');
     setSelectedNeighborhoodId('');
     setSelectedConditions([]);
@@ -252,6 +257,13 @@ export function CategoryPage() {
               <CitySelector value={selectedCityId || undefined} onChange={(cityId) => { setSelectedCityId(cityId); setSelectedNeighborhoodId(''); }} language="fr" />
               {selectedCityId && <div className="mt-3"><NeighborhoodAutocomplete cityId={selectedCityId} value={selectedNeighborhoodId || undefined} onChange={(neighborhoodId) => setSelectedNeighborhoodId(neighborhoodId)} language="fr" /></div>}
             </div>
+
+            {itemType === 'gaming' && <div className="rounded-xl p-4 border border-[#DCCFF0] bg-[#FBF9FE]">
+              <h4 className="font-semibold text-[#17212B] text-xs mb-3">Sous-catégorie Gaming</h4>
+              <select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={selectedGamingCategory} onChange={event => setSelectedGamingCategory(event.target.value)}>
+                <option value="all">Toutes les catégories</option><option value="Consoles">Consoles</option><option value="PC Gaming">PC Gaming</option><option value="Jeux vidéo">Jeux vidéo</option><option value="Accessoires Gaming">Accessoires Gaming</option>
+              </select>
+            </div>}
 
             {/* Condition */}
             <div className="rounded-xl p-4 border border-[#E7E2D9] bg-white">
