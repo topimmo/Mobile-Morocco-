@@ -183,6 +183,7 @@ export async function getStoreBySlug(slug: string): Promise<StoreWithRelations |
       neighborhood:neighborhoods(*)
     `)
     .eq('slug', slug)
+    .eq('status', 'approved')
     .maybeSingle();
 
   if (error) {
@@ -335,11 +336,12 @@ export async function getItems(
       .select(`
         *,
         images:item_images(*),
-        store:stores(*),
+        store:stores!inner(*),
         city:cities(*),
         neighborhood:neighborhoods(*)
       `, { count: 'exact' })
-      .eq('status', filters.status || 'approved');
+      .eq('status', filters.status || 'approved')
+      .eq('store.status', 'approved');
 
     if (filters.storeId) {
       query = query.eq('store_id', filters.storeId);
@@ -689,11 +691,12 @@ export async function getRepairServices(
       .from('repair_services')
       .select(`
         *,
-        store:stores(*, images:store_images(*)),
+        store:stores!inner(*, images:store_images(*)),
         city:cities(*),
         neighborhood:neighborhoods(*)
       `, { count: 'exact' })
-      .eq('status', filters.status || 'approved');
+      .eq('status', filters.status || 'approved')
+      .eq('store.status', 'approved');
 
     if (filters.storeId) {
       query = query.eq('store_id', filters.storeId);
@@ -794,6 +797,8 @@ export async function getServiceBySlug(slug: string): Promise<ServiceWithRelatio
       neighborhood:neighborhoods(*)
     `)
     .eq('slug', slug)
+    .eq('status', 'approved')
+    .eq('store.status', 'approved')
     .maybeSingle();
 
   if (error) {
