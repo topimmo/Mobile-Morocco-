@@ -24,9 +24,9 @@ concurrency:
 
 jobs:
   app-validation:
-    name: Typecheck, production build and browser smoke tests
+    name: Dependency audit, TypeScript, production build and browser tests
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: app
@@ -43,6 +43,9 @@ jobs:
 
       - name: Install locked dependencies
         run: npm ci
+
+      - name: Audit dependencies for known vulnerabilities
+        run: npm audit --audit-level=high
 
       - name: TypeScript validation
         run: npm run typecheck
