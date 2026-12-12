@@ -48,8 +48,6 @@ CREATE POLICY subscription_requests_owner_insert ON public.subscription_requests
  AND admin_note IS NULL AND payment_confirmed=false
  AND EXISTS (SELECT 1 FROM public.profiles p WHERE p.id=(select auth.uid()) AND p.user_type=subscription_requests.user_type)
  AND EXISTS (SELECT 1 FROM public.subscription_plans sp WHERE sp.id=subscription_requests.plan_id AND sp.is_active AND sp.id <> 'free' AND subscription_requests.user_type=ANY(sp.eligible_user_types)));
-CREATE POLICY subscription_requests_admin_all ON public.subscription_requests FOR ALL TO authenticated
- USING ((select public.is_admin())) WITH CHECK ((select public.is_admin()));
 GRANT SELECT ON public.subscription_plans TO anon,authenticated;
 GRANT SELECT,INSERT ON public.subscription_requests TO authenticated;
 REVOKE ALL ON public.subscription_requests FROM anon;
