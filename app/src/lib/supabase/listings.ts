@@ -167,6 +167,7 @@ export const getListingById = async (id: string) => {
       neighborhood:neighborhoods(*)
     `)
     .eq('id', id)
+    .eq('status', 'approved')
     .maybeSingle();
 
   return { data: data as unknown as ListingWithRelations | null, error };
@@ -183,6 +184,7 @@ export const getListingBySlug = async (slug: string): Promise<ListingWithRelatio
       neighborhood:neighborhoods(*)
     `)
     .eq('slug', slug)
+    .eq('status', 'approved')
     .maybeSingle();
 
   if (error) {
