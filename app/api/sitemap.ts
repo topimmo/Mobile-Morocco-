@@ -75,7 +75,7 @@ export default async function handler(_req: any, res: any) {
         for (const store of rows) {
           if (entries.length >= MAX_URLS) break;
           const identifier = typeof store.slug === 'string' && store.slug.length ? store.slug : store.id;
-          if (typeof identifier === 'string' && /^[a-z0-9\\u0600-\\u06ff-]{1,120}$/i.test(identifier)) {
+          if (typeof identifier === 'string' && /^[a-z0-9ء-ي-]{1,120}$/i.test(identifier)) {
             entries.push(urlEntry(`/seller/${encodeURIComponent(identifier)}`, store.created_at));
           }
         }
