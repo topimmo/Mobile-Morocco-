@@ -34,7 +34,7 @@ export const registerUser = async (
 ) => {
   try {
     const accountType = userType === 'technician' ? 'technician' : userType === 'importer' ? 'seller' : 'visitor';
-    const { user } = await registerAccount({
+    const { user, session } = await registerAccount({
       email,
       password,
       userType: accountType,
@@ -42,9 +42,35 @@ export const registerUser = async (
       phone: userData.phone || userData.phoneNumber,
       city: userData.city,
     });
-    return { user, error: null };
+    return { user, session, error: null };
   } catch (error) {
     return { user: null, error: error instanceof Error ? error.message : 'Registration failed' };
+  }
+};
+
+
+/** Compatibility wrapper for older callers; profile provisioning is handled by
+ * the auth.users trigger through the canonical registration service. */
+export const unifiedUserRegistration = async (
+  emailAddr: string,
+  passwordStr: string,
+  assignedRole: UserRole,
+  profileMetadata?: { fullName?: string; phoneNumber?: string; cityName?: string }
+) => {
+  try {
+    if (assignedRole === 'admin') {
+      throw new Error('Administrative accounts cannot be created through public registration.');
+    }
+    const userType = assignedRole === 'agent' ? 'technician' : assignedRole === 'merchant' ? 'seller' : 'visitor';
+    const { user, session } = await registerAccount({
+      email: emailAddr, password: passwordStr, userType,
+      fullName: profileMetadata?.fullName,
+      phone: profileMetadata?.phoneNumber,
+      city: profileMetadata?.cityName,
+    });
+    return { user, session, error: null };
+  } catch (error) {
+    return { user: null, session: null, error: error instanceof Error ? error.message : 'Registration failed' };
   }
 };
 
@@ -665,40 +691,13 @@ export const ensureProfileExists = async (user: User): Promise<{ success: boolea
       return { success: false, error: selectError.message };
     }
 
-    // Profile doesn't exist, create minimal profile
-    console.log('Creating profile for user:', user.id);
-    
-    // Parse full_name into first_name and last_name if available
-    const fullName = user.user_metadata?.full_name;
-    let firstName = null;
-    let lastName = null;
-    if (fullName) {
-      const nameParts = fullName.trim().split(' ');
-      firstName = nameParts[0] || null;
-      lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : null;
-    }
-    
-    const { error: insertError } = await supabase
-      .from('profiles')
-      .insert({
-        id: user.id,
-        email: user.email,
-        first_name: firstName,
-        last_name: lastName,
-        phone: user.user_metadata?.phone ?? null,
-        city: user.user_metadata?.city ?? null,
-        role: user.user_metadata?.role ?? 'user', // Default to 'user' role if not set
-        subscription_type: 'free', // Default subscription
-        // announcer_type is nullable - can be filled later in account setup
-      });
-
-    if (insertError) {
-      console.error('Error creating profile:', insertError);
-      return { success: false, error: insertError.message };
-    }
-
-    console.log('Profile created successfully for user:', user.id);
-    return { success: true, error: null };
+    // The database trigger owns profile creation. Never attempt a client-side
+    // insert here: it bypasses the canonical metadata mapping and can create
+    // partial rows with legacy columns/roles.
+    return {
+      success: false,
+      error: 'Profile is missing. Please contact support so it can be repaired securely.',
+    };
   } catch (error: any) {
     console.error('Error in ensureProfileExists:', error);
     return { success: false, error: error.message || 'Failed to ensure profile exists' };
