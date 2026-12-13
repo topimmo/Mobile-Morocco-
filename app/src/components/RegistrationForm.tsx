@@ -72,8 +72,8 @@ const RegistrationForm = () => {
       return;
     }
 
-    if (formData.password.length < 6) {
-      setError('Le mot de passe doit contenir au moins 6 caractères');
+    if (formData.password.length < 8) {
+      setError('Le mot de passe doit contenir au moins 8 caractères');
       setIsLoading(false);
       return;
     }
@@ -86,7 +86,7 @@ const RegistrationForm = () => {
 
     try {
       // Real registration with Supabase
-      const { user, error: regError } = await registerUser(
+      const { user, session, error: regError } = await registerUser(
         formData.email,
         formData.password,
         formData.userType as 'customer' | 'importer' | 'technician',
@@ -98,22 +98,16 @@ const RegistrationForm = () => {
         }
       );
       
-      if (regError) {
-        // Fallback to demo mode if registration fails
-        console.log('Registration error, using demo mode:', regError);
+      if (regError || !user) {
+        setError(regError || 'La création du compte a échoué.');
+        return;
       }
-      
-      // Redirection vers le tableau de bord approprié
-      switch (formData.userType) {
-        case 'importer':
-          navigate('/dashboard/importer');
-          break;
-        case 'technician':
-          navigate('/dashboard/technician');
-          break;
-        default:
-          navigate('/dashboard/customer');
+
+      if (!session) {
+        navigate('/login', { replace: true, state: { registeredEmail: formData.email } });
+        return;
       }
+      navigate('/dashboard', { replace: true });
     } catch (err) {
       setError('Une erreur est survenue lors de l\'inscription');
     } finally {

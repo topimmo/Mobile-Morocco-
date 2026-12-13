@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect, ReactNode, useMemo, use
 import { supabase } from '@/lib/supabase/client';
 import type { AuthUser } from '@/lib/supabase/auth';
 import { getSiteUrl } from '@/config/env';
+import { registerAccount } from '@/lib/supabase/registration';
 
 interface SignUpMetadata {
   user_type?: 'repair_shop' | 'seller' | 'technician' | 'advertiser' | 'visitor';
@@ -231,23 +232,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signUp = useCallback(async (email: string, password: string, fullName?: string, metadata?: SignUpMetadata) => {
-    const { error } = await supabase.auth.signUp({
+    await registerAccount({
       email,
       password,
-      options: { 
-        data: { 
-          full_name: fullName,
-          user_type: metadata?.user_type || 'visitor',
-          phone: metadata?.phone,
-          city: metadata?.city,
-          shop_name: metadata?.shop_name,
-          whatsapp: metadata?.whatsapp,
-          description: metadata?.description
-        },
-        emailRedirectTo: `${getSiteUrl()}/login`
-      },
+      userType: metadata?.user_type || 'visitor',
+      fullName,
+      phone: metadata?.phone,
+      city: metadata?.city,
+      shopName: metadata?.shop_name,
+      whatsapp: metadata?.whatsapp,
+      description: metadata?.description,
     });
-    if (error) throw error;
   }, []);
 
   const signOut = useCallback(async () => {

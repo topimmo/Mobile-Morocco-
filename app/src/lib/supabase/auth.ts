@@ -1,6 +1,7 @@
 import { supabase } from './client';
 import type { Tables } from '@/types/supabase';
 import { getSiteUrl } from '@/config/env';
+import { registerAccount } from '@/lib/supabase/registration';
 
 export type UserRole = 'user' | 'agent' | 'merchant' | 'admin';
 export type Profile = Tables<'profiles'>;
@@ -25,25 +26,21 @@ export const signUpWithEmail = async (
   fullName?: string,
   role: UserRole = 'user'
 ) => {
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: {
-      data: {
-        full_name: fullName,
-        role,
-      },
-      emailRedirectTo: `${getSiteUrl()}/auth/callback`,
-    },
-  });
-  return { data, error };
+  try {
+    if (role === 'admin') throw new Error('Administrative accounts cannot be created through public registration.');
+    const userType = role === 'agent' ? 'technician' : role === 'merchant' ? 'seller' : 'visitor';
+    const data = await registerAccount({ email, password, fullName, userType });
+    return { data, error: null };
+  } catch (error) {
+    return { data: null, error };
+  }
 };
 
 export const signInWithEmailOtp = async (email: string) => {
   const { data, error } = await supabase.auth.signInWithOtp({
     email,
     options: {
-      shouldCreateUser: true,
+      shouldCreateUser: false,
       emailRedirectTo: `${getSiteUrl()}/auth/callback`,
     },
   });
