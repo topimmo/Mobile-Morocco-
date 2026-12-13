@@ -16,6 +16,7 @@ import { AdminModerationQueue } from '@/components/admin/AdminModerationQueue';
 import { AdminUsersManagement } from '@/components/admin/AdminUsersManagement';
 import { CommercialAdsManager } from '@/components/admin/CommercialAdsManager';
 import { getPendingNeighborhoods, type PendingNeighborhood } from '@/lib/supabase/admin';
+import { FeedbackInbox } from '@/components/admin/FeedbackInbox';
 
 const commercialAdsEnabled = true; // Commercial ads workflow is now backed by the live Supabase review pipeline.
 
@@ -77,7 +78,7 @@ export function AdminDashboardPage() {
           </div>
 
           <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-            <TabsList className={`grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-3 ${commercialAdsEnabled ? 'lg:grid-cols-7' : 'lg:grid-cols-6'}`} dir={ar ? 'rtl' : 'ltr'}>
+            <TabsList className={`grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-3 ${commercialAdsEnabled ? 'lg:grid-cols-8' : 'lg:grid-cols-7'}`} dir={ar ? 'rtl' : 'ltr'}>
               <TabsTrigger value="stats">{ar ? 'الإحصائيات' : 'Statistiques'}</TabsTrigger>
               <TabsTrigger value="ads">{ar ? 'الإعلانات' : 'Publicités'}</TabsTrigger>
               <TabsTrigger value="neighborhoods">{ar ? 'الأحياء' : 'Quartiers'}</TabsTrigger>
@@ -85,6 +86,7 @@ export function AdminDashboardPage() {
               <TabsTrigger value="moderation">{ar ? 'المراجعة' : 'Modération'}</TabsTrigger>
               <TabsTrigger value="users">{ar ? 'المستخدمون' : 'Utilisateurs'}</TabsTrigger>
               {commercialAdsEnabled && <TabsTrigger value="commercial">{ar ? 'الإعلانات الممولة' : 'Publicités sponsorisées'}</TabsTrigger>}
+              <TabsTrigger value="feedback">{ar ? 'ملاحظات المستخدمين' : 'Retours utilisateurs'}</TabsTrigger>
             </TabsList>
 
             <TabsContent value="stats">
@@ -141,6 +143,10 @@ export function AdminDashboardPage() {
 
             <TabsContent value="users">
               <AdminUsersManagement language={panelLanguage} />
+            </TabsContent>
+
+            <TabsContent value="feedback">
+              <Card><CardHeader><CardTitle>{ar ? 'ملاحظات ومشاكل المستخدمين' : 'Retours et problèmes utilisateurs'}</CardTitle></CardHeader><CardContent><FeedbackInbox /></CardContent></Card>
             </TabsContent>
 
             {commercialAdsEnabled && <TabsContent value="commercial">
