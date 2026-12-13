@@ -52,6 +52,7 @@ export function AdPlaceholder({ placement, className = '', maxAds = 1 }: AdPlace
             <div 
               className="relative overflow-hidden rounded-lg border border-white/10 glass-card transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:shadow-accent/10"
               style={{
+                width: '100%',
                 maxWidth: dimensions.width,
                 aspectRatio: `${dimensions.width}/${dimensions.height}`,
               }}
@@ -60,7 +61,7 @@ export function AdPlaceholder({ placement, className = '', maxAds = 1 }: AdPlace
                 <img
                   src={ad.mediaUrl}
                   alt={ad.title}
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-contain bg-white"
                   loading="lazy"
                 />
               ) : (

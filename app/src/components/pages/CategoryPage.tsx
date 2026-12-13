@@ -60,6 +60,8 @@ const fadeUp = { hidden: { opacity: 0, y: 15 }, visible: { opacity: 1, y: 0, tra
 
 export function CategoryPage() {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 24;
   const [sortBy, setSortBy] = useState('recent');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -146,6 +148,11 @@ export function CategoryPage() {
       return item.price > 10000;
     }))
     .sort((a, b) => sortBy === 'price-asc' ? a.price - b.price : sortBy === 'price-desc' ? b.price - a.price : sortBy === 'views' ? b.views - a.views : 0);
+  const pageCount = Math.max(1, Math.ceil(filteredListings.length / pageSize));
+  const paginatedListings = filteredListings.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+  useEffect(() => { setCurrentPage(1); }, [searchTerm, compatibleBrand, compatibleModel, selectedGamingCategory, selectedCityId, selectedNeighborhoodId, selectedConditions, selectedPriceRanges, sortBy, viewMode]);
+
   const resetFilters = () => {
     setSearchTerm('');
     setCompatibleBrand('');
@@ -291,7 +298,7 @@ export function CategoryPage() {
               </div>
             </div>
 
-            <SidebarAd maxAds={1} />
+            <SidebarAd maxAds={1} className="hidden lg:flex" />
           </div>
 
           {/* Listings */}
@@ -319,15 +326,22 @@ export function CategoryPage() {
 
             {loading ? <p className="py-12 text-center text-sm text-[#687482]">Chargement des annonces...</p> : loadError ? <p className="py-12 text-center text-sm text-red-600">Impossible de charger les annonces. Veuillez réessayer.</p> : filteredListings.length > 0 ? (
               <>
-                <motion.div variants={stagger} initial="hidden" animate="visible" className={`grid gap-4 ${viewMode === 'grid' ? 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3' : 'grid-cols-1'}`}>
-                  {filteredListings.map((listing) => (
+                <motion.div variants={stagger} initial="hidden" animate="visible" className={`grid gap-3 sm:gap-4 ${viewMode === 'grid' ? 'grid-cols-2 xl:grid-cols-3' : 'grid-cols-1'}`}>
+                  {paginatedListings.map((listing) => (
                     <motion.div key={listing.id} variants={fadeUp}>
                       <ListingCard listing={listing} variant={viewMode === 'list' ? 'list' : 'default'} compareEnabled={location.pathname === '/phones' || isComputerCategory} deviceType={isComputerCategory ? 'computer' : 'phone'} selectForComparison={compareSelectMode} />
                     </motion.div>
                   ))}
                 </motion.div>
 
-                <p className="mt-6 text-center text-xs text-[#687482]">{filteredListings.length} annonces affichées</p>
+                <div className="mt-6 flex flex-col items-center gap-3">
+                  <p className="text-center text-xs text-[#687482]">Affichage de {(currentPage - 1) * pageSize + 1} à {Math.min(currentPage * pageSize, filteredListings.length)} sur {filteredListings.length} annonces chargées</p>
+                  {pageCount > 1 && <nav aria-label="Pagination des annonces" className="flex items-center gap-2">
+                    <Button type="button" variant="outline" size="sm" disabled={currentPage === 1} onClick={() => setCurrentPage(page => Math.max(1, page - 1))}>Précédent</Button>
+                    <span className="text-xs text-[#687482]">Page {currentPage} / {pageCount}</span>
+                    <Button type="button" variant="outline" size="sm" disabled={currentPage >= pageCount} onClick={() => setCurrentPage(page => Math.min(pageCount, page + 1))}>Suivant</Button>
+                  </nav>}
+                </div>
               </>
             ) : (
               <EmptyState type="listings" />
