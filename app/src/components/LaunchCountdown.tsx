@@ -47,7 +47,6 @@ export function LaunchCountdown() {
             ))}
           </div>
         )}
-        <p className="mt-5 text-xs text-white/60">التاريخ المحدد قابل للتعديل من إعدادات الإطلاق قبل الإعلان النهائي.</p>
       </div>
     </section>
   );
