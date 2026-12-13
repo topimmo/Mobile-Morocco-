@@ -20,8 +20,10 @@ export function BusinessBranchesManager({ language }: Props) {
  const [canManage,setCanManage] = useState(false);
  const [loading,setLoading] = useState(true);
  const [saving,setSaving] = useState(false);
- const [name,setName] = useState('');
- const [address,setAddress] = useState('');
+ const [nameAr,setNameAr] = useState('');
+ const [nameFr,setNameFr] = useState('');
+ const [addressAr,setAddressAr] = useState('');
+ const [addressFr,setAddressFr] = useState('');
  const [phone,setPhone] = useState('');
 
  const load = useCallback(async () => {
@@ -49,7 +51,7 @@ export function BusinessBranchesManager({ language }: Props) {
  useEffect(()=>{ void load(); },[load]);
 
  const createBranch = async () => {
-  if (!storeId || !name.trim()) {
+  if (!storeId || !nameAr.trim() || !nameFr.trim()) {
    toast({ title: ar ? 'أدخل اسم الفرع أولاً.' : 'Saisissez le nom de l’agence.', variant:'destructive' });
    return;
   }
@@ -60,10 +62,10 @@ export function BusinessBranchesManager({ language }: Props) {
   setSaving(true);
   const payload = {
    store_id:storeId,
-   name_ar:name.trim(),
-   name_fr:name.trim(),
-   address_ar:ar ? (address.trim() || null) : null,
-   address_fr:ar ? null : (address.trim() || null),
+   name_ar:nameAr.trim(),
+   name_fr:nameFr.trim(),
+   address_ar:addressAr.trim() || null,
+   address_fr:addressFr.trim() || null,
    phone:phone.trim() || null,
   };
   const { error } = await db.from('store_branches').insert(payload);
@@ -72,7 +74,7 @@ export function BusinessBranchesManager({ language }: Props) {
    toast({ title: error.code === '23514' ? (ar ? 'تم بلوغ الحد المسموح به للفروع.' : 'Limite d’agences atteinte.') : (ar ? 'تعذر إنشاء الفرع. تأكد من اشتراك Business.' : 'Création impossible. Vérifiez votre abonnement Business.'), variant:'destructive' });
    return;
   }
-  setName(''); setAddress(''); setPhone('');
+  setNameAr(''); setNameFr(''); setAddressAr(''); setAddressFr(''); setPhone('');
   toast({ title: ar ? 'تم إنشاء الفرع.' : 'Agence créée.' });
   await load();
  };
@@ -101,8 +103,10 @@ export function BusinessBranchesManager({ language }: Props) {
      <div className="text-sm text-muted-foreground">{branches.length} / {maxBranches} {ar?'فروع':'agences'}</div>
      {!canManage && <p className="text-sm text-muted-foreground">{ar?'إضافة الفروع متاحة مع اشتراك Business الفعّال.':'L’ajout d’agences nécessite un abonnement Business actif.'}</p>}
      {canManage && <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-      <Input value={name} onChange={e=>setName(e.target.value)} placeholder={ar?'اسم الفرع':'Nom de l’agence'}/>
-      <Input value={address} onChange={e=>setAddress(e.target.value)} placeholder={ar?'العنوان':'Adresse'}/>
+      <Input value={nameAr} onChange={e=>setNameAr(e.target.value)} placeholder="اسم الفرع بالعربية"/>
+      <Input value={nameFr} onChange={e=>setNameFr(e.target.value)} placeholder="Nom de l’agence en français"/>
+      <Input value={addressAr} onChange={e=>setAddressAr(e.target.value)} placeholder="العنوان بالعربية"/>
+      <Input value={addressFr} onChange={e=>setAddressFr(e.target.value)} placeholder="Adresse en français"/>
       <Input value={phone} onChange={e=>setPhone(e.target.value)} placeholder={ar?'الهاتف':'Téléphone'}/>
       <Button onClick={()=>void createBranch()} disabled={saving || branches.length>=maxBranches}><Plus className="h-4 w-4 me-1"/>{saving?(ar?'جارٍ الحفظ...':'Enregistrement...'):(ar?'إضافة فرع':'Ajouter une agence')}</Button>
      </div>}
