@@ -24,9 +24,23 @@ export interface AdBooking {
   status: 'pending' | 'confirmed' | 'cancelled';
 }
 
+/** Return the calendar date in Morocco, matching the database publication guard. */
+function getMoroccoDate() {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Casablanca',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date());
+  const part = (type: string) => parts.find((entry) => entry.type === type)?.value ?? '';
+  return `${part('year')}-${part('month')}-${part('day')}`;
+}
+
 export async function getActiveBanner(page: PageKey, slot: SlotType) {
-  const today = new Date().toISOString().split('T')[0];
-  
+  // Keep browser-side eligibility checks aligned with the server's
+  // Africa/Casablanca business date, including Morocco's seasonal UTC offset.
+  const today = getMoroccoDate();
+
   const { data: booking, error } = await supabase
     .from('ad_bookings')
     .select(`
@@ -35,8 +49,6 @@ export async function getActiveBanner(page: PageKey, slot: SlotType) {
     `)
     .eq('page', page)
     .eq('slot', slot)
-    // The live ad_bookings constraint permits 'confirmed' (not 'active').
-    // Publication is represented by ad_campaigns.status = 'active'.
     .eq('status', 'confirmed')
     .lte('start_date', today)
     .gte('end_date', today)
