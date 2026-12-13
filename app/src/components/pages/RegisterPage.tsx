@@ -14,7 +14,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { UserType, USER_TYPES, MOROCCAN_CITIES } from '@/types/user';
-import { registerAccount, roleForAccountType } from '@/lib/supabase/registration';
+import { registerAccount } from '@/lib/supabase/registration';
 import { toast } from '@/components/ui/use-toast';
 
 const userTypeIcons: Record<UserType, React.ComponentType<{ className?: string }>> = {
@@ -72,7 +72,7 @@ export function RegisterPage() {
 
     if (!formData.password) {
       newErrors.password = 'Le mot de passe est requis';
-    } else if (formData.password.length < 6) {
+    } else if (formData.password.length < 8) {
       newErrors.password = 'Le mot de passe doit contenir au moins 6 caractères';
     }
 
@@ -115,7 +115,7 @@ export function RegisterPage() {
       // Errors state is set asynchronously, so recompute the list for the toast
       const missing: string[] = [];
       if (!formData.email) missing.push('email');
-      if (!formData.password || formData.password.length < 6) missing.push('mot de passe (6 caractères min.)');
+      if (!formData.password || formData.password.length < 6) missing.push('mot de passe (8 caractères min.)');
       if (formData.password !== formData.confirmPassword) missing.push('confirmation du mot de passe');
       if (!formData.displayName) missing.push('nom complet');
       if ((userType === 'repair_shop' || userType === 'seller') && !formData.shopName) missing.push("nom de l'entreprise");
