@@ -20,13 +20,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_subscription_requests_one_open_per_owner
 CREATE INDEX IF NOT EXISTS idx_subscription_requests_workflow
   ON public.subscription_requests (status, requested_at DESC);
 
--- Reuse the existing private proof bucket and its owner/admin storage policies.
--- The existing bucket accepts paths: <user_uuid>/<request_uuid>/proof.<ext>.
-DROP POLICY IF EXISTS subscription_payment_proof_owner_update ON storage.objects;
-CREATE POLICY subscription_payment_proof_owner_update ON storage.objects
-  FOR UPDATE TO authenticated
-  USING (bucket_id = 'commercial-ad-payment-proofs' AND (storage.foldername(name))[1] = (SELECT auth.uid())::text)
-  WITH CHECK (bucket_id = 'commercial-ad-payment-proofs' AND (storage.foldername(name))[1] = (SELECT auth.uid())::text);
+-- Keep the existing private proof bucket and its owner/admin policies.
+-- No UPDATE policy is needed: proofs are uploaded as new objects and cannot be overwritten.
 
 CREATE OR REPLACE FUNCTION public.review_subscription_request(
   p_request_id uuid,
