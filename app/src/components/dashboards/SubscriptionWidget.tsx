@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Check, Crown, Loader2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase/client';
@@ -6,27 +6,7 @@ import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/use-toast';
 
 type PlanId = 'free' | 'starter' | 'pro' | 'business';
-type Plan = {
-  id: PlanId;
-  name: string;
-  price: number;
-  features: string[];
-};
-
-const plans: Record<'ar' | 'fr', Plan[]> = {
-  ar: [
-    { id: 'free', name: 'مجاني', price: 0, features: ['صفحة نشاط أساسية', 'عدد محدود من المنتجات', 'استقبال رسائل الزبائن'] },
-    { id: 'starter', name: 'البداية', price: 79, features: ['منتجات أكثر', 'إدارة المخزون الأساسية', 'إحصائيات الزيارات', 'صفحة متجر محسنة'] },
-    { id: 'pro', name: 'الاحترافية', price: 149, features: ['إدارة متقدمة للمخزون والطلبات', 'إحصائيات التفاعل', 'أدوات قطع الغيار والتوافق', 'أدوات ترويج إضافية'] },
-    { id: 'business', name: 'الأعمال', price: 299, features: ['عدة مستخدمين أو فروع', 'تقارير متقدمة', 'إدارة تجارية موسعة', 'أولوية دعم'] },
-  ],
-  fr: [
-    { id: 'free', name: 'Gratuit', price: 0, features: ['Page professionnelle de base', 'Nombre limité de produits', 'Réception des messages'] },
-    { id: 'starter', name: 'Starter', price: 79, features: ['Plus de produits', 'Gestion de stock de base', 'Statistiques de visites', 'Page boutique améliorée'] },
-    { id: 'pro', name: 'Pro', price: 149, features: ['Gestion avancée du stock et des demandes', 'Statistiques d’engagement', 'Outils pièces et compatibilité', 'Outils promotionnels supplémentaires'] },
-    { id: 'business', name: 'Business', price: 299, features: ['Plusieurs utilisateurs ou succursales', 'Rapports avancés', 'Gestion commerciale étendue', 'Assistance prioritaire'] },
-  ],
-};
+type Plan = { id: PlanId; name: string; price: number; features: string[] };
 
 interface SubscriptionWidgetProps { language: 'ar' | 'fr' }
 
@@ -36,39 +16,60 @@ export function SubscriptionWidget({ language }: SubscriptionWidgetProps) {
   const accountType = user?.profile?.user_type || '';
   const eligible = ['seller', 'repair_shop', 'technician'].includes(accountType);
   const db = supabase as any;
-  const [currentPlan, setCurrentPlan] = useState<string>('free');
+  const [catalog, setCatalog] = useState<Plan[]>([]);
+  const [currentPlan, setCurrentPlan] = useState<PlanId>('free');
   const [requestStatus, setRequestStatus] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [catalogError, setCatalogError] = useState(false);
   const [submitting, setSubmitting] = useState<PlanId | null>(null);
-  const catalog = useMemo(() => plans[language], [language]);
 
   useEffect(() => {
     let alive = true;
     async function load() {
       if (!user?.id) { setLoading(false); return; }
       setLoading(true);
-      const [subscriptionResult, requestResult] = await Promise.all([
-        db.from('subscriptions').select('plan_id,status').eq('user_id', user.id).eq('status', 'active').order('start_date', { ascending: false }).limit(1).maybeSingle(),
-        db.from('subscription_requests').select('status,plan_id').eq('user_id', user.id).eq('status', 'pending').limit(1).maybeSingle(),
+      const now = new Date().toISOString();
+      const [plansResult, subscriptionResult, requestResult] = await Promise.all([
+        db.from('subscription_plans')
+          .select('id,name_ar,name_fr,monthly_price_mad,features_ar,features_fr')
+          .eq('is_active', true).order('sort_order', { ascending: true }),
+        db.from('subscriptions')
+          .select('plan_id,status,end_date')
+          .eq('user_id', user.id).eq('status', 'active')
+          .or(`end_date.is.null,end_date.gt.${now}`)
+          .order('start_date', { ascending: false }).limit(1).maybeSingle(),
+        db.from('subscription_requests')
+          .select('status,plan_id').eq('user_id', user.id)
+          .eq('status', 'pending').limit(1).maybeSingle(),
       ]);
       if (!alive) return;
-      if (subscriptionResult.data?.plan_id) setCurrentPlan(subscriptionResult.data.plan_id);
-      else if (user.profile?.subscription_type) setCurrentPlan(user.profile.subscription_type);
+      if (plansResult.error) {
+        console.error('Subscription plan catalogue could not be loaded:', plansResult.error);
+        setCatalogError(true);
+        setCatalog([]);
+      } else {
+        setCatalog((plansResult.data || []).map((row: any) => ({
+          id: row.id as PlanId,
+          name: ar ? row.name_ar : row.name_fr,
+          price: Number(row.monthly_price_mad),
+          features: (ar ? row.features_ar : row.features_fr) || [],
+        })));
+      }
+      const activePlan = subscriptionResult.data?.plan_id;
+      const legacyPlan = user.profile?.subscription_type;
+      setCurrentPlan((activePlan || (['free','starter','pro','business'].includes(legacyPlan) ? legacyPlan : 'free')) as PlanId);
       if (requestResult.data?.status) setRequestStatus(requestResult.data.status);
       setLoading(false);
     }
     void load();
     return () => { alive = false; };
-  }, [user?.id]);
+  }, [user?.id, user?.profile?.subscription_type, ar]);
 
   const requestUpgrade = async (planId: PlanId) => {
     if (!user?.id || !eligible || planId === 'free') return;
     setSubmitting(planId);
     const { error } = await db.from('subscription_requests').insert({
-      user_id: user.id,
-      plan_id: planId,
-      user_type: accountType,
-      status: 'pending',
+      user_id: user.id, plan_id: planId, user_type: accountType, status: 'pending',
     });
     setSubmitting(null);
     if (error) {
@@ -79,8 +80,13 @@ export function SubscriptionWidget({ language }: SubscriptionWidgetProps) {
       return;
     }
     setRequestStatus('pending');
-    toast({ title: ar ? 'تم إرسال الطلب' : 'Demande envoyée', description: ar ? 'سيقوم فريق Mobile Morocco بمراجعته. لا يتم خصم أي مبلغ الآن.' : 'L’équipe Mobile Morocco l’examinera. Aucun paiement n’est prélevé maintenant.' });
+    toast({
+      title: ar ? 'تم إرسال الطلب' : 'Demande envoyée',
+      description: ar ? 'سيتم تفعيل المزايا بعد موافقة الإدارة والتحقق من الدفع.' : 'Les avantages seront activés après validation administrative et vérification du paiement.',
+    });
   };
+
+  const currentPlanName = catalog.find(plan => plan.id === currentPlan)?.name || currentPlan;
 
   return (
     <section className="glass-card rounded-xl p-5 sm:p-6 space-y-5">
@@ -88,21 +94,23 @@ export function SubscriptionWidget({ language }: SubscriptionWidgetProps) {
         <Crown className="h-5 w-5 text-accent" />
         <div className="flex-1">
           <h2 className={`font-semibold text-lg ${ar ? 'font-tajawal' : ''}`}>{ar ? 'اشتراك نشاطك التجاري' : 'Abonnement professionnel'}</h2>
-          <p className="text-sm text-muted-foreground">{ar ? 'اختر الخطة المناسبة لنشاطك. الأسعار شهرية بالدرهم المغربي.' : 'Choisissez la formule adaptée. Prix mensuels en dirhams marocains.'}</p>
+          <p className="text-sm text-muted-foreground">{ar ? 'مزايا وحدود كل باقة كما هي مسجلة في النظام.' : 'Avantages et limites réels de chaque formule.'}</p>
         </div>
       </div>
 
       <div className="rounded-lg border border-white/10 p-4 flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-xs text-muted-foreground">{ar ? 'الخطة الحالية' : 'Formule actuelle'}</p>
-          <p className="font-semibold">{catalog.find(p => p.id === currentPlan)?.name || currentPlan}</p>
+          <p className="font-semibold">{currentPlanName}</p>
         </div>
         {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <span className="text-xs rounded-full bg-white/10 px-3 py-1">{ar ? 'حالة الحساب' : 'Compte'}</span>}
       </div>
 
+      {catalogError && <p className="text-sm text-destructive">{ar ? 'تعذر تحميل الباقات من قاعدة البيانات. لم نعرض أسعاراً أو مزايا غير مؤكدة.' : 'Impossible de charger les formules depuis la base. Aucun tarif ni avantage non vérifié ne sera affiché.'}</p>}
+
       {eligible ? (
         <>
-          {requestStatus === 'pending' && <p className={`text-sm rounded-lg bg-amber-500/10 border border-amber-500/20 p-3 ${ar ? 'font-tajawal text-right' : ''}`}>{ar ? 'لديك طلب ترقية قيد المراجعة. لن يتم تفعيل أي خطة مدفوعة قبل موافقة الإدارة وتأكيد الدفع.' : 'Une demande de mise à niveau est en cours. Aucun forfait payant ne sera activé avant validation administrative et confirmation du paiement.'}</p>}
+          {requestStatus === 'pending' && <p className={`text-sm rounded-lg bg-amber-500/10 border border-amber-500/20 p-3 ${ar ? 'font-tajawal text-right' : ''}`}>{ar ? 'لديك طلب ترقية قيد المراجعة. لن يتم تفعيل أي خطة مدفوعة قبل موافقة الإدارة وتأكيد الدفع.' : 'Une demande est en cours. Aucun forfait payant ne sera activé avant validation administrative et confirmation du paiement.'}</p>}
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
             {catalog.map(plan => {
               const isCurrent = plan.id === currentPlan;
@@ -126,10 +134,10 @@ export function SubscriptionWidget({ language }: SubscriptionWidgetProps) {
               );
             })}
           </div>
-          <p className={`text-xs text-muted-foreground ${ar ? 'font-tajawal text-right' : ''}`}>{ar ? 'الأسعار المقترحة تجريبية وقابلة للتعديل. طلب الترقية لا يعني الاشتراك أو الدفع؛ تتم مراجعة الطلب يدوياً قبل أي تفعيل.' : 'Tarifs pilotes modifiables. Une demande ne constitue ni un abonnement ni un paiement; elle est vérifiée manuellement avant toute activation.'}</p>
+          <p className={`text-xs text-muted-foreground ${ar ? 'font-tajawal text-right' : ''}`}>{ar ? 'الاشتراك شهري ويُفعّل بعد مراجعة الإدارة والتحقق اليدوي من الدفع. لا يتم الخصم تلقائياً.' : 'Abonnement mensuel activé après examen administratif et vérification manuelle du paiement. Aucun prélèvement automatique.'}</p>
         </>
       ) : (
-        <p className={`text-sm text-muted-foreground ${ar ? 'font-tajawal text-right' : ''}`}>{ar ? 'الاشتراكات المهنية متاحة حالياً للبائعين ومحلات الإصلاح والتقنيين. حساب الزائر مجاني، ويستعمل المعلن نظام الحملات الإعلانية المنفصل.' : 'Les abonnements professionnels sont réservés aux vendeurs, ateliers et techniciens. Les visiteurs restent gratuits; les annonceurs utilisent le système de campagnes publicitaires séparé.'}</p>
+        <p className={`text-sm text-muted-foreground ${ar ? 'font-tajawal text-right' : ''}`}>{ar ? 'الاشتراكات المهنية متاحة للبائعين ومحلات الإصلاح والتقنيين. حساب الزائر مجاني، ويستعمل المعلن نظام الحملات الإعلانية المنفصل.' : 'Les abonnements professionnels sont réservés aux vendeurs, ateliers et techniciens. Les visiteurs restent gratuits; les annonceurs utilisent les campagnes publicitaires.'}</p>
       )}
     </section>
   );
