@@ -109,7 +109,6 @@ SET search_path = ''
 AS $function$
 DECLARE
   v_request public.subscription_requests%ROWTYPE;
-  v_expected_prefix text;
 BEGIN
   IF auth.uid() IS NULL THEN
     RAISE EXCEPTION 'not_authenticated' USING ERRCODE = '42501';
@@ -118,8 +117,7 @@ BEGIN
     RAISE EXCEPTION 'payment_proof_required' USING ERRCODE = '22023';
   END IF;
 
-  v_expected_prefix := auth.uid()::text || '/' || p_request_id::text || '/proof.';
-  IF p_payment_proof_path !~* ('^' || auth.uid()::text || '/' || p_request_id::text || '/proof\\.(jpg|jpeg|png|webp|pdf)
+  IF p_payment_proof_path !~ ('^' || auth.uid()::text || '/' || p_request_id::text || '/proof[.](jpg|jpeg|png|webp|pdf)$') THEN
     RAISE EXCEPTION 'invalid_payment_proof_path' USING ERRCODE = '22023';
   END IF;
 
