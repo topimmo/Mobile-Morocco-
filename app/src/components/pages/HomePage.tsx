@@ -80,7 +80,7 @@ export function HomePage() {
       if (storesResult.error) console.error('Homepage stores load failed:', storesResult.error);
       if (summaryResult.error) console.error('Homepage summary load failed:', summaryResult.error);
 
-      const summary = (summaryResult.data || {}) as {
+      const summary = (summaryResult.data || {}) as unknown as {
         category_counts?: Record<string, number>;
         total_items?: number;
         total_stores?: number;
