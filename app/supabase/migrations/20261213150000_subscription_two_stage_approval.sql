@@ -17,8 +17,6 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_subscription_requests_one_open_per_owner
   ON public.subscription_requests (user_id)
   WHERE status IN ('pending','awaiting_payment','payment_submitted');
 
-CREATE INDEX IF NOT EXISTS idx_subscription_requests_workflow
-  ON public.subscription_requests (status, requested_at DESC);
 
 -- Keep the existing private proof bucket and its owner/admin policies.
 -- No UPDATE policy is needed: proofs are uploaded as new objects and cannot be overwritten.
