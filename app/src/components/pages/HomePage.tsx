@@ -14,6 +14,8 @@ import { ListingCard, FeaturedListingCard, StoreCard, type ListingCardData, type
 import { supabase } from '@/lib/supabase/client';
 import { AdBanner, SidebarAd, FooterAd } from '@/components/ads';
 import { SEO, generateWebsiteSchema } from '@/components/SEO';
+import { LaunchCountdown } from '@/components/LaunchCountdown';
+import { FeedbackWidget } from '@/components/FeedbackWidget';
 
 const categories = [
   { name: 'Smartphones', icon: Smartphone, path: '/phones', color: 'from-blue-500/20 to-blue-600/10', itemType: 'phone', featuredOnly: false, image: 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=900&q=82', imageAlt: 'Smartphone moderne' },
@@ -206,6 +208,7 @@ export function HomePage() {
           </div>
         </div>
       </section>
+      <section className="container mx-auto px-4 pt-8"><LaunchCountdown /></section>
       <section className="container mx-auto px-4 py-6"><AdBanner placement="homepage" /></section>
 
       {/* Categories */}
@@ -365,6 +368,7 @@ export function HomePage() {
         </div>
       </section>
 
+      <FeedbackWidget />
       <section className="container mx-auto px-4 py-6"><FooterAd /></section>
     </PublicLayout>
   );
