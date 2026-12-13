@@ -24,7 +24,8 @@ export function RecentProducts({ language, refreshKey = 0 }: RecentProductsProps
   const [hasStore, setHasStore] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [inventoryEnabled, setInventoryEnabled] = useState(false);\n  const [analyticsEnabled, setAnalyticsEnabled] = useState(false);
+  const [inventoryEnabled, setInventoryEnabled] = useState(false);
+  const [analyticsEnabled, setAnalyticsEnabled] = useState(false);
   const [stockDrafts, setStockDrafts] = useState<Record<string, string>>({});
   const [savingStockId, setSavingStockId] = useState<string | null>(null);
 
@@ -38,10 +39,11 @@ export function RecentProducts({ language, refreshKey = 0 }: RecentProductsProps
       const db = supabase as any;
       const now = new Date().toISOString();
       const { data: activeSubscription } = await db.from('subscriptions').select('plan_id').eq('user_id', user.id).eq('status', 'active').or(`end_date.is.null,end_date.gt.${now}`).order('start_date', { ascending: false }).limit(1).maybeSingle();
-      const legacyPlan = user.profile?.subscription_type;
-      const planId = activeSubscription?.plan_id || (['free','starter','pro','business'].includes(legacyPlan) ? legacyPlan : 'free');
+      const activePlanId = activeSubscription?.plan_id;
+      const planId = activePlanId && ['free','starter','pro','business'].includes(activePlanId) ? activePlanId : 'free';
       const { data: plan } = await db.from('subscription_plans').select('inventory_enabled,analytics_enabled').eq('id', planId).maybeSingle();
-      setInventoryEnabled(plan?.inventory_enabled === true);\n      setAnalyticsEnabled(plan?.analytics_enabled === true);
+      setInventoryEnabled(plan?.inventory_enabled === true);
+      setAnalyticsEnabled(plan?.analytics_enabled === true);
       const { data, error } = await db.from('items')
         .select('id,title_ar,title_fr,price,price_text,currency,status,view_count,expires_at,renewal_count,stock_quantity,low_stock_threshold,sku,images:item_images(image_url)')
         .eq('store_id', store.id)
