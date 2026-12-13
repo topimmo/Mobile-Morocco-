@@ -21,6 +21,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { UserType, USER_TYPES, MOROCCAN_CITIES } from '@/types/user';
+import { registerAccount } from '@/lib/supabase/registration';
+import { toast } from '@/components/ui/use-toast';
 
 interface RegisterModalProps {
   open: boolean;
@@ -92,6 +94,7 @@ const translations = {
 export function RegisterModal({ open, onOpenChange, language }: RegisterModalProps) {
   const t = translations[language];
   const [step, setStep] = useState(1);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [userType, setUserType] = useState<UserType | null>(null);
   const [formData, setFormData] = useState({
     email: '',
@@ -114,10 +117,22 @@ export function RegisterModal({ open, onOpenChange, language }: RegisterModalPro
     setStep(2);
   };
 
-  const handleSubmit = () => {
-    // Registration logic would go here
-    console.log('Register:', { userType, ...formData });
-    onOpenChange(false);
+  const handleSubmit = async () => {
+    if (!userType || !formData.email.trim() || formData.password.length < 8 || formData.password !== formData.confirmPassword || !formData.displayName.trim() || !formData.city || !formData.phone.trim() || ((userType === 'repair_shop' || userType === 'seller') && !formData.shopName.trim())) {
+      toast({ title: language === 'ar' ? 'تحقق من المعلومات المطلوبة' : 'Vérifiez les informations obligatoires', variant: 'destructive' });
+      return;
+    }
+    setIsSubmitting(true);
+    try {
+      const { session } = await registerAccount({ email: formData.email, password: formData.password, userType, fullName: formData.displayName, shopName: formData.shopName, city: formData.city, phone: formData.phone, whatsapp: formData.whatsapp, description: formData.description });
+      toast({ title: language === 'ar' ? 'تم إنشاء الحساب' : 'Compte créé', description: session ? (language === 'ar' ? 'يمكنك الآن استعمال حسابك.' : 'Votre compte est prêt.') : (language === 'ar' ? 'تحقق من بريدك الإلكتروني لتأكيد الحساب قبل تسجيل الدخول.' : 'Vérifiez votre email pour confirmer le compte avant de vous connecter.') });
+      onOpenChange(false);
+      setStep(1);
+    } catch (error) {
+      toast({ title: language === 'ar' ? 'تعذر إنشاء الحساب' : 'Inscription impossible', description: error instanceof Error ? error.message : 'Une erreur est survenue.', variant: 'destructive' });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const showShopName = userType === 'repair_shop' || userType === 'seller';
@@ -314,8 +329,8 @@ export function RegisterModal({ open, onOpenChange, language }: RegisterModalPro
                 <Button variant="outline" onClick={() => setStep(2)} className="flex-1 border-white/10">
                   {t.back}
                 </Button>
-                <Button onClick={handleSubmit} className="flex-1 bg-primary">
-                  {t.register}
+                <Button onClick={handleSubmit} disabled={isSubmitting} className="flex-1 bg-primary">
+                  {isSubmitting ? (language === 'ar' ? 'جارٍ الإنشاء...' : 'Création...') : t.register}
                 </Button>
               </div>
             </div>
