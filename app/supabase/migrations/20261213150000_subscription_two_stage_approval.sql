@@ -23,12 +23,11 @@ CREATE INDEX IF NOT EXISTS idx_subscription_requests_workflow
 -- Keep the existing private proof bucket and its owner/admin policies.
 -- No UPDATE policy is needed: proofs are uploaded as new objects and cannot be overwritten.
 
+DROP FUNCTION IF EXISTS public.review_subscription_request(uuid,text,text,boolean,text);
 CREATE OR REPLACE FUNCTION public.review_subscription_request(
   p_request_id uuid,
   p_decision text,
-  p_admin_note text DEFAULT NULL,
-  p_payment_confirmed boolean DEFAULT false,
-  p_payment_reference text DEFAULT NULL
+  p_admin_note text DEFAULT NULL
 )
 RETURNS void
 LANGUAGE plpgsql
@@ -222,10 +221,10 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.review_subscription_request(uuid,text,text,boolean,text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.review_subscription_request(uuid,text,text) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.submit_subscription_payment(uuid,text,text) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.finalize_subscription_request(uuid,text,text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.review_subscription_request(uuid,text,text,boolean,text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.review_subscription_request(uuid,text,text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.submit_subscription_payment(uuid,text,text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.finalize_subscription_request(uuid,text,text) TO authenticated;
 
