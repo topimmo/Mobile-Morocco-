@@ -14,6 +14,45 @@ export type Database = {
   }
   public: {
     Tables: {
+      user_feedback: {
+        Row: {
+          id: string
+          user_id: string | null
+          email: string | null
+          category: string
+          message: string
+          screenshot_url: string | null
+          page_url: string | null
+          status: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id?: string | null
+          email?: string | null
+          category: string
+          message: string
+          screenshot_url?: string | null
+          page_url?: string | null
+          status?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string | null
+          email?: string | null
+          category?: string
+          message?: string
+          screenshot_url?: string | null
+          page_url?: string | null
+          status?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       ad_bookings: {
         Row: {
           campaign_id: string
