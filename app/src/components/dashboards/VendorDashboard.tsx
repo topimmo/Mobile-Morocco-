@@ -99,7 +99,7 @@ function DashboardContent({ language, activeView, accountType }: { language: 'ar
 
   // Main overview is shared only by professional accounts that manage products.
   if (accountType === 'technician') {
-    return <TechnicianServicesManagement language={language} />;
+    return <><TechnicianServicesManagement language={language} /><BusinessBranchesManager language={language} /></>;
   }
 
   if (accountType === 'advertiser') {
