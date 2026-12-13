@@ -57,7 +57,8 @@ export function SubscriptionWidget({ language }: SubscriptionWidgetProps) {
       }
       const activePlan = subscriptionResult.data?.plan_id;
       const legacyPlan = user.profile?.subscription_type;
-      setCurrentPlan((activePlan || (['free','starter','pro','business'].includes(legacyPlan) ? legacyPlan : 'free')) as PlanId);
+      const validLegacyPlan = typeof legacyPlan === 'string' && ['free','starter','pro','business'].includes(legacyPlan);
+      setCurrentPlan((activePlan || (validLegacyPlan ? legacyPlan : 'free')) as PlanId);
       if (requestResult.data?.status) setRequestStatus(requestResult.data.status);
       setLoading(false);
     }
