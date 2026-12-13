@@ -17,6 +17,7 @@ export function BusinessBranchesManager({ language }: Props) {
  const [storeId,setStoreId] = useState<string | null>(null);
  const [branches,setBranches] = useState<BranchRow[]>([]);
  const [maxBranches,setMaxBranches] = useState(0);
+ const [canManage,setCanManage] = useState(false);
  const [loading,setLoading] = useState(true);
  const [saving,setSaving] = useState(false);
  const [name,setName] = useState('');
@@ -35,6 +36,7 @@ export function BusinessBranchesManager({ language }: Props) {
    const planId = sub?.plan_id || 'free';
    const { data: plan } = await db.from('subscription_plans').select('max_branches').eq('id',planId).maybeSingle();
    setMaxBranches(Number(plan?.max_branches || 0));
+   setCanManage(Number(plan?.max_branches || 0) > 0);
    const { data,error } = await db.from('store_branches').select('id,name_ar,name_fr,address_ar,address_fr,phone,is_active').eq('store_id',store.id).order('created_at',{ascending:true});
    if (error) throw error;
    setBranches((data || []) as BranchRow[]);
@@ -98,20 +100,21 @@ export function BusinessBranchesManager({ language }: Props) {
     maxBranches===0 ? <div className="rounded-lg border p-4 space-y-2"><p className="font-medium">{ar?'الميزة متاحة في باقة Business':'Fonction disponible avec Business'}</p><p className="text-sm text-muted-foreground">{ar?'يمكنك إضافة ما يصل إلى 5 فروع بعد تفعيل باقة Business.':'Ajoutez jusqu’à 5 agences après activation de Business.'}</p></div> :
     <>
      <div className="text-sm text-muted-foreground">{branches.length} / {maxBranches} {ar?'فروع':'agences'}</div>
-     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+     {canManage && <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
       <Input value={name} onChange={e=>setName(e.target.value)} placeholder={ar?'اسم الفرع':'Nom de l’agence'}/>
       <Input value={address} onChange={e=>setAddress(e.target.value)} placeholder={ar?'العنوان':'Adresse'}/>
       <Input value={phone} onChange={e=>setPhone(e.target.value)} placeholder={ar?'الهاتف':'Téléphone'}/>
       <Button onClick={()=>void createBranch()} disabled={saving || branches.length>=maxBranches}><Plus className="h-4 w-4 me-1"/>{saving?(ar?'جارٍ الحفظ...':'Enregistrement...'):(ar?'إضافة فرع':'Ajouter une agence')}</Button>
-     </div>
+     </div>}
      <div className="space-y-2">
       {branches.map(item=><div key={item.id} className="flex items-center justify-between gap-3 rounded-lg border p-3">
        <div className="min-w-0"><p className="font-medium truncate">{ar?item.name_ar:item.name_fr}</p>{(item.address_ar||item.address_fr)&&<p className="text-xs text-muted-foreground truncate">{ar?(item.address_ar||item.address_fr):(item.address_fr||item.address_ar)}</p>}{item.phone&&<p className="text-xs text-muted-foreground">{item.phone}</p>}</div>
-       <Button size="icon" variant="ghost" onClick={()=>void removeBranch(item.id)} aria-label={ar?'حذف الفرع':'Supprimer l’agence'}><Trash2 className="h-4 w-4"/></Button>
+       {canManage && <Button size="icon" variant="ghost" onClick={()=>void removeBranch(item.id)} aria-label={ar?'حذف الفرع':'Supprimer l’agence'}><Trash2 className="h-4 w-4"/></Button>}
       </div>)}
       {branches.length===0&&<p className="text-sm text-muted-foreground">{ar?'لم تتم إضافة أي فرع بعد.':'Aucune agence ajoutée pour le moment.'}</p>}
      </div>
     </>}
+   {maxBranches===0 && branches.length>0 && <p className="text-xs text-muted-foreground">{ar?'انتهى الاشتراك؛ بيانات الفروع محفوظة ويمكنك الاطلاع عليها بعد التجديد.':'Abonnement expiré : vos agences sont conservées en lecture seule jusqu’au renouvellement.'}</p>}
   </section>
  );
 }
