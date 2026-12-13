@@ -17,6 +17,7 @@ import { UserType, USER_TYPES, MOROCCAN_CITIES } from '@/types/user';
 import { supabase } from '@/lib/supabase/client';
 import { toast } from '@/components/ui/use-toast';
 import { getSiteUrl } from '@/config/env';
+import { useAuth } from '@/contexts/AuthContext';
 
 const userTypeIcons: Record<UserType, React.ComponentType<{ className?: string }>> = {
   'repair_shop': Wrench,
@@ -28,9 +29,11 @@ const userTypeIcons: Record<UserType, React.ComponentType<{ className?: string }
 
 export function RegisterPage() {
   const navigate = useNavigate();
+  const { signInWithGoogle } = useAuth();
   const [step, setStep] = useState(1);
   const [userType, setUserType] = useState<UserType | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formData, setFormData] = useState({
     email: '',
@@ -43,6 +46,17 @@ export function RegisterPage() {
     whatsapp: '',
     description: '',
   });
+
+  const handleGoogleSignUp = async () => {
+    setIsGoogleLoading(true);
+    try {
+      await signInWithGoogle('/dashboard');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Impossible de démarrer la création du compte Google.';
+      toast({ title: 'Connexion Google indisponible', description: message, variant: 'destructive' });
+      setIsGoogleLoading(false);
+    }
+  };
 
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -338,6 +352,16 @@ export function RegisterPage() {
                       <p className="text-sm text-red-500">{errors.email}</p>
                     )}
                   </div>
+
+                  {userType === 'visitor' && (
+                    <div className="space-y-3 rounded-lg border border-border p-4">
+                      <Button type="button" variant="outline" className="w-full" onClick={handleGoogleSignUp} disabled={isGoogleLoading || isLoading}>
+                        <span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded-full border text-sm font-bold text-[#4285F4]">G</span>
+                        {isGoogleLoading ? 'Redirection vers Google...' : 'Créer un compte visiteur avec Google'}
+                      </Button>
+                      <p className="text-xs text-muted-foreground">Pour un compte professionnel, continuez avec le formulaire afin de renseigner les informations de votre activité.</p>
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
