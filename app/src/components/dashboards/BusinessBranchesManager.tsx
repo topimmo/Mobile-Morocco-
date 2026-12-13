@@ -31,7 +31,7 @@ export function BusinessBranchesManager({ language }: Props) {
   setLoading(true);
   try {
    const store = await getStoreByUserId(user.id);
-   if (!store) { setStoreId(null); setBranches([]); setMaxBranches(0); return; }
+   if (!store) { setStoreId(null); setBranches([]); setMaxBranches(0); setCanManage(false); return; }
    setStoreId(store.id);
    setMaxBranches(0);
    setCanManage(false);
@@ -85,6 +85,7 @@ export function BusinessBranchesManager({ language }: Props) {
  };
 
  const removeBranch = async (id:string) => {
+  if (!canManage) return;
   const { error } = await db.from('store_branches').delete().eq('id',id);
   if (error) {
    toast({ title: ar ? 'تعذر حذف الفرع.' : 'Impossible de supprimer cette agence.', variant:'destructive' });
