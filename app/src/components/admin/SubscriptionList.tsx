@@ -76,7 +76,6 @@ export default function SubscriptionList({ language = 'fr' }: Props) {
       ? await (supabase as any).rpc('review_subscription_request', {
           p_request_id: request.id, p_decision: decision,
           p_admin_note: notes[request.id] || null,
-          p_payment_confirmed: false, p_payment_reference: null,
         })
       : await (supabase as any).rpc('finalize_subscription_request', {
           p_request_id: request.id, p_decision: decision,
