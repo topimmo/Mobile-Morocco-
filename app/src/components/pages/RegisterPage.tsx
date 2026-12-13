@@ -152,7 +152,7 @@ export function RegisterPage() {
         whatsapp: formData.whatsapp,
         description: formData.description,
       });
-      const authData = { user: createdUser, session };
+      void createdUser;
 
       // Show success message
       toast({
@@ -164,7 +164,7 @@ export function RegisterPage() {
 
       // Supabase may require email confirmation. Do not send an unverified,
       // unauthenticated user into a protected dashboard.
-      if (!authData.session) {
+      if (!session) {
         navigate('/login', { replace: true, state: { registeredEmail: formData.email } });
         return;
       }
