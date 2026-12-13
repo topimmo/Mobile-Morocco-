@@ -86,7 +86,7 @@ const RegistrationForm = () => {
 
     try {
       // Real registration with Supabase
-      const { user, error: regError } = await registerUser(
+      const { user, session, error: regError } = await registerUser(
         formData.email,
         formData.password,
         formData.userType as 'customer' | 'importer' | 'technician',
@@ -103,21 +103,11 @@ const RegistrationForm = () => {
         return;
       }
 
-      // Email confirmation may be required; never route an unverified user
-      // into a protected dashboard after a failed or incomplete signup.
-      if (!user) return;
-
-      // Redirection vers le tableau de bord approprié
-      switch (formData.userType) {
-        case 'importer':
-          navigate('/dashboard/importer');
-          break;
-        case 'technician':
-          navigate('/dashboard/technician');
-          break;
-        default:
-          navigate('/dashboard/customer');
+      if (!session) {
+        navigate('/login', { replace: true, state: { registeredEmail: formData.email } });
+        return;
       }
+      navigate('/dashboard', { replace: true });
     } catch (err) {
       setError('Une erreur est survenue lors de l\'inscription');
     } finally {
