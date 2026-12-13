@@ -139,7 +139,7 @@ export function ListingCard({ listing, variant = 'default', compareEnabled = fal
           <img
             src={listing.image}
             alt={listing.title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            className="w-full h-full object-contain bg-[#F7F7F5] p-2 group-hover:scale-[1.02] transition-transform duration-300"
           />
           <Badge className="absolute top-2.5 left-2.5 bg-green-100 text-green-800 text-[10px] px-2 py-0.5">
             {listing.condition}
