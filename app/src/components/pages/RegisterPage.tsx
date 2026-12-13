@@ -141,7 +141,7 @@ export function RegisterPage() {
     setIsLoading(true);
 
     try {
-      const { user: createdUser, session } = await registerAccount({
+      const { session } = await registerAccount({
         email: formData.email,
         password: formData.password,
         userType,
@@ -152,7 +152,6 @@ export function RegisterPage() {
         whatsapp: formData.whatsapp,
         description: formData.description,
       });
-      void createdUser;
 
       // Show success message
       toast({
