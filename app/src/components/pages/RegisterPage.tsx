@@ -14,9 +14,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { UserType, USER_TYPES, MOROCCAN_CITIES } from '@/types/user';
-import { supabase } from '@/lib/supabase/client';
+import { registerAccount, roleForAccountType } from '@/lib/supabase/registration';
 import { toast } from '@/components/ui/use-toast';
-import { getSiteUrl } from '@/config/env';
 
 const userTypeIcons: Record<UserType, React.ComponentType<{ className?: string }>> = {
   'repair_shop': Wrench,
@@ -109,13 +108,6 @@ export function RegisterPage() {
     return Object.keys(newErrors).length === 0;
   };
 
-  // Maps the UI account type to the DB role allowed by the profiles CHECK constraint
-  const roleForUserType = (type: UserType | null): 'user' | 'agent' | 'merchant' => {
-    if (type === 'seller' || type === 'repair_shop') return 'merchant';
-    if (type === 'technician') return 'agent';
-    return 'user';
-  };
-
   const handleSubmit = async () => {
 
     // Validate form
@@ -149,40 +141,23 @@ export function RegisterPage() {
     setIsLoading(true);
 
     try {
-      // Create the auth account. The database trigger (handle_new_user) creates the
-      // profiles row from this metadata, so the client must NOT insert into profiles
-      // (the row already exists and the old columns no longer exist).
-      const { data: authData, error: authError } = await supabase.auth.signUp({
+      const { user: createdUser, session } = await registerAccount({
         email: formData.email,
         password: formData.password,
-        options: {
-          data: {
-            full_name: formData.displayName,
-            phone: formData.phone,
-            role: roleForUserType(userType),
-            // Extra info kept in auth metadata (no matching profiles columns yet)
-            user_type: userType,
-            shop_name: formData.shopName || null,
-            city: formData.city,
-            whatsapp: formData.whatsapp || null,
-            description: formData.description || null,
-          },
-          emailRedirectTo: `${getSiteUrl()}/login`,
-        },
+        userType,
+        fullName: formData.displayName,
+        phone: formData.phone,
+        city: formData.city,
+        shopName: formData.shopName,
+        whatsapp: formData.whatsapp,
+        description: formData.description,
       });
-
-      if (authError) {
-        throw new Error(authError.message);
-      }
-
-      if (!authData.user) {
-        throw new Error('Échec de la création du compte');
-      }
+      const authData = { user: createdUser, session };
 
       // Show success message
       toast({
         title: 'Compte créé avec succès!',
-        description: authData.session
+        description: session
           ? 'Votre compte est prêt. Redirection...'
           : 'Vérifiez votre boîte mail pour confirmer votre adresse avant de vous connecter.',
       });
