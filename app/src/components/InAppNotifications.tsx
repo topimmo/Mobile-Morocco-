@@ -17,6 +17,7 @@ import {
   subscribeToNotifications,
 } from "@/services/notificationService";
 import { Language } from '@/contexts/LanguageContext';
+import { useToast } from "@/components/ui/use-toast";
 
 interface InAppNotificationsProps {
   userId: string;
@@ -30,6 +31,7 @@ const InAppNotifications: React.FC<InAppNotificationsProps> = ({
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState<number>(0);
   const [isOpen, setIsOpen] = useState<boolean>(false);
+  const { toast } = useToast();
 
   const isRTL = language === "ar";
 
@@ -49,7 +51,10 @@ const InAppNotifications: React.FC<InAppNotificationsProps> = ({
           if (current.some((item) => item.id === incoming.id)) return current;
           return [incoming, ...current].slice(0, 50);
         });
-        if (!incoming.isRead) setUnreadCount((count) => count + 1);
+        if (!incoming.isRead) {
+          setUnreadCount((count) => count + 1);
+          toast({ title: incoming.title, description: incoming.message });
+        }
       });
     };
 
