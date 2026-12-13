@@ -97,9 +97,9 @@ export function BusinessBranchesManager({ language }: Props) {
    </div>
    {loading ? <p className="text-sm text-muted-foreground">{ar?'جارٍ التحميل...':'Chargement...'}</p> :
     !storeId ? <p className="text-sm text-muted-foreground">{ar?'أنشئ ملف المتجر أولاً.':'Créez d’abord votre profil boutique.'}</p> :
-    maxBranches===0 ? <div className="rounded-lg border p-4 space-y-2"><p className="font-medium">{ar?'الميزة متاحة في باقة Business':'Fonction disponible avec Business'}</p><p className="text-sm text-muted-foreground">{ar?'يمكنك إضافة ما يصل إلى 5 فروع بعد تفعيل باقة Business.':'Ajoutez jusqu’à 5 agences après activation de Business.'}</p></div> :
     <>
      <div className="text-sm text-muted-foreground">{branches.length} / {maxBranches} {ar?'فروع':'agences'}</div>
+     {!canManage && <p className="text-sm text-muted-foreground">{ar?'إضافة الفروع متاحة مع اشتراك Business الفعّال.':'L’ajout d’agences nécessite un abonnement Business actif.'}</p>}
      {canManage && <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
       <Input value={name} onChange={e=>setName(e.target.value)} placeholder={ar?'اسم الفرع':'Nom de l’agence'}/>
       <Input value={address} onChange={e=>setAddress(e.target.value)} placeholder={ar?'العنوان':'Adresse'}/>
