@@ -33,12 +33,17 @@ export function BusinessBranchesManager({ language }: Props) {
    const store = await getStoreByUserId(user.id);
    if (!store) { setStoreId(null); setBranches([]); setMaxBranches(0); return; }
    setStoreId(store.id);
+   setMaxBranches(0);
+   setCanManage(false);
    const now = new Date().toISOString();
-   const { data: sub } = await db.from('subscriptions').select('plan_id').eq('user_id',user.id).eq('status','active').or(`end_date.is.null,end_date.gt.${now}`).order('start_date',{ascending:false}).limit(1).maybeSingle();
+   const { data: sub, error: subError } = await db.from('subscriptions').select('plan_id').eq('user_id',user.id).eq('status','active').or(`end_date.is.null,end_date.gt.${now}`).order('start_date',{ascending:false}).limit(1).maybeSingle();
+   if (subError) throw subError;
    const planId = sub?.plan_id || 'free';
-   const { data: plan } = await db.from('subscription_plans').select('max_branches').eq('id',planId).maybeSingle();
-   setMaxBranches(Number(plan?.max_branches || 0));
-   setCanManage(Number(plan?.max_branches || 0) > 0);
+   const { data: plan, error: planError } = await db.from('subscription_plans').select('max_branches').eq('id',planId).eq('is_active',true).maybeSingle();
+   if (planError) throw planError;
+   const branchLimit = Number(plan?.max_branches || 0);
+   setMaxBranches(branchLimit);
+   setCanManage(branchLimit > 0);
    const { data,error } = await db.from('store_branches').select('id,name_ar,name_fr,address_ar,address_fr,phone,is_active').eq('store_id',store.id).order('created_at',{ascending:true});
    if (error) throw error;
    setBranches((data || []) as BranchRow[]);
@@ -51,7 +56,7 @@ export function BusinessBranchesManager({ language }: Props) {
  useEffect(()=>{ void load(); },[load]);
 
  const createBranch = async () => {
-  if (!storeId || !nameAr.trim() || !nameFr.trim()) {
+  if (!canManage || !storeId || !nameAr.trim() || !nameFr.trim()) {
    toast({ title: ar ? 'أدخل اسم الفرع أولاً.' : 'Saisissez le nom de l’agence.', variant:'destructive' });
    return;
   }
