@@ -3,6 +3,8 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Search, Menu, X, CirclePlus as PlusCircle, ChevronDown, Bell, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import InAppNotifications from '@/components/InAppNotifications';
+import { useLanguage } from '@/contexts/LanguageContext';
 import { Input } from '@/components/ui/input';
 
 const NAV_LINKS = [
@@ -28,6 +30,7 @@ export function Header() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
+  const { language } = useLanguage();
   const publishPath = user ? '/dashboard' : '/login';
 
   const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
@@ -81,9 +84,13 @@ export function Header() {
 
           <div className="flex items-center gap-2">
             <button onClick={() => setSearchOpen(!searchOpen)} aria-label="Rechercher" className="md:hidden flex h-9 w-9 items-center justify-center rounded-lg text-[#596675] hover:text-[#D65B2A] hover:bg-[#F1EEE8] transition-colors"><Search className="h-5 w-5" /></button>
-            <button type="button" onClick={() => navigate(user ? '/dashboard?view=support' : '/login', user ? undefined : { state: { from: { pathname: '/dashboard' } } })} aria-label="Notifications" className="flex h-9 w-9 items-center justify-center rounded-lg text-[#596675] hover:text-[#D65B2A] hover:bg-[#F1EEE8] transition-colors">
-              <Bell className="h-5 w-5" />
-            </button>
+            {user ? (
+              <InAppNotifications userId={user.id} language={language} />
+            ) : (
+              <button type="button" onClick={() => navigate('/login', { state: { from: { pathname: '/dashboard' } } })} aria-label="Notifications" className="flex h-9 w-9 items-center justify-center rounded-lg text-[#596675] hover:text-[#D65B2A] hover:bg-[#F1EEE8] transition-colors">
+                <Bell className="h-5 w-5" />
+              </button>
+            )}
             <Link to={user ? '/profile' : '/login'} aria-label={user ? 'Mon profil' : 'Connexion'} className="hidden sm:flex h-9 w-9 items-center justify-center rounded-lg text-[#596675] hover:text-[#D65B2A] hover:bg-[#F1EEE8] transition-colors"><User className="h-5 w-5" /></Link>
             <Link to={publishPath} state={user ? undefined : { from: { pathname: '/dashboard' } }}>
               <Button size="sm" className="bg-[#D65B2A] hover:bg-[#B94A20] text-white font-medium shadow-sm gap-1.5"><PlusCircle className="h-4 w-4" /><span className="hidden sm:inline">Publier</span></Button>
