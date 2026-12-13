@@ -191,7 +191,7 @@ BEGIN
       (user_id,plan_id,plan_type,status,start_date,end_date,payment_method,expires_at)
     VALUES
       (v_request.user_id,v_request.plan_id,v_request.plan_id,'active',
-       now(),now() + interval '30 days','manual',now() + interval '30 days');
+       now(),now() + interval '1 month','manual',now() + interval '1 month');
 
     UPDATE public.subscription_requests
     SET status = 'approved', payment_confirmed = true,
@@ -202,7 +202,7 @@ BEGIN
 
     INSERT INTO public.notifications (user_id,title,message,type,related_id,channel)
     VALUES (v_request.user_id,'تمت الموافقة النهائية على اشتراكك',
-      'تم التحقق من الأداء وتفعيل باقتك بنجاح لمدة 30 يوماً.',
+      'تم التحقق من الأداء وتفعيل باقتك بنجاح لمدة شهر واحد.',
       'subscription_activated',p_request_id::text,'in_app');
   ELSE
     UPDATE public.subscription_requests
