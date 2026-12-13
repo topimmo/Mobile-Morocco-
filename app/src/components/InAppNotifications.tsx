@@ -96,11 +96,19 @@ const InAppNotifications: React.FC<InAppNotificationsProps> = ({
     switch (type) {
       case "subscription_expiry":
       case "subscription_payment":
+      case "subscription_payment_required":
+      case "subscription_payment_submitted":
+      case "subscription_activated":
+      case "subscription_payment_rejected":
         return <Clock className="h-4 w-4 text-yellow-500" />;
       case "ad_expiry":
       case "ad_performance":
+      case "campaign_update":
+      case "ad_payment_review":
         return <BarChart3 className="h-4 w-4 text-blue-500" />;
       case "admin_message":
+      case "subscription_rejected":
+      case "account_update":
         return <AlertTriangle className="h-4 w-4 text-red-500" />;
       default:
         return <Bell className="h-4 w-4 text-gray-500" />;
