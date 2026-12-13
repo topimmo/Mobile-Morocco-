@@ -2,6 +2,7 @@ import { supabase } from '@/lib/supabase/client';
 import { CustomerProfile, ImporterProfile, TechnicianProfile } from '@/models/User';
 import type { User } from '@supabase/supabase-js';
 import { getSiteUrl } from '@/config/env';
+import { registerAccount } from '@/lib/supabase/registration';
 
 // Role types matching the database constraint
 export type UserRole = 'user' | 'agent' | 'merchant' | 'admin';
@@ -32,138 +33,18 @@ export const registerUser = async (
   userData: Partial<CustomerProfile | ImporterProfile | TechnicianProfile>
 ) => {
   try {
-    // Register the user with Supabase Auth
-    const { data: authData, error: authError } = await supabase.auth.signUp({
+    const accountType = userType === 'technician' ? 'technician' : userType === 'importer' ? 'seller' : 'visitor';
+    const { user } = await registerAccount({
       email,
       password,
+      userType: accountType,
+      fullName: [userData.firstName, userData.lastName].filter(Boolean).join(' '),
+      phone: userData.phone || userData.phoneNumber,
+      city: userData.city,
     });
-
-    if (authError) {
-      console.error('Auth error:', authError);
-      return { user: null, error: authError.message };
-    }
-
-    if (!authData.user) {
-      return { user: null, error: 'User registration failed' };
-    }
-
-    // Create the user profile with the appropriate user type
-    const { error: profileError } = await supabase
-      .from('profiles')
-      .insert({
-        id: authData.user.id,
-        email,
-        user_type: userType,
-        first_name: userData.firstName || null,
-        last_name: userData.lastName || null,
-        phone: userData.phone || userData.phoneNumber || null,
-        subscription_type: 'free',
-        ...getTypeSpecificFields(userType, userData),
-      });
-
-    if (profileError) {
-      console.error('Profile creation error:', profileError);
-      return { user: authData.user, error: 'User registered but profile creation failed' };
-    }
-
-    return { user: authData.user, error: null };
+    return { user, error: null };
   } catch (error) {
-    console.error('Registration error:', error);
-    return { user: null, error: 'Registration failed' };
-  }
-};
-
-// Helper function to extract type-specific fields
-const getTypeSpecificFields = (
-  userType: string,
-  userData: any
-) => {
-  switch (userType) {
-    case 'technician':
-      return {
-        services_offered: userData.servicesOffered || [],
-        specialties: userData.specialties || [],
-        availability: userData.availability || {},
-      };
-    case 'importer':
-      return {
-        store_ids: userData.storeIds || [],
-        company_name: userData.companyName || null,
-      };
-    default:
-      return {};
-  }
-};
-
-/**
- * CONSOLIDATED REGISTRATION FUNCTION
- * Merges registerUser and signUpWithRole into single source of truth
- * Ensures profile.role is set correctly from the start
- */
-export const unifiedUserRegistration = async (
-  emailAddr: string,
-  passwordStr: string,
-  assignedRole: UserRole,
-  profileMetadata?: {
-    fullName?: string;
-    phoneNumber?: string;
-    cityName?: string;
-  }
-) => {
-  try {
-    // Step 1: Create auth account with role in metadata
-    const { data: authCreationData, error: authCreationError } = await supabase.auth.signUp({
-      email: emailAddr,
-      password: passwordStr,
-      options: {
-        data: {
-          role: assignedRole,
-          full_name: profileMetadata?.fullName,
-          phone: profileMetadata?.phoneNumber,
-          city: profileMetadata?.cityName,
-        },
-        emailRedirectTo: `${getSiteUrl()}/auth/callback`,
-      },
-    });
-
-    if (authCreationError) {
-      console.error('Unified registration auth error:', authCreationError);
-      return { user: null, error: authCreationError.message };
-    }
-
-    if (!authCreationData.user) {
-      return { user: null, error: 'Registration failed - no user created' };
-    }
-
-    // Step 2: Directly create profile with role field
-    const { error: profileCreationError } = await supabase
-      .from('profiles')
-      .insert({
-        id: authCreationData.user.id,
-        email: emailAddr,
-        role: assignedRole,  // Set role directly in database
-        full_name: profileMetadata?.fullName || null,
-        phone: profileMetadata?.phoneNumber || null,
-        city: profileMetadata?.cityName || null,
-      });
-
-    if (profileCreationError) {
-      console.error('Unified registration profile error:', profileCreationError);
-      return { 
-        user: authCreationData.user, 
-        error: 'Account created but profile setup failed' 
-      };
-    }
-
-    console.log('✅ Unified registration successful:', {
-      userId: authCreationData.user.id,
-      role: assignedRole,
-    });
-
-    return { user: authCreationData.user, error: null };
-  } catch (unexpectedError: any) {
-    console.error('Unified registration unexpected error:', unexpectedError);
-    return { user: null, error: 'Registration failed unexpectedly' };
+    return { user: null, error: error instanceof Error ? error.message : 'Registration failed' };
   }
 };
 
@@ -427,150 +308,17 @@ export const signUpWithRole = async (
   phone?: string,
   city?: string
 ) => {
-  // Get dev mode flag from environment
-  const isDev = import.meta.env.DEV;
-  
   try {
-    // Log registration attempt in dev mode only
-    if (isDev) {
-      console.log('🔵 [DEV] Registration attempt:', {
-        role,
-        email,
-        fullName,
-        phone: phone ? '****' + phone.slice(-4) : undefined,
-        city,
-        timestamp: new Date().toISOString(),
-      });
+    if (role === 'admin') {
+      throw new Error('Administrative accounts cannot be created through public registration.');
     }
-
-    const { data: authData, error: authError } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: {
-          role, // This will be picked up by the database trigger
-          full_name: fullName,
-          phone,
-          city,
-        },
-        emailRedirectTo: `${getSiteUrl()}/auth/callback`,
-      },
+    const userType = role === 'agent' ? 'technician' : role === 'merchant' ? 'seller' : 'visitor';
+    const { user } = await registerAccount({
+      email, password, userType, fullName, phone, city,
     });
-
-    if (authError) {
-      // COMPREHENSIVE error logging with ALL available details
-      const errorDetails = {
-        message: authError.message,
-        status: authError.status,
-        code: (authError as any).code,
-        details: (authError as any).details,
-        hint: (authError as any).hint,
-        name: authError.name,
-        __isAuthError: (authError as any).__isAuthError,
-      };
-
-      // Always log errors to console for debugging
-      console.error('🔴 Sign up error details:', errorDetails);
-      
-      // In dev mode, also log additional context (but not the full error object)
-      if (isDev) {
-        console.error('🔴 [DEV] Full error context:', {
-          ...errorDetails,
-          attemptedRole: role,
-          attemptedEmail: email,
-          metadata: {
-            full_name: fullName,
-            phone: phone ? '****' + phone.slice(-4) : undefined,
-            city,
-          },
-        });
-      }
-      
-      // Provide user-friendly error messages based on error code or message
-      let userMessage = authError.message;
-      const errorCode = (authError as any).code;
-      const errorMsg = authError.message?.toLowerCase() || '';
-      
-      // Check error code first (more reliable than message matching)
-      if (errorCode === 'email_exists' || errorCode === 'user_already_exists') {
-        userMessage = 'This email is already registered. Please try logging in instead.';
-      } else if (errorCode === 'weak_password') {
-        userMessage = 'Password must be at least 6 characters long.';
-      } else if (errorCode === 'invalid_email') {
-        userMessage = 'Please provide a valid email address.';
-      } else if (errorCode === 'validation_failed') {
-        userMessage = 'Please check all required fields and try again.';
-      } else if (errorCode?.includes('database') || errorCode?.includes('constraint')) {
-        // Database-level errors - could be trigger failure, constraint violation, etc.
-        const baseMessage = 'Unable to complete registration. Please try again or contact support if the issue persists.';
-        
-        // In dev mode ONLY, append error code for debugging
-        userMessage = isDev ? `${baseMessage} (DB Error: ${errorCode})` : baseMessage;
-      }
-      // Fallback to message matching if no code match
-      else if (errorMsg.includes('already registered') || errorMsg.includes('already exists')) {
-        userMessage = 'This email is already registered. Please try logging in instead.';
-      } else if (errorMsg.includes('invalid email') || errorMsg.includes('invalid format')) {
-        userMessage = 'Please provide a valid email address.';
-      } else if (errorMsg.includes('password') && (errorMsg.includes('weak') || errorMsg.includes('short'))) {
-        userMessage = 'Password must be at least 6 characters long.';
-      } else if (errorMsg.includes('phone') || errorMsg.includes('telephone')) {
-        userMessage = 'Please provide a valid phone number.';
-      } else if (errorMsg.includes('constraint') || errorMsg.includes('violates')) {
-        userMessage = 'Unable to complete registration. Please verify all fields and try again.';
-      } else if (errorMsg.includes('trigger') || errorMsg.includes('function')) {
-        // Database trigger error
-        const baseMessage = 'Unable to complete registration. Please contact support with error code: TRIGGER_ERROR';
-        
-        // In dev mode ONLY, show detailed error
-        userMessage = isDev ? `Database trigger error: ${authError.message}` : baseMessage;
-      }
-      
-      return { user: null, error: userMessage };
-    }
-
-    if (!authData.user) {
-      console.error('🔴 Sign up failed: No user returned from Supabase');
-      return { user: null, error: 'User registration failed' };
-    }
-
-    // Log successful registration
-    console.log('✅ User registered successfully:', {
-      id: authData.user.id,
-      email: authData.user.email,
-      role,
-    });
-    
-    if (isDev) {
-      console.log('✅ [DEV] Registration successful with metadata:', {
-        userId: authData.user.id,
-        email: authData.user.email,
-        role,
-        metadata: authData.user.user_metadata,
-      });
-    }
-
-    return { user: authData.user, error: null };
-  } catch (error: any) {
-    // Catch-all for unexpected errors
-    const errorDetails = {
-      message: error?.message,
-      name: error?.name,
-      // In dev mode, include stack trace (but not the full error object)
-      ...(isDev ? { stack: error?.stack } : {}),
-    };
-    
-    console.error('🔴 Sign up error (catch):', errorDetails);
-    
-    if (isDev) {
-      console.error('🔴 [DEV] Unexpected registration error:', {
-        ...errorDetails,
-        attemptedRole: role,
-        attemptedEmail: email,
-      });
-    }
-    
-    return { user: null, error: 'Registration failed. Please check your connection and try again.' };
+    return { user, error: null };
+  } catch (error) {
+    return { user: null, error: error instanceof Error ? error.message : 'Registration failed' };
   }
 };
 
