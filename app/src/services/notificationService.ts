@@ -28,7 +28,13 @@ export type NotificationType =
   | "account_update"
   | "review_received"
   | "campaign_update"
-  | "job_update";
+  | "job_update"
+  | "subscription_payment_required"
+  | "subscription_rejected"
+  | "subscription_payment_submitted"
+  | "subscription_activated"
+  | "subscription_payment_rejected"
+  | "ad_payment_review";
 
 export type NotificationChannel = "in_app" | "email" | "whatsapp";
 
