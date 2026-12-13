@@ -298,7 +298,7 @@ export function CategoryPage() {
               </div>
             </div>
 
-            <SidebarAd maxAds={1} />
+            <SidebarAd maxAds={1} className="hidden lg:flex" />
           </div>
 
           {/* Listings */}
