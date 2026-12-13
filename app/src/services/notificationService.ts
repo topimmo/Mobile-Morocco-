@@ -23,7 +23,12 @@ export type NotificationType =
   | "new_message"
   | "job_request"
   | "support_ticket"
-  | "product_update";
+  | "product_update"
+  | "listing_status"
+  | "account_update"
+  | "review_received"
+  | "campaign_update"
+  | "job_update";
 
 export type NotificationChannel = "in_app" | "email" | "whatsapp";
 
@@ -66,7 +71,7 @@ export const subscribeToNotifications = (
 ) => {
   // Subscribe to notifications table changes for this user
   const subscription = supabase
-    .channel("notifications-channel")
+    .channel(`notifications-${userId}`)
     .on(
       "postgres_changes",
       {
