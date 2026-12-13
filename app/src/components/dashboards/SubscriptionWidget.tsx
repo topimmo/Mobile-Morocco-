@@ -55,16 +55,17 @@ export function SubscriptionWidget({ language }: SubscriptionWidgetProps) {
           features: (ar ? row.features_ar : row.features_fr) || [],
         })));
       }
+      if (subscriptionResult.error) {
+        console.error('Active subscription could not be verified:', subscriptionResult.error);
+      }
       const activePlan = subscriptionResult.data?.plan_id;
-      const legacyPlan = user.profile?.subscription_type;
-      const validLegacyPlan = typeof legacyPlan === 'string' && ['free','starter','pro','business'].includes(legacyPlan);
-      setCurrentPlan((activePlan || (validLegacyPlan ? legacyPlan : 'free')) as PlanId);
+      setCurrentPlan((activePlan && ['free','starter','pro','business'].includes(activePlan) ? activePlan : 'free') as PlanId);
       if (requestResult.data?.status) setRequestStatus(requestResult.data.status);
       setLoading(false);
     }
     void load();
     return () => { alive = false; };
-  }, [user?.id, user?.profile?.subscription_type, ar]);
+  }, [user?.id, ar]);
 
   const requestUpgrade = async (planId: PlanId) => {
     if (!user?.id || !eligible || planId === 'free') return;
