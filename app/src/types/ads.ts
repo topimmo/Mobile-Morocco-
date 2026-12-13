@@ -25,6 +25,8 @@ export interface Ad {
   clicks: number;
 }
 
+// Standard creative source dimensions in CSS pixels. The renderer scales each creative
+// down to the available column width without changing its aspect ratio.
 export const AD_SIZE_DIMENSIONS: Record<AdSize, { width: number; height: number; label: { fr: string; ar: string } }> = {
   'large-banner': { width: 728, height: 90, label: { fr: 'Grande Bannière', ar: 'بانر كبير' } },
   'medium-rectangle': { width: 300, height: 250, label: { fr: 'Rectangle Moyen', ar: 'مستطيل متوسط' } },
