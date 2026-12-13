@@ -68,21 +68,25 @@ export function HomePage() {
     let active = true;
     const load = async () => {
       setCatalogLoading(true);
-      const [itemsResult, servicesResult, storesResult, storeItemsResult, ...countResults] = await Promise.all([
+      const [itemsResult, servicesResult, storesResult, summaryResult] = await Promise.all([
         supabase.from('items').select('id,title_ar,title_fr,price,condition,created_at,view_count,city_id,neighborhood_id,neighborhood_custom,phone,images:item_images(image_url),store:stores(name_fr,name_ar,store_type,phone),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('status', 'approved').order('created_at', { ascending: false }).limit(6),
         supabase.from('repair_services').select('id,service_name_ar,service_name_fr,price,price_on_request,neighborhood_custom,store:stores(name_fr,name_ar,status,rating_avg,rating_count),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('status', 'approved').order('created_at', { ascending: false }).limit(3),
         supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,neighborhood_custom,status,rating_avg,rating_count,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,sort_order)').eq('status', 'approved').order('rating_avg', { ascending: false }).limit(4),
-        supabase.from('items').select('store_id').eq('status', 'approved').limit(5000),
-        ...categories.filter(category => !category.featuredOnly && category.itemType !== 'service').map(category => supabase.from('items').select('id', { count: 'exact', head: true }).eq('status', 'approved').eq('item_type', category.itemType)),
-        supabase.from('repair_services').select('id', { count: 'exact', head: true }).eq('status', 'approved'),
-        supabase.from('items').select('id', { count: 'exact', head: true }).eq('status', 'approved'),
-        supabase.from('stores').select('id', { count: 'exact', head: true }).eq('status', 'approved'),
-        supabase.from('repair_services').select('id', { count: 'exact', head: true }).eq('status', 'approved'),
+        supabase.rpc('get_homepage_summary'),
       ]);
       if (!active) return;
       if (itemsResult.error) console.error('Homepage products load failed:', itemsResult.error);
       if (servicesResult.error) console.error('Homepage services load failed:', servicesResult.error);
       if (storesResult.error) console.error('Homepage stores load failed:', storesResult.error);
+      if (summaryResult.error) console.error('Homepage summary load failed:', summaryResult.error);
+
+      const summary = (summaryResult.data || {}) as unknown as {
+        category_counts?: Record<string, number>;
+        total_items?: number;
+        total_stores?: number;
+        total_services?: number;
+        store_item_counts?: Record<string, number>;
+      };
 
       setFeaturedListings((itemsResult.data || []).map(item => ({
         id: item.id,
@@ -107,9 +111,6 @@ export function HomePage() {
         price: service.price_on_request || service.price == null ? 'Prix sur demande' : `À partir de ${service.price.toLocaleString('fr-MA')} MAD`,
         image: '/brand-mark.svg',
       })));
-      const storeCounts = new Map<string, number>();
-      (storeItemsResult.data || []).forEach(row => storeCounts.set(row.store_id, (storeCounts.get(row.store_id) || 0) + 1));
-      if (storeItemsResult.error) console.error('Homepage store counts load failed:', storeItemsResult.error);
       setTopStores((storesResult.data || []).map(store => {
         const images = [...(store.images || [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
         return {
@@ -120,18 +121,20 @@ export function HomePage() {
           location: [store.city?.name_fr, store.neighborhood?.name || store.neighborhood_custom].filter(Boolean).join(' · ') || store.address_fr || 'Maroc',
           rating: store.rating_avg || 0,
           reviews: store.rating_count || 0,
-          listings: storeCounts.get(store.id) || 0,
+          listings: summary.store_item_counts?.[store.id] || 0,
           verified: store.status === 'approved',
         };
       }));
       const counts: Record<string, number> = {};
-      categories.filter(category => !category.featuredOnly && category.itemType !== 'service').forEach((category, index) => { counts[category.path] = countResults[index]?.count ?? 0; });
-      counts['/repair/phones'] = countResults[5]?.count ?? 0;
+      categories.filter(category => !category.featuredOnly && category.itemType !== 'service').forEach(category => {
+        counts[category.path] = summary.category_counts?.[category.itemType] ?? 0;
+      });
+      counts['/repair/phones'] = summary.total_services ?? 0;
       setCategoryCounts(counts);
       setPlatformStats({
-        listings: countResults[6]?.count ?? 0,
-        stores: countResults[7]?.count ?? 0,
-        services: countResults[8]?.count ?? 0,
+        listings: summary.total_items ?? 0,
+        stores: summary.total_stores ?? 0,
+        services: summary.total_services ?? 0,
       });
       setCatalogLoading(false);
     };
