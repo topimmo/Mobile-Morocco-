@@ -15,6 +15,7 @@ const commercialAdsEnabled = true; // Commercial workflow is backed by verified 
 import { RepairShopManagement } from './RepairShopManagement';
 import { SellerStoreManagement } from './SellerStoreManagement';
 import { CreateItemForm } from './CreateItemForm';
+import { BusinessBranchesManager } from './BusinessBranchesManager';
 
 function resolveDashboardView(search: string): DashboardView {
   const candidate = new URLSearchParams(search).get('view');
@@ -98,7 +99,7 @@ function DashboardContent({ language, activeView, accountType }: { language: 'ar
 
   // Main overview is shared only by professional accounts that manage products.
   if (accountType === 'technician') {
-    return <TechnicianServicesManagement language={language} />;
+    return <><TechnicianServicesManagement language={language} /><BusinessBranchesManager language={language} /></>;
   }
 
   if (accountType === 'advertiser') {
@@ -123,6 +124,7 @@ function DashboardContent({ language, activeView, accountType }: { language: 'ar
     return (
       <>
         <RepairShopManagement language={language} />
+        <BusinessBranchesManager language={language} />
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
           <SubscriptionWidget language={language} />
           <NotificationsFeed language={language} />
@@ -134,6 +136,7 @@ function DashboardContent({ language, activeView, accountType }: { language: 'ar
   return (
     <>
       <SellerStoreManagement language={language} />
+      <BusinessBranchesManager language={language} />
       <CreateItemForm language={language} onCreated={() => setProductsRefresh(value => value + 1)} />
       <RecentProducts language={language} refreshKey={productsRefresh} />
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">

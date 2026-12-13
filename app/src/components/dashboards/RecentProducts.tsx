@@ -12,7 +12,8 @@ interface RecentProductsProps { language: 'ar' | 'fr'; refreshKey?: number }
 type ProductRow = {
   id: string; title_ar: string | null; title_fr: string | null; price: number | null;
   price_text: string | null; currency: string | null; status: string | null;
-  view_count: number | null; expires_at: string | null; renewal_count: number | null; images?: { image_url: string }[] | null;
+  view_count: number | null; expires_at: string | null; renewal_count: number | null;
+  stock_quantity: number | null; low_stock_threshold: number; sku: string | null; images?: { image_url: string }[] | null;
 };
 
 export function RecentProducts({ language, refreshKey = 0 }: RecentProductsProps) {
@@ -23,6 +24,10 @@ export function RecentProducts({ language, refreshKey = 0 }: RecentProductsProps
   const [hasStore, setHasStore] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [inventoryEnabled, setInventoryEnabled] = useState(false);
+  const [analyticsEnabled, setAnalyticsEnabled] = useState(false);
+  const [stockDrafts, setStockDrafts] = useState<Record<string, string>>({});
+  const [savingStockId, setSavingStockId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!user?.id) { setItems([]); setLoading(false); return; }
@@ -31,8 +36,16 @@ export function RecentProducts({ language, refreshKey = 0 }: RecentProductsProps
       const store = await getStoreByUserId(user.id);
       if (!store) { setHasStore(false); setItems([]); return; }
       setHasStore(true);
-      const { data, error } = await supabase.from('items')
-        .select('id,title_ar,title_fr,price,price_text,currency,status,view_count,expires_at,renewal_count,images:item_images(image_url)')
+      const db = supabase as any;
+      const now = new Date().toISOString();
+      const { data: activeSubscription } = await db.from('subscriptions').select('plan_id').eq('user_id', user.id).eq('status', 'active').or(`end_date.is.null,end_date.gt.${now}`).order('start_date', { ascending: false }).limit(1).maybeSingle();
+      const activePlanId = activeSubscription?.plan_id;
+      const planId = activePlanId && ['free','starter','pro','business'].includes(activePlanId) ? activePlanId : 'free';
+      const { data: plan } = await db.from('subscription_plans').select('inventory_enabled,analytics_enabled').eq('id', planId).maybeSingle();
+      setInventoryEnabled(plan?.inventory_enabled === true);
+      setAnalyticsEnabled(plan?.analytics_enabled === true);
+      const { data, error } = await db.from('items')
+        .select('id,title_ar,title_fr,price,price_text,currency,status,view_count,expires_at,renewal_count,stock_quantity,low_stock_threshold,sku,images:item_images(image_url)')
         .eq('store_id', store.id)
         .order('created_at', { ascending: false })
         .limit(20);
@@ -77,6 +90,24 @@ export function RecentProducts({ language, refreshKey = 0 }: RecentProductsProps
     toast({ title: ar ? 'تم حذف المنتج' : 'Produit supprimé' });
   };
 
+  const saveStock = async (item: ProductRow) => {
+    const raw = stockDrafts[item.id] ?? String(item.stock_quantity ?? 0);
+    const quantity = Number(raw);
+    if (!Number.isInteger(quantity) || quantity < 0) {
+      toast({ title: ar ? 'أدخل كمية صحيحة غير سالبة.' : 'Saisissez une quantité entière positive ou nulle.', variant: 'destructive' });
+      return;
+    }
+    setSavingStockId(item.id);
+    const { error } = await (supabase as any).from('items').update({ stock_quantity: quantity }).eq('id', item.id);
+    setSavingStockId(null);
+    if (error) {
+      toast({ title: ar ? 'تعذر تحديث المخزون. تحقق من باقتك وصلاحياتك.' : 'Stock non modifié. Vérifiez votre formule et vos droits.', variant: 'destructive' });
+      return;
+    }
+    setItems(current => current.map(row => row.id === item.id ? { ...row, stock_quantity: quantity } : row));
+    toast({ title: ar ? 'تم تحديث المخزون.' : 'Stock mis à jour.' });
+  };
+
   const statusLabel = (status: string | null) => {
     if (status === 'approved') return ar ? 'مقبول' : 'Approuvé';
     if (status === 'rejected') return ar ? 'مرفوض' : 'Refusé';
@@ -100,7 +131,7 @@ export function RecentProducts({ language, refreshKey = 0 }: RecentProductsProps
       : <div className="overflow-x-auto"><Table>
           <TableHeader><TableRow>
             <TableHead>{ar ? 'المنتج' : 'Produit'}</TableHead><TableHead>{ar ? 'السعر' : 'Prix'}</TableHead>
-            <TableHead>{ar ? 'الحالة' : 'Statut'}</TableHead><TableHead>{ar ? 'المشاهدات' : 'Vues'}</TableHead><TableHead>{ar ? 'الإجراء' : 'Action'}</TableHead>
+            <TableHead>{ar ? 'الحالة' : 'Statut'}</TableHead>{analyticsEnabled && <TableHead>{ar ? 'المشاهدات' : 'Vues'}</TableHead>}{inventoryEnabled && <TableHead>{ar ? 'المخزون' : 'Stock'}</TableHead>}<TableHead>{ar ? 'الإجراء' : 'Action'}</TableHead>
           </TableRow></TableHeader>
           <TableBody>{items.map(item => (
             <TableRow key={item.id}>
@@ -110,7 +141,8 @@ export function RecentProducts({ language, refreshKey = 0 }: RecentProductsProps
               </div></TableCell>
               <TableCell className="whitespace-nowrap">{item.price_text || (item.price != null ? `${item.price.toLocaleString()} ${item.currency || 'MAD'}` : '—')}</TableCell>
               <TableCell><div className="space-y-1"><Badge variant={item.status === 'approved' ? 'default' : item.status === 'expired' ? 'destructive' : 'secondary'}>{statusLabel(item.status)}</Badge>{item.status === 'approved' && item.expires_at && <p className="text-xs text-muted-foreground">{ar ? 'ينتهي: ' : 'Expire : '}{new Date(item.expires_at).toLocaleDateString(ar ? 'ar-MA' : 'fr-FR')}</p>}</div></TableCell>
-              <TableCell>{(item.view_count || 0).toLocaleString()}</TableCell>
+              {analyticsEnabled && <TableCell>{(item.view_count || 0).toLocaleString()}</TableCell>}
+              {inventoryEnabled && <TableCell><div className="flex items-center gap-2 min-w-[150px]"><input type="number" min="0" step="1" aria-label={ar ? 'كمية المخزون' : 'Quantité en stock'} className="w-20 rounded-md border bg-background px-2 py-1 text-sm" value={stockDrafts[item.id] ?? String(item.stock_quantity ?? 0)} onChange={event => setStockDrafts(current => ({ ...current, [item.id]: event.target.value }))} /><Button size="sm" variant="outline" disabled={savingStockId === item.id} onClick={() => void saveStock(item)}>{savingStockId === item.id ? (ar ? 'حفظ...' : 'Enregistrement...') : (ar ? 'حفظ' : 'Enregistrer')}</Button>{item.stock_quantity != null && item.stock_quantity <= item.low_stock_threshold && <Badge variant="destructive">{ar ? 'مخزون منخفض' : 'Stock bas'}</Badge>}</div></TableCell>}
               <TableCell><div className="flex items-center gap-2 min-w-max"><Button size="sm" variant="outline" disabled={updatingId === item.id || deletingId === item.id} onClick={() => void toggleVisibility(item)}>{updatingId === item.id ? (ar ? 'جارٍ التحديث...' : 'Mise à jour...') : item.status === 'expired' ? (ar ? 'إعادة النشر' : 'Renouveler') : item.status === 'hidden' ? (ar ? 'إعادة للمراجعة' : 'Remettre en ligne') : (ar ? 'إخفاء' : 'Masquer')}</Button><Button size="sm" variant="destructive" disabled={updatingId === item.id || deletingId === item.id} onClick={() => void removeProduct(item)} aria-label={ar ? 'حذف المنتج' : 'Supprimer le produit'}>{deletingId === item.id ? (ar ? 'جارٍ الحذف...' : 'Suppression...') : <><Trash2 className="h-4 w-4 me-1" />{ar ? 'حذف' : 'Supprimer'}</>}</Button></div></TableCell>
             </TableRow>
           ))}</TableBody>
