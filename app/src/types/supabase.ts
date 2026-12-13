@@ -1718,6 +1718,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_homepage_summary: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       add_or_get_neighborhood: {
         Args: { p_city_id: string; p_name: string; p_user_id?: string }
         Returns: string
