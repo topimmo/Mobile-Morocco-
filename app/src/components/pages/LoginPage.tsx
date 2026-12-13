@@ -14,7 +14,7 @@ import Footer from '@/components/Footer';
 export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { signIn } = useAuth();
+  const { signIn, signInWithGoogle } = useAuth();
   
   const [formData, setFormData] = useState({
     email: '',
@@ -22,6 +22,7 @@ export function LoginPage() {
   });
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [error, setError] = useState('');
 
   // A protected route may request a redirect after successful authentication.
@@ -34,6 +35,17 @@ export function LoginPage() {
       [e.target.name]: e.target.value
     });
     setError('');
+  };
+
+  const handleGoogleSignIn = async () => {
+    setIsGoogleLoading(true);
+    setError('');
+    try {
+      await signInWithGoogle(requestedPath || '/dashboard');
+    } catch (err: any) {
+      setError(err?.message || 'Impossible de démarrer la connexion Google. Vérifiez la configuration OAuth.');
+      setIsGoogleLoading(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -160,6 +172,20 @@ export function LoginPage() {
                 </CardContent>
 
                 <CardFooter className="flex flex-col space-y-4">
+                  <div className="relative w-full py-1">
+                    <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-border" /></div>
+                    <div className="relative flex justify-center text-xs uppercase"><span className="bg-card px-3 text-muted-foreground">Ou continuer avec</span></div>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full"
+                    onClick={handleGoogleSignIn}
+                    disabled={isLoading || isGoogleLoading}
+                  >
+                    <span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded-full border text-sm font-bold text-[#4285F4]">G</span>
+                    {isGoogleLoading ? 'Redirection vers Google...' : 'Continuer avec Google'}
+                  </Button>
                   <Button
                     type="submit"
                     className="w-full"
