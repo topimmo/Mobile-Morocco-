@@ -16,6 +16,7 @@ interface AuthContextType {
   user: AuthUser | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<AuthUser>;
+  signInWithGoogle: (nextPath?: string) => Promise<void>;
   signUp: (email: string, password: string, fullName?: string, metadata?: SignUpMetadata) => Promise<void>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
@@ -230,6 +231,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const signInWithGoogle = useCallback(async (nextPath = '/dashboard') => {
+    const safeNextPath = nextPath.startsWith('/') && !nextPath.startsWith('//')
+      ? nextPath
+      : '/dashboard';
+    const redirectTo = `${getSiteUrl()}/auth/callback?next=${encodeURIComponent(safeNextPath)}`;
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo,
+        queryParams: { access_type: 'offline', prompt: 'select_account' },
+      },
+    });
+    if (error) throw error;
+  }, []);
+
   const signUp = useCallback(async (email: string, password: string, fullName?: string, metadata?: SignUpMetadata) => {
     const { error } = await supabase.auth.signUp({
       email,
@@ -276,8 +292,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [user?.id]);
 
   const value = useMemo(
-    () => ({ user, loading, signIn, signUp, signOut, resetPassword, refreshProfile }),
-    [user, loading, signIn, signUp, signOut, resetPassword, refreshProfile]
+    () => ({ user, loading, signIn, signInWithGoogle, signUp, signOut, resetPassword, refreshProfile }),
+    [user, loading, signIn, signInWithGoogle, signUp, signOut, resetPassword, refreshProfile]
   );
 
   return (
