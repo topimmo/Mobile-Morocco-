@@ -115,7 +115,7 @@ BEGIN
 
   v_expected_prefix := auth.uid()::text || '/' || p_request_id::text || '/proof.';
   IF left(p_payment_proof_path, length(v_expected_prefix)) <> v_expected_prefix
-     OR right(p_payment_proof_path, 4) NOT IN ('.jpg','.png','.pdf','.ebp') THEN
+     OR right(p_payment_proof_path, 4) NOT IN ('.jpg','.png','.pdf','.webp') THEN
     RAISE EXCEPTION 'invalid_payment_proof_path' USING ERRCODE = '22023';
   END IF;
 
