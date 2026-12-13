@@ -98,11 +98,15 @@ const RegistrationForm = () => {
         }
       );
       
-      if (regError) {
-        // Fallback to demo mode if registration fails
-        console.log('Registration error, using demo mode:', regError);
+      if (regError || !user) {
+        setError(regError || 'La création du compte a échoué.');
+        return;
       }
-      
+
+      // Email confirmation may be required; never route an unverified user
+      // into a protected dashboard after a failed or incomplete signup.
+      if (!user) return;
+
       // Redirection vers le tableau de bord approprié
       switch (formData.userType) {
         case 'importer':
