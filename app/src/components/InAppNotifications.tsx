@@ -33,32 +33,23 @@ const InAppNotifications: React.FC<InAppNotificationsProps> = ({
 
   const isRTL = language === "ar";
 
-  // Load once, then receive new notifications instantly through Supabase Realtime.
+  // Load the inbox, then subscribe to new notifications in real time.
   useEffect(() => {
     let mounted = true;
-
-    const unsubscribe = subscribeToNotifications(userId, (incoming) => {
-      if (!mounted) return;
-      setNotifications((current) => {
-        if (current.some((item) => item.id === incoming.id)) return current;
-        return [incoming, ...current].slice(0, 50);
-      });
-      if (!incoming.isRead) setUnreadCount((count) => count + 1);
-    });
+    let unsubscribe = () => {};
 
     const loadNotifications = async () => {
       const userNotifications = await getUserNotifications(userId);
       if (!mounted) return;
-      setNotifications((current) => {
-        const merged = [...userNotifications, ...current];
-        return Array.from(new Map(merged.map((item) => [item.id, item])).values())
-          .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-          .slice(0, 50);
-      });
-      setUnreadCount((current) => {
-        const ids = new Set(userNotifications.map((item) => item.id));
-        const realtimeOnly = notifications.filter((item) => !ids.has(item.id) && !item.isRead);
-        return userNotifications.filter((item) => !item.isRead).length + realtimeOnly.length;
+      setNotifications(userNotifications);
+      setUnreadCount(userNotifications.filter((item) => !item.isRead).length);
+      unsubscribe = subscribeToNotifications(userId, (incoming) => {
+        if (!mounted) return;
+        setNotifications((current) => {
+          if (current.some((item) => item.id === incoming.id)) return current;
+          return [incoming, ...current].slice(0, 50);
+        });
+        if (!incoming.isRead) setUnreadCount((count) => count + 1);
       });
     };
 
