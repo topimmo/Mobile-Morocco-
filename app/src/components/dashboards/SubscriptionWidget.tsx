@@ -93,7 +93,7 @@ export function SubscriptionWidget({ language }: SubscriptionWidgetProps) {
     setSendingProof(true);
     const path = `${user.id}/${request.id}/proof.${extension === 'jpeg' ? 'jpg' : extension}`;
     const { error: uploadError } = await supabase.storage.from('commercial-ad-payment-proofs').upload(path, proof, {
-      contentType: proof.type, upsert: true,
+      contentType: proof.type, upsert: false,
     });
     if (uploadError) {
       setSendingProof(false);
@@ -141,7 +141,7 @@ export function SubscriptionWidget({ language }: SubscriptionWidgetProps) {
           <p className={`text-sm ${ar ? 'text-right font-tajawal' : ''}`}>{workflowText[request.status]?.[ar ? 0 : 1] || request.status}</p>
           {request.status === 'awaiting_payment' && <div className="space-y-3">
             <PaymentAccountDetails ar={ar} />
-            <p className="text-sm text-muted-foreground">{ar ? 'بعد الحصول على بيانات الأداء من الإدارة، أرسل إثبات التحويل هنا.' : 'Après avoir obtenu les coordonnées de paiement auprès de l’administration, envoyez votre justificatif ici.'}</p>
+            <p className="text-sm text-muted-foreground">{ar ? 'بعد التحويل، أرسل إثبات الأداء هنا.' : 'Après le virement, envoyez votre justificatif ici.'}</p>
             <Input value={paymentReference} onChange={event => setPaymentReference(event.target.value)} placeholder={ar ? 'مرجع التحويل (اختياري)' : 'Référence du virement (facultatif)'} />
             <label className="flex flex-col gap-2 text-sm"><span>{ar ? 'وصل الأداء (صورة أو PDF، 5MB كحد أقصى)' : 'Justificatif (image ou PDF, 5 Mo max)'}</span><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={event => setProof(event.target.files?.[0] || null)} /></label>
             {proof && <p className="text-xs text-muted-foreground flex items-center gap-2"><FileText className="h-4 w-4" />{proof.name}</p>}
