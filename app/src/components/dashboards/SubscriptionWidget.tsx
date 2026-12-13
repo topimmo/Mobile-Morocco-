@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, Crown, Loader2, UploadCloud, FileText } from 'lucide-react';
+import { Check, Crown, Loader2, UploadCloud, FileText, Copy } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -140,6 +140,7 @@ export function SubscriptionWidget({ language }: SubscriptionWidgetProps) {
           <div className="flex items-center gap-2"><BadgeStatus status={request.status} ar={ar} /><span className="font-semibold text-sm">{ar ? 'طلب الاشتراك الحالي' : 'Demande en cours'}</span></div>
           <p className={`text-sm ${ar ? 'text-right font-tajawal' : ''}`}>{workflowText[request.status]?.[ar ? 0 : 1] || request.status}</p>
           {request.status === 'awaiting_payment' && <div className="space-y-3">
+            <PaymentAccountDetails ar={ar} />
             <p className="text-sm text-muted-foreground">{ar ? 'بعد الحصول على بيانات الأداء من الإدارة، أرسل إثبات التحويل هنا.' : 'Après avoir obtenu les coordonnées de paiement auprès de l’administration, envoyez votre justificatif ici.'}</p>
             <Input value={paymentReference} onChange={event => setPaymentReference(event.target.value)} placeholder={ar ? 'مرجع التحويل (اختياري)' : 'Référence du virement (facultatif)'} />
             <label className="flex flex-col gap-2 text-sm"><span>{ar ? 'وصل الأداء (صورة أو PDF، 5MB كحد أقصى)' : 'Justificatif (image ou PDF, 5 Mo max)'}</span><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={event => setProof(event.target.files?.[0] || null)} /></label>
@@ -168,4 +169,47 @@ function BadgeStatus({ status, ar }: { status: string; ar: boolean }) {
   const color = status === 'approved' ? 'bg-emerald-500/10 text-emerald-600' : status === 'rejected' ? 'bg-destructive/10 text-destructive' : 'bg-amber-500/10 text-amber-700';
   const label = workflowText[status]?.[ar ? 0 : 1] || status;
   return <span className={`rounded-full px-3 py-1 text-xs font-medium ${color}`}>{label}</span>;
+}
+
+
+const PAYMENT_ACCOUNT = [
+  ['Titulaire', 'Mr BOUKHRAS MOHAMED'],
+  ['RIB', '190 780 2111115088700008 83'],
+  ['IBAN', 'MA6419078021111150887000083'],
+  ['SWIFT', 'BCPOMAMC'],
+  ['Banque', 'Banque Populaire – GOULMIMA'],
+] as const;
+
+function PaymentAccountDetails({ ar }: { ar: boolean }) {
+  const copy = async (value: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      toast({ title: ar ? 'تم نسخ ' + label : label + ' copié' });
+    } catch {
+      toast({ title: ar ? 'تعذر النسخ تلقائياً' : 'Copie impossible', description: value });
+    }
+  };
+
+  return (
+    <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 space-y-3">
+      <div>
+        <h3 className="font-semibold">{ar ? 'بيانات الحساب البنكي للأداء' : 'Coordonnées bancaires pour le virement'}</h3>
+        <p className="text-xs text-muted-foreground">{ar ? 'يرجى التأكد من البيانات قبل التحويل.' : 'Vérifiez les coordonnées avant d’effectuer le virement.'}</p>
+      </div>
+      <dl className="space-y-2">
+        {PAYMENT_ACCOUNT.map(([label, value]) => (
+          <div key={label} className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 pb-2 last:border-0 last:pb-0">
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd className="flex items-center gap-2 text-sm font-medium text-right break-all">
+              <span dir="ltr">{value}</span>
+              <Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0" onClick={() => void copy(value, label)} aria-label={ar ? 'نسخ ' + label : 'Copier ' + label}>
+                <Copy className="h-3.5 w-3.5" />
+              </Button>
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className="text-xs text-muted-foreground">{ar ? 'لا ترسل أي مبلغ قبل الموافقة المبدئية. بعد التحويل، أرفق وصل الأداء هنا.' : 'N’effectuez le virement qu’après l’acceptation initiale. Joignez ensuite le justificatif ici.'}</p>
+    </div>
+  );
 }
