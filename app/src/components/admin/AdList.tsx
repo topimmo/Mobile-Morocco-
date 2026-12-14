@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshCw, Megaphone, Power } from 'lucide-react';
+import { RefreshCw, Megaphone, Power, Trash2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -26,6 +26,7 @@ const AdList = ({ isRTL = false }: AdListProps) => {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -62,6 +63,34 @@ const AdList = ({ isRTL = false }: AdListProps) => {
     toast({ title: next ? (isRTL ? 'تم تفعيل الإعلان' : 'Publicité activée') : (isRTL ? 'تم إيقاف الإعلان' : 'Publicité désactivée') });
   };
 
+  const deleteAd = async (ad: AdRow) => {
+    const confirmed = window.confirm(isRTL
+      ? 'هل تريد حذف هذا الإعلان نهائياً؟ لن يظهر بعد ذلك في الموقع، ولا يمكن التراجع عن الحذف.'
+      : 'Supprimer définitivement cette publicité ? Elle ne sera plus affichée sur le site et cette action est irréversible.');
+    if (!confirmed) return;
+
+    setDeletingId(ad.id);
+    const { data, error } = await supabase.from('ads')
+      .delete()
+      .eq('id', ad.id)
+      .select('id')
+      .maybeSingle();
+    setDeletingId(null);
+
+    if (error || !data) {
+      console.error('Admin ad deletion failed:', error || 'No row deleted');
+      toast({
+        title: isRTL ? 'تعذر حذف الإعلان' : 'Impossible de supprimer la publicité',
+        description: error?.message,
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setAds(current => current.filter(row => row.id !== ad.id));
+    toast({ title: isRTL ? 'تم حذف الإعلان نهائياً' : 'Publicité supprimée définitivement' });
+  };
+
   const filtered = ads.filter(ad => ad.title.toLowerCase().includes(search.toLowerCase()) || ad.id.toLowerCase().includes(search.toLowerCase()));
   const placement = (value: string) => {
     const labels: Record<string, string> = {
@@ -92,7 +121,10 @@ const AdList = ({ isRTL = false }: AdListProps) => {
             <p className="text-xs text-muted-foreground">{placement(ad.placement)} · {new Date(ad.start_date).toLocaleDateString(isRTL ? 'ar-MA' : 'fr-MA')} – {new Date(ad.end_date).toLocaleDateString(isRTL ? 'ar-MA' : 'fr-MA')}</p>
             <p className="text-sm text-muted-foreground">{isRTL ? 'المشاهدات' : 'Impressions'}: {ad.impressions.toLocaleString()} · {isRTL ? 'النقرات' : 'Clics'}: {ad.clicks.toLocaleString()}</p>
           </div>
-          <Button type="button" size="sm" variant={ad.is_active ? 'outline' : 'default'} onClick={() => void toggle(ad)} disabled={savingId === ad.id || expired && !ad.is_active} className="shrink-0"><Power className="h-4 w-4 mr-2" />{savingId === ad.id ? (isRTL ? 'جارٍ الحفظ...' : 'Enregistrement...') : ad.is_active ? (isRTL ? 'إيقاف' : 'Désactiver') : (isRTL ? 'تفعيل' : 'Activer')}</Button>
+          <div className="flex flex-wrap gap-2 sm:flex-col sm:items-stretch sm:justify-center shrink-0">
+            <Button type="button" size="sm" variant={ad.is_active ? 'outline' : 'default'} onClick={() => void toggle(ad)} disabled={savingId === ad.id || deletingId === ad.id || expired && !ad.is_active}><Power className="h-4 w-4 me-2" />{savingId === ad.id ? (isRTL ? 'جارٍ الحفظ...' : 'Enregistrement...') : ad.is_active ? (isRTL ? 'إيقاف' : 'Désactiver') : (isRTL ? 'تفعيل' : 'Activer')}</Button>
+            <Button type="button" size="sm" variant="destructive" onClick={() => void deleteAd(ad)} disabled={deletingId === ad.id || savingId === ad.id}><Trash2 className="h-4 w-4 me-2" />{deletingId === ad.id ? (isRTL ? 'جارٍ الحذف...' : 'Suppression...') : (isRTL ? 'حذف الإعلان' : 'Supprimer')}</Button>
+          </div>
         </article>;
       })}</div>}
     </section>
