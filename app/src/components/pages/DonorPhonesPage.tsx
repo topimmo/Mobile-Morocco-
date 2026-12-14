@@ -160,7 +160,7 @@ export function DonorPhonesPage() {
       for (const [index, file] of photos.entries()) {
         const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg';
         const storagePath = `${user.id}/donor-phones/${itemId}/${index}-${Date.now()}.${extension}`;
-        const { error: uploadError } = await supabase.storage.from('item-images').upload(storagePath, file, { upsert: false, contentType: file.type });
+        const { error: uploadError } = await supabase.storage.from('item-images').upload(storagePath, file, { upsert: false, contentType: file.type, cacheControl: '31536000' });
         if (uploadError) throw uploadError;
         const { data: publicUrl } = supabase.storage.from('item-images').getPublicUrl(storagePath);
         imageRows.push({ item_id: itemId, image_url: publicUrl.publicUrl, sort_order: index, alt_text_fr: `Téléphone donneur ${safeBrand} ${safeModel}`, alt_text_ar: `هاتف مانح ${safeBrand} ${safeModel}` });
