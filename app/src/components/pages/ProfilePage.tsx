@@ -14,6 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { User, Mail, Phone, MapPin, Shield, Loader as Loader2, Camera, LayoutDashboard } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { CitySelector, NeighborhoodAutocomplete } from '@/components/search';
+import { invalidateHomepageCache } from '@/lib/cache';
 
 export function ProfilePage() {
   const { user, loading: authLoading, signOut, refreshProfile } = useAuth();
@@ -78,6 +79,49 @@ export function ProfilePage() {
       }
       await refreshProfile();
       setAvatarUrl(uploadData.avatarUrl);
+
+      // Mirror only the avatar URL into the owner's public store gallery.
+      // Public visitors can read store_images for approved stores, while profiles remain private.
+      const { data: ownedStores, error: storeLookupError } = await supabase
+        .from('stores')
+        .select('id')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(1);
+      if (storeLookupError) {
+        console.warn('Seller avatar sync: store lookup failed:', storeLookupError);
+      } else if (ownedStores?.[0]?.id) {
+        const storeId = ownedStores[0].id;
+        const marker = 'صورة الملف الشخصي';
+        const { data: existingAvatar, error: avatarLookupError } = await supabase
+          .from('store_images')
+          .select('id')
+          .eq('store_id', storeId)
+          .eq('alt_text_ar', marker)
+          .maybeSingle();
+        if (avatarLookupError) {
+          console.warn('Seller avatar sync: existing image lookup failed:', avatarLookupError);
+        } else if (existingAvatar?.id) {
+          const { error: avatarUpdateError } = await supabase.from('store_images').update({
+            image_url: uploadData.avatarUrl,
+            alt_text_fr: 'Photo de profil du vendeur',
+            sort_order: -1,
+            is_cover: false,
+          }).eq('id', existingAvatar.id);
+          if (avatarUpdateError) console.warn('Seller avatar sync: update failed:', avatarUpdateError);
+        } else {
+          const { error: avatarInsertError } = await supabase.from('store_images').insert({
+            store_id: storeId,
+            image_url: uploadData.avatarUrl,
+            alt_text_ar: marker,
+            alt_text_fr: 'Photo de profil du vendeur',
+            sort_order: -1,
+            is_cover: false,
+          });
+          if (avatarInsertError) console.warn('Seller avatar sync: insert failed:', avatarInsertError);
+        }
+      }
+      invalidateHomepageCache();
       setMessage({ type: 'success', text: 'Photo de profil mise à jour.' });
     } catch (err) {
       setMessage({ type: 'error', text: err instanceof Error ? err.message : 'Impossible de mettre à jour la photo.' });
