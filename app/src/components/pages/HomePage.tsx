@@ -72,7 +72,7 @@ export function HomePage() {
       const [itemsResult, servicesResult, storesResult, summaryResult] = await apiCache.getOrLoad('homepage:public:v2', async () => Promise.all([
         supabase.from('items').select('id,title_ar,title_fr,price,condition,created_at,view_count,city_id,neighborhood_id,neighborhood_custom,phone,images:item_images(image_url),store:stores(name_fr,name_ar,store_type,phone),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('status', 'approved').order('created_at', { ascending: false }).limit(6),
         supabase.from('repair_services').select('id,service_name_ar,service_name_fr,price,price_on_request,neighborhood_custom,store:stores(name_fr,name_ar,status,rating_avg,rating_count),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('status', 'approved').order('created_at', { ascending: false }).limit(3),
-        supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,neighborhood_custom,status,rating_avg,rating_count,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,sort_order)').eq('status', 'approved').order('rating_avg', { ascending: false }).limit(4),
+        supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,neighborhood_custom,status,rating_avg,rating_count,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order)').eq('status', 'approved').order('rating_avg', { ascending: false }).limit(4),
         supabase.rpc('get_homepage_summary'),
       ]), 30_000);
       if (!active) return;
@@ -113,7 +113,11 @@ export function HomePage() {
         image: '/brand-mark.svg',
       })));
       setTopStores((storesResult.data || []).map(store => {
-        const images = [...(store.images || [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+        const images = [...(store.images || [])].sort((a, b) => {
+          const aAvatar = a.alt_text_ar === 'صورة الملف الشخصي' ? 0 : 1;
+          const bAvatar = b.alt_text_ar === 'صورة الملف الشخصي' ? 0 : 1;
+          return aAvatar - bAvatar || (a.sort_order ?? 0) - (b.sort_order ?? 0);
+        });
         return {
           id: store.id,
           name: store.name_fr || store.name_ar,
