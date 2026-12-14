@@ -62,15 +62,22 @@ export function ProfilePage() {
       const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
       if (!allowedTypes.includes(file.type)) throw new Error('Choisissez une image JPG, PNG ou WebP.');
       if (file.size > 5 * 1024 * 1024) throw new Error('La taille maximale de la photo est de 5 Mo.');
-      const extension = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
-      const path = `${user.id}/avatars/${Date.now()}.${extension}`;
-      const { error: uploadError } = await supabase.storage.from('item-images').upload(path, file, { contentType: file.type, upsert: false, cacheControl: '31536000' });
-      if (uploadError) throw uploadError;
-      const { data: publicData } = supabase.storage.from('item-images').getPublicUrl(path);
-      const { error: profileError } = await supabase.from('profiles').update({ avatar_url: publicData.publicUrl }).eq('id', user.id);
-      if (profileError) throw profileError;
+      const formData = new FormData();
+      formData.append('file', file, file.name || 'profile-photo');
+      const { data: uploadData, error: uploadError } = await supabase.functions.invoke('profile-avatar-upload', {
+        body: formData,
+      });
+      if (uploadError) {
+        const details = uploadError instanceof Error ? uploadError.message : 'Erreur du service de stockage.';
+        throw new Error(details === 'Failed to fetch'
+          ? 'Connexion au service photo impossible. Vérifiez votre réseau puis réessayez.'
+          : details);
+      }
+      if (!uploadData?.success || !uploadData?.avatarUrl) {
+        throw new Error(uploadData?.detail || uploadData?.error || 'Le serveur n’a pas confirmé l’enregistrement de la photo.');
+      }
       await refreshProfile();
-      setAvatarUrl(publicData.publicUrl);
+      setAvatarUrl(uploadData.avatarUrl);
       setMessage({ type: 'success', text: 'Photo de profil mise à jour.' });
     } catch (err) {
       setMessage({ type: 'error', text: err instanceof Error ? err.message : 'Impossible de mettre à jour la photo.' });
@@ -193,7 +200,7 @@ export function ProfilePage() {
 
                     <div className="flex items-center space-x-4">
                       <Avatar className="h-20 w-20">
-                        <AvatarImage src={avatarUrl || undefined} />
+                        <AvatarImage src={avatarUrl || undefined} onError={() => setAvatarUrl(null)} />
                         <AvatarFallback className="text-lg">{initials}</AvatarFallback>
                       </Avatar>
                       <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleAvatarChange} />
