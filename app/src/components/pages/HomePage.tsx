@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { PublicLayout } from '@/components/layout';
 import { ListingCard, FeaturedListingCard, StoreCard, type ListingCardData, type StoreCardData } from '@/components/cards';
 import { supabase } from '@/lib/supabase/client';
+import { apiCache } from '@/lib/cache';
 import { AdBanner, SidebarAd, FooterAd } from '@/components/ads';
 import { SEO, generateWebsiteSchema } from '@/components/SEO';
 import { LaunchCountdown } from '@/components/LaunchCountdown';
@@ -68,12 +69,12 @@ export function HomePage() {
     let active = true;
     const load = async () => {
       setCatalogLoading(true);
-      const [itemsResult, servicesResult, storesResult, summaryResult] = await Promise.all([
+      const [itemsResult, servicesResult, storesResult, summaryResult] = await apiCache.getOrLoad('homepage:public:v2', async () => Promise.all([
         supabase.from('items').select('id,title_ar,title_fr,price,condition,created_at,view_count,city_id,neighborhood_id,neighborhood_custom,phone,images:item_images(image_url),store:stores(name_fr,name_ar,store_type,phone),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('status', 'approved').order('created_at', { ascending: false }).limit(6),
         supabase.from('repair_services').select('id,service_name_ar,service_name_fr,price,price_on_request,neighborhood_custom,store:stores(name_fr,name_ar,status,rating_avg,rating_count),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('status', 'approved').order('created_at', { ascending: false }).limit(3),
         supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,neighborhood_custom,status,rating_avg,rating_count,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,sort_order)').eq('status', 'approved').order('rating_avg', { ascending: false }).limit(4),
         supabase.rpc('get_homepage_summary'),
-      ]);
+      ]), 30_000);
       if (!active) return;
       if (itemsResult.error) console.error('Homepage products load failed:', itemsResult.error);
       if (servicesResult.error) console.error('Homepage services load failed:', servicesResult.error);
