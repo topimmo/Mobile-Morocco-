@@ -9,6 +9,7 @@ import { PublicLayout } from '@/components/layout';
 import { StoreCard, type StoreCardData } from '@/components/cards';
 import { EmptyState } from '@/components/shared';
 import { supabase } from '@/lib/supabase/client';
+import { apiCache } from '@/lib/cache';
 
 const stagger = { hidden: { opacity: 0 }, visible: { opacity: 1, transition: { staggerChildren: 0.05 } } };
 const fadeUp = { hidden: { opacity: 0, y: 15 }, visible: { opacity: 1, y: 0, transition: { duration: 0.3 } } };
@@ -26,28 +27,24 @@ export function StoresPage() {
     const load = async () => {
       setLoading(true);
       setLoadError(false);
-      let storeQuery = supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,status,rating_avg,rating_count,city_id,neighborhood_id,neighborhood_custom,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,sort_order)').eq('status', 'approved');
-      if (selectedCityId) storeQuery = storeQuery.eq('city_id', selectedCityId);
-      if (selectedNeighborhoodId) storeQuery = storeQuery.eq('neighborhood_id', selectedNeighborhoodId);
-      const storeResult = await storeQuery.order('created_at', { ascending: false }).limit(100);
-      if (!active) return;
-      if (storeResult.error) {
-        console.error('Public stores load failed:', storeResult.error);
-        setStores([]);
-        setLoadError(true);
-        setLoading(false);
-        return;
-      }
-      const storeIds = (storeResult.data || []).map(store => store.id);
-      const countsResult = storeIds.length
-        ? await supabase.rpc('get_store_item_counts', { p_store_ids: storeIds })
-        : { data: {} as Record<string, number>, error: null };
-      if (!active) return;
-      if (countsResult.error) console.error('Store product counts could not be loaded:', countsResult.error);
-      const counts = new Map<string, number>(
-        Object.entries((countsResult.data || {}) as Record<string, number>)
-      );
-      const mapped: StoreCardData[] = (storeResult.data || []).map(store => {
+      try {
+        const cacheKey = 'homepage:stores:v2:' + [selectedCityId || 'all', selectedNeighborhoodId || 'all'].join(':');
+        const { stores: storeRows, itemCounts } = await apiCache.getOrLoad(cacheKey, async () => {
+          let storeQuery = supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,status,rating_avg,rating_count,city_id,neighborhood_id,neighborhood_custom,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,sort_order)').eq('status', 'approved');
+          if (selectedCityId) storeQuery = storeQuery.eq('city_id', selectedCityId);
+          if (selectedNeighborhoodId) storeQuery = storeQuery.eq('neighborhood_id', selectedNeighborhoodId);
+          const storeResult = await storeQuery.order('created_at', { ascending: false }).limit(100);
+          if (storeResult.error) throw storeResult.error;
+          const storeIds = (storeResult.data || []).map(store => store.id);
+          const countsResult = storeIds.length
+            ? await supabase.rpc('get_store_item_counts', { p_store_ids: storeIds })
+            : { data: {} as Record<string, number>, error: null };
+          if (countsResult.error) throw countsResult.error;
+          return { stores: storeResult.data || [], itemCounts: (countsResult.data || {}) as Record<string, number> };
+        }, 30_000);
+        if (!active) return;
+        const counts = new Map<string, number>(Object.entries(itemCounts));
+        const mapped: StoreCardData[] = (storeRows || []).map(store => {
         const images = [...(store.images || [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
         return {
           id: store.id,
@@ -61,7 +58,13 @@ export function StoresPage() {
           verified: store.status === 'approved',
         };
       });
-      setStores(mapped);
+        setStores(mapped);
+      } catch (error) {
+        if (!active) return;
+        console.error('Public stores load failed:', error);
+        setStores([]);
+        setLoadError(true);
+      }
       setLoading(false);
     };
     void load();
