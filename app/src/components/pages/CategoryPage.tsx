@@ -90,7 +90,7 @@ export function CategoryPage() {
       setLoadError(false);
       let query = supabase.from('items').select(
         'id,item_type,title_ar,title_fr,description_ar,description_fr,price,price_text,currency,condition,brand,model,created_at,view_count,city_id,neighborhood_id,neighborhood_custom,phone,images:item_images(image_url),store:stores!inner(name_ar,name_fr,store_type,phone,status),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)',
-        { count: 'exact' }
+        { count: 'planned' }
       ).eq('status', 'approved').eq('store.status', 'approved');
       if (itemType) query = query.eq('item_type', itemType);
       if (selectedCityId) query = query.eq('city_id', selectedCityId);
