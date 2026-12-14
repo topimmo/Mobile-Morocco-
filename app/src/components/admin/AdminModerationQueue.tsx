@@ -15,6 +15,7 @@ type PendingItem = {
 };
 type PendingStore = { id: string; name_ar: string; name_fr: string; status: string; created_at: string };
 type PendingService = { id: string; service_name_ar: string; service_name_fr: string; status: string; created_at: string };
+type PendingMedia = { id: string; user_id: string; media_type: 'avatar' | 'store' | 'repair_shop'; entity_id: string | null; status: string; created_at: string; previewUrl?: string };
 
 interface Props { language?: 'ar' | 'fr' }
 
@@ -24,18 +25,20 @@ export function AdminModerationQueue({ language = 'fr' }: Props) {
   const [stores, setStores] = useState<PendingStore[]>([]);
   const [repairShops, setRepairShops] = useState<PendingRepairShop[]>([]);
   const [services, setServices] = useState<PendingService[]>([]);
+  const [media, setMedia] = useState<PendingMedia[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionId, setActionId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
-    const [itemsResult, storesResult, servicesResult, repairShopResult] = await Promise.all([
+    const [itemsResult, storesResult, servicesResult, repairShopResult, mediaResult] = await Promise.all([
       supabase.from('items').select('id,title_ar,title_fr,description_ar,description_fr,item_type,condition,price,price_text,brand,model,status,created_at,images:item_images(image_url,alt_text_ar,alt_text_fr,sort_order),store:stores(name_ar,name_fr,status)').eq('status', 'pending').order('created_at', { ascending: false }).limit(100),
       supabase.from('stores').select('id,name_ar,name_fr,status,created_at').eq('status', 'pending').order('created_at', { ascending: false }).limit(100),
       supabase.from('repair_services').select('id,service_name_ar,service_name_fr,status,created_at').eq('status', 'pending').order('created_at', { ascending: false }).limit(100),
       getPendingRepairShops(100),
+      supabase.from('media_review_submissions').select('id,user_id,media_type,entity_id,status,created_at').eq('status','pending').order('created_at',{ascending:false}).limit(100),
     ]);
-    const firstError = itemsResult.error || storesResult.error || servicesResult.error;
+    const firstError = itemsResult.error || storesResult.error || servicesResult.error || mediaResult.error;
     if (firstError) {
       console.error('Admin moderation queue load failed:', firstError);
       toast({ title: ar ? 'تعذر تحميل عناصر المراجعة' : 'Impossible de charger la file de modération', variant: 'destructive' });
@@ -44,6 +47,12 @@ export function AdminModerationQueue({ language = 'fr' }: Props) {
     setStores(storesResult.data || []);
     setServices(servicesResult.data || []);
     setRepairShops(repairShopResult || []);
+    const pendingMedia = (mediaResult.data || []) as PendingMedia[];
+    const mediaWithPreviews = await Promise.all(pendingMedia.map(async entry => {
+      const { data, error } = await supabase.functions.invoke('media-review', { body: { action: 'preview', id: entry.id } });
+      return { ...entry, previewUrl: error ? undefined : data?.url };
+    }));
+    setMedia(mediaWithPreviews);
     setLoading(false);
   }, [ar]);
 
@@ -104,6 +113,19 @@ export function AdminModerationQueue({ language = 'fr' }: Props) {
     if (table === 'repair_shops') setRepairShops(current => current.filter(row => row.id !== id));
   };
 
+  const reviewMedia = async (id: string, status: 'approved' | 'rejected') => {
+    setActionId(id);
+    const { data, error } = await supabase.functions.invoke('media-review', { body: { action: 'review', id, status } });
+    setActionId(null);
+    if (error || !data?.success) {
+      toast({ title: ar ? 'تعذرت مراجعة الصورة' : 'Impossible de traiter la photo', description: data?.error || error?.message, variant: 'destructive' });
+      return;
+    }
+    setMedia(current => current.filter(entry => entry.id !== id));
+    if (status === 'approved') toast({ title: ar ? 'تم قبول الصورة ونشرها' : 'Photo approuvée et publiée' });
+    else toast({ title: ar ? 'تم رفض الصورة' : 'Photo refusée' });
+  };
+
   const renderRows = <T extends { id: string; status: string; created_at: string },>(
     rows: T[],
     table: 'items' | 'stores' | 'repair_services' | 'repair_shops',
@@ -155,6 +177,15 @@ export function AdminModerationQueue({ language = 'fr' }: Props) {
           <div className="glass-card rounded-xl p-4"><p className="text-sm text-muted-foreground">{ar ? 'محلات الإصلاح' : 'Ateliers'}</p><p className="text-2xl font-bold">{repairShops.length}</p></div>
         </div>
         <div className="space-y-4">
+          <div className="glass-card rounded-xl p-5 space-y-3">
+            <h3 className="font-semibold flex items-center justify-between">{ar ? 'صور الحسابات والمتاجر ومحلات الإصلاح' : 'Photos des profils, magasins et ateliers'} <Badge variant="secondary">{media.length}</Badge></h3>
+            {media.length === 0 ? <p className="py-4 text-center text-sm text-muted-foreground">{ar ? 'لا توجد صور تنتظر المراجعة.' : 'Aucune photo en attente.'}</p> : <div className="grid grid-cols-1 md:grid-cols-2 gap-4">{media.map(entry => <article key={entry.id} className="rounded-lg border p-3 space-y-3">
+              <div className="flex items-center justify-between gap-2 text-sm"><strong>{entry.media_type === 'avatar' ? (ar ? 'صورة حساب شخصي' : 'Photo de profil') : entry.media_type === 'store' ? (ar ? 'صورة متجر' : 'Photo de magasin') : (ar ? 'صورة محل إصلاح / تقني' : 'Photo d’atelier / technicien')}</strong><Badge variant="secondary">{ar ? 'قيد المراجعة' : 'En attente'}</Badge></div>
+              <p className="text-xs text-muted-foreground break-all">{ar ? 'معرّف صاحب الصورة:' : 'Compte :'} {entry.user_id}</p>
+              {entry.previewUrl ? <a href={entry.previewUrl} target="_blank" rel="noreferrer"><img src={entry.previewUrl} alt="Media à modérer" className="w-full h-56 rounded-md border object-contain bg-muted" /></a> : <p className="text-sm text-destructive">{ar ? 'تعذر تحميل المعاينة الآمنة.' : 'Aperçu sécurisé indisponible.'}</p>}
+              <div className="flex gap-2"><Button size="sm" onClick={() => void reviewMedia(entry.id,'approved')} disabled={actionId===entry.id || !entry.previewUrl}><Check className="h-4 w-4 mr-1"/>{ar ? 'قبول ونشر' : 'Approuver et publier'}</Button><Button size="sm" variant="destructive" onClick={() => void reviewMedia(entry.id,'rejected')} disabled={actionId===entry.id}><X className="h-4 w-4 mr-1"/>{ar ? 'رفض' : 'Refuser'}</Button></div>
+            </article>)}</div>}
+          </div>
           <div className="glass-card rounded-xl p-5 space-y-3"><h3 className="font-semibold flex items-center gap-2"><ShieldCheck className="h-4 w-4" />{ar ? 'المنتجات' : 'Produits'}</h3>{renderRows(items, 'items', row => ar ? row.title_ar : row.title_fr)}</div>
           <div className="glass-card rounded-xl p-5 space-y-3"><h3 className="font-semibold">{ar ? 'المتاجر' : 'Magasins'}</h3>{renderRows(stores, 'stores', row => ar ? row.name_ar : row.name_fr)}</div>
           <div className="glass-card rounded-xl p-5 space-y-3"><h3 className="font-semibold">{ar ? 'خدمات الإصلاح' : 'Services de réparation'}</h3>{renderRows(services, 'repair_services', row => ar ? row.service_name_ar : row.service_name_fr)}</div>
