@@ -29,10 +29,7 @@ export function StoresPage() {
       let storeQuery = supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,status,rating_avg,rating_count,city_id,neighborhood_id,neighborhood_custom,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,sort_order)').eq('status', 'approved');
       if (selectedCityId) storeQuery = storeQuery.eq('city_id', selectedCityId);
       if (selectedNeighborhoodId) storeQuery = storeQuery.eq('neighborhood_id', selectedNeighborhoodId);
-      const [storeResult, itemResult] = await Promise.all([
-        storeQuery.order('created_at', { ascending: false }).limit(100),
-        supabase.from('items').select('store_id').eq('status', 'approved').limit(5000),
-      ]);
+      const storeResult = await storeQuery.order('created_at', { ascending: false }).limit(100);
       if (!active) return;
       if (storeResult.error) {
         console.error('Public stores load failed:', storeResult.error);
@@ -41,9 +38,15 @@ export function StoresPage() {
         setLoading(false);
         return;
       }
-      const counts = new Map<string, number>();
-      (itemResult.data || []).forEach(row => counts.set(row.store_id, (counts.get(row.store_id) || 0) + 1));
-      if (itemResult.error) console.error('Store product counts could not be loaded:', itemResult.error);
+      const storeIds = (storeResult.data || []).map(store => store.id);
+      const countsResult = storeIds.length
+        ? await supabase.rpc('get_store_item_counts', { p_store_ids: storeIds })
+        : { data: {} as Record<string, number>, error: null };
+      if (!active) return;
+      if (countsResult.error) console.error('Store product counts could not be loaded:', countsResult.error);
+      const counts = new Map<string, number>(
+        Object.entries((countsResult.data || {}) as Record<string, number>)
+      );
       const mapped: StoreCardData[] = (storeResult.data || []).map(store => {
         const images = [...(store.images || [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
         return {
