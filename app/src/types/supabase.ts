@@ -1722,6 +1722,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      get_store_item_counts: {
+        Args: { p_store_ids: string[] }
+        Returns: Json
+      }
       add_or_get_neighborhood: {
         Args: { p_city_id: string; p_name: string; p_user_id?: string }
         Returns: string
