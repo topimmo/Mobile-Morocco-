@@ -17,7 +17,7 @@ export function LoginPage() {
   const { signIn } = useAuth();
   
   const [formData, setFormData] = useState({
-    email: '',
+    email: (location.state as any)?.registeredEmail || '',
     password: ''
   });
   const [showPassword, setShowPassword] = useState(false);
@@ -114,7 +114,7 @@ export function LoginPage() {
                         name="email"
                         type="email"
                         placeholder="votre@email.com"
-                        value={formData.email || registeredEmail || ''}
+                        value={formData.email}
                         onChange={handleChange}
                         className="h-12 pl-10 bg-white border-[#DCE5EF] text-[#172B3A] placeholder:text-[#91A0AF] focus-visible:ring-[#D65B2A]"
                         required
