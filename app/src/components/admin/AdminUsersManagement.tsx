@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshCw, ShieldCheck, ShieldOff, UserRound } from 'lucide-react';
+import { RefreshCw, ShieldCheck, ShieldOff, UserRound, Trash2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -26,6 +26,7 @@ export function AdminUsersManagement({ language = 'fr' }: Props) {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -54,6 +55,25 @@ export function AdminUsersManagement({ language = 'fr' }: Props) {
     }
     setUsers(current => current.map(user => user.id === id ? { ...user, ...patch } : user));
     toast({ title: ar ? 'تم تحديث الحساب' : 'Compte mis à jour' });
+  };
+
+  const deleteUser = async (user: UserRow) => {
+    if (user.role === 'admin' || user.is_admin || user.email?.toLowerCase() === 'boukharsmohamed.3d@gmail.com') return;
+    const label = user.email || user.full_name || user.id;
+    const confirmed = window.confirm(ar
+      ? 'هل أنت متأكد من حذف حساب ' + label + ' نهائياً؟ سيتم حذف بياناته وملفاته المرتبطة. لا يمكن التراجع عن هذا الإجراء.'
+      : 'Supprimer définitivement le compte ' + label + ' et ses données/fichiers associés ? Cette action est irréversible.');
+    if (!confirmed) return;
+    setDeletingId(user.id);
+    const { data, error } = await supabase.functions.invoke('admin-delete-user', { body: { userId: user.id } });
+    setDeletingId(null);
+    if (error || !data?.success) {
+      console.error('Admin user deletion failed:', error || data);
+      toast({ title: ar ? 'تعذر حذف الحساب' : 'Impossible de supprimer le compte', description: data?.error || error?.message, variant: 'destructive' });
+      return;
+    }
+    setUsers(current => current.filter(item => item.id !== user.id));
+    toast({ title: ar ? 'تم حذف الحساب نهائياً' : 'Compte supprimé définitivement' });
   };
 
   const typeLabel = (type: string | null) => {
@@ -85,6 +105,7 @@ export function AdminUsersManagement({ language = 'fr' }: Props) {
         <div className="flex flex-wrap gap-2">
           <Button type="button" size="sm" variant={user.is_active ? 'destructive' : 'default'} disabled={savingId === user.id || user.role === 'admin' || user.is_admin} onClick={() => void updateUser(user.id, { is_active: !user.is_active })}>{user.is_active ? (ar ? 'إيقاف الحساب' : 'Suspendre') : (ar ? 'إعادة التفعيل' : 'Réactiver')}</Button>
           <Button type="button" size="sm" variant="outline" disabled={savingId === user.id} onClick={() => void updateUser(user.id, { is_verified: !user.is_verified })}>{user.is_verified ? <ShieldOff className="h-4 w-4 mr-1" /> : <ShieldCheck className="h-4 w-4 mr-1" />}{user.is_verified ? (ar ? 'إلغاء التوثيق' : 'Retirer la vérification') : (ar ? 'توثيق الحساب' : 'Vérifier le compte')}</Button>
+          <Button type="button" size="sm" variant="destructive" disabled={deletingId === user.id || user.role === 'admin' || user.is_admin || user.email?.toLowerCase() === 'boukharsmohamed.3d@gmail.com'} onClick={() => void deleteUser(user)}><Trash2 className="h-4 w-4 mr-1" />{deletingId === user.id ? (ar ? 'جارٍ الحذف...' : 'Suppression...') : (ar ? 'حذف الحساب' : 'Supprimer le compte')}</Button>
         </div>
       </article>)}</div>}
       <p className="text-xs text-muted-foreground">{ar ? 'يعرض آخر 200 حساب. البحث يعمل ضمن القائمة المحملة.' : 'Les 200 comptes les plus récents sont affichés. La recherche porte sur cette liste.'}</p>
