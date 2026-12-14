@@ -16,6 +16,7 @@ import {
 import { PublicLayout } from '@/components/layout';
 import { ListingCard, type ListingCardData } from '@/components/cards';
 import { supabase } from '@/lib/supabase/client';
+import { apiCache } from '@/lib/cache';
 import { EmptyState } from '@/components/shared';
 import { AdBanner, SidebarAd, FooterAd } from '@/components/ads';
 import { CitySelector, NeighborhoodAutocomplete } from '@/components/search';
@@ -88,21 +89,21 @@ export function CategoryPage() {
     const loadItems = async () => {
       setLoading(true);
       setLoadError(false);
-      let query = supabase.from('items').select(
-        'id,item_type,title_ar,title_fr,description_ar,description_fr,price,price_text,currency,condition,brand,model,created_at,view_count,city_id,neighborhood_id,neighborhood_custom,phone,images:item_images(image_url),store:stores!inner(name_ar,name_fr,store_type,phone,status),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)',
-        { count: 'planned' }
-      ).eq('status', 'approved').eq('store.status', 'approved');
-      if (itemType) query = query.eq('item_type', itemType);
-      if (selectedCityId) query = query.eq('city_id', selectedCityId);
-      if (selectedNeighborhoodId) query = query.eq('neighborhood_id', selectedNeighborhoodId);
-      const { data, error, count } = await query.order('created_at', { ascending: false }).limit(100);
-      if (!active) return;
-      if (error) {
-        console.error('Public catalogue load failed:', error);
-        setItems([]);
-        setTotalCount(0);
-        setLoadError(true);
-      } else {
+      try {
+        const cacheKey = 'listings:catalog:v2:' + [itemType || 'all', selectedCityId || 'all', selectedNeighborhoodId || 'all'].join(':');
+        const { data, count } = await apiCache.getOrLoad(cacheKey, async () => {
+          let query = supabase.from('items').select(
+            'id,item_type,title_ar,title_fr,description_ar,description_fr,price,price_text,currency,condition,brand,model,created_at,view_count,city_id,neighborhood_id,neighborhood_custom,phone,images:item_images(image_url),store:stores!inner(name_ar,name_fr,store_type,phone,status),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)',
+            { count: 'planned' }
+          ).eq('status', 'approved').eq('store.status', 'approved');
+          if (itemType) query = query.eq('item_type', itemType);
+          if (selectedCityId) query = query.eq('city_id', selectedCityId);
+          if (selectedNeighborhoodId) query = query.eq('neighborhood_id', selectedNeighborhoodId);
+          const result = await query.order('created_at', { ascending: false }).limit(100);
+          if (result.error) throw result.error;
+          return { data: result.data || [], count: result.count };
+        }, 30_000);
+        if (!active) return;
         const mapped: CatalogCard[] = (data || []).map(item => {
           const specs: Record<string, string> = {};
           if (item.brand) specs.brand = item.brand;
@@ -126,6 +127,12 @@ export function CategoryPage() {
         });
         setItems(mapped);
         setTotalCount(count ?? mapped.length);
+      } catch (error) {
+        if (!active) return;
+        console.error('Public catalogue load failed:', error);
+        setItems([]);
+        setTotalCount(0);
+        setLoadError(true);
       }
       setLoading(false);
     };
