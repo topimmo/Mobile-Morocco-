@@ -8,14 +8,14 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { CitySelector, NeighborhoodAutocomplete } from '@/components/search';
-import { createRepairShop, addShopImage } from '@/lib/supabase/repairShops';
+import { createRepairShop } from '@/lib/supabase/repairShops';
 import { normalizePublicWebsiteUrl } from '@/lib/publicWebsite';
 import { City } from '@/lib/supabase/cities';
 import { Neighborhood } from '@/lib/supabase/neighborhoods';
 import { toast } from '@/components/ui/use-toast';
 import { cn } from '@/lib/utils';
 import { Loader as Loader2, X, Upload } from 'lucide-react';
-import { uploadImages, deleteImage } from '@/lib/supabase/storage';
+import { supabase } from '@/lib/supabase/client';
 
 interface CreateRepairShopFormProps {
   onSuccess?: (shopId: string) => void;
@@ -54,7 +54,7 @@ export function CreateRepairShopForm({ onSuccess, onCancel }: CreateRepairShopFo
   const [whatsapp, setWhatsapp] = useState('');
   const [website, setWebsite] = useState('');
   const [specialties, setSpecialties] = useState<string[]>([]);
-  const [imageUrls, setImageUrls] = useState<string[]>([]);
+  const [imageFiles, setImageFiles] = useState<File[]>([]);
   const [uploadingImages, setUploadingImages] = useState(false);
 
   const labels = {
@@ -106,7 +106,7 @@ export function CreateRepairShopForm({ onSuccess, onCancel }: CreateRepairShopFo
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
-    if (imageUrls.length + files.length > 6) {
+    if (imageFiles.length + files.length > 6) {
       toast({
         title: labels.imageLimit,
         variant: 'destructive',
@@ -115,49 +115,18 @@ export function CreateRepairShopForm({ onSuccess, onCancel }: CreateRepairShopFo
     }
 
     setUploadingImages(true);
-    
     try {
-      const { urls, errors } = await uploadImages(
-        Array.from(files),
-        `repair-shops/${user?.id || 'anonymous'}`,
-        6 - imageUrls.length
-      );
-
-      if (urls.length > 0) {
-        setImageUrls(prev => [...prev, ...urls]);
-      }
-
-      if (errors.length > 0) {
-        toast({
-          title: errors[0],
-          variant: 'destructive',
-        });
-      }
-    } catch (error) {
-      console.error('Error uploading images:', error);
-      toast({
-        title: 'Failed to upload images. Please try again.',
-        variant: 'destructive',
-      });
+      const accepted = Array.from(files).filter(file => ['image/jpeg','image/png','image/webp'].includes(file.type) && file.size <= 5 * 1024 * 1024);
+      if (accepted.length !== files.length) toast({ title: isRTL ? 'يسمح فقط بصور JPG وPNG وWebP حتى 5 ميغابايت' : 'Images JPG, PNG ou WebP jusqu’à 5 Mo uniquement', variant: 'destructive' });
+      setImageFiles(prev => [...prev, ...accepted].slice(0, 6));
     } finally {
       setUploadingImages(false);
+      e.target.value = '';
     }
   };
 
-  const removeImage = async (index: number) => {
-    const urlToRemove = imageUrls[index];
-    
-    try {
-      await deleteImage(urlToRemove);
-      // Only remove from UI if deletion succeeded
-      setImageUrls(imageUrls.filter((_, i) => i !== index));
-    } catch (error) {
-      console.error('Error deleting image:', error);
-      toast({
-        title: 'Failed to delete image. Please try again.',
-        variant: 'destructive',
-      });
-    }
+  const removeImage = (index: number) => {
+    setImageFiles(current => current.filter((_, i) => i !== index));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -212,10 +181,16 @@ export function CreateRepairShopForm({ onSuccess, onCancel }: CreateRepairShopFo
 
       if (error) throw error;
 
-      // Add images
-      if (shop && imageUrls.length > 0) {
-        for (let i = 0; i < imageUrls.length; i++) {
-          await addShopImage(shop.id, imageUrls[i], undefined, undefined, i === 0, i);
+      // Send every repair-shop photo to private moderation; nothing is public before approval.
+      if (shop && imageFiles.length > 0) {
+        for (const file of imageFiles) {
+          const formData = new FormData();
+          formData.append('action', 'submit');
+          formData.append('mediaType', 'repair_shop');
+          formData.append('entityId', shop.id);
+          formData.append('file', file, file.name);
+          const { data: submission, error: submissionError } = await supabase.functions.invoke('media-review', { body: formData });
+          if (submissionError || !submission?.success) throw new Error(submission?.error || submissionError?.message || 'Image review submission failed');
         }
       }
 
@@ -415,12 +390,12 @@ export function CreateRepairShopForm({ onSuccess, onCancel }: CreateRepairShopFo
             </label>
           </div>
 
-          {imageUrls.length > 0 && (
+          {imageFiles.length > 0 && (
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {imageUrls.map((url, index) => (
+              {imageFiles.map((file, index) => (
                 <div key={index} className="relative group">
                   <img
-                    src={url}
+                    src={URL.createObjectURL(file)}
                     alt={`Image ${index + 1}`}
                     className="w-full h-24 object-cover rounded-md"
                     onError={(e) => {
