@@ -69,13 +69,13 @@ export function LoginPage() {
     <>
       <SEO
         title="Connexion - Mobile Morocco"
-        description="Connectez-vous à votre compte Mobile Morocco"
+        description="Accédez à votre espace Mobile Morocco avec votre adresse email et votre mot de passe."
         noindex
       />
-      <div className="auth-page min-h-screen bg-[#F7F5F0] text-[#17212B]">
+      <div className="auth-page min-h-screen overflow-x-hidden bg-[#F2F7FC] text-[#17212B]">
         <Navigation />
-        <div className="container mx-auto px-4 py-12">
-          <div className="max-w-md mx-auto">
+        <div className="container mx-auto max-w-6xl px-4 py-8 sm:py-12">
+          <div className="mx-auto max-w-lg">
             <Button
               variant="ghost"
               className="mb-6"
@@ -85,16 +85,16 @@ export function LoginPage() {
               Retour à l'accueil
             </Button>
 
-            <Card>
+            <Card className="overflow-hidden rounded-2xl border border-[#DFE8F1] bg-white shadow-[0_18px_55px_rgba(23,43,63,0.08)]">
               <CardHeader>
-                <CardTitle className="text-2xl">Connexion</CardTitle>
+                <CardTitle className="text-2xl font-bold text-[#172B3A] sm:text-3xl">Bienvenue à nouveau</CardTitle>
                 <CardDescription>
                   Connectez-vous à votre compte Mobile Morocco
                 </CardDescription>
               </CardHeader>
               <form onSubmit={handleSubmit}>
                 <CardContent className="space-y-4">
-                  {error && (
+                  {registeredEmail && !error && (\n                    <Alert className="border-[#CDE7D8] bg-[#F0FAF4] text-[#245B3D]">\n                      <AlertDescription>Votre compte a été créé. Consultez votre boîte mail pour confirmer votre adresse, puis connectez-vous.</AlertDescription>\n                    </Alert>\n                  )}\n                  {error && (
                     <Alert variant="destructive">
                       <AlertDescription>{error}</AlertDescription>
                     </Alert>
@@ -111,7 +111,7 @@ export function LoginPage() {
                         placeholder="votre@email.com"
                         value={formData.email || registeredEmail || ''}
                         onChange={handleChange}
-                        className="pl-10"
+                        className="h-12 pl-10 bg-white border-[#DCE5EF] text-[#172B3A] placeholder:text-[#91A0AF] focus-visible:ring-[#D65B2A]"
                         required
                         disabled={isLoading}
                       />
@@ -123,7 +123,7 @@ export function LoginPage() {
                       <Label htmlFor="password">Mot de passe</Label>
                       <Link
                         to="/forgot-password"
-                        className="text-sm text-primary hover:underline"
+                        className="text-sm font-semibold text-[#C6532A] hover:underline"
                       >
                         Mot de passe oublié?
                       </Link>
@@ -137,7 +137,7 @@ export function LoginPage() {
                         placeholder="••••••••"
                         value={formData.password}
                         onChange={handleChange}
-                        className="pl-10 pr-10"
+                        className="h-12 pl-10 pr-10 bg-white border-[#DCE5EF] text-[#172B3A] placeholder:text-[#91A0AF] focus-visible:ring-[#D65B2A]"
                         required
                         disabled={isLoading}
                       />
@@ -162,7 +162,7 @@ export function LoginPage() {
                 <CardFooter className="flex flex-col space-y-4">
                   <Button
                     type="submit"
-                    className="w-full"
+                    className="h-12 w-full bg-[#D65B2A] text-white hover:bg-[#B94A20]"
                     disabled={isLoading}
                   >
                     {isLoading ? (
@@ -179,7 +179,7 @@ export function LoginPage() {
                     <span className="text-muted-foreground">
                       Pas encore de compte?{' '}
                     </span>
-                    <Link to="/register" className="text-primary hover:underline">
+                    <Link to="/register" className="font-semibold text-[#C6532A] hover:underline">
                       S'inscrire
                     </Link>
                   </div>
