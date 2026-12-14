@@ -92,6 +92,7 @@ export function Header() {
               </button>
             )}
             <Link to={user ? '/profile' : '/login'} aria-label={user ? 'Mon profil' : 'Connexion'} className="hidden sm:flex h-9 w-9 items-center justify-center rounded-lg text-[#596675] hover:text-[#D65B2A] hover:bg-[#F1EEE8] transition-colors"><User className="h-5 w-5" /></Link>
+            {!user && <Link to="/register" className="hidden lg:inline-flex h-9 items-center rounded-lg px-3 text-sm font-semibold text-[#C6532A] transition-colors hover:bg-[#FFF1E9]">Créer un compte</Link>}
             <Link to={publishPath} state={user ? undefined : { from: { pathname: '/dashboard' } }}>
               <Button size="sm" className="bg-[#D65B2A] hover:bg-[#B94A20] text-white font-medium shadow-sm gap-1.5"><PlusCircle className="h-4 w-4" /><span className="hidden sm:inline">Publier</span></Button>
             </Link>
@@ -118,7 +119,8 @@ export function Header() {
               </div>
             ))}
             <div className="pt-3 border-t border-[#E7E2D9] mt-3 space-y-2">
-              <Link to={user ? '/profile' : '/login'} onClick={() => setMobileMenuOpen(false)}><Button variant="outline" className="w-full border-[#E7E2D9] text-[#596675] hover:text-[#D65B2A]"><User className="h-4 w-4 mr-2" />{user ? 'Mon profil' : 'S’inscrire / Connexion'}</Button></Link>
+              <Link to={user ? '/profile' : '/login'} onClick={() => setMobileMenuOpen(false)}><Button variant="outline" className="w-full border-[#E7E2D9] text-[#596675] hover:text-[#D65B2A]"><User className="h-4 w-4 mr-2" />{user ? 'Mon profil' : 'Se connecter'}</Button></Link>
+              {!user && <Link to="/register" onClick={() => setMobileMenuOpen(false)}><Button className="w-full bg-[#FFF1E9] text-[#B94A20] hover:bg-[#FCE3D5]"><User className="h-4 w-4 mr-2" />Créer un compte</Button></Link>}
               <Link to={publishPath} state={user ? undefined : { from: { pathname: '/dashboard' } }} onClick={() => setMobileMenuOpen(false)}><Button className="w-full bg-[#D65B2A] hover:bg-[#B94A20] text-white mt-2"><PlusCircle className="h-4 w-4 mr-2" />Publier une Annonce</Button></Link>
             </div>
           </nav>

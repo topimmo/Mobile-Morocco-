@@ -534,3 +534,100 @@
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }
+
+
+/* Unified Mobile Morocco visual language — public pages and account entry */
+@layer components {
+  .public-site {
+    --mm-ink: #172b3f;
+    --mm-muted: #657487;
+    --mm-border: #dfe8f1;
+    --mm-surface: #ffffff;
+    --mm-canvas: #f2f7fc;
+    --mm-brand: #d65b2a;
+    background: var(--mm-canvas);
+    color: var(--mm-ink);
+  }
+
+  .public-site header {
+    border-color: var(--mm-border);
+    background: rgb(255 255 255 / 0.96);
+    box-shadow: 0 4px 18px rgb(23 43 63 / 0.035);
+  }
+
+  .public-site main {
+    color: var(--mm-ink);
+  }
+
+  .public-site :where(input, select, textarea) {
+    min-height: 2.9rem;
+    border-color: var(--mm-border);
+    border-radius: 0.8rem;
+    background: var(--mm-surface);
+    color: var(--mm-ink);
+  }
+
+  .public-site :where(input, select, textarea)::placeholder {
+    color: #91a0af;
+  }
+
+  .public-site :where(input, select, textarea):focus-visible,
+  .public-site :where(button, a):focus-visible {
+    outline: 2px solid rgb(214 91 42 / 0.72);
+    outline-offset: 2px;
+  }
+
+  .public-site :where(.glass-card, [data-slot="card"]) {
+    border-color: var(--mm-border);
+    border-radius: 1rem;
+    background: var(--mm-surface);
+    box-shadow: 0 10px 30px rgb(23 43 63 / 0.055);
+  }
+
+  .public-site :where(.container) {
+    min-width: 0;
+  }
+
+  .public-site :where(img, video, iframe) {
+    max-width: 100%;
+  }
+
+  .auth-page {
+    --mm-ink: #172b3f;
+    --mm-muted: #657487;
+    --mm-border: #dfe8f1;
+    --mm-brand: #d65b2a;
+    color: var(--mm-ink);
+  }
+
+  .auth-page :where(input, select, textarea) {
+    min-height: 3rem;
+    border-color: var(--mm-border);
+    border-radius: 0.8rem;
+    background: #fff;
+    color: var(--mm-ink);
+  }
+
+  .auth-page :where(input, select, textarea)::placeholder {
+    color: #91a0af;
+  }
+
+  .auth-page :where(button, a):focus-visible {
+    outline: 2px solid rgb(214 91 42 / 0.72);
+    outline-offset: 2px;
+  }
+}
+
+@media (max-width: 640px) {
+  .public-site header > .container {
+    padding-inline: 0.75rem;
+  }
+
+  .public-site :where(.glass-card, [data-slot="card"]) {
+    border-radius: 0.9rem;
+  }
+
+  .auth-page .glass-card {
+    padding: 1rem;
+  }
+}
