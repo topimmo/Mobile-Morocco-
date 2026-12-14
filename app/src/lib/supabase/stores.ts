@@ -869,43 +869,19 @@ export async function incrementServiceClicks(id: string, type: 'whatsapp' | 'pho
 
 // ============ IMAGE UPLOAD HELPERS ============
 
-export async function uploadStoreImage(storeId: string, file: File, isCover = false): Promise<StoreImage | null> {
-  const { data: authData, error: authError } = await supabase.auth.getUser();
-  const user = authData?.user;
-  if (authError || !user) return null;
-
-  const fileExt = file.name.split('.').pop()?.replace(/[^a-zA-Z0-9]/g, '') || 'jpg';
-  const fileName = `${user.id}/${storeId}/${Date.now()}.${fileExt}`;
-  
-  const { error: uploadError } = await supabase.storage
-    .from('store-images')
-    .upload(fileName, file);
-
-  if (uploadError) {
-    console.error('Error uploading image:', uploadError);
+export async function uploadStoreImage(storeId: string, file: File, _isCover = false): Promise<StoreImage | null> {
+  const formData = new FormData();
+  formData.append('action', 'submit');
+  formData.append('mediaType', 'store');
+  formData.append('entityId', storeId);
+  formData.append('file', file, file.name || 'store-photo');
+  const { data, error } = await supabase.functions.invoke('media-review', { body: formData });
+  if (error || !data?.success) {
+    console.error('Store image moderation submission failed:', error || data?.error);
     return null;
   }
-
-  const { data: { publicUrl } } = supabase.storage
-    .from('store-images')
-    .getPublicUrl(fileName);
-
-  const { data, error } = await supabase
-    .from('store_images')
-    .insert({
-      store_id: storeId,
-      image_url: publicUrl,
-      is_cover: isCover,
-    })
-    .select()
-    .single();
-
-  if (error) {
-    console.error('Error saving image record:', error);
-    return null;
-  }
-
-  return data;
+  // Pending images are intentionally not inserted into the public store gallery.
+  return null;
 }
 
 export async function uploadItemImage(itemId: string, file: File): Promise<ItemImage | null> {
