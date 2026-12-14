@@ -64,7 +64,7 @@ export function ProfilePage() {
       if (file.size > 5 * 1024 * 1024) throw new Error('La taille maximale de la photo est de 5 Mo.');
       const extension = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
       const path = `${user.id}/avatars/${Date.now()}.${extension}`;
-      const { error: uploadError } = await supabase.storage.from('item-images').upload(path, file, { contentType: file.type, upsert: false });
+      const { error: uploadError } = await supabase.storage.from('item-images').upload(path, file, { contentType: file.type, upsert: false, cacheControl: '31536000' });
       if (uploadError) throw uploadError;
       const { data: publicData } = supabase.storage.from('item-images').getPublicUrl(path);
       const { error: profileError } = await supabase.from('profiles').update({ avatar_url: publicData.publicUrl }).eq('id', user.id);
