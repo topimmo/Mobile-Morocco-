@@ -114,7 +114,7 @@ export function RegisterPage() {
       newErrors.displayName = 'Le nom complet est requis';
     }
 
-    if ((userType === 'repair_shop' || userType === 'seller') && !formData.shopName) {
+    if ((userType === 'repair_shop' || userType === 'seller' || userType === 'advertiser') && !formData.shopName) {
       newErrors.shopName = 'Le nom de l\'entreprise est requis';
     }
 
@@ -147,7 +147,7 @@ export function RegisterPage() {
       if (!formData.password || formData.password.length < 8) missing.push('mot de passe (8 caractères min.)');
       if (formData.password !== formData.confirmPassword) missing.push('confirmation du mot de passe');
       if (!formData.displayName) missing.push('nom complet');
-      if ((userType === 'repair_shop' || userType === 'seller') && !formData.shopName) missing.push("nom de l'entreprise");
+      if ((userType === 'repair_shop' || userType === 'seller' || userType === 'advertiser') && !formData.shopName) missing.push("nom de l'entreprise");
       if (!formData.city) missing.push('ville');
       if (!formData.phone || !/^(?:\+212|00212|0)[5-7]\d{8}$/.test(formData.phone.replace(/[\s.\-()]/g, ''))) missing.push('téléphone valide');
       toast({
@@ -171,7 +171,7 @@ export function RegisterPage() {
 
     try {
       const { session } = await registerAccount({
-        email: formData.email,
+        email: formData.email.trim(),
         password: formData.password,
         userType,
         fullName: formData.displayName,
@@ -475,7 +475,7 @@ export function RegisterPage() {
                     )}
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
                       <Label htmlFor="phone">Téléphone</Label>
                       <div className="relative">
