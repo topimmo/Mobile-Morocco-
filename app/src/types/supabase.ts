@@ -14,6 +14,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      media_review_submissions: {
+        Row: {
+          id: string; user_id: string; media_type: string; entity_id: string | null;
+          storage_path: string; mime_type: string; status: string; rejection_reason: string | null;
+          reviewed_by: string | null; reviewed_at: string | null; published_url: string | null; created_at: string;
+        };
+        Insert: {
+          id?: string; user_id: string; media_type: string; entity_id?: string | null;
+          storage_path: string; mime_type: string; status?: string; rejection_reason?: string | null;
+          reviewed_by?: string | null; reviewed_at?: string | null; published_url?: string | null; created_at?: string;
+        };
+        Update: {
+          id?: string; user_id?: string; media_type?: string; entity_id?: string | null;
+          storage_path?: string; mime_type?: string; status?: string; rejection_reason?: string | null;
+          reviewed_by?: string | null; reviewed_at?: string | null; published_url?: string | null; created_at?: string;
+        };
+        Relationships: [];
+      };
       user_feedback: {
         Row: {
           id: string
