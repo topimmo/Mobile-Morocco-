@@ -64,65 +64,16 @@ export function ProfilePage() {
       if (!allowedTypes.includes(file.type)) throw new Error('Choisissez une image JPG, PNG ou WebP.');
       if (file.size > 5 * 1024 * 1024) throw new Error('La taille maximale de la photo est de 5 Mo.');
       const formData = new FormData();
+      formData.append('action', 'submit');
+      formData.append('mediaType', 'avatar');
       formData.append('file', file, file.name || 'profile-photo');
-      const { data: uploadData, error: uploadError } = await supabase.functions.invoke('profile-avatar-upload', {
-        body: formData,
-      });
+      const { data: uploadData, error: uploadError } = await supabase.functions.invoke('media-review', { body: formData });
       if (uploadError) {
-        const details = uploadError instanceof Error ? uploadError.message : 'Erreur du service de stockage.';
-        throw new Error(details === 'Failed to fetch'
-          ? 'Connexion au service photo impossible. Vérifiez votre réseau puis réessayez.'
-          : details);
+        const details = uploadError instanceof Error ? uploadError.message : 'Erreur du service de modération.';
+        throw new Error(details === 'Failed to fetch' ? 'Connexion au service photo impossible. Réessayez.' : details);
       }
-      if (!uploadData?.success || !uploadData?.avatarUrl) {
-        throw new Error(uploadData?.detail || uploadData?.error || 'Le serveur n’a pas confirmé l’enregistrement de la photo.');
-      }
-      await refreshProfile();
-      setAvatarUrl(uploadData.avatarUrl);
-
-      // Mirror only the avatar URL into the owner's public store gallery.
-      // Public visitors can read store_images for approved stores, while profiles remain private.
-      const { data: ownedStores, error: storeLookupError } = await supabase
-        .from('stores')
-        .select('id')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false })
-        .limit(1);
-      if (storeLookupError) {
-        console.warn('Seller avatar sync: store lookup failed:', storeLookupError);
-      } else if (ownedStores?.[0]?.id) {
-        const storeId = ownedStores[0].id;
-        const marker = 'صورة الملف الشخصي';
-        const { data: existingAvatar, error: avatarLookupError } = await supabase
-          .from('store_images')
-          .select('id')
-          .eq('store_id', storeId)
-          .eq('alt_text_ar', marker)
-          .maybeSingle();
-        if (avatarLookupError) {
-          console.warn('Seller avatar sync: existing image lookup failed:', avatarLookupError);
-        } else if (existingAvatar?.id) {
-          const { error: avatarUpdateError } = await supabase.from('store_images').update({
-            image_url: uploadData.avatarUrl,
-            alt_text_fr: 'Photo de profil du vendeur',
-            sort_order: -1,
-            is_cover: false,
-          }).eq('id', existingAvatar.id);
-          if (avatarUpdateError) console.warn('Seller avatar sync: update failed:', avatarUpdateError);
-        } else {
-          const { error: avatarInsertError } = await supabase.from('store_images').insert({
-            store_id: storeId,
-            image_url: uploadData.avatarUrl,
-            alt_text_ar: marker,
-            alt_text_fr: 'Photo de profil du vendeur',
-            sort_order: -1,
-            is_cover: false,
-          });
-          if (avatarInsertError) console.warn('Seller avatar sync: insert failed:', avatarInsertError);
-        }
-      }
-      invalidateHomepageCache();
-      setMessage({ type: 'success', text: 'Photo de profil mise à jour.' });
+      if (!uploadData?.success) throw new Error(uploadData?.detail || uploadData?.error || 'La photo n’a pas été envoyée en modération.');
+      setMessage({ type: 'success', text: 'Photo envoyée pour validation. Votre photo actuelle reste visible jusqu’à l’approbation.' });
     } catch (err) {
       setMessage({ type: 'error', text: err instanceof Error ? err.message : 'Impossible de mettre à jour la photo.' });
     } finally {
