@@ -30,6 +30,7 @@ type ProductDetail = {
   seller: {
     id: string | null;
     name: string;
+    avatarUrl: string | null;
     type: string;
     location: string;
     rating: number;
@@ -92,7 +93,7 @@ export function ProductPage() {
         return;
       }
 
-      const select = 'id,item_type,title_ar,title_fr,price,currency,condition,description_ar,description_fr,brand,model,phone_details,computer_details,gaming_details,details,created_at,view_count,neighborhood_custom,phone,whatsapp,images:item_images(image_url,sort_order),store:stores!inner(id,user_id,name_ar,name_fr,store_type,phone,whatsapp,address_ar,address_fr,status,rating_avg,rating_count,created_at),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)';
+      const select = 'id,item_type,title_ar,title_fr,price,currency,condition,description_ar,description_fr,brand,model,phone_details,computer_details,gaming_details,details,created_at,view_count,neighborhood_custom,phone,whatsapp,images:item_images(image_url,sort_order),store:stores!inner(id,user_id,name_ar,name_fr,store_type,phone,whatsapp,address_ar,address_fr,status,rating_avg,rating_count,created_at,images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order)),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)';
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
       // Generated client types lag behind the live JSONB columns; keep the query
       // typed at the boundary and normalize the JSON fields below.
@@ -121,6 +122,12 @@ export function ProductPage() {
         details?: Record<string, unknown> | null;
       };
       const store = item.store;
+      const storeImages = [...(store?.images || [])].sort((a, b) => {
+        const aAvatar = a.alt_text_ar === 'صورة الملف الشخصي' ? 0 : 1;
+        const bAvatar = b.alt_text_ar === 'صورة الملف الشخصي' ? 0 : 1;
+        return aAvatar - bAvatar || (a.sort_order ?? 0) - (b.sort_order ?? 0);
+      });
+      const sellerAvatarUrl = storeImages[0]?.image_url || null;
       void supabase.rpc('increment_item_counter', { p_item_id: item.id, p_counter_type: 'view' });
       const location = [item.city?.name_fr, item.neighborhood?.name || item.neighborhood_custom].filter(Boolean).join(' · ') || store?.address_fr || 'Maroc';
       const images = [...(item.images || [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)).map(image => image.image_url);
@@ -197,6 +204,7 @@ export function ProductPage() {
         seller: {
           id: store?.id || null,
           name: store?.name_fr || store?.name_ar || 'Vendeur',
+          avatarUrl: sellerAvatarUrl,
           type: store?.store_type === 'individual' ? 'Particulier' : 'Professionnel',
           location,
           rating: store?.rating_avg || 0,
@@ -417,7 +425,7 @@ export function ProductPage() {
             </div>
 
             <div className="glass-card rounded-xl p-4 border border-[#E7E2D9]">
-              <div className="flex items-center gap-3 mb-3"><div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center"><Store className="h-6 w-6 text-primary" /></div><div className="min-w-0"><p className="font-semibold truncate">{listing.seller.name}</p><Badge variant="outline" className="mt-1">{listing.seller.type}</Badge></div></div>
+              <div className="flex items-center gap-3 mb-3"><div className="relative w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center overflow-hidden"><Store className="h-6 w-6 text-primary" />{listing.seller.avatarUrl && <img src={listing.seller.avatarUrl} alt={listing.seller.name} loading="lazy" onError={event => { event.currentTarget.style.display = 'none'; }} className="absolute inset-0 h-full w-full rounded-full object-cover" />}</div><div className="min-w-0"><p className="font-semibold truncate">{listing.seller.name}</p><Badge variant="outline" className="mt-1">{listing.seller.type}</Badge></div></div>
               {listing.seller.verified && <Badge className="mb-3">Boutique approuvée</Badge>}
               <p className="text-sm text-muted-foreground flex items-center gap-2"><MapPin className="h-4 w-4" />{listing.seller.location}</p>
               {listing.seller.rating > 0 && <p className="text-sm mt-2 flex items-center gap-2"><Star className="h-4 w-4 text-yellow-500" />{listing.seller.rating.toFixed(1)} ({listing.seller.reviews} avis)</p>}
