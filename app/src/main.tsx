@@ -5,6 +5,7 @@ import "./index.css";
 import { BrowserRouter } from "react-router-dom";
 import "./lib/i18n";
 import { EnvErrorFallback } from "./components/EnvErrorFallback";
+import { Analytics } from "@vercel/analytics/react";
 
 const basename = import.meta.env.BASE_URL;
 
@@ -12,6 +13,7 @@ const envError = (window as unknown as { __ENV_VALIDATION_ERROR__?: unknown })._
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
+    <Analytics />
     {envError ? (
       <EnvErrorFallback />
     ) : (
