@@ -94,7 +94,12 @@ export function LoginPage() {
               </CardHeader>
               <form onSubmit={handleSubmit}>
                 <CardContent className="space-y-4">
-                  {registeredEmail && !error && (\n                    <Alert className="border-[#CDE7D8] bg-[#F0FAF4] text-[#245B3D]">\n                      <AlertDescription>Votre compte a été créé. Consultez votre boîte mail pour confirmer votre adresse, puis connectez-vous.</AlertDescription>\n                    </Alert>\n                  )}\n                  {error && (
+                  {registeredEmail && !error && (
+                    <Alert className="border-[#CDE7D8] bg-[#F0FAF4] text-[#245B3D]">
+                      <AlertDescription>Votre compte a été créé. Consultez votre boîte mail pour confirmer votre adresse, puis connectez-vous.</AlertDescription>
+                    </Alert>
+                  )}
+                  {error && (
                     <Alert variant="destructive">
                       <AlertDescription>{error}</AlertDescription>
                     </Alert>
