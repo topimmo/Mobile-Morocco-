@@ -78,7 +78,14 @@ export function RegisterPage() {
     else if (formData.password.length < 8) nextErrors.password = '8 caractères minimum';
     if (!formData.confirmPassword) nextErrors.confirmPassword = 'Confirmez votre mot de passe';
     else if (formData.password !== formData.confirmPassword) nextErrors.confirmPassword = 'Les mots de passe ne correspondent pas';
-    setErrors(prev => ({ ...prev, email: nextErrors.email, password: nextErrors.password, confirmPassword: nextErrors.confirmPassword }));
+    setErrors(prev => {
+      const next = { ...prev };
+      (['email', 'password', 'confirmPassword'] as const).forEach(field => {
+        if (nextErrors[field]) next[field] = nextErrors[field];
+        else delete next[field];
+      });
+      return next;
+    });
     return Object.keys(nextErrors).length === 0;
   };
 
@@ -217,7 +224,7 @@ export function RegisterPage() {
     }
   };
 
-  const showShopName = userType === 'repair_shop' || userType === 'seller';
+  const showShopName = userType === 'repair_shop' || userType === 'seller' || userType === 'advertiser';
 
   return (
     <div className="auth-page min-h-screen overflow-x-hidden bg-[#F2F7FC] text-[#17212B]">
@@ -433,7 +440,7 @@ export function RegisterPage() {
 
                   {showShopName && (
                     <div className="space-y-2">
-                      <Label htmlFor="shopName">Nom de l'entreprise / Atelier</Label>
+                      <Label htmlFor="shopName">Nom de l'entreprise / boutique / atelier</Label>
                       <div className="relative">
                         <Building className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                         <Input
