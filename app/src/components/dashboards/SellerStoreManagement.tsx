@@ -28,7 +28,7 @@ export function SellerStoreManagement({ language, accountKind = 'seller' }: Prop
     const result = await getStoreByUserId(user.id);
     setStore(result);
     if (result) {
-      setStoreType(result.store_type);
+      setStoreType(result.store_type as StoreType);
       setForm({
       name_ar: result.name_ar || '', name_fr: result.name_fr || '',
       description_ar: result.description_ar || '', description_fr: result.description_fr || '',
