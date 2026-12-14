@@ -14,7 +14,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { User, Mail, Phone, MapPin, Shield, Loader as Loader2, Camera, LayoutDashboard } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { CitySelector, NeighborhoodAutocomplete } from '@/components/search';
-import { invalidateHomepageCache } from '@/lib/cache';
 
 export function ProfilePage() {
   const { user, loading: authLoading, signOut, refreshProfile } = useAuth();
