@@ -448,7 +448,7 @@ export function RegisterPage() {
                           value={formData.shopName}
                           onChange={(e) => handleInputChange('shopName', e.target.value)}
                           className={`h-12 pl-10 bg-white border-[#DCE5EF] text-[#172B3A] placeholder:text-[#91A0AF] focus-visible:ring-[#D65B2A] ${errors.shopName ? 'border-red-500' : ''}`}
-                          placeholder="Nom de votre boutique"
+                          placeholder={userType === 'advertiser' ? 'Nom de votre entreprise ou marque' : 'Nom de votre boutique / atelier'}
                         />
                       </div>
                       {errors.shopName && (
