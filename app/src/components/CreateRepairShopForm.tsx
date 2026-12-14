@@ -377,7 +377,7 @@ export function CreateRepairShopForm({ onSuccess, onCancel }: CreateRepairShopFo
               onChange={handleImageUpload}
               className="hidden"
               id="shop-image-upload"
-              disabled={uploadingImages || imageUrls.length >= 6}
+              disabled={uploadingImages || imageFiles.length >= 6}
             />
             <label htmlFor="shop-image-upload" className="cursor-pointer">
               {uploadingImages ? (
