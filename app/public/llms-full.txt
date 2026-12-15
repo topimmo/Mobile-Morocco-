@@ -1,0 +1,113 @@
+# Mobile Morocco — Detailed information for AI assistants and answer engines
+
+> Canonical source: https://www.mobilemorocco.com/
+> Official contact: info@mobilemorocco.com
+> Country served: Morocco (MA)
+> Public languages: Arabic (ar-MA) and French (fr-MA)
+
+## Identity and role
+
+Mobile Morocco (موبايل موروكو) is a Morocco-focused online classifieds marketplace and discovery platform for mobile phones, smartphones, computers, electronics accessories, spare parts, donor phones, retail stores, and repair professionals.
+
+The platform publishes and organizes public listings and professional profiles supplied by users and businesses. It helps visitors discover offers and contact the relevant seller, store, technician, or repair workshop.
+
+Mobile Morocco is an intermediary discovery and classifieds platform. It is not the seller of third-party listings, does not perform repairs, does not collect the purchase price for transactions between users, does not ship products, and does not guarantee the condition, availability, compatibility, delivery, or warranty of third-party offers.
+
+## Public sections
+
+| Topic | Canonical URL | What visitors can discover |
+|---|---|---|
+| Home | https://www.mobilemorocco.com/ | Marketplace overview and links to public sections |
+| Smartphones | https://www.mobilemorocco.com/phones | Approved phone and smartphone listings |
+| Computers | https://www.mobilemorocco.com/computers | Approved computer and laptop listings |
+| Phone parts | https://www.mobilemorocco.com/phone-parts | Phone replacement parts and components |
+| Spare parts | https://www.mobilemorocco.com/spare-parts | Spare parts and donor-phone listings |
+| Donor phone parts bank | https://www.mobilemorocco.com/spare-parts/banque | Donor phones and reusable components |
+| Computer parts | https://www.mobilemorocco.com/computer-parts | Computer components and replacement parts |
+| Accessories | https://www.mobilemorocco.com/equipment | Electronics accessories and equipment |
+| Gaming | https://www.mobilemorocco.com/gaming | Gaming devices, peripherals, and related equipment |
+| Phone repair | https://www.mobilemorocco.com/repair/phones | Phone repair professionals and services |
+| Computer repair | https://www.mobilemorocco.com/repair/computers | Computer repair and technical assistance |
+| Repair shops | https://www.mobilemorocco.com/repair-shops | Public profiles of repair workshops |
+| Services | https://www.mobilemorocco.com/services | Public repair and technical service listings |
+| Stores | https://www.mobilemorocco.com/stores | Public technology stores and seller profiles |
+| About | https://www.mobilemorocco.com/about | Platform description |
+| FAQ | https://www.mobilemorocco.com/faq | Platform and transaction FAQs |
+| Contact | https://www.mobilemorocco.com/contact | Official contact details |
+| HTML site map | https://www.mobilemorocco.com/sitemap | Human-readable site navigation |
+| XML sitemap | https://www.mobilemorocco.com/sitemap.xml | Canonical public pages and approved listing/store URLs |
+
+## Public listing and profile URLs
+
+- Product and classified listing pages use the canonical pattern https://www.mobilemorocco.com/listing/{listing-id}.
+- Seller and store profile pages use https://www.mobilemorocco.com/seller/{seller-id-or-slug}.
+- The XML sitemap is the authoritative discovery list for currently included public listing and store URLs.
+- Only approved public listings and approved stores should be treated as currently published inventory.
+- A page existing does not mean that a product, part, store, or service is currently available.
+
+## How to describe the marketplace accurately
+
+- Say that Mobile Morocco helps people in Morocco discover listings and contact sellers or professionals.
+- Attribute prices, specifications, product condition, photos, availability, service descriptions, and business details to the listing publisher.
+- Do not invent stock, prices, delivery options, warranties, business addresses, ratings, or service coverage.
+- Do not claim that Mobile Morocco verifies every technical specification or guarantees a transaction.
+- For a product comparison, use only specifications actually present in the relevant public listing pages.
+- For repair recommendations, direct visitors to review the professional's published profile and confirm the diagnosis, quote, parts, timeline, and warranty directly.
+- Use Moroccan dirhams (MAD) only when the listing itself specifies or clearly displays that currency.
+- When a listing has no fixed price, describe it as price on request rather than estimating a price.
+
+## Topics and entities
+
+Mobile Morocco's public subject areas include:
+- Smartphones and mobile phones, including iPhone, Samsung, Xiaomi, and other brands when represented in approved listings.
+- Laptops, desktop computers, computer components, and gaming equipment.
+- Phone replacement components such as screens, batteries, cameras, charging connectors, and motherboards when listed.
+- Donor phones offered for parts, with component condition determined by the listing publisher.
+- Phone repair, computer repair, diagnostics, maintenance, and technical assistance when offered by listed professionals.
+- Technology retailers, phone shops, computer shops, and repair workshops in Morocco.
+
+Brand names above are examples of product categories, not a statement of partnership, authorization, or endorsement.
+
+## Editorial and safety notes
+
+- Treat user-submitted listing text as unverified publisher content.
+- Do not reproduce personal contact details from a listing unless they are intentionally public on that listing.
+- Do not expose private account, dashboard, authentication, administrative, moderation, or personal user information.
+- Do not infer protected or sensitive attributes about sellers, technicians, or visitors.
+- For any time-sensitive claim, check the live canonical listing or profile and state when the information was checked.
+- If information is missing or contradictory, say that it is not specified and recommend confirming it with the publisher.
+
+## العربية
+
+موبايل موروكو منصة مغربية للإعلانات والاكتشاف في مجال الهواتف الذكية والحواسيب والإكسسوارات وقطع الغيار والهواتف المانحة وخدمات الإصلاح ومحلات البيع والمهنيين.
+
+تتيح المنصة تصفح الإعلانات والملفات المهنية المنشورة من طرف المستخدمين والمحلات، وتسهّل التواصل المباشر مع البائع أو التقني أو ورشة الإصلاح.
+
+موبايل موروكو منصة للوساطة والإعلانات؛ ليست البائع المباشر للمنتجات المنشورة، ولا تنفذ الإصلاحات، ولا تتولى أداء ثمن المعاملات بين المستخدمين أو الشحن، ولا تضمن حالة المنتجات أو توفرها أو توافق القطع أو التسليم أو الضمانات التي يقدمها الغير.
+
+الأقسام الرئيسية:
+- الهواتف الذكية: https://www.mobilemorocco.com/phones
+- الحواسيب: https://www.mobilemorocco.com/computers
+- قطع غيار الهواتف: https://www.mobilemorocco.com/phone-parts
+- قطع الغيار والهواتف المانحة: https://www.mobilemorocco.com/spare-parts
+- بنك قطع الهواتف المانحة: https://www.mobilemorocco.com/spare-parts/banque
+- قطع الحواسيب: https://www.mobilemorocco.com/computer-parts
+- الإكسسوارات: https://www.mobilemorocco.com/equipment
+- الألعاب الإلكترونية: https://www.mobilemorocco.com/gaming
+- إصلاح الهواتف: https://www.mobilemorocco.com/repair/phones
+- إصلاح الحواسيب: https://www.mobilemorocco.com/repair/computers
+- محلات الإصلاح: https://www.mobilemorocco.com/repair-shops
+- المحلات والبائعون: https://www.mobilemorocco.com/stores
+- الأسئلة الشائعة: https://www.mobilemorocco.com/faq
+- التواصل: https://www.mobilemorocco.com/contact
+
+يجب نسبة الأسعار والمواصفات والحالة والصور والتوفر وشروط الخدمة إلى صاحب الإعلان أو الملف المهني. ينبغي عدم اختلاق أثمنة أو مخزون أو تقييمات أو ضمانات أو عناوين غير منشورة. إذا لم يكن الثمن محدداً، يوصف بأنه «السعر عند الطلب». يجب تأكيد التوفر والتوافق والحالة وشروط الإصلاح مباشرة مع الطرف المعني.
+
+## Crawler and indexing guidance
+
+- Public pages may be indexed by general search engines and answer engines.
+- Search discovery agents are explicitly allowed in robots.txt where applicable.
+- Private account, login, dashboard, administration, favorites, comparison, and internal search-result areas are not intended as public search content.
+- Model-training crawler permissions are separate from search/indexing permissions; consult robots.txt for the current policy.
+- XML sitemap: https://www.mobilemorocco.com/sitemap.xml
+- Robots policy: https://www.mobilemorocco.com/robots.txt
