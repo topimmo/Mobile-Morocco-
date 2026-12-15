@@ -148,6 +148,25 @@ const pages = [
     sections: [['Consulter un profil','Les profils peuvent présenter une description, des coordonnées, un site web et les produits publiés par la boutique.'],['Contacter une boutique','Vérifiez directement la disponibilité, le prix et les conditions de vente avec le professionnel.']],
   },
 
+
+  {
+    path: '/spare-parts/banque',
+    title: 'Banque de téléphones donneurs et pièces récupérables au Maroc',
+    description: 'Consultez les annonces de téléphones donneurs au Maroc et vérifiez les composants disponibles, leur état et la référence exacte du modèle.',
+    heading: 'Banque de téléphones donneurs et pièces récupérables',
+    body: 'Cette rubrique est destinée aux personnes qui recherchent des composants issus de téléphones donneurs. Chaque annonce doit préciser le modèle exact, les pièces proposées et l’état de chaque composant. Confirmez ces informations et la disponibilité directement avec le vendeur.',
+    sections: [['Pièces et composants','Les annonces peuvent mentionner des écrans, batteries, caméras, cartes mères, connecteurs ou autres composants. La présence et le fonctionnement de chaque pièce doivent être confirmés séparément.'],['Informations à demander','Demandez la référence exacte du téléphone donneur, des photos réelles de plusieurs côtés et l’état de la pièce recherchée avant tout accord.']],
+    faqs: [['Comment rechercher une pièce issue d’un téléphone donneur ?','Indiquez la marque, le modèle exact et le composant recherché, puis vérifiez l’état et la compatibilité auprès du vendeur.'],['Toutes les pièces d’un téléphone donneur fonctionnent-elles ?','Non. Le fonctionnement doit être indiqué pour chaque composant et confirmé directement avec le vendeur.']],
+  },
+  {
+    path: '/computer-repair',
+    title: 'Dépannage et réparation informatique au Maroc',
+    description: 'Trouvez des professionnels proposant du dépannage et de la réparation informatique au Maroc.',
+    heading: 'Dépannage et réparation informatique au Maroc',
+    body: 'Mobile Morocco aide les visiteurs à découvrir des professionnels proposant du dépannage informatique, du diagnostic et de la réparation d’ordinateurs. Les prestations et conditions sont à confirmer directement auprès du professionnel.',
+    sections: [['Décrire la panne','Précisez le type d’ordinateur, la marque, le modèle et les symptômes observés pour faciliter le premier échange.'],['Demander un devis','Avant toute intervention, demandez le coût du diagnostic, le devis, le délai estimé et les conditions applicables aux pièces remplacées.']],
+  },
+
 ];
 
 const esc = (value) => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
