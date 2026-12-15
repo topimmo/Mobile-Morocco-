@@ -82,16 +82,6 @@ Disallow: /forgot-password
 Disallow: /compare
 Disallow: /favorites
 Disallow: /search
-Disallow: /admin
-Disallow: /dashboard
-Disallow: /profile
-Disallow: /login
-Disallow: /register
-Disallow: /auth/
-Disallow: /forgot-password
-Disallow: /compare
-Disallow: /favorites
-Disallow: /search
 
 # Microsoft Bing / Copilot discovery.
 User-agent: Bingbot
