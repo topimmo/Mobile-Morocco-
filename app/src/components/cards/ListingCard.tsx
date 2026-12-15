@@ -10,6 +10,7 @@ export interface ListingCardData {
   id: number | string;
   title: string;
   price: number;
+  priceText?: string | null;
   condition: string;
   image: string;
   location: string;
@@ -116,7 +117,7 @@ export function ListingCard({ listing, variant = 'default', compareEnabled = fal
 
             <div className="flex items-center justify-between mt-3">
               <span className="text-lg font-mono-jet font-bold text-[#D65B2A]">
-                {listing.price.toLocaleString()} MAD
+                {listing.priceText || `${listing.price.toLocaleString()} MAD`}
               </span>
               <div className="flex items-center gap-2">
                 {compareEnabled && <Button size="icon" variant="outline" aria-label="Comparer cet appareil" title="Ajouter à la comparaison" onClick={handleCompare} className="h-8 w-8 border-white/15 text-[#17212B]"><BarChart2 className="h-4 w-4" /></Button>}
