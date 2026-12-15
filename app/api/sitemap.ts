@@ -1,6 +1,6 @@
 const SITE = 'https://www.mobilemorocco.com';
 const STATIC_PATHS = [
-  '/', '/about', '/contact', '/faq', '/terms', '/privacy',
+  '/', '/about', '/contact', '/faq', '/terms', '/privacy', '/sitemap',
   '/phones', '/computers', '/phone-parts', '/spare-parts',
   '/spare-parts/banque', '/computer-parts', '/equipment', '/gaming',
   '/repair/phones', '/repair/computers', '/computer-repair',
@@ -40,18 +40,18 @@ export default async function handler(_req: any, res: any) {
     };
 
     const [itemsResult, storesResult] = await Promise.allSettled([
-      fetchApprovedRows('items', 'id,created_at', 10000),
-      fetchApprovedRows('stores', 'id,slug,created_at', 5000),
+      fetchApprovedRows('items', 'id,created_at,updated_at', 10000),
+      fetchApprovedRows('stores', 'id,slug,created_at,updated_at', 5000),
     ]);
     if (itemsResult.status === 'fulfilled') {
       for (const item of itemsResult.value) {
-        if (typeof item.id === 'string' && /^[0-9a-f-]{36}$/i.test(item.id)) entries.push(urlEntry(`/listing/${item.id}`, item.created_at));
+        if (typeof item.id === 'string' && /^[0-9a-f-]{36}$/i.test(item.id)) entries.push(urlEntry(`/listing/${item.id}`, item.updated_at || item.created_at));
       }
     }
     if (storesResult.status === 'fulfilled') {
       for (const store of storesResult.value) {
         const identifier = typeof store.slug === 'string' && store.slug.length ? store.slug : store.id;
-        if (typeof identifier === 'string' && /^[a-z0-9\\u0600-\\u06ff-]{1,120}$/i.test(identifier)) entries.push(urlEntry(`/seller/${encodeURIComponent(identifier)}`, store.created_at));
+        if (typeof identifier === 'string' && /^[a-z0-9\\u0600-\\u06ff-]{1,120}$/i.test(identifier)) entries.push(urlEntry(`/seller/${encodeURIComponent(identifier)}`, store.updated_at || store.created_at));
       }
     }
   }
