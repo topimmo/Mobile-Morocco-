@@ -155,7 +155,7 @@ export function CategoryPage() {
       if (range === 'Moins de 3000 MAD') return item.price < 3000;
       if (range === '3000 - 6000 MAD') return item.price >= 3000 && item.price <= 6000;
       if (range === '6000 - 10000 MAD') return item.price > 6000 && item.price <= 10000;
-.      return item.price > 10000;
+      return item.price > 10000;
     })))
     .sort((a, b) => sortBy === 'price-asc' ? a.price - b.price : sortBy === 'price-desc' ? b.price - a.price : sortBy === 'views' ? b.views - a.views : 0);
   const pageCount = Math.max(1, Math.ceil(filteredListings.length / pageSize));
