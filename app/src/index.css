@@ -213,7 +213,7 @@
   }
 
   .public-site .home-hero > .container > div:last-child { max-width: 34rem; }
-  .public-site header form.hidden.md\\:flex { display: none !important; }
+  .public-site header form.hidden.md\:flex { display: none !important; }
   .public-site header button[aria-label="Rechercher"] { display: flex !important; }
 
   .public-site header a[aria-label="Mon profil"],
