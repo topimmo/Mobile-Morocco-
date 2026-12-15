@@ -108,8 +108,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                     .maybeSingle();
                   if (error) throw error;
                   if (profile?.is_active === false) {
-                    await supabase.auth.signOut();
                     setUser(null);
+                    void supabase.auth.signOut({ scope: 'local' }).catch(signOutError => console.error('Suspended session cleanup failed:', signOutError));
                     return;
                   }
                   setUser(currentUser => currentUser?.id === sessionUser.id
