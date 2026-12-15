@@ -110,7 +110,7 @@ export function HomePage() {
         rating: service.store?.rating_avg || 0,
         reviews: service.store?.rating_count || 0,
         price: service.price_on_request || service.price == null ? 'Prix sur demande' : `À partir de ${service.price.toLocaleString('fr-MA')} MAD`,
-        image: '/brand-mark.svg',
+        image: 'https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=900&q=82',
       })));
       setTopStores((storesResult.data || []).map(store => {
         const images = [...(store.images || [])].sort((a, b) => {
@@ -322,7 +322,20 @@ export function HomePage() {
                 <motion.div key={service.id} variants={fadeUp}>
                   <div className="rounded-xl border border-[#E7E2D9] bg-white overflow-hidden group hover:border-[#E67E22]/40 transition-all duration-200">
                     <div className="relative h-40 overflow-hidden">
-                      <img src={service.image} alt={service.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                      <img
+                        src={service.image}
+                        alt={service.title}
+                        loading="lazy"
+                        decoding="async"
+                        onError={(event) => {
+                          const image = event.currentTarget;
+                          if (image.dataset.fallbackApplied) return;
+                          image.dataset.fallbackApplied = 'true';
+                          image.src = '/brand-mark.svg';
+                          image.className = 'w-full h-full object-contain bg-[#F2F5F7] p-8';
+                        }}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                       <div className="absolute bottom-3 left-3"><Badge className="bg-[#E67E22] text-[#17212B] text-[10px]"><Wrench className="h-3 w-3 mr-1" />Service</Badge></div>
                     </div>
