@@ -246,22 +246,34 @@ export const createNotification = async (
 /**
  * Delete a notification
  */
-export const deleteNotification = async (id: string): Promise<boolean> => {
-  try {
-    const { error } = await supabase
-      .from("notifications")
-      .delete()
-      .eq("id", id);
+export const deleteNotification = async (id: string, userId: string): Promise<boolean> => {
+  const { data, error } = await supabase
+    .from("notifications")
+    .delete()
+    .eq("id", id)
+    .eq("user_id", userId)
+    .select("id")
+    .maybeSingle();
 
-    if (error) throw error;
-    return true;
-  } catch (error) {
+  if (error) {
     console.error("Error deleting notification:", error);
-    // Fallback to mock implementation
-    const initialLength = notifications.length;
-    notifications = notifications.filter((notif) => notif.id !== id);
-    return notifications.length < initialLength;
+    return false;
   }
+  return Boolean(data?.id);
+};
+
+/** Delete all notifications belonging to the signed-in account. */
+export const deleteAllUserNotifications = async (userId: string): Promise<boolean> => {
+  const { error } = await supabase
+    .from("notifications")
+    .delete()
+    .eq("user_id", userId);
+
+  if (error) {
+    console.error("Error deleting user notifications:", error);
+    return false;
+  }
+  return true;
 };
 
 const mapDatabaseNotificationToModel = (dbNotif: any): Notification => {
