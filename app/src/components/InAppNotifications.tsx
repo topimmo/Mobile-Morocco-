@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Bell, X, Check, Clock, TriangleAlert as AlertTriangle, BarChart3 } from "lucide-react";
+import { Bell, X, Check, Clock, TriangleAlert as AlertTriangle, BarChart3, Trash2 } from "lucide-react";
 import {
   Popover,
   PopoverContent,
@@ -91,6 +91,27 @@ const InAppNotifications: React.FC<InAppNotificationsProps> = ({
     setUnreadCount(0);
   };
 
+  const handleDeleteNotification = async (id: string) => {
+    const deleted = await deleteNotification(id, userId);
+    if (!deleted) {
+      toast({ title: isRTL ? "تعذر حذف الإشعار" : "Suppression impossible", description: isRTL ? "حاول مرة أخرى." : "Veuillez réessayer.", variant: "destructive" });
+      return;
+    }
+    setNotifications((current) => current.filter((item) => item.id !== id));
+    setUnreadCount((current) => Math.max(0, current - (notifications.find((item) => item.id === id && !item.isRead) ? 1 : 0)));
+  };
+
+  const handleDeleteAllNotifications = async () => {
+    if (!window.confirm(isRTL ? "هل تريد حذف جميع إشعارات حسابك؟ لا يمكن التراجع عن هذا الإجراء." : "Supprimer toutes les notifications de votre compte ? Cette action est irréversible.")) return;
+    const deleted = await deleteAllUserNotifications(userId);
+    if (!deleted) {
+      toast({ title: isRTL ? "تعذر حذف الإشعارات" : "Suppression impossible", description: isRTL ? "حاول مرة أخرى." : "Veuillez réessayer.", variant: "destructive" });
+      return;
+    }
+    setNotifications([]);
+    setUnreadCount(0);
+  };
+
   // Get icon based on notification type
   const getNotificationIcon = (type: string) => {
     switch (type) {
@@ -149,16 +170,18 @@ const InAppNotifications: React.FC<InAppNotificationsProps> = ({
           <h3 className="font-medium">
             {isRTL ? "الإشعارات" : "Notifications"}
           </h3>
-          {unreadCount > 0 && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleMarkAllAsRead}
-              className="text-xs"
-            >
-              {isRTL ? "تعيين الكل كمقروء" : "Tout marquer comme lu"}
-            </Button>
-          )}
+          <div className="flex items-center gap-1">
+            {unreadCount > 0 && (
+              <Button variant="ghost" size="sm" onClick={handleMarkAllAsRead} className="text-xs">
+                {isRTL ? "تعيين الكل كمقروء" : "Tout marquer comme lu"}
+              </Button>
+            )}
+            {notifications.length > 0 && (
+              <Button variant="ghost" size="sm" onClick={handleDeleteAllNotifications} className="text-xs text-destructive">
+                {isRTL ? "مسح الكل" : "Tout effacer"}
+              </Button>
+            )}
+          </div>
         </div>
 
         <ScrollArea className="h-[300px]">
@@ -182,16 +205,16 @@ const InAppNotifications: React.FC<InAppNotificationsProps> = ({
                         <h4 className="font-medium text-sm">
                           {notification.title}
                         </h4>
-                        {!notification.isRead && (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-6 w-6"
-                            onClick={() => handleMarkAsRead(notification.id)}
-                          >
-                            <Check className="h-3 w-3" />
+                        <div className="flex items-center gap-1">
+                          {!notification.isRead && (
+                            <Button variant="ghost" size="icon" className="h-6 w-6" aria-label={isRTL ? "تحديد كمقروء" : "Marquer comme lu"} onClick={() => handleMarkAsRead(notification.id)}>
+                              <Check className="h-3 w-3" />
+                            </Button>
+                          )}
+                          <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive" aria-label={isRTL ? "حذف الإشعار" : "Supprimer la notification"} onClick={() => handleDeleteNotification(notification.id)}>
+                            <Trash2 className="h-3 w-3" />
                           </Button>
-                        )}
+                        </div>
                       </div>
                       <p className="text-sm text-muted-foreground">
                         {notification.message}
