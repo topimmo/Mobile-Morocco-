@@ -88,6 +88,15 @@ export function ListingCard({ listing, variant = 'default', compareEnabled = fal
             <img
               src={listing.image}
               alt={listing.title}
+              loading="lazy"
+              decoding="async"
+              onError={(event) => {
+                const image = event.currentTarget;
+                if (image.dataset.fallbackApplied) return;
+                image.dataset.fallbackApplied = 'true';
+                image.src = '/brand-mark.svg';
+                image.className = 'w-full h-full object-contain bg-[#F7F7F5] p-6';
+              }}
               className="w-full h-full object-contain bg-[#F7F7F5] p-2 group-hover:scale-[1.02] transition-transform duration-300"
             />
             <Badge className="absolute top-2 left-2 bg-green-100 text-green-800 text-[10px] px-1.5 py-0.5">
@@ -140,6 +149,15 @@ export function ListingCard({ listing, variant = 'default', compareEnabled = fal
           <img
             src={listing.image}
             alt={listing.title}
+            loading="lazy"
+            decoding="async"
+            onError={(event) => {
+              const image = event.currentTarget;
+              if (image.dataset.fallbackApplied) return;
+              image.dataset.fallbackApplied = 'true';
+              image.src = '/brand-mark.svg';
+              image.className = 'w-full h-full object-contain bg-[#F7F7F5] p-6';
+            }}
             className="w-full h-full object-contain bg-[#F7F7F5] p-2 group-hover:scale-[1.02] transition-transform duration-300"
           />
           <Badge className="absolute top-2.5 left-2.5 bg-green-100 text-green-800 text-[10px] px-2 py-0.5">
