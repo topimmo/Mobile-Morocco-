@@ -50,6 +50,10 @@ Primary public languages: French and Arabic
 
 ينبغي التأكد من الثمن والتوفر والحالة والمواصفات والتوافق وشروط الخدمة مباشرة مع البائع أو المهني، لأن بيانات الإعلانات يقدمها أصحابها وقد تتغير.
 
+## Detailed AI reference
+
+- [Full bilingual AI reference](https://www.mobilemorocco.com/llms-full.txt): expanded descriptions of the platform, public sections, listing/profile URL patterns, editorial accuracy rules, and Arabic guidance.
+
 ## Crawler guidance
 
 The XML sitemap lists public discovery URLs. Authentication, account, dashboard, favorites, comparison, and administration pages are not intended as public search content. See https://www.mobilemorocco.com/robots.txt for crawl directives.
