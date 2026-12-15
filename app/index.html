@@ -37,9 +37,17 @@
             "@type": "Organization",
             "@id": "https://www.mobilemorocco.com/#organization",
             "name": "Mobile Morocco",
+            "alternateName": "موبايل موروكو",
+            "description": "Plateforme marocaine de petites annonces et de mise en relation pour téléphones, ordinateurs, pièces détachées, accessoires, boutiques et services de réparation. منصة مغربية للإعلانات والربط بين المستخدمين والمهنيين في مجال الهواتف والحواسيب والإصلاح.",
             "url": "https://www.mobilemorocco.com/",
             "logo": "https://www.mobilemorocco.com/brand-mark.svg",
             "email": "info@mobilemorocco.com",
+            "contactPoint": {
+              "@type": "ContactPoint",
+              "contactType": "customer support",
+              "email": "info@mobilemorocco.com",
+              "availableLanguage": ["Arabic", "French"]
+            },
             "areaServed": {
               "@type": "Country",
               "name": "Morocco"
@@ -58,7 +66,15 @@
             "@id": "https://www.mobilemorocco.com/#website",
             "url": "https://www.mobilemorocco.com/",
             "name": "Mobile Morocco",
-            "description": "Marketplace and discovery platform for phones, computers, spare parts, stores and repair services in Morocco.",
+            "description": "Moroccan marketplace and discovery platform for phones, computers, spare parts, accessories, stores and repair services. منصة مغربية لاكتشاف إعلانات الهواتف والحواسيب وقطع الغيار وخدمات الإصلاح.",
+            "potentialAction": {
+              "@type": "SearchAction",
+              "target": {
+                "@type": "EntryPoint",
+                "urlTemplate": "https://www.mobilemorocco.com/search?q={search_term_string}"
+              },
+              "query-input": "required name=search_term_string"
+            },
             "inLanguage": ["fr-MA", "ar-MA"],
             "publisher": {
               "@id": "https://www.mobilemorocco.com/#organization"
