@@ -32,7 +32,7 @@ const STATUS_LABELS: Record<string, string> = { working: 'Fonctionnelle', partia
 type PartStatus = 'working' | 'partial' | 'unknown';
 type DonorListing = {
   id: string; title_fr: string; title_ar: string; brand: string | null; model: string | null;
-  description_fr: string | null; created_at: string;
+  description_fr: string | null; created_at: string; price: number | null; price_text: string | null;
   item_parts: { part: string; status: PartStatus }[];
   item_images: { image_url: string; sort_order: number }[];
   store: { name_fr: string; name_ar: string; phone: string | null; whatsapp: string | null } | null;
@@ -55,6 +55,8 @@ export function DonorPhonesPage() {
   const [model, setModel] = useState('');
   const [description, setDescription] = useState('');
   const [donorPhone, setDonorPhone] = useState('');
+  const [priceMode, setPriceMode] = useState<'fixed' | 'on_request'>('on_request');
+  const [donorPrice, setDonorPrice] = useState('');
   const [photos, setPhotos] = useState<File[]>([]);
   const [partStatuses, setPartStatuses] = useState<Record<string, PartStatus>>(
     Object.fromEntries(PARTS.map(([key]) => [key, 'unknown']))
@@ -69,7 +71,7 @@ export function DonorPhonesPage() {
     setLoading(true);
     const { data, error } = await (supabase as any)
       .from('items')
-      .select('id,title_fr,title_ar,brand,model,description_fr,created_at,item_parts(part,status),item_images(image_url,sort_order),store:stores(name_fr,name_ar,phone,whatsapp)')
+      .select('id,title_fr,title_ar,brand,model,description_fr,created_at,price,price_text,item_parts(part,status),item_images(image_url,sort_order),store:stores(name_fr,name_ar,phone,whatsapp)')
       .eq('item_type', 'donor_phone')
       .eq('status', 'approved')
       .order('created_at', { ascending: false })
@@ -108,7 +110,8 @@ export function DonorPhonesPage() {
       toast({ title: 'Un magasin approuvé est nécessaire pour publier un téléphone donneur', description: 'Complétez le profil de votre magasin et attendez sa validation.', variant: 'destructive' });
       return;
     }
-    if (!brand.trim() || !model.trim() || photos.length < 2 || photos.length > 6) {
+    const numericPrice = donorPrice.trim() ? Number(donorPrice) : null;
+    if (!brand.trim() || !model.trim() || photos.length < 2 || photos.length > 6 || (priceMode === 'fixed' && (numericPrice === null || !Number.isFinite(numericPrice) || numericPrice <= 0))) {
       toast({ title: 'Informations incomplètes', description: 'Indiquez la marque, le modèle et ajoutez de 2 à 6 photos.', variant: 'destructive' });
       return;
     }
@@ -136,8 +139,8 @@ export function DonorPhonesPage() {
         title_ar: `هاتف مانح ${safeBrand} ${safeModel}`,
         slug,
         description_fr: description.trim() || null,
-        price: null,
-        price_text: 'Sur demande',
+        price: priceMode === 'fixed' ? numericPrice : null,
+        price_text: priceMode === 'fixed' ? null : 'Sur demande',
         currency: 'MAD',
         brand: safeBrand,
         model: safeModel,
@@ -169,7 +172,7 @@ export function DonorPhonesPage() {
       if (imagesError) throw imagesError;
 
       toast({ title: 'Annonce envoyée', description: 'Votre téléphone donneur sera visible après validation.' });
-      setBrand(''); setModel(''); setDescription(''); setDonorPhone(''); setPhotos([]);
+      setBrand(''); setModel(''); setDescription(''); setDonorPhone(''); setDonorPrice(''); setPriceMode('on_request'); setPhotos([]);
       setPartStatuses(Object.fromEntries(PARTS.map(([key]) => [key, 'unknown'])));
       setTab('browse');
     } catch (error: any) {
@@ -246,7 +249,7 @@ export function DonorPhonesPage() {
                       {(item.item_images || []).slice().sort((a,b) => a.sort_order - b.sort_order).slice(0,4).map((photo,index) => <img key={photo.image_url} src={photo.image_url} alt={item.title_fr} className="h-full w-full object-cover" />)}
                     </div>
                     <div className="p-4 space-y-3">
-                      <div><h3 className="font-semibold">{item.brand} {item.model}</h3><p className="text-xs text-muted-foreground">{item.store?.name_fr || 'Vendeur Mobile Morocco'}</p></div>
+                      <Link to={`/listing/${item.id}`} className="block"><h3 className="font-semibold hover:text-primary">{item.brand} {item.model}</h3></Link><p className="text-xs text-muted-foreground">{item.store?.name_fr || 'Vendeur Mobile Morocco'}</p><p className="text-sm font-semibold text-primary">{item.price == null ? (item.price_text || 'Prix sur demande') : `${item.price.toLocaleString('fr-MA')} MAD`}</p>
                       <div className="flex flex-wrap gap-1.5">{(item.item_parts || []).map(part => <span key={part.part} className="rounded-full bg-emerald-500/10 px-2 py-1 text-xs text-emerald-300">{PART_LABELS[part.part] || part.part} · {STATUS_LABELS[part.status]}</span>)}</div>
                       {item.description_fr && <p className="text-sm text-muted-foreground line-clamp-3">{item.description_fr}</p>}
                       {(item.store?.phone || item.store?.whatsapp) && <div className="flex gap-2 pt-1">{item.store.phone && <a className="text-sm text-primary underline" href={`tel:${item.store.phone}`}>Appeler</a>}{item.store.whatsapp && <a className="text-sm text-primary underline" href={`https://wa.me/${item.store.whatsapp.replace(/\D/g,'')}`} target="_blank" rel="noreferrer">WhatsApp</a>}</div>}
@@ -270,6 +273,7 @@ export function DonorPhonesPage() {
                   <div className="space-y-2 sm:col-span-2"><Label>Description / défauts connus</Label><Textarea value={description} onChange={e => setDescription(e.target.value)} maxLength={500} placeholder="Écran cassé, téléphone ne démarre plus..." /></div>
                   <div className="space-y-2 sm:col-span-2"><Label>Téléphone de contact</Label><Input value={donorPhone} onChange={e => setDonorPhone(e.target.value)} placeholder={store.phone || '+212...'} /></div>
                 </div>
+                <div className="grid gap-3 sm:grid-cols-2 rounded-lg border border-[#E7E2D9] p-4"><div className="space-y-2"><Label>Mode de prix *</Label><select className="h-10 w-full rounded-md border border-[#E7E2D9] bg-background px-3 text-sm" value={priceMode} onChange={e => setPriceMode(e.target.value as 'fixed' | 'on_request')}><option value="fixed">Prix fixe</option><option value="on_request">Prix sur demande</option></select></div>{priceMode === 'fixed' && <div className="space-y-2"><Label>Prix en MAD *</Label><Input type="number" min="1" step="0.01" required value={donorPrice} onChange={e => setDonorPrice(e.target.value)} placeholder="Ex. 450" /></div>}</div>
                 <div className="space-y-3"><Label>État des pièces récupérables *</Label><div className="grid gap-3 sm:grid-cols-2">{PARTS.map(([key, fr, ar]) => <div key={key} className="flex items-center justify-between gap-2 rounded-lg border border-[#E7E2D9] p-3"><span className="text-sm">{fr}</span><select className="h-9 max-w-[180px] rounded-md border border-[#E7E2D9] bg-background px-2 text-xs" value={partStatuses[key]} onChange={e => setPartStatuses(current => ({ ...current, [key]: e.target.value as PartStatus }))}><option value="unknown">Non vérifiée</option><option value="working">Fonctionnelle</option><option value="partial">Partiellement endommagée</option></select></div>)}</div></div>
                 <div className="space-y-2"><Label className="flex items-center gap-2"><Camera className="h-4 w-4" /> Photos (2 à 6) *</Label><Input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e => setPhotos(Array.from(e.target.files || []).slice(0,6))} />{photos.length > 0 && <p className="text-xs text-muted-foreground">{photos.length} photo(s) sélectionnée(s)</p>}</div>
                 <Button type="submit" disabled={saving}>{saving ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Envoi...</> : <><PackagePlus className="h-4 w-4 mr-2" />Envoyer pour validation</>}</Button>
