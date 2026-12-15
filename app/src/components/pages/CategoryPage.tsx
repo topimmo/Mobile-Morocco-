@@ -141,7 +141,7 @@ export function CategoryPage() {
     };
     void loadItems();
     return () => { active = false; };
-  }, [itemType, selectedCityId, selectedNeighborhoodId]);
+  }, [itemType, includeDonorPhones, selectedCityId, selectedNeighborhoodId]);
 
   const normalizeCompatibilityKey = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   const isPhonePartsCategory = itemType === 'spare_part';
@@ -151,12 +151,12 @@ export function CategoryPage() {
     .filter(item => !isPhonePartsCategory || !compatibleModel.trim() || normalizeCompatibilityKey(item.specs?.model || '') === normalizeCompatibilityKey(compatibleModel))
     .filter(item => itemType !== 'gaming' || selectedGamingCategory === 'all' || item.specs?.gamingCategory === selectedGamingCategory)
     .filter(item => selectedConditions.length === 0 || selectedConditions.includes(item.condition))
-    .filter(item => selectedPriceRanges.length === 0 || selectedPriceRanges.some(range => {
+    .filter(item => selectedPriceRanges.length === 0 || (!item.priceText && selectedPriceRanges.some(range => {
       if (range === 'Moins de 3000 MAD') return item.price < 3000;
       if (range === '3000 - 6000 MAD') return item.price >= 3000 && item.price <= 6000;
       if (range === '6000 - 10000 MAD') return item.price > 6000 && item.price <= 10000;
-      return item.price > 10000;
-    }))
+.      return item.price > 10000;
+    })))
     .sort((a, b) => sortBy === 'price-asc' ? a.price - b.price : sortBy === 'price-desc' ? b.price - a.price : sortBy === 'views' ? b.views - a.views : 0);
   const pageCount = Math.max(1, Math.ceil(filteredListings.length / pageSize));
   const paginatedListings = filteredListings.slice((currentPage - 1) * pageSize, currentPage * pageSize);
