@@ -198,19 +198,33 @@ test.describe('Responsive public journeys', () => {
 });
 
 test.describe('Account type registration journey', () => {
-  test('Registration exposes all five account types and only asks shop accounts for a shop name', async ({ page }) => {
-    await page.goto('/register');
-    await expect(page.getByRole('button', { name: /Atelier de Réparation/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Vendeur \/ Fournisseur/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Technicien \/ Artisan/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Annonceur/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Visiteur/ })).toBeVisible();
+  test('Registration exposes all five account types and applies the correct profile fields', async ({ page }) => {
+    const accountTypes = [
+      { label: /Atelier de Réparation/, requiresBusinessName: true },
+      { label: /Vendeur \/ Fournisseur/, requiresBusinessName: true },
+      { label: /Technicien \/ Artisan/, requiresBusinessName: false },
+      { label: /Annonceur/, requiresBusinessName: true },
+      { label: /Visiteur/, requiresBusinessName: false },
+    ];
 
-    await page.getByRole('button', { name: /Vendeur \/ Fournisseur/ }).click();
-    await expect(page.locator('#shopName')).toBeVisible();
+    for (const accountType of accountTypes) {
+      await page.goto('/register');
+      await expect(page.getByRole('button', { name: accountType.label })).toBeVisible();
+      await page.getByRole('button', { name: accountType.label }).click();
 
-    await page.goto('/register');
-    await page.getByRole('button', { name: /Visiteur/ }).click();
-    await expect(page.locator('#shopName')).toHaveCount(0);
+      // The registration flow is deliberately progressive: account credentials
+      // come before profile details, so advance through step two before checking
+      // the role-specific fields on step three.
+      await page.locator('#email').fill('quality-check@example.com');
+      await page.locator('#password').fill('QualityCheck-2026!');
+      await page.locator('#confirmPassword').fill('QualityCheck-2026!');
+      await page.getByRole('button', { name: /Suivant/ }).click();
+
+      if (accountType.requiresBusinessName) {
+        await expect(page.locator('#shopName')).toBeVisible();
+      } else {
+        await expect(page.locator('#shopName')).toHaveCount(0);
+      }
+    }
   });
 });
