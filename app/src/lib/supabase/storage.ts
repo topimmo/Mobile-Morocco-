@@ -79,7 +79,8 @@ async function compressImageForUpload(
  */
 export async function uploadImage(
   file: File,
-  folder: string = 'items'
+  folder: string = 'items',
+  authenticatedUserId?: string
 ): Promise<UploadResult> {
   // Validate file type
   if (!ALLOWED_TYPES.includes(file.type)) {
@@ -90,12 +91,8 @@ export async function uploadImage(
   }
 
   try {
-    const { data: authData, error: authError } = await supabase.auth.getUser();
-    const user = authData?.user;
-
-    if (authError || !user) {
-      return { url: null, error: 'Please log in to upload images.' };
-    }
+    const userId = authenticatedUserId || (await supabase.auth.getSession()).data.session?.user.id;
+    if (!userId) return { url: null, error: 'Please log in to upload images.' };
 
     let uploadFile: File | Blob = file;
     
@@ -126,7 +123,7 @@ export async function uploadImage(
     const contentType = uploadFile.type || file.type;
     const fileExt = contentType === 'image/png' ? 'png' : contentType === 'image/webp' ? 'webp' : 'jpg';
     const safeFolder = folder.replace(/[^a-zA-Z0-9_-]/g, '-').replace(/^-+|-+$/g, '') || 'items';
-    const fileName = `${user.id}/${safeFolder}/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+    const fileName = `${userId}/${safeFolder}/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
 
     const { data, error } = await supabase.storage
       .from(BUCKET_NAME)
@@ -190,24 +187,22 @@ export async function uploadImage(
 export async function uploadImages(
   files: File[],
   folder: string = 'items',
-  maxImages: number = 6
+  maxImages: number = 6,
+  authenticatedUserId?: string
 ): Promise<{ urls: string[]; errors: string[] }> {
   const limitedFiles = files.slice(0, maxImages);
-  
-  // Upload sequentially to avoid overwhelming the storage service
   const urls: string[] = [];
   const errors: string[] = [];
-  
-  for (const file of limitedFiles) {
-    const result = await uploadImage(file, folder);
-    if (result.url) {
-      urls.push(result.url);
-    }
-    if (result.error) {
-      errors.push(result.error);
+
+  // Three concurrent uploads keep mobile submission responsive without flooding Storage.
+  for (let offset = 0; offset < limitedFiles.length; offset += 3) {
+    const batch = limitedFiles.slice(offset, offset + 3);
+    const results = await Promise.all(batch.map(file => uploadImage(file, folder, authenticatedUserId)));
+    for (const result of results) {
+      if (result.url) urls.push(result.url);
+      if (result.error) errors.push(result.error);
     }
   }
-
   return { urls, errors };
 }
 
