@@ -56,9 +56,32 @@ Disallow: /compare
 Disallow: /favorites
 Disallow: /search
 
-# Anthropic search indexing.
+# Anthropic search indexing and user-initiated retrieval.
 User-agent: Claude-SearchBot
 Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /profile
+Disallow: /login
+Disallow: /register
+Disallow: /auth/
+Disallow: /forgot-password
+Disallow: /compare
+Disallow: /favorites
+Disallow: /search
+
+User-agent: Claude-User
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /profile
+Disallow: /login
+Disallow: /register
+Disallow: /auth/
+Disallow: /forgot-password
+Disallow: /compare
+Disallow: /favorites
+Disallow: /search
 Disallow: /admin
 Disallow: /dashboard
 Disallow: /profile
@@ -83,6 +106,11 @@ Disallow: /forgot-password
 Disallow: /compare
 Disallow: /favorites
 Disallow: /search
+
+# Keep search and user-retrieval crawlers separate from model-training crawlers.
+# Google-Extended controls Gemini model training; Googlebot remains allowed for Search and AI Overviews.
+User-agent: Google-Extended
+Disallow: /
 
 # Keep the existing opt-out from model-training crawlers.
 # This does not block the separate search crawlers listed above.
