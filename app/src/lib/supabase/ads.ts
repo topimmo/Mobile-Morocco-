@@ -44,8 +44,8 @@ export async function getActiveBanner(page: PageKey, slot: SlotType) {
   const { data: booking, error } = await supabase
     .from('ad_bookings')
     .select(`
-      *,
-      campaign:ad_campaigns(*)
+      id,campaign_id,page,slot,start_date,end_date,status,
+      campaign:ad_campaigns(id,title,slot,target_url,banner_desktop_url,banner_mobile_url,status,payment_status,start_date,end_date)
     `)
     .eq('page', page)
     .eq('slot', slot)
@@ -75,7 +75,7 @@ export async function getActiveBanner(page: PageKey, slot: SlotType) {
 export async function getAdsenseUnit(page: PageKey, slot: SlotType) {
   const { data, error } = await supabase
     .from('adsense_units')
-    .select('*')
+    .select('unit_id,page,slot,is_active')
     .eq('page', page)
     .eq('slot', slot)
     .eq('is_active', true)
