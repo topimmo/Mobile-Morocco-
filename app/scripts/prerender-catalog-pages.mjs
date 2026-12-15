@@ -12,7 +12,7 @@ if (!base || !key) {
 }
 const headers = { apikey: key, Authorization: 'Bearer ' + key };
 const esc = (v) => String(v ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
-const clean = (v, fallback) => String(v || fallback || '').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,280);
+const clean = (v, fallback) => String(v || fallback || '').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,280);\nconst pageLanguage = (primary, secondary) => primary ? 'fr' : secondary ? 'ar' : 'fr';
 const imageUrl = (v) => v && /^https?:\/\//i.test(v) ? v : site + '/brand-mark.svg';
 
 async function rows(table, fields) {
@@ -57,41 +57,39 @@ const items = await rows('items', 'id,item_type,title_fr,title_ar,description_fr
 let itemCount = 0;
 for (const item of items) {
   if (!item.id || !/^[0-9a-f-]{36}$/i.test(item.id)) continue;
-  const title = clean(item.title_fr || item.title_ar, 'Annonce Mobile Morocco');
-  const description = clean(item.description_fr || item.description_ar, title + ' — annonce publiée sur Mobile Morocco au Maroc.');
+  const language = pageLanguage(item.title_fr || item.description_fr, item.title_ar || item.description_ar);\n  const title = clean(item.title_fr || item.title_ar, language === 'ar' ? 'إعلان على موبايل موروكو' : 'Annonce Mobile Morocco');\n  const description = clean(item.description_fr || item.description_ar, language === 'ar' ? title + ' — إعلان منشور على موبايل موروكو بالمغرب.' : title + ' — annonce publiée sur Mobile Morocco au Maroc.');
   const imgs = Array.isArray(item.images) ? item.images.slice().sort((a,b)=>(a.sort_order||0)-(b.sort_order||0)) : [];
   const image = imageUrl(imgs[0] && imgs[0].image_url);
   const path = '/listing/' + item.id;
   const price = Number(item.price);
   const hasPrice = item.price !== null && item.price !== undefined && Number.isFinite(price) && price >= 0;
   const schema = {
-    '@context':'https://schema.org', '@type':'Product', name:title, description:description,
+    '@context':'https://schema.org', '@type':'Product', name:title, description:description, inLanguage:language === 'ar' ? 'ar-MA' : 'fr-MA',
     image:imgs.length ? imgs.map(x=>imageUrl(x.image_url)) : [image], sku:item.id, url:site+path,
     category:item.item_type || undefined,
     brand:item.brand ? {'@type':'Brand',name:item.brand} : undefined,
     model:item.model || undefined,
     offers:hasPrice ? {'@type':'Offer',price:String(price),priceCurrency:item.currency||'MAD',itemCondition:item.condition==='new'?'https://schema.org/NewCondition':item.condition==='refurbished'?'https://schema.org/RefurbishedCondition':'https://schema.org/UsedCondition',url:site+path} : undefined
   };
-  const priceHtml = hasPrice ? '<p><strong>Prix :</strong> ' + esc(price.toLocaleString('fr-MA')) + ' ' + esc(item.currency || 'MAD') + '</p>' : '';
-  const details = [item.brand && 'Marque : '+item.brand,item.model && 'Modèle : '+item.model,item.condition && 'État : '+item.condition].filter(Boolean);
-  const content = '<main lang="fr" dir="ltr"><nav aria-label="Fil d’Ariane"><a href="/">Accueil</a> / <a href="/' + (item.item_type==='computer'?'computers':item.item_type==='phone'?'phones':'spare-parts') + '">Annonces</a> / <span>' + esc(title) + '</span></nav><h1>' + esc(title) + '</h1><p>' + esc(description) + '</p><img src="' + esc(image) + '" alt="' + esc(title) + '" width="640" loading="eager" />' + priceHtml + '<ul>' + details.map(x=>'<li>'+esc(x)+'</li>').join('') + '</ul><p><a href="/contact">Contacter Mobile Morocco</a></p></main>';
+  const priceHtml = hasPrice ? '<p><strong>' + (language === 'ar' ? 'الثمن:' : 'Prix :') + '</strong> ' + esc(price.toLocaleString(language === 'ar' ? 'ar-MA' : 'fr-MA')) + ' ' + esc(item.currency || 'MAD') + '</p>' : '';
+  const details = [item.brand && (language === 'ar' ? 'العلامة التجارية: ' : 'Marque : ')+item.brand,item.model && (language === 'ar' ? 'الموديل: ' : 'Modèle : ')+item.model,item.condition && (language === 'ar' ? 'الحالة: ' : 'État : ')+item.condition].filter(Boolean);
+  const content = '<main lang="' + (language === 'ar' ? 'ar' : 'fr') + '" dir="' + (language === 'ar' ? 'rtl' : 'ltr') + '"><nav aria-label="' + (language === 'ar' ? 'مسار التنقل' : 'Fil d’Ariane') + '"><a href="/">' + (language === 'ar' ? 'الرئيسية' : 'Accueil') + '</a> / <a href="/' + (item.item_type==='computer'?'computers':item.item_type==='phone'?'phones':'spare-parts') + '">' + (language === 'ar' ? 'الإعلانات' : 'Annonces') + '</a> / <span>' + esc(title) + '</span></nav><h1>' + esc(title) + '</h1><p>' + esc(description) + '</p><img src="' + esc(image) + '" alt="' + esc(title) + '" width="640" loading="eager" />' + priceHtml + '<ul>' + details.map(x=>'<li>'+esc(x)+'</li>').join('') + '</ul><p><a href="/contact">' + (language === 'ar' ? 'تواصل معنا' : 'Contacter Mobile Morocco') + '</a></p></main>';
   await writePage(path,title,description,image,content,schema,'product');
   itemCount++;
 }
 
-const stores = await rows('stores','id,slug,name_fr,name_ar,description_fr,description_ar,address_fr,created_at,city:cities(name_fr),images:store_images(image_url,sort_order)');
+const stores = await rows('stores','id,slug,name_fr,name_ar,description_fr,description_ar,address_fr,created_at,city:cities(name_fr,name_ar),images:store_images(image_url,sort_order)');
 let storeCount = 0;
 for (const store of stores) {
   const identifier = typeof store.slug==='string' && /^[a-z0-9\u0600-\u06ff-]{1,120}$/i.test(store.slug) ? store.slug : store.id;
   if (!identifier || !/^[a-z0-9\u0600-\u06ff-]{1,120}$/i.test(identifier)) continue;
-  const title = clean(store.name_fr || store.name_ar,'Boutique Mobile Morocco');
-  const description = clean(store.description_fr || store.description_ar,title+' — boutique référencée sur Mobile Morocco au Maroc.');
+  const language = pageLanguage(store.name_fr || store.description_fr, store.name_ar || store.description_ar);\n  const title = clean(store.name_fr || store.name_ar,language === 'ar' ? 'متجر على موبايل موروكو' : 'Boutique Mobile Morocco');\n  const description = clean(store.description_fr || store.description_ar,language === 'ar' ? title+' — متجر مسجل على موبايل موروكو بالمغرب.' : title+' — boutique référencée sur Mobile Morocco au Maroc.');
   const imgs = Array.isArray(store.images) ? store.images.slice().sort((a,b)=>(a.sort_order||0)-(b.sort_order||0)) : [];
   const image = imageUrl(imgs[0] && imgs[0].image_url);
   const path = '/seller/' + encodeURIComponent(identifier);
-  const schema = {'@context':'https://schema.org','@type':'WebPage',name:title,description:description,url:site+path,primaryImageOfPage:{'@type':'ImageObject',url:image},mainEntity:{'@type':'Organization',name:title,description:description,url:site+path},isPartOf:{'@type':'WebSite',name:'Mobile Morocco',url:site+'/'}};
-  const city = store.city && store.city.name_fr ? '<p>'+esc(store.city.name_fr)+'</p>' : '';
-  const content = '<main lang="fr" dir="ltr"><nav aria-label="Fil d’Ariane"><a href="/">Accueil</a> / <a href="/stores">Boutiques</a> / <span>'+esc(title)+'</span></nav><h1>'+esc(title)+'</h1><p>'+esc(description)+'</p><img src="'+esc(image)+'" alt="'+esc(title)+'" width="640" loading="eager" />'+city+'<p><a href="/contact">Contacter Mobile Morocco</a></p></main>';
+  const schema = {'@context':'https://schema.org','@type':'WebPage',name:title,description:description,url:site+path,inLanguage:language === 'ar' ? 'ar-MA' : 'fr-MA',primaryImageOfPage:{'@type':'ImageObject',url:image},mainEntity:{'@type':'Organization',name:title,description:description,url:site+path},isPartOf:{'@type':'WebSite',name:'Mobile Morocco',url:site+'/'}};
+  const cityName = language === 'ar' ? store.city?.name_ar || store.city?.name_fr : store.city?.name_fr || store.city?.name_ar;\n  const city = cityName ? '<p>'+esc(cityName)+'</p>' : '';
+  const content = '<main lang="'+(language === 'ar' ? 'ar' : 'fr')+'" dir="'+(language === 'ar' ? 'rtl' : 'ltr')+'"><nav aria-label="'+(language === 'ar' ? 'مسار التنقل' : 'Fil d’Ariane')+'"><a href="/">'+(language === 'ar' ? 'الرئيسية' : 'Accueil')+'</a> / <a href="/stores">'+(language === 'ar' ? 'المتاجر' : 'Boutiques')+'</a> / <span>'+esc(title)+'</span></nav><h1>'+esc(title)+'</h1><p>'+esc(description)+'</p><img src="'+esc(image)+'" alt="'+esc(title)+'" width="640" loading="eager" />'+city+'<p><a href="/contact">'+(language === 'ar' ? 'تواصل معنا' : 'Contacter Mobile Morocco')+'</a></p></main>';
   await writePage(path,title,description,image,content,schema,'website');
   storeCount++;
 }
