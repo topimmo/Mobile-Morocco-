@@ -113,7 +113,7 @@ export function RegisterModal({ open, onOpenChange, language }: RegisterModalPro
   };
 
   const handleSubmit = async () => {
-    if (!userType || !formData.email.trim() || !formData.displayName.trim() || !formData.city || !formData.phone.trim() || ((userType === 'repair_shop' || userType === 'seller') && !formData.shopName.trim())) {
+    if (!userType || !formData.email.trim() || !formData.displayName.trim() || !formData.city || !formData.phone.trim() || ((userType === 'repair_shop' || userType === 'seller' || userType === 'advertiser') && !formData.shopName.trim())) {
       toast({ title: language === 'ar' ? 'تحقق من المعلومات المطلوبة' : 'Vérifiez les informations obligatoires', variant: 'destructive' });
       return;
     }
@@ -195,7 +195,6 @@ export function RegisterModal({ open, onOpenChange, language }: RegisterModalPro
                 {language === 'ar'
                   ? 'سنرسل رمز تحقق من 6 أرقام إلى بريدك الإلكتروني. لا تحتاج إلى كلمة مرور.'
                   : 'Nous enverrons un code à 6 chiffres à votre adresse e-mail. Aucun mot de passe nécessaire.'}
-              </div>
               </div>
 
               <div className="flex gap-3 pt-4">
