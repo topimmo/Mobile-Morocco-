@@ -24,6 +24,7 @@ import { cn } from '@/lib/utils';
 import { Loader as Loader2, X, Upload, Info } from 'lucide-react';
 import { trackListingCreated } from '@/services/analyticsService';
 import { uploadImages, deleteImage } from '@/lib/supabase/storage';
+import { BrandModelSelector } from '@/components/shared/BrandModelSelector';
 
 interface CreateListingFormProps {
   onSuccess?: (listingId: string) => void;
@@ -481,22 +482,29 @@ export function CreateListingForm({ onSuccess, onCancel }: CreateListingFormProp
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-2">
-                <Label className={isRTL ? 'text-right block' : ''}>{labels.brand}</Label>
-                <Input
-                  value={brand}
-                  onChange={(e) => setBrand(e.target.value)}
-                  placeholder="Apple, Samsung, Xiaomi..."
-                />
-              </div>
-              <div className="space-y-2">
-                <Label className={isRTL ? 'text-right block' : ''}>{labels.model}</Label>
-                <Input
-                  value={model}
-                  onChange={(e) => setModel(e.target.value)}
-                  placeholder="iPhone 14, Galaxy S23..."
-                />
-              </div>
+              {categoryType === 'phone' ? (
+                <div className="md:col-span-2">
+                  <BrandModelSelector
+                    language={language}
+                    deviceType="phone"
+                    brand={brand}
+                    model={model}
+                    onBrandChange={setBrand}
+                    onModelChange={setModel}
+                  />
+                </div>
+              ) : (
+                <>
+                  <div className="space-y-2">
+                    <Label className={isRTL ? 'text-right block' : ''}>{labels.brand}</Label>
+                    <Input value={brand} onChange={(e) => setBrand(e.target.value)} placeholder="Apple, Samsung, Xiaomi..." />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className={isRTL ? 'text-right block' : ''}>{labels.model}</Label>
+                    <Input value={model} onChange={(e) => setModel(e.target.value)} placeholder="iPhone 14, Galaxy S23..." />
+                  </div>
+                </>
+              )}
             </div>
 
             {/* Phone-specific fields */}
