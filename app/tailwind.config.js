@@ -12,16 +12,15 @@ module.exports = {
     container: {
       center: true,
       padding: "2rem",
-      screens: {
-        "2xl": "1400px",
-      },
+      screens: { "2xl": "1400px" },
     },
     extend: {
       fontFamily: {
-        grotesk: ['Space Grotesk', 'sans-serif'],
-        'mono-jet': ['JetBrains Mono', 'monospace'],
-        outfit: ['Outfit', 'sans-serif'],
+        sans: ['Tajawal', 'sans-serif'],
         tajawal: ['Tajawal', 'sans-serif'],
+        grotesk: ['Space Grotesk', 'Tajawal', 'sans-serif'],
+        outfit: ['Tajawal', 'sans-serif'],
+        'mono-jet': ['JetBrains Mono', 'monospace'],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -87,4 +86,4 @@ module.exports = {
     },
   },
   plugins: [require("tailwindcss-animate")],
-}
+};
