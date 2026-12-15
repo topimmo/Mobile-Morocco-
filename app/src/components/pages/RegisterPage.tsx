@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { User, Store, Wrench, Settings, Eye, EyeOff, Mail, Lock, Phone, MapPin, Building, ChevronRight, ChevronLeft, TriangleAlert as AlertTriangle, Check, Loader as Loader2 } from 'lucide-react';
+import { User, Store, Wrench, Settings, Eye, Mail, Phone, MapPin, Building, ChevronRight, ChevronLeft, TriangleAlert as AlertTriangle, Check, Loader as Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -38,12 +38,9 @@ export function RegisterPage() {
   const [step, setStep] = useState(1);
   const [userType, setUserType] = useState<UserType | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formData, setFormData] = useState({
     email: '',
-    password: '',
-    confirmPassword: '',
     displayName: '',
     shopName: '',
     city: '',
@@ -71,18 +68,13 @@ export function RegisterPage() {
 
   const validateAccountStep = (): boolean => {
     const nextErrors: Record<string, string> = {};
-    if (!formData.email.trim()) nextErrors.email = "L'adresse email est requise";
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) nextErrors.email = "Format d'email invalide";
-    if (!formData.password) nextErrors.password = 'Le mot de passe est requis';
-    else if (formData.password.length < 8) nextErrors.password = '8 caractères minimum';
-    if (!formData.confirmPassword) nextErrors.confirmPassword = 'Confirmez votre mot de passe';
-    else if (formData.password !== formData.confirmPassword) nextErrors.confirmPassword = 'Les mots de passe ne correspondent pas';
+    const email = formData.email.trim();
+    if (!email) nextErrors.email = "L'adresse email est requise";
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) nextErrors.email = "Format d'email invalide";
     setErrors(prev => {
       const next = { ...prev };
-      (['email', 'password', 'confirmPassword'] as const).forEach(field => {
-        if (nextErrors[field]) next[field] = nextErrors[field];
-        else delete next[field];
-      });
+      if (nextErrors.email) next.email = nextErrors.email;
+      else delete next.email;
       return next;
     });
     return Object.keys(nextErrors).length === 0;
@@ -96,16 +88,6 @@ export function RegisterPage() {
       newErrors.email = 'L\'email est requis';
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
       newErrors.email = 'Format d\'email invalide';
-    }
-
-    if (!formData.password) {
-      newErrors.password = 'Le mot de passe est requis';
-    } else if (formData.password.length < 8) {
-      newErrors.password = 'Le mot de passe doit contenir au moins 8 caractères';
-    }
-
-    if (formData.password !== formData.confirmPassword) {
-      newErrors.confirmPassword = 'Les mots de passe ne correspondent pas';
     }
 
     // Step 3 validation: Professional Information
@@ -143,8 +125,6 @@ export function RegisterPage() {
       // Errors state is set asynchronously, so recompute the list for the toast
       const missing: string[] = [];
       if (!formData.email) missing.push('email');
-      if (!formData.password || formData.password.length < 8) missing.push('mot de passe (8 caractères min.)');
-      if (formData.password !== formData.confirmPassword) missing.push('confirmation du mot de passe');
       if (!formData.displayName) missing.push('nom complet');
       if ((userType === 'repair_shop' || userType === 'seller' || userType === 'advertiser') && !formData.shopName) missing.push("nom de l'entreprise");
       if (!formData.city) missing.push('ville');
@@ -169,9 +149,8 @@ export function RegisterPage() {
     setIsLoading(true);
 
     try {
-      const { session } = await registerAccount({
+      await registerAccount({
         email: formData.email.trim(),
-        password: formData.password,
         userType,
         fullName: formData.displayName,
         phone: formData.phone,
@@ -181,32 +160,14 @@ export function RegisterPage() {
         description: formData.description,
       });
 
-      // Show success message
       toast({
-        title: 'Compte créé avec succès!',
-        description: session
-          ? 'Votre compte est prêt. Redirection...'
-          : 'Vérifiez votre boîte mail pour confirmer votre adresse avant de vous connecter.',
+        title: 'Code de vérification envoyé',
+        description: `Un code à 6 chiffres a été envoyé à ${formData.email.trim().toLowerCase()}.`,
       });
-
-      // Supabase may require email confirmation. Do not send an unverified,
-      // unauthenticated user into a protected dashboard.
-      if (!session) {
-        navigate('/login', { replace: true, state: { registeredEmail: formData.email } });
-        return;
-      }
-
-      // Route by the selected account type. Only existing dashboard routes are used.
-      switch (userType) {
-        case 'repair_shop':
-        case 'seller':
-        case 'technician':
-        case 'advertiser':
-        case 'visitor':
-        default:
-          navigate('/dashboard', { replace: true });
-          break;
-      }
+      navigate('/login', {
+        replace: true,
+        state: { registeredEmail: formData.email.trim().toLowerCase(), otpSent: true },
+      });
 
     } catch (error: unknown) {
       if (import.meta.env.DEV) console.error('❌ Registration failed:', error);
@@ -272,7 +233,7 @@ export function RegisterPage() {
           </div>
 
           <div className="mb-7 grid grid-cols-3 gap-1 text-center text-[11px] font-semibold sm:text-sm">
-            {['Type de compte', 'Identifiants', 'Vos coordonnées'].map((label, index) => (
+            {['Type de compte', 'Adresse e-mail', 'Vos coordonnées'].map((label, index) => (
               <span key={label} className={step === index + 1 ? 'text-[#C6532A]' : step > index + 1 ? 'text-[#315D4B]' : 'text-[#8491A0]'}>{label}</span>
             ))}
           </div>
@@ -329,7 +290,7 @@ export function RegisterPage() {
                   <Button variant="ghost" size="icon" onClick={() => setStep(1)}>
                     <ChevronLeft className="h-5 w-5" />
                   </Button>
-                  <div><h2 className="text-xl font-bold text-[#172B3A]">Vos identifiants</h2><p className="mt-1 text-sm text-[#657487]">Ces informations vous permettront de vous connecter.</p></div>
+                  <div><h2 className="text-xl font-bold text-[#172B3A]">Votre adresse e-mail</h2><p className="mt-1 text-sm text-[#657487]">Elle servira à recevoir votre code de connexion sécurisé.</p></div>
                 </div>
                 
                 <div className="space-y-4">
@@ -353,44 +314,8 @@ export function RegisterPage() {
                     )}
                   </div>
 
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div className="space-y-2">
-                      <Label htmlFor="password">Mot de passe <span className="font-normal text-[#7B8998]">(8 caractères minimum)</span></Label>
-                      <div className="relative">
-                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input
-                          id="password"
-                          autoComplete="new-password"
-                          required
-                          type={showPassword ? 'text' : 'password'}
-                          value={formData.password}
-                          onChange={(e) => handleInputChange('password', e.target.value)}
-                          className={`h-12 pl-10 pr-10 bg-white border-[#DCE5EF] text-[#172B3A] placeholder:text-[#91A0AF] focus-visible:ring-[#D65B2A] ${errors.password ? 'border-red-500' : ''}`}
-                        />
-                      <button type="button" aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'} onClick={() => setShowPassword(value => !value)} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-[#718096] hover:text-[#172B3A]">{showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>
-                      </div>
-                      {errors.password && (
-                        <p className="text-sm text-red-500">{errors.password}</p>
-                      )}
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="confirmPassword">Confirmer le mot de passe</Label>
-                      <div className="relative">
-                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input
-                          id="confirmPassword"
-                          autoComplete="new-password"
-                          required
-                          type="password"
-                          value={formData.confirmPassword}
-                          onChange={(e) => handleInputChange('confirmPassword', e.target.value)}
-                          className={`h-12 pl-10 bg-white border-[#DCE5EF] text-[#172B3A] placeholder:text-[#91A0AF] focus-visible:ring-[#D65B2A] ${errors.confirmPassword ? 'border-red-500' : ''}`}
-                        />
-                      </div>
-                      {errors.confirmPassword && (
-                        <p className="text-sm text-red-500">{errors.confirmPassword}</p>
-                      )}
-                    </div>
+                  <div className="rounded-xl border border-[#CDE7D8] bg-[#F0FAF4] p-4 text-sm leading-6 text-[#245B3D]">
+                    Après vos coordonnées, un code de vérification à 6 chiffres sera envoyé à cette adresse. Aucun mot de passe ne sera demandé.
                   </div>
                 </div>
 

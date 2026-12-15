@@ -1,10 +1,10 @@
 import { supabase } from '@/lib/supabase/client';
-import { getSiteUrl } from '@/config/env';
 import type { UserType } from '@/types/user';
 
 export interface RegistrationDetails {
   email: string;
-  password: string;
+  /** Deprecated compatibility field: ignored by the passwordless OTP flow. */
+  password?: string;
   userType: UserType;
   fullName?: string;
   phone?: string;
@@ -21,18 +21,18 @@ export function roleForAccountType(userType: UserType): 'user' | 'agent' | 'merc
 }
 
 /**
- * The only supported signup path. The database handle_new_user trigger creates
- * the profile atomically from this metadata; clients must never insert profiles.
+ * Send a signup OTP. The existing database trigger creates the profile using
+ * the account type and professional information supplied as Auth metadata.
+ * The client never inserts or updates privileged profile fields directly.
  */
 export async function registerAccount(details: RegistrationDetails) {
   const email = details.email.trim().toLowerCase();
   if (!email) throw new Error('Adresse email obligatoire.');
-  if (details.password.length < 8) throw new Error('Le mot de passe doit contenir au moins 8 caractères.');
 
-  const { data, error } = await supabase.auth.signUp({
+  const { data, error } = await supabase.auth.signInWithOtp({
     email,
-    password: details.password,
     options: {
+      shouldCreateUser: true,
       data: {
         user_type: details.userType,
         role: roleForAccountType(details.userType),
@@ -43,11 +43,9 @@ export async function registerAccount(details: RegistrationDetails) {
         whatsapp: details.whatsapp?.trim() || null,
         description: details.description?.trim() || null,
       },
-      emailRedirectTo: `${getSiteUrl()}/login`,
     },
   });
 
   if (error) throw error;
-  if (!data.user) throw new Error('La création du compte a échoué.');
   return data;
 }

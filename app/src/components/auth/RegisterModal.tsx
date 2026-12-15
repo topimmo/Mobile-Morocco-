@@ -1,6 +1,7 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { User, Store, Wrench, Settings, Eye, Mail, Lock, Phone, MapPin, Building, ChevronRight, TriangleAlert as AlertTriangle } from 'lucide-react';
+import { User, Store, Wrench, Settings, Eye, Mail, Phone, MapPin, Building, ChevronRight, TriangleAlert as AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -9,7 +10,6 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
@@ -46,8 +46,6 @@ const translations = {
     accountDetails: 'Informations du compte',
     businessDetails: 'Informations professionnelles',
     email: 'Adresse email',
-    password: 'Mot de passe',
-    confirmPassword: 'Confirmer le mot de passe',
     displayName: 'Nom complet',
     shopName: 'Nom de l\'entreprise / Atelier',
     city: 'Ville',
@@ -71,8 +69,6 @@ const translations = {
     accountDetails: 'معلومات الحساب',
     businessDetails: 'المعلومات المهنية',
     email: 'البريد الإلكتروني',
-    password: 'كلمة المرور',
-    confirmPassword: 'تأكيد كلمة المرور',
     displayName: 'الاسم الكامل',
     shopName: 'اسم الشركة / الورشة',
     city: 'المدينة',
@@ -93,13 +89,12 @@ const translations = {
 
 export function RegisterModal({ open, onOpenChange, language }: RegisterModalProps) {
   const t = translations[language];
+  const navigate = useNavigate();
   const [step, setStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [userType, setUserType] = useState<UserType | null>(null);
   const [formData, setFormData] = useState({
     email: '',
-    password: '',
-    confirmPassword: '',
     displayName: '',
     shopName: '',
     city: '',
@@ -118,16 +113,17 @@ export function RegisterModal({ open, onOpenChange, language }: RegisterModalPro
   };
 
   const handleSubmit = async () => {
-    if (!userType || !formData.email.trim() || formData.password.length < 8 || formData.password !== formData.confirmPassword || !formData.displayName.trim() || !formData.city || !formData.phone.trim() || ((userType === 'repair_shop' || userType === 'seller') && !formData.shopName.trim())) {
+    if (!userType || !formData.email.trim() || !formData.displayName.trim() || !formData.city || !formData.phone.trim() || ((userType === 'repair_shop' || userType === 'seller') && !formData.shopName.trim())) {
       toast({ title: language === 'ar' ? 'تحقق من المعلومات المطلوبة' : 'Vérifiez les informations obligatoires', variant: 'destructive' });
       return;
     }
     setIsSubmitting(true);
     try {
-      const { session } = await registerAccount({ email: formData.email, password: formData.password, userType, fullName: formData.displayName, shopName: formData.shopName, city: formData.city, phone: formData.phone, whatsapp: formData.whatsapp, description: formData.description });
-      toast({ title: language === 'ar' ? 'تم إنشاء الحساب' : 'Compte créé', description: session ? (language === 'ar' ? 'يمكنك الآن استعمال حسابك.' : 'Votre compte est prêt.') : (language === 'ar' ? 'تحقق من بريدك الإلكتروني لتأكيد الحساب قبل تسجيل الدخول.' : 'Vérifiez votre email pour confirmer le compte avant de vous connecter.') });
+      await registerAccount({ email: formData.email, userType, fullName: formData.displayName, shopName: formData.shopName, city: formData.city, phone: formData.phone, whatsapp: formData.whatsapp, description: formData.description });
+      toast({ title: language === 'ar' ? 'تم إرسال رمز التحقق' : 'Code de vérification envoyé', description: language === 'ar' ? 'أدخل الرمز المكون من 6 أرقام الذي أرسلناه إلى بريدك الإلكتروني.' : 'Saisissez le code à 6 chiffres envoyé à votre adresse e-mail.' });
       onOpenChange(false);
       setStep(1);
+      navigate('/login', { replace: true, state: { registeredEmail: formData.email.trim().toLowerCase(), otpSent: true } });
     } catch (error) {
       toast({ title: language === 'ar' ? 'تعذر إنشاء الحساب' : 'Inscription impossible', description: error instanceof Error ? error.message : 'Une erreur est survenue.', variant: 'destructive' });
     } finally {
@@ -135,7 +131,7 @@ export function RegisterModal({ open, onOpenChange, language }: RegisterModalPro
     }
   };
 
-  const showShopName = userType === 'repair_shop' || userType === 'seller';
+  const showShopName = userType === 'repair_shop' || userType === 'seller' || userType === 'advertiser';
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -195,32 +191,11 @@ export function RegisterModal({ open, onOpenChange, language }: RegisterModalPro
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="password">{t.password}</Label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="password"
-                    type="password"
-                    value={formData.password}
-                    onChange={(e) => handleInputChange('password', e.target.value)}
-                    className="pl-10 bg-white/5 border-white/10"
-                  />
-                </div>
+              <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm text-muted-foreground">
+                {language === 'ar'
+                  ? 'سنرسل رمز تحقق من 6 أرقام إلى بريدك الإلكتروني. لا تحتاج إلى كلمة مرور.'
+                  : 'Nous enverrons un code à 6 chiffres à votre adresse e-mail. Aucun mot de passe nécessaire.'}
               </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="confirmPassword">{t.confirmPassword}</Label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="confirmPassword"
-                    type="password"
-                    value={formData.confirmPassword}
-                    onChange={(e) => handleInputChange('confirmPassword', e.target.value)}
-                    className="pl-10 bg-white/5 border-white/10"
-                  />
-                </div>
               </div>
 
               <div className="flex gap-3 pt-4">
