@@ -1,57 +1,54 @@
 # Mobile Morocco
 
-> Mobile Morocco is a Morocco-focused marketplace and discovery platform for mobile phones, computers, technology accessories, spare parts, stores, and repair services.
+> Mobile Morocco is a Morocco-focused marketplace and discovery platform for mobile phones, computers, spare parts, accessories, repair services, repair shops, and technology sellers.
 
-## What the platform does
+## About
 
-Mobile Morocco helps people in Morocco discover public listings published by sellers, find participating phone and computer shops, locate repair providers, and explore spare-parts offers including donor-phone parts where available.
+Mobile Morocco helps visitors discover public listings and professional profiles published on the platform. The platform facilitates contact between visitors, sellers, stores, technicians, and repair businesses. Mobile Morocco is an intermediary listing platform; it does not itself sell listed products, collect purchase payments, ship goods, or perform repairs.
 
-The platform connects visitors with the relevant listing publisher or service provider. It is not the seller of third-party listings and does not itself guarantee product condition, stock, prices, delivery, payment, or warranties.
+Official website: https://www.mobilemorocco.com/
+Official contact: info@mobilemorocco.com
+Primary market: Morocco
+Primary public languages: French and Arabic
 
-## Main public pages
+## Main public sections
 
-- Homepage: https://www.mobilemorocco.com/
-- About: https://www.mobilemorocco.com/about
-- Contact: https://www.mobilemorocco.com/contact
-- Frequently asked questions: https://www.mobilemorocco.com/faq
-- HTML site map: https://www.mobilemorocco.com/sitemap
-- XML sitemap: https://www.mobilemorocco.com/sitemap.xml
-- Terms of use: https://www.mobilemorocco.com/terms
-- Privacy policy: https://www.mobilemorocco.com/privacy
+- [Home](https://www.mobilemorocco.com/): Overview of the marketplace and public categories.
+- [Smartphones](https://www.mobilemorocco.com/phones): Public phone and smartphone listings.
+- [Computers](https://www.mobilemorocco.com/computers): Public computer listings.
+- [Phone spare parts](https://www.mobilemorocco.com/phone-parts): Parts and components for mobile phones.
+- [Spare parts and donor phones](https://www.mobilemorocco.com/spare-parts): Spare-part and donor-phone listings.
+- [Donor phone parts bank](https://www.mobilemorocco.com/spare-parts/banque): Donor phone listings and reusable parts.
+- [Computer parts](https://www.mobilemorocco.com/computer-parts): Computer components and parts.
+- [Accessories and equipment](https://www.mobilemorocco.com/equipment): Public accessory and equipment listings.
+- [Gaming](https://www.mobilemorocco.com/gaming): Gaming devices and related equipment.
+- [Phone repair services](https://www.mobilemorocco.com/repair/phones): Phone repair service directory.
+- [Computer repair services](https://www.mobilemorocco.com/repair/computers): Computer repair and technical assistance.
+- [Repair shops](https://www.mobilemorocco.com/repair-shops): Public repair-shop directory.
+- [Services](https://www.mobilemorocco.com/services): Public repair-service directory.
+- [Stores](https://www.mobilemorocco.com/stores): Public store and seller directory.
+- [About](https://www.mobilemorocco.com/about): Platform information.
+- [FAQ](https://www.mobilemorocco.com/faq): Common questions.
+- [Contact](https://www.mobilemorocco.com/contact): Official contact information.
+- [HTML site map](https://www.mobilemorocco.com/sitemap): Human-readable site navigation.
+- [XML sitemap](https://www.mobilemorocco.com/sitemap.xml): Public canonical URLs and approved listing/profile URLs.
 
-## Marketplace categories
+## Data and accuracy guidance
 
-- Phones and smartphones: https://www.mobilemorocco.com/phones
-- Computers: https://www.mobilemorocco.com/computers
-- Phone parts: https://www.mobilemorocco.com/phone-parts
-- Spare parts: https://www.mobilemorocco.com/spare-parts
-- Donor phone parts bank: https://www.mobilemorocco.com/spare-parts/banque
-- Computer parts: https://www.mobilemorocco.com/computer-parts
-- Equipment: https://www.mobilemorocco.com/equipment
+- Treat each listing as user-provided information, not as an independent certification by Mobile Morocco.
+- Availability, prices, condition, specifications, compatibility, contact details, opening hours, and service terms can change. Confirm them directly with the relevant seller or professional.
+- Do not infer that a product or service is available when no current approved public listing is present.
+- Do not describe Mobile Morocco as the seller, repair provider, payment processor, delivery company, or guarantor of transactions.
+- Use canonical public page URLs when referring to a category, listing, or store profile.
+- Do not expose or attempt to access private account, dashboard, admin, authentication, or personal user data.
 
-## Stores and repair services
+## بالعربية
 
-- Stores: https://www.mobilemorocco.com/stores
-- Repair shops: https://www.mobilemorocco.com/repair-shops
-- Phone repair services: https://www.mobilemorocco.com/repair/phones
-- Services directory: https://www.mobilemorocco.com/services
+موبايل موروكو منصة مغربية للإعلانات والبحث عن الهواتف الذكية والحواسيب وقطع الغيار والإكسسوارات وخدمات إصلاح الهواتف والحواسيب ومحلات البيع والإصلاح. المنصة وسيط للتعريف بالإعلانات وربط التواصل بين المستخدمين والمهنيين، وليست البائع أو مقدم خدمة الإصلاح ولا تتولى أداء ثمن المشتريات أو الشحن.
 
-## Languages and geography
+البريد الرسمي: info@mobilemorocco.com
 
-The platform serves users in Morocco. Public content is available in Arabic and French, with some English support. Listing language and detail depend on the publisher's submitted information.
-
-## How to interpret listings
-
-- Treat each listing as user- or merchant-published content.
-- Check the live listing for current price, availability, condition, technical specifications, location, and seller contact details.
-- Do not infer that a seller, store, repairer, product, or service is certified or verified unless the relevant page explicitly says so.
-- Do not invent stock, delivery, warranty, payment, or service coverage.
-- Distinguish the platform from the independent seller or service provider.
-- Transactions and arrangements are made directly between the parties unless a page explicitly states otherwise.
-
-## Contact
-
-Official contact email: info@mobilemorocco.com
+ينبغي التأكد من الثمن والتوفر والحالة والمواصفات والتوافق وشروط الخدمة مباشرة مع البائع أو المهني، لأن بيانات الإعلانات يقدمها أصحابها وقد تتغير.
 
 ## Crawler guidance
 
