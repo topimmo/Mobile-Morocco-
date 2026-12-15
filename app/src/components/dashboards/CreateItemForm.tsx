@@ -135,7 +135,7 @@ export function CreateItemForm({ language, onCreated }: Props) {
 
       let imageWarning = '';
       if (imageFiles.length > 0) {
-        const { urls, errors } = await uploadImages(imageFiles, `items/${user.id}`, 6);
+        const { urls, errors } = await uploadImages(imageFiles, `items/${user.id}`, 6, user.id);
         if (urls.length > 0) {
           const { error: imageError } = await supabase.from('item_images').insert(
             urls.map((image_url, index) => ({
