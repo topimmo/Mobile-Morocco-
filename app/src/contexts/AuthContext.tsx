@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, ReactNode, useMemo, useCallback } from 'react';
+import { createContext, useContext, useState, useEffect, ReactNode, useMemo, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase/client';
 import type { AuthUser } from '@/lib/supabase/auth';
 import { getSiteUrl } from '@/config/env';
@@ -28,71 +28,49 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const authEventSequence = useRef(0);
 
   useEffect(() => {
-    // Check for existing session
+    let mounted = true;
+    const initialSequence = authEventSequence.current;
+
+    // Restore the browser session from local auth storage, then fetch its profile.
+    // getUser() makes an extra Auth-server round trip on every cold page load.
     const checkSession = async () => {
       try {
-        const { data: { user: authUser } } = await supabase.auth.getUser();
-        if (authUser) {
-          // Fetch profile with duplicate detection
-          const { data: profiles, error, count } = await supabase
-            .from('profiles')
-            .select('*', { count: 'exact' })
-            .eq('id', authUser.id)
-            .order('updated_at', { ascending: false })
-            .limit(2);
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError) throw sessionError;
+        if (!mounted || authEventSequence.current !== initialSequence) return;
 
-          // Handle errors
+        const authUser = session?.user;
+        if (authUser) {
+          const { data: profile, error } = await supabase
+            .from('profiles')
+            .select('*')
+            .eq('id', authUser.id)
+            .maybeSingle();
+
+          if (!mounted || authEventSequence.current !== initialSequence) return;
           if (error) {
-            console.error('🔴 AuthContext: Error fetching profile:', error);
-            // Set user without profile
-            setUser({
-              id: authUser.id,
-              email: authUser.email || null,
-              profile: null,
-            });
-          } else if (!profiles || profiles.length === 0) {
-            // No profile found (empty array, not an error)
-            console.warn('⚠️ AuthContext: No profile found for user:', authUser.id);
-            setUser({
-              id: authUser.id,
-              email: authUser.email || null,
-              profile: null,
-            });
-          } else if (profiles[0]?.is_active === false) {
-            // Suspended accounts must not keep an authenticated application session.
-            await supabase.auth.signOut();
+            console.error('AuthContext: Error fetching profile:', error);
+            setUser({ id: authUser.id, email: authUser.email || null, profile: null });
+          } else if (profile?.is_active === false) {
             setUser(null);
-          } else if (count && count > 1) {
-            // Multiple profiles found - data integrity issue
-            console.error('🔴 AuthContext: DUPLICATE PROFILES for user:', authUser.id, {
-              totalCount: count,
-              returnedRows: profiles.length,
-            });
-            console.warn('⚠️ AuthContext: Using most recent profile');
-            setUser({
-              id: authUser.id,
-              email: authUser.email || null,
-              profile: profiles[0], // Most recent (ordered by updated_at desc)
-            });
+            void supabase.auth.signOut({ scope: 'local' }).catch(error => console.error('Suspended session cleanup failed:', error));
           } else {
-            // Single profile found - normal case
-            setUser({
-              id: authUser.id,
-              email: authUser.email || null,
-              profile: profiles[0],
-            });
+            setUser({ id: authUser.id, email: authUser.email || null, profile: profile ?? null });
           }
+        } else {
+          setUser(null);
         }
       } catch (error) {
-        console.error('🔴 AuthContext: Error checking session:', error);
+        if (mounted) console.error('AuthContext: Error checking session:', error);
       } finally {
-        setLoading(false);
+        if (mounted) setLoading(false);
       }
     };
 
-    checkSession();
+    void checkSession();
 
     // Listen for auth changes
     // IMPORTANT: Supabase auth callbacks run while its internal auth lock is held.
@@ -100,6 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // sign-in on mobile browsers. New SIGNED_IN sessions are hydrated asynchronously.
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
+        if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') authEventSequence.current += 1;
         if (import.meta.env.DEV) {
           console.log('🔐 Auth state changed:', event, { hasSession: !!session });
         }
@@ -180,6 +159,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }, 60000); // Check every minute
 
     return () => {
+      mounted = false;
       subscription?.unsubscribe();
       clearInterval(sessionCheckInterval);
     };
@@ -246,9 +226,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
-    const { error } = await supabase.auth.signOut();
-    if (error) throw error;
+    // Clear the UI immediately. Local scope removes this browser session before
+    // its best-effort server revocation, so navigation never waits on the network.
     setUser(null);
+    void supabase.auth.signOut({ scope: 'local' }).then(({ error }) => {
+      if (error) console.warn('Local sign-out completed; server revocation will retry on token expiry:', error);
+    }).catch(error => console.error('Sign-out cleanup failed:', error));
   }, []);
 
   const resetPassword = useCallback(async (email: string) => {
