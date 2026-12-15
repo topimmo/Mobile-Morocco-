@@ -296,7 +296,7 @@ export function HomePage() {
             </motion.div> : <p className="rounded-xl border border-dashed border-[#D9D3C9] p-8 text-center text-sm text-[#71808D]">{catalogLoading ? 'Chargement des annonces...' : 'Aucune annonce approuvée pour le moment.'}</p>}
           </div>
           <div className="space-y-6">
-            <SidebarAd maxAds={2} />
+            <SidebarAd maxAds={2} page="home" />
             <div className="rounded-xl border border-[#E67E22]/20 bg-gradient-to-b from-[#E67E22]/10 to-transparent p-5">
               <h3 className="font-grotesk font-semibold text-[#17212B] text-sm mb-2">Vous vendez ?</h3>
               <p className="text-xs text-[#71808D] mb-4">Publiez votre annonce gratuitement et touchez des milliers d'acheteurs.</p>
@@ -394,7 +394,7 @@ export function HomePage() {
       </section>
 
       <FeedbackWidget />
-      <section className="container mx-auto px-4 py-6"><FooterAd /></section>
+      <section className="container mx-auto px-4 py-6"><FooterAd page="home" /></section>
     </PublicLayout>
   );
 }
