@@ -8,7 +8,7 @@ on:
       - "scripts/device-catalog-import.test.mjs"
       - "scripts/device-catalog.sample.json"
       - "scripts/device-catalog-validation.sample.json"
-      - "supabase/migrations/**"
+      - "supabase/migrations/20261205233000_device_catalog_foundation.sql"
       - "docs/device-catalog-import.md"
   push:
     branches:
