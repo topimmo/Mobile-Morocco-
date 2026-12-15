@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshCw, Package, Trash2 } from 'lucide-react';
+import { RefreshCw, Package, Trash2, Pencil, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { getStoreByUserId, updateItem, deleteItem } from '@/lib/supabase/stores';
 import { supabase } from '@/lib/supabase/client';
@@ -28,6 +28,10 @@ export function RecentProducts({ language, refreshKey = 0 }: RecentProductsProps
   const [analyticsEnabled, setAnalyticsEnabled] = useState(false);
   const [stockDrafts, setStockDrafts] = useState<Record<string, string>>({});
   const [savingStockId, setSavingStockId] = useState<string | null>(null);
+  const [editingItemId, setEditingItemId] = useState<string | null>(null);
+  const [editLoading, setEditLoading] = useState(false);
+  const [editSaving, setEditSaving] = useState(false);
+  const [editDraft, setEditDraft] = useState({ title_ar: '', title_fr: '', description_ar: '', description_fr: '', item_type: 'phone', condition: 'used', price: '', brand: '', model: '', specs: '{}' });
 
   const load = useCallback(async () => {
     if (!user?.id) { setItems([]); setLoading(false); return; }
@@ -69,6 +73,61 @@ export function RecentProducts({ language, refreshKey = 0 }: RecentProductsProps
       return;
     }
     toast({ title: nextStatus === 'hidden' ? (ar ? 'تم إخفاء المنتج' : 'Produit masqué') : (ar ? 'تم إرسال المنتج لإعادة النشر بعد المراجعة' : 'Produit soumis pour une nouvelle validation') });
+    await load();
+  };
+
+  const openEditor = async (item: ProductRow) => {
+    setEditingItemId(item.id);
+    setEditLoading(true);
+    const { data, error } = await (supabase as any).from('items').select('*').eq('id', item.id).maybeSingle();
+    setEditLoading(false);
+    if (error || !data) {
+      setEditingItemId(null);
+      toast({ title: ar ? 'تعذر تحميل بيانات الإعلان' : 'Impossible de charger l’annonce', variant: 'destructive' });
+      return;
+    }
+    setEditDraft({
+      title_ar: data.title_ar || '', title_fr: data.title_fr || '',
+      description_ar: data.description_ar || '', description_fr: data.description_fr || '',
+      item_type: data.item_type || 'phone', condition: data.condition || 'used',
+      price: data.price == null ? '' : String(data.price), brand: data.brand || '', model: data.model || '',
+      specs: JSON.stringify({ phone_details: data.phone_details || {}, computer_details: data.computer_details || {}, gaming_details: data.gaming_details || {}, details: data.details || {} }, null, 2),
+    });
+  };
+
+  const saveEditedItem = async () => {
+    if (!editingItemId) return;
+    const price = editDraft.price.trim() ? Number(editDraft.price) : null;
+    if (!editDraft.title_ar.trim() || !editDraft.title_fr.trim() || (price !== null && (!Number.isFinite(price) || price < 0))) {
+      toast({ title: ar ? 'تحقق من العنوان والسعر' : 'Vérifiez les titres et le prix', variant: 'destructive' });
+      return;
+    }
+    let specs: Record<string, unknown>;
+    try {
+      specs = JSON.parse(editDraft.specs || '{}');
+      if (!specs || typeof specs !== 'object' || Array.isArray(specs)) throw new Error('Invalid specifications');
+    } catch {
+      toast({ title: ar ? 'صيغة المواصفات التقنية غير صحيحة. تحقق من JSON.' : 'Format des caractéristiques invalide. Vérifiez le JSON.', variant: 'destructive' });
+      return;
+    }
+    setEditSaving(true);
+    const { data, error } = await (supabase as any).from('items').update({
+      title_ar: editDraft.title_ar.trim(), title_fr: editDraft.title_fr.trim(),
+      description_ar: editDraft.description_ar.trim() || null, description_fr: editDraft.description_fr.trim() || null,
+      item_type: editDraft.item_type, condition: editDraft.condition, price, price_text: null,
+      brand: editDraft.brand.trim() || null, model: editDraft.model.trim() || null,
+      phone_details: specs.phone_details || {}, computer_details: specs.computer_details || null,
+      gaming_details: specs.gaming_details || {}, details: specs.details || {},
+      status: 'pending', updated_at: new Date().toISOString(),
+    }).eq('id', editingItemId).select('id').maybeSingle();
+    setEditSaving(false);
+    if (error || !data) {
+      console.error('Product edit submission failed:', error);
+      toast({ title: ar ? 'تعذر إرسال التعديلات. تحقق من الصلاحيات.' : 'Impossible d’envoyer les modifications. Vérifiez les autorisations.', variant: 'destructive' });
+      return;
+    }
+    setEditingItemId(null);
+    toast({ title: ar ? 'تم إرسال التعديلات إلى الإدارة للموافقة قبل إعادة النشر' : 'Modifications envoyées à l’administration pour validation avant republication' });
     await load();
   };
 
@@ -125,6 +184,24 @@ export function RecentProducts({ language, refreshKey = 0 }: RecentProductsProps
         </div>
         <Button variant="outline" size="icon" onClick={() => void load()} disabled={loading} aria-label={ar ? 'تحديث' : 'Actualiser'}><RefreshCw className="h-4 w-4" /></Button>
       </div>
+      {editingItemId && <div className="rounded-xl border border-primary/30 bg-background p-4 sm:p-5 space-y-4" dir={ar ? 'rtl' : 'ltr'}>
+        <div className="flex items-center justify-between gap-3"><div><h3 className="font-semibold">{ar ? 'تعديل الإعلان' : 'Modifier l’annonce'}</h3><p className="text-sm text-muted-foreground">{ar ? 'بعد الحفظ سيتوقف الإعلان عن الظهور إلى حين موافقة الإدارة.' : 'Après l’enregistrement, l’annonce sera masquée jusqu’à validation par l’administration.'}</p></div><Button size="icon" variant="ghost" onClick={() => setEditingItemId(null)} aria-label={ar ? 'إغلاق' : 'Fermer'}><X className="h-4 w-4" /></Button></div>
+        {editLoading ? <p className="text-sm text-muted-foreground">{ar ? 'جارٍ تحميل البيانات...' : 'Chargement...'}</p> : <>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label className="space-y-1 text-sm"><span>{ar ? 'العنوان بالعربية' : 'Titre arabe'}</span><input className="w-full rounded-md border bg-background px-3 py-2" value={editDraft.title_ar} onChange={e => setEditDraft(v => ({...v,title_ar:e.target.value}))} /></label>
+            <label className="space-y-1 text-sm"><span>{ar ? 'العنوان بالفرنسية' : 'Titre français'}</span><input className="w-full rounded-md border bg-background px-3 py-2" value={editDraft.title_fr} onChange={e => setEditDraft(v => ({...v,title_fr:e.target.value}))} /></label>
+            <label className="space-y-1 text-sm"><span>{ar ? 'نوع المنتج' : 'Type de produit'}</span><select className="w-full rounded-md border bg-background px-3 py-2" value={editDraft.item_type} onChange={e => setEditDraft(v => ({...v,item_type:e.target.value}))}><option value="phone">Téléphone / هاتف</option><option value="computer">Ordinateur / حاسوب</option><option value="spare_part">Pièce détachée / قطعة غيار</option><option value="computer_part">Pièce informatique / قطعة حاسوب</option><option value="equipment">Équipement / معدات</option><option value="donor_phone">Téléphone donneur / هاتف متبرع</option><option value="gaming">Gaming</option></select></label>
+            <label className="space-y-1 text-sm"><span>{ar ? 'الحالة' : 'État'}</span><select className="w-full rounded-md border bg-background px-3 py-2" value={editDraft.condition} onChange={e => setEditDraft(v => ({...v,condition:e.target.value}))}><option value="new">{ar ? 'جديد' : 'Neuf'}</option><option value="used">{ar ? 'مستعمل' : 'Occasion'}</option><option value="refurbished">{ar ? 'مجدد' : 'Reconditionné'}</option></select></label>
+            <label className="space-y-1 text-sm"><span>{ar ? 'السعر (MAD)' : 'Prix (MAD)'}</span><input type="number" min="0" step="0.01" className="w-full rounded-md border bg-background px-3 py-2" value={editDraft.price} onChange={e => setEditDraft(v => ({...v,price:e.target.value}))} /></label>
+            <label className="space-y-1 text-sm"><span>{ar ? 'العلامة التجارية' : 'Marque'}</span><input className="w-full rounded-md border bg-background px-3 py-2" value={editDraft.brand} onChange={e => setEditDraft(v => ({...v,brand:e.target.value}))} /></label>
+            <label className="space-y-1 text-sm"><span>{ar ? 'الموديل' : 'Modèle'}</span><input className="w-full rounded-md border bg-background px-3 py-2" value={editDraft.model} onChange={e => setEditDraft(v => ({...v,model:e.target.value}))} /></label>
+          </div>
+          <label className="block space-y-1 text-sm"><span>{ar ? 'الوصف بالعربية' : 'Description arabe'}</span><textarea rows={3} className="w-full rounded-md border bg-background px-3 py-2" value={editDraft.description_ar} onChange={e => setEditDraft(v => ({...v,description_ar:e.target.value}))} /></label>
+          <label className="block space-y-1 text-sm"><span>{ar ? 'الوصف بالفرنسية' : 'Description français'}</span><textarea rows={3} className="w-full rounded-md border bg-background px-3 py-2" value={editDraft.description_fr} onChange={e => setEditDraft(v => ({...v,description_fr:e.target.value}))} /></label>
+          <label className="block space-y-1 text-sm"><span>{ar ? 'المواصفات التقنية (JSON) — اتركها كما هي إن لم ترد تغييرها' : 'Caractéristiques techniques (JSON) — laissez inchangé si non modifié'}</span><textarea rows={7} spellCheck={false} dir="ltr" className="w-full rounded-md border bg-background px-3 py-2 font-mono text-xs" value={editDraft.specs} onChange={e => setEditDraft(v => ({...v,specs:e.target.value}))} /></label>
+          <div className="flex flex-wrap justify-end gap-2"><Button variant="outline" onClick={() => setEditingItemId(null)}>{ar ? 'إلغاء' : 'Annuler'}</Button><Button onClick={() => void saveEditedItem()} disabled={editSaving}>{editSaving ? (ar ? 'جارٍ الإرسال...' : 'Envoi...') : (ar ? 'حفظ وإرسال للمراجعة' : 'Enregistrer et soumettre')}</Button></div>
+        </>}
+      </div>}
       {loading ? <p className="py-8 text-center text-muted-foreground">{ar ? 'جارٍ تحميل المنتجات...' : 'Chargement des produits...'}</p>
       : !hasStore ? <div className="py-8 text-center text-muted-foreground"><Package className="h-9 w-9 mx-auto mb-2" /><p>{ar ? 'أنشئ ملف متجرك أولاً من قسم ملف المتجر.' : 'Créez d’abord votre profil magasin dans la section correspondante.'}</p></div>
       : items.length === 0 ? <div className="py-8 text-center text-muted-foreground"><Package className="h-9 w-9 mx-auto mb-2" /><p>{ar ? 'لا توجد منتجات مسجلة في متجرك حالياً.' : 'Aucun produit enregistré dans votre magasin pour le moment.'}</p></div>
@@ -143,7 +220,7 @@ export function RecentProducts({ language, refreshKey = 0 }: RecentProductsProps
               <TableCell><div className="space-y-1"><Badge variant={item.status === 'approved' ? 'default' : item.status === 'expired' ? 'destructive' : 'secondary'}>{statusLabel(item.status)}</Badge>{item.status === 'approved' && item.expires_at && <p className="text-xs text-muted-foreground">{ar ? 'ينتهي: ' : 'Expire : '}{new Date(item.expires_at).toLocaleDateString(ar ? 'ar-MA' : 'fr-FR')}</p>}</div></TableCell>
               {analyticsEnabled && <TableCell>{(item.view_count || 0).toLocaleString()}</TableCell>}
               {inventoryEnabled && <TableCell><div className="flex items-center gap-2 min-w-[150px]"><input type="number" min="0" step="1" aria-label={ar ? 'كمية المخزون' : 'Quantité en stock'} className="w-20 rounded-md border bg-background px-2 py-1 text-sm" value={stockDrafts[item.id] ?? String(item.stock_quantity ?? 0)} onChange={event => setStockDrafts(current => ({ ...current, [item.id]: event.target.value }))} /><Button size="sm" variant="outline" disabled={savingStockId === item.id} onClick={() => void saveStock(item)}>{savingStockId === item.id ? (ar ? 'حفظ...' : 'Enregistrement...') : (ar ? 'حفظ' : 'Enregistrer')}</Button>{item.stock_quantity != null && item.stock_quantity <= item.low_stock_threshold && <Badge variant="destructive">{ar ? 'مخزون منخفض' : 'Stock bas'}</Badge>}</div></TableCell>}
-              <TableCell><div className="flex items-center gap-2 min-w-max"><Button size="sm" variant="outline" disabled={updatingId === item.id || deletingId === item.id} onClick={() => void toggleVisibility(item)}>{updatingId === item.id ? (ar ? 'جارٍ التحديث...' : 'Mise à jour...') : item.status === 'expired' ? (ar ? 'إعادة النشر' : 'Renouveler') : item.status === 'hidden' ? (ar ? 'إعادة للمراجعة' : 'Remettre en ligne') : (ar ? 'إخفاء' : 'Masquer')}</Button><Button size="sm" variant="destructive" disabled={updatingId === item.id || deletingId === item.id} onClick={() => void removeProduct(item)} aria-label={ar ? 'حذف المنتج' : 'Supprimer le produit'}>{deletingId === item.id ? (ar ? 'جارٍ الحذف...' : 'Suppression...') : <><Trash2 className="h-4 w-4 me-1" />{ar ? 'حذف' : 'Supprimer'}</>}</Button></div></TableCell>
+              <TableCell><div className="flex items-center gap-2 min-w-max"><Button size="sm" variant="outline" disabled={updatingId === item.id || deletingId === item.id || editingItemId !== null} onClick={() => void openEditor(item)}><Pencil className="h-4 w-4 me-1" />{ar ? "تعديل" : "Modifier"}</Button><Button size="sm" variant="outline" disabled={updatingId === item.id || deletingId === item.id} onClick={() => void toggleVisibility(item)}>{updatingId === item.id ? (ar ? 'جارٍ التحديث...' : 'Mise à jour...') : item.status === 'expired' ? (ar ? 'إعادة النشر' : 'Renouveler') : item.status === 'hidden' ? (ar ? 'إعادة للمراجعة' : 'Remettre en ligne') : (ar ? 'إخفاء' : 'Masquer')}</Button><Button size="sm" variant="destructive" disabled={updatingId === item.id || deletingId === item.id} onClick={() => void removeProduct(item)} aria-label={ar ? 'حذف المنتج' : 'Supprimer le produit'}>{deletingId === item.id ? (ar ? 'جارٍ الحذف...' : 'Suppression...') : <><Trash2 className="h-4 w-4 me-1" />{ar ? 'حذف' : 'Supprimer'}</>}</Button></div></TableCell>
             </TableRow>
           ))}</TableBody>
         </Table></div>}
