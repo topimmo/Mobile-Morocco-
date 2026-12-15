@@ -14,6 +14,8 @@ import {
   getUserNotifications,
   markNotificationAsRead,
   markAllNotificationsAsRead,
+  deleteNotification,
+  deleteAllUserNotifications,
   subscribeToNotifications,
 } from "@/services/notificationService";
 import { Language } from '@/contexts/LanguageContext';
