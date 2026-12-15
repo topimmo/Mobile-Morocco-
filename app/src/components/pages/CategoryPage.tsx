@@ -308,7 +308,7 @@ export function CategoryPage() {
               </div>
             </div>
 
-            <SidebarAd maxAds={1} className="hidden lg:flex" />
+            <SidebarAd maxAds={1} page="category" className="hidden lg:flex" />
           </div>
 
           {/* Listings */}
@@ -360,7 +360,7 @@ export function CategoryPage() {
         </div>
       </section>
 
-      <section className="container mx-auto px-4 py-6"><FooterAd /></section>
+      <section className="container mx-auto px-4 py-6"><FooterAd page="category" /></section>
     </PublicLayout>
   );
 }
