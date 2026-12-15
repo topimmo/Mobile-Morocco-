@@ -12,7 +12,7 @@ type Props = {
   onModelChange: (value: string) => void;
 };
 
-const PHONE_BRANDS = ['Apple','Samsung','Xiaomi','OPPO','Huawei','Alcatel','ASUS','Blackview','Google','Honor','Infinix','Lenovo','Motorola','Nokia','OnePlus',' realme','Tecno','TCL','Sony','Nothing','Vivo','ZTE','Wiko','Meizu','HTC','LG','Microsoft',' itel','Doogee','Ulefone','Oukitel','Cubot','Fairphone','CAT','BQ','Sharp','Gionee','Lava','Coolpad','Other'];
+const PHONE_BRANDS = ['Apple','Samsung','Xiaomi','OPPO','Huawei','Alcatel','ASUS','Blackview','Google','Honor','Infinix','Lenovo','Motorola','Nokia','OnePlus','realme','Tecno','TCL','Sony','Nothing','Vivo','ZTE','Wiko','Meizu','HTC','LG','Microsoft','itel','Doogee','Ulefone','Oukitel','Cubot','Fairphone','CAT','BQ','Sharp','Gionee','Lava','Coolpad','Other'];
 const COMPUTER_BRANDS = ['Apple','Acer','ASUS','Dell','HP','Lenovo','Microsoft','MSI','Samsung','Huawei','LG','Gigabyte','Razer','Alienware','Toshiba','Fujitsu','Sony','Intel','Framework','Chuwi','Medion','Other'];
 const PHONE_MODELS: Record<string,string[]> = {
  Apple:['iPhone 17 Pro Max','iPhone 17 Pro','iPhone 17','iPhone 16 Pro Max','iPhone 16 Pro','iPhone 16','iPhone 15 Pro Max','iPhone 15 Pro','iPhone 15','iPhone 14','iPhone 13','iPhone 12'],
@@ -44,11 +44,12 @@ export function BrandModelSelector({ language, deviceType, brand, model, onBrand
  const ar = language === 'ar';
  const [open, setOpen] = useState(false);
  const [search, setSearch] = useState('');
+ const [customMode, setCustomMode] = useState(false);
  const brands = deviceType === 'phone' ? PHONE_BRANDS : COMPUTER_BRANDS;
  const models = deviceType === 'phone' ? PHONE_MODELS : COMPUTER_MODELS;
  const filtered = useMemo(() => brands.filter(item => item.toLowerCase().includes(search.trim().toLowerCase())), [brands, search]);
  const suggestions = models[brand] || [];
- const choose = (value: string) => { onBrandChange(value === 'Other' ? '' : value); onModelChange(''); setOpen(false); setSearch(''); };
+ const choose = (value: string) => { setCustomMode(value === 'Other'); onBrandChange(value === 'Other' ? '' : value); onModelChange(''); setOpen(false); setSearch(''); };
  return <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
   <div className="space-y-2">
    <Label>{ar ? 'العلامة التجارية' : 'Marque'}</Label>
