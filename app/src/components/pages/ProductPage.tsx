@@ -439,7 +439,7 @@ export function ProductPage() {
               <p className="text-xs text-muted-foreground mt-2">Membre depuis {listing.seller.memberSince}</p>
               {listing.seller.id && <Link to={`/seller/${listing.seller.id}`} className="block mt-4"><Button variant="outline" size="sm" className="w-full">Voir le profil du vendeur</Button></Link>}
             </div>
-            <SidebarAd maxAds={1} />
+            <SidebarAd maxAds={1} page="listing_details" />
           </aside>
         </div>
       </section>
