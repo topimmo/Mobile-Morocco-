@@ -68,7 +68,7 @@ export function BrandModelSelector({ language, deviceType, brand, model, onBrand
      <div className="pt-3 border-t mt-3 space-y-2"><Label>{ar ? 'أو اكتب العلامة بنفسك' : 'Ou saisir une marque personnalisée'}</Label><div className="flex gap-2"><Input value={search} onChange={e => setSearch(e.target.value)} placeholder={ar ? 'اسم العلامة' : 'Nom de la marque'}/><button type="button" disabled={!search.trim()} onClick={() => choose(search.trim())} className="rounded-lg bg-primary text-primary-foreground px-4 text-sm disabled:opacity-40">{ar ? 'اعتماد' : 'Valider'}</button></div></div>
     </div>
    </div>}
-   {(customMode || (brand && !brands.includes(brand))) && <Input className="mt-2" value={brand} onChange={e => onBrandChange(e.target.value)} placeholder={ar ? 'اكتب العلامة' : 'Saisir la marque'}/ >}
+   {(customMode || (brand && !brands.includes(brand))) && <Input className="mt-2" value={brand} onChange={e => onBrandChange(e.target.value)} placeholder={ar ? 'اكتب العلامة' : 'Saisir la marque'}/>}
   </div>
   <div className="space-y-2">
    <Label>{ar ? 'الموديل' : 'Modèle'}</Label>
