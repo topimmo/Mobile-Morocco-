@@ -31,7 +31,7 @@ export function RecentProducts({ language, refreshKey = 0 }: RecentProductsProps
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [editLoading, setEditLoading] = useState(false);
   const [editSaving, setEditSaving] = useState(false);
-  const [editDraft, setEditDraft] = useState({ title_ar: '', title_fr: '', description_ar: '', description_fr: '', item_type: 'phone', condition: 'used', price: '', brand: '', model: '', specs: '{}' });
+  const [editDraft, setEditDraft] = useState({ title_ar: '', title_fr: '', description_ar: '', description_fr: '', item_type: 'phone', condition: 'used', price: '', price_text: '', brand: '', model: '', specs: '{}' });
 
   const load = useCallback(async () => {
     if (!user?.id) { setItems([]); setLoading(false); return; }
@@ -90,7 +90,7 @@ export function RecentProducts({ language, refreshKey = 0 }: RecentProductsProps
       title_ar: data.title_ar || '', title_fr: data.title_fr || '',
       description_ar: data.description_ar || '', description_fr: data.description_fr || '',
       item_type: data.item_type || 'phone', condition: data.condition || 'used',
-      price: data.price == null ? '' : String(data.price), brand: data.brand || '', model: data.model || '',
+      price: data.price == null ? '' : String(data.price), price_text: data.price_text || '', brand: data.brand || '', model: data.model || '',
       specs: JSON.stringify({ phone_details: data.phone_details || {}, computer_details: data.computer_details || {}, gaming_details: data.gaming_details || {}, details: data.details || {} }, null, 2),
     });
   };
@@ -114,7 +114,7 @@ export function RecentProducts({ language, refreshKey = 0 }: RecentProductsProps
     const { data, error } = await (supabase as any).from('items').update({
       title_ar: editDraft.title_ar.trim(), title_fr: editDraft.title_fr.trim(),
       description_ar: editDraft.description_ar.trim() || null, description_fr: editDraft.description_fr.trim() || null,
-      item_type: editDraft.item_type, condition: editDraft.condition, price, price_text: null,
+      item_type: editDraft.item_type, condition: editDraft.condition, price, price_text: price === null ? (editDraft.price_text.trim() || null) : null,
       brand: editDraft.brand.trim() || null, model: editDraft.model.trim() || null,
       phone_details: specs.phone_details || {}, computer_details: specs.computer_details || null,
       gaming_details: specs.gaming_details || {}, details: specs.details || {},
@@ -193,6 +193,7 @@ export function RecentProducts({ language, refreshKey = 0 }: RecentProductsProps
             <label className="space-y-1 text-sm"><span>{ar ? 'نوع المنتج' : 'Type de produit'}</span><select className="w-full rounded-md border bg-background px-3 py-2" value={editDraft.item_type} onChange={e => setEditDraft(v => ({...v,item_type:e.target.value}))}><option value="phone">Téléphone / هاتف</option><option value="computer">Ordinateur / حاسوب</option><option value="spare_part">Pièce détachée / قطعة غيار</option><option value="computer_part">Pièce informatique / قطعة حاسوب</option><option value="equipment">Équipement / معدات</option><option value="donor_phone">Téléphone donneur / هاتف متبرع</option><option value="gaming">Gaming</option></select></label>
             <label className="space-y-1 text-sm"><span>{ar ? 'الحالة' : 'État'}</span><select className="w-full rounded-md border bg-background px-3 py-2" value={editDraft.condition} onChange={e => setEditDraft(v => ({...v,condition:e.target.value}))}><option value="new">{ar ? 'جديد' : 'Neuf'}</option><option value="used">{ar ? 'مستعمل' : 'Occasion'}</option><option value="refurbished">{ar ? 'مجدد' : 'Reconditionné'}</option></select></label>
             <label className="space-y-1 text-sm"><span>{ar ? 'السعر (MAD)' : 'Prix (MAD)'}</span><input type="number" min="0" step="0.01" className="w-full rounded-md border bg-background px-3 py-2" value={editDraft.price} onChange={e => setEditDraft(v => ({...v,price:e.target.value}))} /></label>
+            <label className="space-y-1 text-sm"><span>{ar ? 'السعر النصي (مثلاً: حسب الطلب)' : 'Prix indicatif (ex. : sur demande)'}</span><input className="w-full rounded-md border bg-background px-3 py-2" value={editDraft.price_text} onChange={e => setEditDraft(v => ({...v,price_text:e.target.value}))} /></label>
             <label className="space-y-1 text-sm"><span>{ar ? 'العلامة التجارية' : 'Marque'}</span><input className="w-full rounded-md border bg-background px-3 py-2" value={editDraft.brand} onChange={e => setEditDraft(v => ({...v,brand:e.target.value}))} /></label>
             <label className="space-y-1 text-sm"><span>{ar ? 'الموديل' : 'Modèle'}</span><input className="w-full rounded-md border bg-background px-3 py-2" value={editDraft.model} onChange={e => setEditDraft(v => ({...v,model:e.target.value}))} /></label>
           </div>
