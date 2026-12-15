@@ -308,14 +308,11 @@ export function ProfilePage() {
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    <div>
-                      <h3 className="font-medium mb-2">Mot de passe</h3>
-                      <p className="text-sm text-muted-foreground mb-4">
-                        Il est recommandé de changer votre mot de passe régulièrement
+                    <div className="rounded-xl border border-[#DCE5EF] bg-[#F7FAFC] p-4">
+                      <h3 className="font-medium mb-2">Connexion par code e-mail</h3>
+                      <p className="text-sm text-muted-foreground">
+                        Mobile Morocco vous envoie un code temporaire à usage unique à chaque connexion. Aucun mot de passe n’est nécessaire. Gardez votre adresse e-mail accessible et ne partagez jamais vos codes.
                       </p>
-                      <Button variant="outline" onClick={() => navigate('/forgot-password')}>
-                        Changer le mot de passe
-                      </Button>
                     </div>
 
                     <div className="pt-4 border-t">
