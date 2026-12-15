@@ -51,7 +51,7 @@ export default async function handler(_req: any, res: any) {
     if (storesResult.status === 'fulfilled') {
       for (const store of storesResult.value) {
         const identifier = typeof store.slug === 'string' && store.slug.length ? store.slug : store.id;
-        if (typeof identifier === 'string' && /^[a-z0-9\\u0600-\\u06ff-]{1,120}$/i.test(identifier)) entries.push(urlEntry(`/seller/${encodeURIComponent(identifier)}`, store.updated_at || store.created_at));
+        if (typeof identifier === 'string' && /^[a-z0-9\u0600-\u06ff-]{1,120}$/i.test(identifier)) entries.push(urlEntry(`/seller/${encodeURIComponent(identifier)}`, store.updated_at || store.created_at));
       }
     }
   }
