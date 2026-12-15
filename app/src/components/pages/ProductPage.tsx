@@ -18,6 +18,7 @@ type ProductDetail = {
   itemType: string;
   title: string;
   price: number | null;
+  priceText: string | null;
   currency: string;
   condition: string;
   images: string[];
@@ -93,7 +94,7 @@ export function ProductPage() {
         return;
       }
 
-      const select = 'id,item_type,title_ar,title_fr,price,currency,condition,description_ar,description_fr,brand,model,phone_details,computer_details,gaming_details,details,created_at,view_count,neighborhood_custom,phone,whatsapp,images:item_images(image_url,sort_order),store:stores!inner(id,user_id,name_ar,name_fr,store_type,phone,whatsapp,address_ar,address_fr,status,rating_avg,rating_count,created_at,images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order)),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)';
+      const select = 'id,item_type,title_ar,title_fr,price,price_text,currency,condition,description_ar,description_fr,brand,model,phone_details,computer_details,gaming_details,details,item_parts(part,status),created_at,view_count,neighborhood_custom,phone,whatsapp,images:item_images(image_url,sort_order),store:stores!inner(id,user_id,name_ar,name_fr,store_type,phone,whatsapp,address_ar,address_fr,status,rating_avg,rating_count,created_at,images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order)),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)';
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
       // Generated client types lag behind the live JSONB columns; keep the query
       // typed at the boundary and normalize the JSON fields below.
@@ -120,6 +121,7 @@ export function ProductPage() {
         computer_details?: Record<string, unknown> | null;
         gaming_details?: Record<string, unknown> | null;
         details?: Record<string, unknown> | null;
+        item_parts?: { part: string; status: string }[];
       };
       const store = item.store;
       const storeImages = [...(store?.images || [])].sort((a, b) => {
@@ -169,6 +171,10 @@ export function ProductPage() {
         addSpec('Stockage', gaming.storage);
         addSpec('Édition', gaming.edition);
         addSpec('Accessoires inclus', gaming.accessories);
+      } else if (item.item_type === 'donor_phone') {
+        const partLabels: Record<string, string> = { screen: 'Écran', battery: 'Batterie', camera_rear: 'Caméra arrière', camera_front: 'Caméra avant', motherboard: 'Carte mère', charging_port: 'Connecteur de charge', speaker: 'Haut-parleur', back_cover: 'Coque arrière', buttons: 'Boutons', sim_tray: 'Tiroir SIM', charger: 'Chargeur', other: 'Autre' };
+        const partStates: Record<string, string> = { working: 'Fonctionnelle', partial: 'Partiellement endommagée', unknown: 'État inconnu' };
+        (item.item_parts || []).forEach(part => addSpec(partLabels[part.part] || part.part, partStates[part.status] || part.status));
       } else if (item.item_type === 'computer') {
         addSpec('Processeur', storedComputerDetails.processor);
         addSpec('RAM', storedComputerDetails.ram_gb, 'GB');
@@ -192,6 +198,7 @@ export function ProductPage() {
         itemType: item.item_type,
         title: item.title_fr || item.title_ar,
         price: item.price,
+        priceText: item.price_text || (item.price == null ? 'Prix sur demande' : null),
         currency: item.currency || 'MAD',
         condition: item.condition,
         images: images.length ? images : ['/brand-mark.svg'],
@@ -410,7 +417,7 @@ export function ProductPage() {
               <div className="flex items-center justify-between text-sm text-muted-foreground mb-3"><Badge variant="outline">{mapCondition(listing.condition)}</Badge><span className="flex items-center gap-1"><Eye className="h-4 w-4" />{listing.views} vues</span></div>
               <h1 className="text-2xl font-bold mb-2">{listing.title}</h1>
               <p className="text-xs text-muted-foreground mb-4 flex items-center gap-2"><Calendar className="h-4 w-4" />Publié le {listing.postedDate}</p>
-              <p className="text-3xl font-bold text-primary mb-3">{listing.price == null ? 'Prix sur demande' : `${listing.price.toLocaleString('fr-MA')} ${listing.currency}`}</p>
+              <p className="text-3xl font-bold text-primary mb-3">{listing.price == null ? (listing.priceText || 'Prix sur demande') : `${listing.price.toLocaleString('fr-MA')} ${listing.currency}`}</p>
               <p className="text-sm text-muted-foreground mb-4">Contactez directement le vendeur pour confirmer la disponibilité et les conditions.</p>
               <div className="space-y-2">
                 {listing.seller.phone ? <a href={`tel:${listing.seller.phone}`} onClick={() => { void supabase.rpc('increment_item_counter', { p_item_id: listing.id, p_counter_type: 'phone' }); }} className="flex items-center justify-center rounded-lg bg-green-700 text-white h-12 font-medium"><Phone className="h-5 w-5 mr-2" />{listing.seller.phone}</a> : <Button disabled className="w-full h-12"><Phone className="h-5 w-5 mr-2" />Coordonnées non disponibles</Button>}
