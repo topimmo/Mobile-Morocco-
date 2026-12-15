@@ -336,3 +336,95 @@
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }
+
+
+/* Visual quality pass — consistent desktop readability and predictable media frames. */
+@layer components {
+  .public-site {
+    font-size: 16px;
+    line-height: 1.55;
+  }
+
+  .public-site main > section > .container > .flex.items-center.justify-between,
+  .public-site main > section .container > .flex.items-center.justify-between {
+    gap: 1rem;
+  }
+
+  .public-site main :where(h2) {
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+  }
+
+  .public-site main :where(p) {
+    text-wrap: pretty;
+  }
+
+  .public-site main :where(img) {
+    max-width: 100%;
+  }
+
+  .public-site main :where(a > img, .group img) {
+    backface-visibility: hidden;
+  }
+
+  .public-site main :where(.rounded-xl, .rounded-2xl, .rounded-3xl) {
+    min-width: 0;
+  }
+
+  .public-site main :where(input, select, textarea) {
+    color: var(--mm-ink);
+    font-size: 1rem;
+  }
+
+  .public-site main :where(button) {
+    font-weight: 600;
+  }
+}
+
+@media (min-width: 1280px) {
+  .public-site main > section > .container {
+    max-width: 80rem;
+  }
+
+  .public-site .home-hero > .container {
+    padding-top: 5.5rem;
+    padding-bottom: 5.5rem;
+  }
+
+  .public-site .home-hero h1 {
+    max-width: 12ch;
+    font-size: clamp(3.25rem, 4.2vw, 4.5rem);
+    line-height: 1.04;
+  }
+}
+
+@media (max-width: 640px) {
+  .public-site .home-hero > .container {
+    gap: 1.75rem !important;
+    padding-top: 2rem !important;
+    padding-bottom: 2.5rem !important;
+  }
+
+  .public-site .home-hero > .container > div:last-child {
+    width: 100%;
+  }
+
+  .public-site .home-hero > .container > div:last-child > div:first-child {
+    padding: 1rem;
+    border-radius: 1.35rem;
+  }
+
+  .public-site .home-hero > .container > div:last-child .grid > a {
+    min-height: 10rem;
+    padding: .9rem;
+  }
+
+  .public-site main > section.container {
+    padding-top: 2rem;
+    padding-bottom: 2rem;
+  }
+
+  .public-site main :where(h2) {
+    font-size: clamp(1.25rem, 5.4vw, 1.65rem);
+  }
+}
