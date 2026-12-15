@@ -517,8 +517,8 @@ export function RegisterPage() {
                   )}
 
                   {/* Disclaimer */}
-                  <div className="flex items-start gap-3 p-4 rounded-xl bg-yellow-500/10 border border-yellow-500/20">
-                    <AlertTriangle className="h-5 w-5 text-yellow-400 flex-shrink-0 mt-0.5" />
+                  <div className="flex items-start gap-3 p-4 rounded-xl bg-[#FFF7E8] border border-[#E9C98D]">
+                    <AlertTriangle className="h-5 w-5 text-[#98621D] flex-shrink-0 mt-0.5" />
                     <p className="text-sm leading-6 text-[#85551A]">
                       En vous inscrivant, vous acceptez que Mobile Maroc est une plateforme d'annonces uniquement 
                       et ne participe à aucune transaction commerciale, paiement ou livraison.
