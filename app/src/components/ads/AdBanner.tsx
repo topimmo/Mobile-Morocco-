@@ -21,7 +21,7 @@ export function AdBanner({ placement, className = '' }: AdBannerProps) {
   const target = slotByPlacement[placement];
   return (
     <div className={`w-full min-w-0 ${className}`}>
-      <BannerSlot page={target.page} slot={target.slot} showPlaceholder />
+      <BannerSlot page={target.page} slot={target.slot} showPlaceholder={false} />
     </div>
   );
 }
