@@ -81,6 +81,7 @@ export function CategoryPage() {
   const { slug } = useParams();
   const routeKey = slug?.toLowerCase() || location.pathname;
   const itemType = ITEM_TYPE_BY_ROUTE[routeKey] || ITEM_TYPE_BY_ROUTE[location.pathname];
+  const includeDonorPhones = location.pathname === '/spare-parts' || location.pathname === '/phone-parts' || slug === 'spare-parts' || slug === 'phone-parts';
   const isComputerCategory = location.pathname === '/computers' || location.pathname === '/computer-parts' || slug === 'computers' || slug === 'computer-parts';
   const compareSelectMode = new URLSearchParams(location.search).get('compareSelect') === '1';
 
@@ -90,13 +91,14 @@ export function CategoryPage() {
       setLoading(true);
       setLoadError(false);
       try {
-        const cacheKey = 'listings:catalog:v2:' + [itemType || 'all', selectedCityId || 'all', selectedNeighborhoodId || 'all'].join(':');
+        const cacheKey = 'listings:catalog:v3:' + [includeDonorPhones ? 'phone-parts-and-donors' : itemType || 'all', selectedCityId || 'all', selectedNeighborhoodId || 'all'].join(':');
         const { data, count } = await apiCache.getOrLoad(cacheKey, async () => {
           let query = supabase.from('items').select(
             'id,item_type,title_ar,title_fr,description_ar,description_fr,price,price_text,currency,condition,brand,model,created_at,view_count,city_id,neighborhood_id,neighborhood_custom,phone,images:item_images(image_url),store:stores!inner(name_ar,name_fr,store_type,phone,status),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)',
             { count: 'planned' }
           ).eq('status', 'approved').eq('store.status', 'approved');
-          if (itemType) query = query.eq('item_type', itemType);
+          if (includeDonorPhones) query = query.in('item_type', ['spare_part', 'donor_phone']);
+          else if (itemType) query = query.eq('item_type', itemType);
           if (selectedCityId) query = query.eq('city_id', selectedCityId);
           if (selectedNeighborhoodId) query = query.eq('neighborhood_id', selectedNeighborhoodId);
           const result = await query.order('created_at', { ascending: false }).limit(100);
@@ -114,6 +116,7 @@ export function CategoryPage() {
             id: item.id,
             title: item.title_fr || item.title_ar,
             price: item.price ?? 0,
+            priceText: item.price_text || (item.price == null ? 'Prix sur demande' : null),
             condition: item.condition === 'new' ? 'Neuf' : item.condition === 'refurbished' ? 'Reconditionné' : 'Occasion',
             image: item.images?.[0]?.image_url || '/brand-mark.svg',
             location: [item.city?.name_fr, item.neighborhood?.name || item.neighborhood_custom].filter(Boolean).join(' · ') || 'Maroc',
