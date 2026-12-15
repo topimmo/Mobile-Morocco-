@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/use-toast';
 import { CitySelector, NeighborhoodAutocomplete } from '@/components/search';
+import { BrandModelSelector } from '@/components/shared/BrandModelSelector';
 
 interface Props { language: 'ar' | 'fr'; onCreated?: () => void }
 
@@ -190,8 +191,7 @@ export function CreateItemForm({ language, onCreated }: Props) {
           <div className="space-y-2"><Label>{ar ? 'نوع المنتج' : 'Type de produit'}</Label><select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={form.item_type} onChange={e => update('item_type', e.target.value)}><option value="phone">{ar ? 'هاتف' : 'Téléphone'}</option><option value="spare_part">{ar ? 'قطعة غيار' : 'Pièce détachée'}</option><option value="equipment">{ar ? 'معدات' : 'Équipement'}</option><option value="computer">{ar ? 'حاسوب' : 'Ordinateur'}</option><option value="computer_part">{ar ? 'قطعة حاسوب' : 'Pièce informatique'}</option><option value="gaming">{ar ? 'منتج ألعاب فيديو' : 'Gaming & jeux vidéo'}</option></select></div>
           <div className="space-y-2"><Label>{ar ? 'الحالة' : 'État'}</Label><select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={form.condition} onChange={e => update('condition', e.target.value)}><option value="new">{ar ? 'جديد' : 'Neuf'}</option><option value="used">{ar ? 'مستعمل' : 'Occasion'}</option><option value="refurbished">{ar ? 'مجدد' : 'Reconditionné'}</option></select></div>
           <div className="space-y-2"><Label>{ar ? 'السعر بالدرهم' : 'Prix en MAD'}</Label><Input type="number" min="0" step="0.01" value={form.price} onChange={e => update('price', e.target.value)} /></div>
-          <div className="space-y-2"><Label>{ar ? 'العلامة التجارية' : 'Marque'}</Label><Input value={form.brand} onChange={e => update('brand', e.target.value)} /></div>
-          <div className="space-y-2"><Label>{ar ? 'الموديل' : 'Modèle'}</Label><Input value={form.model} onChange={e => update('model', e.target.value)} /></div>
+          <div className="md:col-span-2"><BrandModelSelector language={language} deviceType={form.item_type === 'computer' ? 'computer' : 'phone'} brand={form.brand} model={form.model} onBrandChange={value => update('brand', value)} onModelChange={value => update('model', value)} /></div>
           {form.item_type === 'phone' && <div className="md:col-span-2 rounded-xl border p-4 space-y-3"><h3 className="font-semibold">{ar ? 'المواصفات التقنية للهاتف' : 'Caractéristiques techniques du téléphone'}</h3><div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <div className="space-y-1"><Label>{ar ? 'اللون' : 'Couleur'}</Label><Input value={form.phone_color} onChange={e => update('phone_color', e.target.value)} /></div>
             <div className="space-y-1"><Label>{ar ? 'سعة التخزين' : 'Stockage'}</Label><Input placeholder="128 GB" value={form.phone_storage} onChange={e => update('phone_storage', e.target.value)} /></div>
