@@ -52,7 +52,7 @@ export function VendorProfilePage() {
       setLoading(true);
       setLoadError(false);
       if (!id) { setStore(null); setLoading(false); return; }
-      const select = 'id,name_ar,name_fr,description_ar,description_fr,store_type,phone,whatsapp,email,website,address_fr,neighborhood_custom,status,rating_avg,rating_count,created_at,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order)';
+      const select = 'id,name_ar,name_fr,description_ar,description_fr,store_type,phone,whatsapp,email,website,address_fr,neighborhood_custom,status,rating_avg,rating_count,created_at,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order,is_cover)';
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
       const result = isUuid
         ? await supabase.from('stores').select(select).eq('id', id).eq('status', 'approved').maybeSingle()
@@ -70,11 +70,7 @@ export function VendorProfilePage() {
 
       const data = result.data;
       void supabase.rpc('increment_store_counter', { p_store_id: data.id, p_counter_type: 'view' });
-      const images = [...(data.images || [])].sort((a, b) => {
-        const aAvatar = a.alt_text_ar === 'صورة الملف الشخصي' ? 0 : 1;
-        const bAvatar = b.alt_text_ar === 'صورة الملف الشخصي' ? 0 : 1;
-        return aAvatar - bAvatar || (a.sort_order ?? 0) - (b.sort_order ?? 0);
-      });
+      const images = [...(data.images || [])].filter(image => image.image_url && image.alt_text_ar !== 'صورة الملف الشخصي').sort((a, b) => Number(Boolean(b.is_cover)) - Number(Boolean(a.is_cover)) || (a.sort_order ?? 0) - (b.sort_order ?? 0));
       const location = [data.city?.name_fr, data.neighborhood?.name || data.neighborhood_custom].filter(Boolean).join(' · ') || data.address_fr || 'Maroc';
       setStore({
         id: data.id,
@@ -93,7 +89,7 @@ export function VendorProfilePage() {
       });
 
       const [itemResult, serviceResult] = await Promise.all([
-        supabase.from('items').select('id,title_ar,title_fr,price,condition,created_at,view_count,neighborhood_custom,images:item_images(image_url),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('store_id', data.id).eq('status', 'approved').order('created_at', { ascending: false }).limit(50),
+        supabase.from('items').select('id,title_ar,title_fr,price,condition,created_at,view_count,neighborhood_custom,images:item_images!inner(image_url),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('store_id', data.id).eq('status', 'approved').order('created_at', { ascending: false }).limit(50),
         supabase.from('repair_services').select('id,service_name_ar,service_name_fr,description_ar,description_fr,price,price_on_request,estimated_duration').eq('store_id', data.id).eq('status', 'approved').order('created_at', { ascending: false }).limit(50),
       ]);
       if (!active) return;
