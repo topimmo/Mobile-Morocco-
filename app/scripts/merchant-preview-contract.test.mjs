@@ -37,9 +37,9 @@ test('media requires an allowed rights status and evidence', () => {
 });
 
 test('consent is explicit, recorded once and protected from repeat submissions', () => {
-  assert.match(edge, /consent_recorded_at/);
-  assert.match(edge, /consent_text_version/);
   assert.match(edge, /record_merchant_preview_consent/);
+  assert.match(consentMigration, /consent_recorded_at/);
+  assert.match(consentMigration, /consent_text_version/);
   assert.match(consentMigration, /for update/i);
   assert.match(consentMigration, /consent_recorded_at/);
   assert.match(consentMigration, /revoke all on function[\\s\\S]*from public, anon, authenticated/i);
