@@ -28,9 +28,9 @@ export function StoresPage() {
       setLoading(true);
       setLoadError(false);
       try {
-        const cacheKey = 'homepage:stores:v2:' + [selectedCityId || 'all', selectedNeighborhoodId || 'all'].join(':');
+        const cacheKey = 'homepage:stores:v3:' + [selectedCityId || 'all', selectedNeighborhoodId || 'all'].join(':');
         const { stores: storeRows, itemCounts } = await apiCache.getOrLoad(cacheKey, async () => {
-          let storeQuery = supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,status,rating_avg,rating_count,city_id,neighborhood_id,neighborhood_custom,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order)').eq('status', 'approved');
+          let storeQuery = supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,status,directory_verification_status,rating_avg,rating_count,city_id,neighborhood_id,neighborhood_custom,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order)').eq('status', 'approved');
           if (selectedCityId) storeQuery = storeQuery.eq('city_id', selectedCityId);
           if (selectedNeighborhoodId) storeQuery = storeQuery.eq('neighborhood_id', selectedNeighborhoodId);
           const storeResult = await storeQuery.order('created_at', { ascending: false }).limit(100);
@@ -59,7 +59,8 @@ export function StoresPage() {
           rating: store.rating_avg || 0,
           reviews: store.rating_count || 0,
           listings: counts.get(store.id) || 0,
-          verified: store.status === 'approved',
+          verified: store.directory_verification_status === 'owner_confirmed',
+          directoryUnconfirmed: store.directory_verification_status === 'public_source_unconfirmed',
         };
       });
         setStores(mapped);
