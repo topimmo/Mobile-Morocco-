@@ -94,7 +94,7 @@ export function ProductPage() {
         return;
       }
 
-      const select = 'id,item_type,title_ar,title_fr,price,price_text,currency,condition,description_ar,description_fr,brand,model,phone_details,computer_details,gaming_details,details,item_parts(part,status),created_at,view_count,neighborhood_custom,phone,whatsapp,images:item_images(image_url,sort_order),store:stores!inner(id,user_id,name_ar,name_fr,store_type,phone,whatsapp,address_ar,address_fr,status,rating_avg,rating_count,created_at,images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order)),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)';
+      const select = 'id,item_type,title_ar,title_fr,price,price_text,currency,condition,description_ar,description_fr,brand,model,phone_details,computer_details,gaming_details,details,item_parts(part,status),created_at,view_count,neighborhood_custom,phone,whatsapp,images:item_images!inner(image_url,sort_order),store:stores!inner(id,user_id,name_ar,name_fr,store_type,phone,whatsapp,address_ar,address_fr,status,rating_avg,rating_count,created_at,images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order)),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)';
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
       // Generated client types lag behind the live JSONB columns; keep the query
       // typed at the boundary and normalize the JSON fields below.
@@ -224,7 +224,7 @@ export function ProductPage() {
       });
 
       const related = await supabase.from('items')
-        .select('id,title_ar,title_fr,price,condition,created_at,view_count,neighborhood_custom,images:item_images(image_url),store:stores!inner(name_fr,name_ar,store_type,status),city:cities(name_fr),neighborhood:neighborhoods(name)')
+        .select('id,title_ar,title_fr,price,condition,created_at,view_count,neighborhood_custom,images:item_images!inner(image_url),store:stores!inner(name_fr,name_ar,store_type,status),city:cities(name_fr),neighborhood:neighborhoods(name)')
         .eq('status', 'approved')
         .eq('store.status', 'approved')
         .eq('item_type', item.item_type)
