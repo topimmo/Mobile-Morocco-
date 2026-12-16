@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Heart, Trash2, MapPin, ArrowRight } from 'lucide-react';
+import { Heart, Trash2, MapPin, ArrowRight, ImageOff } from 'lucide-react';
 import { PublicLayout } from '@/components/layout';
 import { Button } from '@/components/ui/button';
 import { useFavorites } from '@/contexts/FavoritesContext';
@@ -46,7 +46,7 @@ export function FavoritesPage() {
               <article key={item.id} className="overflow-hidden rounded-xl border border-[#E7E2D9] bg-white">
                 <Link to={`/listing/${item.id}`} className="block">
                   <div className="aspect-[4/3] bg-[#F1EEE8] overflow-hidden">
-                    <img src={item.image || '/brand-mark.svg'} alt={item.title} className="h-full w-full object-cover" loading="lazy" />
+                    {item.image ? <img src={item.image} alt={item.title} className="h-full w-full object-cover" loading="lazy" onError={(event) => { event.currentTarget.style.display = 'none'; }} /> : <div className="flex h-full w-full items-center justify-center text-[#A0A7AE]" aria-label="لا توجد صورة حقيقية"><ImageOff className="h-10 w-10" /></div>}
                   </div>
                 </Link>
                 <div className="p-4">
