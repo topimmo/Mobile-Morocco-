@@ -22,7 +22,7 @@ test('preview API validates token shape and supported actions', () => {
   assert.match(edge, /A-Za-z0-9_-/);
 });
 
-test('contact data is excluded from public preview allow-list', () => {
+test('contact data is gated until explicit merchant consent', () => {
   const allowList = edge.match(/const publicFields = \[([\s\S]*?)\] as const/)?.[1] || '';
   for (const key of ['phone', 'whatsapp', 'website', 'address']) {
     assert.match(allowList, new RegExp('"' + key + '"'));
@@ -42,8 +42,7 @@ test('consent is explicit, recorded once and protected from repeat submissions',
   assert.match(consentMigration, /consent_recorded_at/);
   assert.match(consentMigration, /consent_text_version/);
   assert.match(consentMigration, /for update/i);
-  assert.match(consentMigration, /consent_recorded_at/);
-  assert.match(consentMigration, /revoke all on function[\\s\\S]*from public, anon, authenticated/i);
+  assert.match(consentMigration, /revoke all on function[\s\S]*from public, anon, authenticated/i);
   assert.match(consentMigration, /grant execute[\\s\\S]*to service_role/i);
   assert.match(page, /submitConsent\('approve'\)/);
   assert.match(page, /submitConsent\('decline'\)/);
