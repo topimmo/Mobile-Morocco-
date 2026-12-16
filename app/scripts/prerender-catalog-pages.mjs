@@ -14,7 +14,7 @@ const headers = { apikey: key, Authorization: 'Bearer ' + key };
 const esc = (v) => String(v ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const clean = (v, fallback) => String(v || fallback || '').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,280);
 const pageLanguage = (primary, secondary) => primary ? 'fr' : secondary ? 'ar' : 'fr';
-const imageUrl = (v) => v && /^https?:\/\//i.test(v) ? v : site + '/brand-mark.svg';
+const imageUrl = (v) => v && /^https?:\/\//i.test(v) ? v : '';
 
 async function rows(table, fields) {
   const result = [];
@@ -45,8 +45,8 @@ async function writePage(path, title, description, image, content, schema, type)
     .replace(/<meta property="og:title" content="[^"]*"\s*\/>/, '<meta property="og:title" content="' + esc(title) + ' | Mobile Morocco" />')
     .replace(/<meta property="og:description" content="[^"]*"\s*\/>/, '<meta property="og:description" content="' + esc(description) + '" />')
     .replace(/<meta property="og:url" content="[^"]*"\s*\/>/, '<meta property="og:url" content="' + canonical + '" />')
-    .replace(/<meta property="og:image" content="[^"]*"\s*\/>/, '<meta property="og:image" content="' + safeImage + '" />')
-    .replace(/<meta name="twitter:image" content="[^"]*"\s*\/>/, '<meta name="twitter:image" content="' + safeImage + '" />')
+    .replace(/<meta property="og:image" content="[^"]*"\s*\/>/, safeImage ? '<meta property="og:image" content="' + safeImage + '" />' : '')
+    .replace(/<meta name="twitter:image" content="[^"]*"\s*\/>/, safeImage ? '<meta name="twitter:image" content="' + safeImage + '" />' : '')
     .replace('<div id="root"></div>', '<div id="root">' + content + '</div>')
     .replace('</head>', '<script type="application/ld+json">' + JSON.stringify(schema).replaceAll('<','\\u003c') + '</script></head>');
   const target = join(dist, path.replace(/^\/+/, ''), 'index.html');
@@ -68,7 +68,7 @@ for (const item of items) {
   const hasPrice = item.price !== null && item.price !== undefined && Number.isFinite(price) && price >= 0;
   const schema = {
     '@context':'https://schema.org', '@type':'Product', name:title, description:description, inLanguage:language === 'ar' ? 'ar-MA' : 'fr-MA',
-    image:imgs.length ? imgs.map(x=>imageUrl(x.image_url)) : [image], sku:item.id, url:site+path,
+    image:imgs.length ? imgs.map(x=>imageUrl(x.image_url)).filter(Boolean) : undefined, sku:item.id, url:site+path,
     category:item.item_type || undefined,
     brand:item.brand ? {'@type':'Brand',name:item.brand} : undefined,
     model:item.model || undefined,
@@ -76,7 +76,8 @@ for (const item of items) {
   };
   const priceHtml = hasPrice ? '<p><strong>' + (language === 'ar' ? 'الثمن:' : 'Prix :') + '</strong> ' + esc(price.toLocaleString(language === 'ar' ? 'ar-MA' : 'fr-MA')) + ' ' + esc(item.currency || 'MAD') + '</p>' : '';
   const details = [item.brand && (language === 'ar' ? 'العلامة التجارية: ' : 'Marque : ')+item.brand,item.model && (language === 'ar' ? 'الموديل: ' : 'Modèle : ')+item.model,item.condition && (language === 'ar' ? 'الحالة: ' : 'État : ')+item.condition].filter(Boolean);
-  const content = '<main lang="' + (language === 'ar' ? 'ar' : 'fr') + '" dir="' + (language === 'ar' ? 'rtl' : 'ltr') + '"><nav aria-label="' + (language === 'ar' ? 'مسار التنقل' : 'Fil d’Ariane') + '"><a href="/">' + (language === 'ar' ? 'الرئيسية' : 'Accueil') + '</a> / <a href="/' + (item.item_type==='computer'?'computers':item.item_type==='phone'?'phones':'spare-parts') + '">' + (language === 'ar' ? 'الإعلانات' : 'Annonces') + '</a> / <span>' + esc(title) + '</span></nav><h1>' + esc(title) + '</h1><p>' + esc(description) + '</p><img src="' + esc(image) + '" alt="' + esc(title) + '" width="640" loading="eager" />' + priceHtml + '<ul>' + details.map(x=>'<li>'+esc(x)+'</li>').join('') + '</ul><p><a href="/contact">' + (language === 'ar' ? 'تواصل معنا' : 'Contacter Mobile Morocco') + '</a></p></main>';
+  const imageHtml = image ? '<img src="' + esc(image) + '" alt="' + esc(title) + '" width="640" loading="eager" />' : '';
+  const content = '<main lang="' + (language === 'ar' ? 'ar' : 'fr') + '" dir="' + (language === 'ar' ? 'rtl' : 'ltr') + '"><nav aria-label="' + (language === 'ar' ? 'مسار التنقل' : 'Fil d’Ariane') + '"><a href="/">' + (language === 'ar' ? 'الرئيسية' : 'Accueil') + '</a> / <a href="/' + (item.item_type==='computer'?'computers':item.item_type==='phone'?'phones':'spare-parts') + '">' + (language === 'ar' ? 'الإعلانات' : 'Annonces') + '</a> / <span>' + esc(title) + '</span></nav><h1>' + esc(title) + '</h1><p>' + esc(description) + '</p>' + imageHtml + priceHtml + '<ul>' + details.map(x=>'<li>'+esc(x)+'</li>').join('') + '</ul><p><a href="/contact">' + (language === 'ar' ? 'تواصل معنا' : 'Contacter Mobile Morocco') + '</a></p></main>';
   await writePage(path,title,description,image,content,schema,'product');
   itemCount++;
 }
