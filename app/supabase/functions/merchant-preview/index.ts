@@ -16,6 +16,8 @@ const json = (body: Record<string, unknown>, status = 200) =>
   });
 
 const allowedRights = new Set(["licensed", "permission_granted", "public_domain"]);
+// Text rewritten into original catalog copy may be previewed; media still requires explicit image rights.
+const allowedContentRights = new Set([...allowedRights, "original_copy"]);
 const allowedCandidateStatuses = new Set(["ready_for_preview", "approved"]);
 const publicFields = [
   "title", "name", "brand", "model", "category", "description", "description_ar",
@@ -115,7 +117,7 @@ Deno.serve(async (request: Request) => {
       .select("id,candidate_type,candidate_data,media_manifest,source_rights_status,source_rights_notes,consent_status,review_status")
       .eq("prospect_id", prospect.id)
       .in("review_status", Array.from(allowedCandidateStatuses))
-      .in("source_rights_status", Array.from(allowedRights))
+      .in("source_rights_status", Array.from(allowedContentRights))
       .not("consent_status", "in", '("declined","withdrawn")')
       .order("created_at", { ascending: false })
       .limit(100);
