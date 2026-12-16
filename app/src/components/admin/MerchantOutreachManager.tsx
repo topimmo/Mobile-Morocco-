@@ -128,6 +128,10 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
 
   const updateField = async (id: string, field: 'outreach_status' | 'consent_status' | 'preview_status', value: string) => {
     const current = rows.find(row => row.id === id);
+    if (field === 'consent_status' && value === 'granted') {
+      toast({ title: ar ? 'يجب أن يسجل التاجر موافقته من رابط المعاينة بنفسه' : 'Le commerçant doit donner son accord depuis le lien d’aperçu', variant: 'destructive' });
+      return;
+    }
     if (field === 'preview_status' && value === 'approved' && current?.consent_status !== 'granted') {
       toast({ title: ar ? 'لا يمكن اعتماد المعاينة قبل تسجيل موافقة التاجر' : 'Le consentement du commerce est requis avant validation', variant: 'destructive' });
       return;
@@ -143,6 +147,11 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
     if (error) {
       toast({ title: ar ? 'تعذر تحديث الحالة' : 'Impossible de mettre à jour', description: error.message, variant: 'destructive' });
       return;
+    }
+    if (field === 'consent_status' && (value === 'declined' || value === 'withdrawn')) {
+      const candidateConsent = value === 'withdrawn' ? 'withdrawn' : 'declined';
+      const { error: candidateError } = await supabase.from('catalog_import_candidates').update({ consent_status: candidateConsent }).eq('prospect_id', id);
+      if (candidateError) toast({ title: ar ? 'تم إيقاف الرابط لكن تعذر تحديث حالة العناصر' : 'Lien révoqué, mais statut des éléments non mis à jour', description: candidateError.message, variant: 'destructive' });
     }
     setRows(current => current.map(row => row.id === id ? { ...row, ...patch } as MerchantProspect : row));
   };
