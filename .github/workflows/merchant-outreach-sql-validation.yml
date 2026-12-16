@@ -81,8 +81,8 @@ jobs:
           SQL
       - name: Apply merchant outreach migration
         run: |
-          psql -v ON_ERROR_STOP=1 -f app/supabase/migrations/20261216091500_merchant_outreach_catalog_staging.sql
-          psql -v ON_ERROR_STOP=1 -f app/supabase/migrations/20261216101500_merchant_preview_access_tokens.sql
+          psql -v ON_ERROR_STOP=1 -f app/supabase/migrations/20261216093813_merchant_outreach_catalog_staging.sql
+          psql -v ON_ERROR_STOP=1 -f app/supabase/migrations/20261216093824_merchant_preview_access_tokens.sql
       - name: Verify admin-only access and consent-safe deletion
         run: |
           psql -v ON_ERROR_STOP=1 <<'SQL'
