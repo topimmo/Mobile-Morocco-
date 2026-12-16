@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { toast } from '@/components/ui/use-toast';
 import { MerchantCatalogCandidates } from '@/components/admin/MerchantCatalogCandidates';
+import { MerchantOwnerInvite } from '@/components/admin/MerchantOwnerInvite';
 
 type BusinessType = 'phone_store' | 'computer_store' | 'parts_supplier' | 'repair_shop' | 'multi_category';
 type OutreachStatus = 'not_contacted' | 'prepared' | 'sent' | 'replied' | 'follow_up' | 'closed';
@@ -25,6 +26,8 @@ interface MerchantProspect {
   preview_status: string;
   notes: string | null;
   created_at: string;
+  owner_email?: string | null;
+  account_status?: string | null;
 }
 
 interface Props { language?: 'ar' | 'fr' }
@@ -226,6 +229,7 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
               </div>
               {row.notes && <p className="whitespace-pre-wrap rounded-md bg-muted/40 p-3 text-sm text-muted-foreground">{row.notes}</p>}
               <MerchantCatalogCandidates prospect={row} language={language} />
+              <MerchantOwnerInvite prospectId={row.id} businessName={row.business_name} ownerEmail={row.owner_email} accountStatus={row.account_status} language={language} />
               <div className="flex flex-wrap items-center gap-2 text-xs"><Badge variant="secondary">{label(row.outreach_status, ar)}</Badge><Badge variant={row.consent_status === 'granted' ? 'default' : 'outline'}>{label(row.consent_status, ar)}</Badge><span className="text-muted-foreground">{new Date(row.created_at).toLocaleDateString(ar ? 'ar-MA' : 'fr-MA')}</span></div>
             </article>
           ))}

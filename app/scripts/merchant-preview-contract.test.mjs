@@ -31,6 +31,12 @@ test('contact data is gated until explicit merchant consent', () => {
   assert.match(edge, /prospect\.consent_status === "granted" && candidate\.consent_status === "granted"/);
 });
 
+test('original copy text may be previewed while media still requires explicit image rights', () => {
+  assert.match(edge, /allowedContentRights/);
+  assert.match(edge, /source_rights_status.*allowedContentRights/);
+  assert.match(edge, /allowedRights\.has\(String\(media\.rights_status\)\)/);
+});
+
 test('media requires an allowed rights status and evidence', () => {
   assert.match(edge, /allowedRights\.has\(String\(media\.rights_status\)\)/);
   assert.match(edge, /media\.rights_evidence\.trim\(\)\.length < 8/);
