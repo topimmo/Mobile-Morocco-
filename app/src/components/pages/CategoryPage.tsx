@@ -94,7 +94,7 @@ export function CategoryPage() {
         const cacheKey = 'listings:catalog:v3:' + [includeDonorPhones ? 'phone-parts-and-donors' : itemType || 'all', selectedCityId || 'all', selectedNeighborhoodId || 'all'].join(':');
         const { data, count } = await apiCache.getOrLoad(cacheKey, async () => {
           let query = supabase.from('items').select(
-            'id,item_type,title_ar,title_fr,description_ar,description_fr,price,price_text,currency,condition,brand,model,created_at,view_count,city_id,neighborhood_id,neighborhood_custom,phone,images:item_images(image_url),store:stores!inner(name_ar,name_fr,store_type,phone,status),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)',
+            'id,item_type,title_ar,title_fr,description_ar,description_fr,price,price_text,currency,condition,brand,model,created_at,view_count,city_id,neighborhood_id,neighborhood_custom,phone,images:item_images!inner(image_url),store:stores!inner(name_ar,name_fr,store_type,phone,status),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)',
             { count: 'planned' }
           ).eq('status', 'approved').eq('store.status', 'approved');
           if (includeDonorPhones) query = query.in('item_type', ['spare_part', 'donor_phone']);
@@ -118,7 +118,7 @@ export function CategoryPage() {
             price: item.price ?? 0,
             priceText: item.price_text || (item.price == null ? 'Prix sur demande' : null),
             condition: item.condition === 'new' ? 'Neuf' : item.condition === 'refurbished' ? 'Reconditionné' : 'Occasion',
-            image: item.images?.[0]?.image_url || '/brand-mark.svg',
+            image: item.images?.[0]?.image_url || '',
             location: [item.city?.name_fr, item.neighborhood?.name || item.neighborhood_custom].filter(Boolean).join(' · ') || 'Maroc',
             seller: item.store?.name_fr || item.store?.name_ar || 'Vendeur',
             sellerType: item.store?.store_type === 'individual' ? 'Particulier' : 'Fournisseur',

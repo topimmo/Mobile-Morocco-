@@ -1,4 +1,4 @@
-import { useState, useCallback, memo } from 'react';
+import { useState, useCallback, useEffect, memo } from 'react';
 import { cn } from '@/lib/utils';
 import { ImageOff } from 'lucide-react';
 
@@ -10,7 +10,6 @@ interface OptimizedImageProps {
   height?: number;
   quality?: number;
   priority?: boolean;
-  fallbackSrc?: string;
   objectFit?: 'contain' | 'cover' | 'fill' | 'none' | 'scale-down';
   onLoad?: () => void;
   onError?: () => void;
@@ -40,9 +39,6 @@ function getOptimizedUrl(src: string, width?: number, quality: number = 75): str
 // Placeholder for loading state
 const PLACEHOLDER_BLUR = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjZjNmNGY2Ii8+PC9zdmc+';
 
-// Default fallback image
-const DEFAULT_FALLBACK = 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=400&q=60';
-
 export const OptimizedImage = memo(function OptimizedImage({
   src,
   alt,
@@ -51,7 +47,6 @@ export const OptimizedImage = memo(function OptimizedImage({
   height,
   quality = 75,
   priority = false,
-  fallbackSrc = DEFAULT_FALLBACK,
   objectFit = 'cover',
   onLoad,
   onError,
@@ -59,8 +54,9 @@ export const OptimizedImage = memo(function OptimizedImage({
   const [isLoading, setIsLoading] = useState(!priority);
   const [hasError, setHasError] = useState(false);
   const [currentSrc, setCurrentSrc] = useState(src);
+  useEffect(() => { setCurrentSrc(src); setHasError(false); setIsLoading(!priority); }, [src, priority]);
 
-  const optimizedSrc = getOptimizedUrl(currentSrc, width, quality);
+  const optimizedSrc = currentSrc ? getOptimizedUrl(currentSrc, width, quality) : '';
 
   const handleLoad = useCallback(() => {
     setIsLoading(false);
@@ -68,15 +64,12 @@ export const OptimizedImage = memo(function OptimizedImage({
   }, [onLoad]);
 
   const handleError = useCallback(() => {
-    if (currentSrc !== fallbackSrc) {
-      setCurrentSrc(fallbackSrc);
-    } else {
-      setHasError(true);
-    }
+    setHasError(true);
+    setIsLoading(false);
     onError?.();
-  }, [currentSrc, fallbackSrc, onError]);
+  }, [onError]);
 
-  if (hasError) {
+  if (!currentSrc || hasError) {
     return (
       <div
         className={cn(

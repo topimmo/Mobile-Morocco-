@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { MapPin, Eye, Phone, Zap } from 'lucide-react';
+import { MapPin, Eye, Phone, Zap, ImageOff } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { ListingCardData } from './ListingCard';
@@ -18,12 +18,8 @@ export function FeaturedListingCard({ listing }: FeaturedListingCardProps) {
           <span className="text-[10px] font-semibold text-white uppercase tracking-wider">Annonce récente</span>
         </div>
 
-        <div className="relative aspect-[4/3] overflow-hidden mt-0">
-          <img
-            src={listing.image}
-            alt={listing.title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-          />
+        <div className="relative aspect-square sm:aspect-[4/3] overflow-hidden mt-0 bg-[#F1EEE8]">
+          {listing.image ? <img src={listing.image} alt={listing.title} loading="lazy" decoding="async" className="w-full h-full object-contain p-2" /> : <div className="absolute inset-0 flex items-center justify-center text-gray-300"><ImageOff className="h-10 w-10" /></div>}
           <Badge className="absolute top-9 left-2.5 bg-green-500/80 text-white text-[10px] px-2 py-0.5">
             {listing.condition}
           </Badge>

@@ -70,9 +70,9 @@ export function HomePage() {
     const load = async () => {
       setCatalogLoading(true);
       const [itemsResult, servicesResult, storesResult, summaryResult] = await apiCache.getOrLoad('homepage:public:v2', async () => Promise.all([
-        supabase.from('items').select('id,title_ar,title_fr,price,condition,created_at,view_count,city_id,neighborhood_id,neighborhood_custom,phone,images:item_images(image_url),store:stores(name_fr,name_ar,store_type,phone),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('status', 'approved').order('created_at', { ascending: false }).limit(6),
+        supabase.from('items').select('id,title_ar,title_fr,price,condition,created_at,view_count,city_id,neighborhood_id,neighborhood_custom,phone,images:item_images!inner(image_url),store:stores(name_fr,name_ar,store_type,phone),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('status', 'approved').order('created_at', { ascending: false }).limit(6),
         supabase.from('repair_services').select('id,service_name_ar,service_name_fr,price,price_on_request,neighborhood_custom,store:stores(name_fr,name_ar,status,rating_avg,rating_count),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('status', 'approved').order('created_at', { ascending: false }).limit(3),
-        supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,neighborhood_custom,status,rating_avg,rating_count,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order)').eq('status', 'approved').order('rating_avg', { ascending: false }).limit(4),
+        supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,neighborhood_custom,status,rating_avg,rating_count,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images!inner(image_url,alt_text_ar,alt_text_fr,sort_order,is_cover)').eq('status', 'approved').order('rating_avg', { ascending: false }).limit(4),
         supabase.rpc('get_homepage_summary'),
       ]), 30_000);
       if (!active) return;
@@ -94,7 +94,7 @@ export function HomePage() {
         title: item.title_fr || item.title_ar,
         price: item.price ?? 0,
         condition: item.condition === 'new' ? 'Neuf' : item.condition === 'refurbished' ? 'Reconditionné' : 'Occasion',
-        image: item.images?.[0]?.image_url || '/catalog-placeholder.svg',
+        image: item.images?.[0]?.image_url || '',
         location: [item.city?.name_fr, item.neighborhood?.name || item.neighborhood_custom].filter(Boolean).join(' · ') || 'Maroc',
         phone: item.phone || item.store?.phone || null,
         seller: item.store?.name_fr || item.store?.name_ar || 'Vendeur',
@@ -110,14 +110,10 @@ export function HomePage() {
         rating: service.store?.rating_avg || 0,
         reviews: service.store?.rating_count || 0,
         price: service.price_on_request || service.price == null ? 'Prix sur demande' : `À partir de ${service.price.toLocaleString('fr-MA')} MAD`,
-        image: '/catalog-placeholder.svg',
+        image: '',
       })));
       setTopStores((storesResult.data || []).map(store => {
-        const images = [...(store.images || [])].sort((a, b) => {
-          const aAvatar = a.alt_text_ar === 'صورة الملف الشخصي' ? 0 : 1;
-          const bAvatar = b.alt_text_ar === 'صورة الملف الشخصي' ? 0 : 1;
-          return aAvatar - bAvatar || (a.sort_order ?? 0) - (b.sort_order ?? 0);
-        });
+        const images = [...(store.images || [])].filter(image => image.image_url && image.alt_text_ar !== 'صورة الملف الشخصي').sort((a, b) => Number(Boolean(b.is_cover)) - Number(Boolean(a.is_cover)) || (a.sort_order ?? 0) - (b.sort_order ?? 0));
         return {
           id: store.id,
           name: store.name_fr || store.name_ar,
@@ -129,7 +125,7 @@ export function HomePage() {
           listings: summary.store_item_counts?.[store.id] || 0,
           verified: false,
         };
-      }));
+      }).filter(store => Boolean(store.logo)));
       const counts: Record<string, number> = {};
       categories.filter(category => !category.featuredOnly && category.itemType !== 'service').forEach(category => {
         counts[category.path] = summary.category_counts?.[category.itemType] ?? 0;
@@ -317,8 +313,8 @@ export function HomePage() {
               {featuredServices.length > 0 ? featuredServices.map((service) => (
                 <motion.div key={service.id} variants={fadeUp}>
                   <div className="rounded-xl border border-[#E7E2D9] bg-white overflow-hidden group hover:border-[#E67E22]/40 transition-all duration-200">
-                    <div className="relative h-40 overflow-hidden">
-                      <img src={service.image} alt={service.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                    <div className="relative flex h-40 items-center justify-center overflow-hidden bg-[#F1EEE8] text-[#A5AAA8]">
+                      {service.image ? <img src={service.image} alt={service.title} loading="lazy" className="w-full h-full object-cover" /> : <Wrench className="h-10 w-10" aria-label="Photo du service non fournie" />}
                       <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                       <div className="absolute bottom-3 left-3"><Badge className="bg-[#E67E22] text-[#17212B] text-[10px]"><Wrench className="h-3 w-3 mr-1" />Service</Badge></div>
                     </div>
