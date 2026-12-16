@@ -10,47 +10,153 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.18"
+    PostgrestVersion: "14.1"
   }
   public: {
     Tables: {
+      media_review_submissions: {
+        Row: {
+          id: string; user_id: string; media_type: string; entity_id: string | null;
+          storage_path: string; mime_type: string; status: string; rejection_reason: string | null;
+          reviewed_by: string | null; reviewed_at: string | null; published_url: string | null; created_at: string;
+        };
+        Insert: {
+          id?: string; user_id: string; media_type: string; entity_id?: string | null;
+          storage_path: string; mime_type: string; status?: string; rejection_reason?: string | null;
+          reviewed_by?: string | null; reviewed_at?: string | null; published_url?: string | null; created_at?: string;
+        };
+        Update: {
+          id?: string; user_id?: string; media_type?: string; entity_id?: string | null;
+          storage_path?: string; mime_type?: string; status?: string; rejection_reason?: string | null;
+          reviewed_by?: string | null; reviewed_at?: string | null; published_url?: string | null; created_at?: string;
+        };
+        Relationships: [];
+      };
+      merchant_prospects: {
+        Row: {
+          id: string; business_name: string; business_type: string; city: string | null;
+          source_url: string | null; public_contact: string | null; contact_channel: string;
+          outreach_status: string; consent_status: string; preview_status: string; notes: string | null;
+          created_by: string | null; preview_token_hash: string | null; preview_expires_at: string | null; preview_shared_at: string | null; consent_recorded_at: string | null; consent_text_version: string | null; consent_text: string | null; created_at: string; updated_at: string;
+        };
+        Insert: {
+          id?: string; business_name: string; business_type: string; city?: string | null;
+          source_url?: string | null; public_contact?: string | null; contact_channel?: string;
+          outreach_status?: string; consent_status?: string; preview_status?: string; notes?: string | null;
+          created_by?: string | null; preview_token_hash?: string | null; preview_expires_at?: string | null; preview_shared_at?: string | null; consent_recorded_at?: string | null; consent_text_version?: string | null; consent_text?: string | null; created_at?: string; updated_at?: string;
+        };
+        Update: {
+          id?: string; business_name?: string; business_type?: string; city?: string | null;
+          source_url?: string | null; public_contact?: string | null; contact_channel?: string;
+          outreach_status?: string; consent_status?: string; preview_status?: string; notes?: string | null;
+          created_by?: string | null; preview_token_hash?: string | null; preview_expires_at?: string | null; preview_shared_at?: string | null; created_at?: string; updated_at?: string;
+        };
+        Relationships: [];
+      };
+      catalog_import_candidates: {
+        Row: {
+          id: string; prospect_id: string | null; candidate_type: string; source_url: string;
+          source_name: string | null; source_rights_status: string; source_rights_notes: string | null;
+          candidate_data: Json; media_manifest: Json; consent_required: boolean; consent_status: string;
+          review_status: string; dedupe_key: string | null; reviewed_by: string | null;
+          reviewed_at: string | null; approved_for_publication_at: string | null;
+          created_by: string | null; created_at: string; updated_at: string;
+        };
+        Insert: {
+          id?: string; prospect_id?: string | null; candidate_type: string; source_url: string;
+          source_name?: string | null; source_rights_status?: string; source_rights_notes?: string | null;
+          candidate_data?: Json; media_manifest?: Json; consent_required?: boolean; consent_status?: string;
+          review_status?: string; dedupe_key?: string | null; reviewed_by?: string | null;
+          reviewed_at?: string | null; approved_for_publication_at?: string | null;
+          created_by?: string | null; created_at?: string; updated_at?: string;
+        };
+        Update: {
+          id?: string; prospect_id?: string | null; candidate_type?: string; source_url?: string;
+          source_name?: string | null; source_rights_status?: string; source_rights_notes?: string | null;
+          candidate_data?: Json; media_manifest?: Json; consent_required?: boolean; consent_status?: string;
+          review_status?: string; dedupe_key?: string | null; reviewed_by?: string | null;
+          reviewed_at?: string | null; approved_for_publication_at?: string | null;
+          created_by?: string | null; created_at?: string; updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "catalog_import_candidates_prospect_id_fkey";
+            columns: ["prospect_id"];
+            isOneToOne: false;
+            referencedRelation: "merchant_prospects";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      user_feedback: {
+        Row: {
+          id: string
+          user_id: string | null
+          email: string | null
+          category: string
+          message: string
+          screenshot_url: string | null
+          page_url: string | null
+          status: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id?: string | null
+          email?: string | null
+          category: string
+          message: string
+          screenshot_url?: string | null
+          page_url?: string | null
+          status?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string | null
+          email?: string | null
+          category?: string
+          message?: string
+          screenshot_url?: string | null
+          page_url?: string | null
+          status?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       ad_bookings: {
         Row: {
           campaign_id: string
-          created_at: string
+          created_at: string | null
           end_date: string
           id: string
           page: string
-          price_amount_mad: number | null
-          price_currency: string
           slot: string
           start_date: string
-          status: string
+          status: string | null
         }
-        ComputedFields: never
         Insert: {
           campaign_id: string
-          created_at?: string
+          created_at?: string | null
           end_date: string
           id?: string
           page: string
-          price_amount_mad?: number | null
-          price_currency?: string
-          slot?: string
+          slot: string
           start_date: string
-          status?: string
+          status?: string | null
         }
         Update: {
           campaign_id?: string
-          created_at?: string
+          created_at?: string | null
           end_date?: string
           id?: string
           page?: string
-          price_amount_mad?: number | null
-          price_currency?: string
           slot?: string
           start_date?: string
-          status?: string
+          status?: string | null
         }
         Relationships: [
           {
@@ -67,87 +173,71 @@ export type Database = {
           advertiser_id: string
           banner_desktop_url: string | null
           banner_mobile_url: string | null
-          created_at: string
-          currency: string | null
+          created_at: string | null
           description: string | null
           duration_days: number
           end_date: string
-          fixed_total: number | null
           id: string
-          package_id: string | null
           payment_method: string | null
           payment_proof_url: string | null
-          payment_status: string
-          price_amount_mad: number | null
-          price_currency: string
+          payment_status: string | null
           slot: string
           start_date: string
-          status: string
+          status: string | null
           target_url: string
           title: string
-          total_clicks: number
-          total_impressions: number
-          updated_at: string
+          total_clicks: number | null
+          total_impressions: number | null
+          updated_at: string | null
         }
-        ComputedFields: never
         Insert: {
-          advertiser_id?: string
+          advertiser_id: string
           banner_desktop_url?: string | null
           banner_mobile_url?: string | null
-          created_at?: string
-          currency?: string | null
+          created_at?: string | null
           description?: string | null
-          duration_days?: number
+          duration_days: number
           end_date: string
-          fixed_total?: number | null
           id?: string
-          package_id?: string | null
           payment_method?: string | null
           payment_proof_url?: string | null
-          payment_status?: string
-          price_amount_mad?: number | null
-          price_currency?: string
-          slot?: string
+          payment_status?: string | null
+          slot: string
           start_date: string
-          status?: string
+          status?: string | null
           target_url: string
           title: string
-          total_clicks?: number
-          total_impressions?: number
-          updated_at?: string
+          total_clicks?: number | null
+          total_impressions?: number | null
+          updated_at?: string | null
         }
         Update: {
           advertiser_id?: string
           banner_desktop_url?: string | null
           banner_mobile_url?: string | null
-          created_at?: string
-          currency?: string | null
+          created_at?: string | null
           description?: string | null
           duration_days?: number
           end_date?: string
-          fixed_total?: number | null
           id?: string
-          package_id?: string | null
           payment_method?: string | null
           payment_proof_url?: string | null
-          payment_status?: string
-          price_amount_mad?: number | null
-          price_currency?: string
+          payment_status?: string | null
           slot?: string
           start_date?: string
-          status?: string
+          status?: string | null
           target_url?: string
           title?: string
-          total_clicks?: number
-          total_impressions?: number
-          updated_at?: string
+          total_clicks?: number | null
+          total_impressions?: number | null
+          updated_at?: string | null
         }
         Relationships: [
           {
-            foreignKeyName: "ad_campaigns_package_id_fkey"
-            columns: ["package_id"]
+            foreignKeyName: "ad_campaigns_advertiser_id_fkey"
+            columns: ["advertiser_id"]
             isOneToOne: false
-            referencedRelation: "ad_pricing_packages"
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -156,7 +246,7 @@ export type Database = {
         Row: {
           booking_id: string | null
           campaign_id: string
-          created_at: string
+          created_at: string | null
           event_type: string
           id: string
           ip_address: string | null
@@ -164,11 +254,10 @@ export type Database = {
           slot: string
           user_agent: string | null
         }
-        ComputedFields: never
         Insert: {
           booking_id?: string | null
           campaign_id: string
-          created_at?: string
+          created_at?: string | null
           event_type: string
           id?: string
           ip_address?: string | null
@@ -179,7 +268,7 @@ export type Database = {
         Update: {
           booking_id?: string | null
           campaign_id?: string
-          created_at?: string
+          created_at?: string | null
           event_type?: string
           id?: string
           ip_address?: string | null
@@ -204,332 +293,150 @@ export type Database = {
           },
         ]
       }
-      ad_payment_submissions: {
-        Row: {
-          admin_note: string | null
-          advertiser_id: string
-          amount_mad: number
-          campaign_id: string
-          created_at: string
-          id: string
-          payment_method: string
-          payment_reference: string | null
-          proof_path: string
-          reviewed_at: string | null
-          reviewed_by: string | null
-          status: string
-        }
-        ComputedFields: never
-        Insert: {
-          admin_note?: string | null
-          advertiser_id: string
-          amount_mad: number
-          campaign_id: string
-          created_at?: string
-          id?: string
-          payment_method: string
-          payment_reference?: string | null
-          proof_path: string
-          reviewed_at?: string | null
-          reviewed_by?: string | null
-          status?: string
-        }
-        Update: {
-          admin_note?: string | null
-          advertiser_id?: string
-          amount_mad?: number
-          campaign_id?: string
-          created_at?: string
-          id?: string
-          payment_method?: string
-          payment_reference?: string | null
-          proof_path?: string
-          reviewed_at?: string | null
-          reviewed_by?: string | null
-          status?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "ad_payment_submissions_campaign_id_fkey"
-            columns: ["campaign_id"]
-            isOneToOne: false
-            referencedRelation: "ad_campaigns"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      ad_pricing_packages: {
-        Row: {
-          code: string
-          created_at: string
-          description_ar: string | null
-          description_fr: string | null
-          duration_days: number
-          id: string
-          is_active: boolean
-          name_ar: string
-          name_fr: string
-          price_mad: number
-          slot: string
-        }
-        ComputedFields: never
-        Insert: {
-          code: string
-          created_at?: string
-          description_ar?: string | null
-          description_fr?: string | null
-          duration_days: number
-          id?: string
-          is_active?: boolean
-          name_ar: string
-          name_fr: string
-          price_mad: number
-          slot: string
-        }
-        Update: {
-          code?: string
-          created_at?: string
-          description_ar?: string | null
-          description_fr?: string | null
-          duration_days?: number
-          id?: string
-          is_active?: boolean
-          name_ar?: string
-          name_fr?: string
-          price_mad?: number
-          slot?: string
-        }
-        Relationships: []
-      }
       ads: {
         Row: {
           advertiser_id: string | null
-          clicks: number
-          created_at: string
+          clicks: number | null
+          created_at: string | null
           end_date: string
           id: string
           image_url: string
-          impressions: number
-          is_active: boolean
+          impressions: number | null
+          is_active: boolean | null
           link_url: string
           placement: string
           start_date: string
           title: string
-          updated_at: string
+          updated_at: string | null
         }
-        ComputedFields: never
         Insert: {
           advertiser_id?: string | null
-          clicks?: number
-          created_at?: string
+          clicks?: number | null
+          created_at?: string | null
           end_date: string
           id?: string
           image_url: string
-          impressions?: number
-          is_active?: boolean
+          impressions?: number | null
+          is_active?: boolean | null
           link_url: string
           placement?: string
           start_date: string
           title: string
-          updated_at?: string
+          updated_at?: string | null
         }
         Update: {
           advertiser_id?: string | null
-          clicks?: number
-          created_at?: string
+          clicks?: number | null
+          created_at?: string | null
           end_date?: string
           id?: string
           image_url?: string
-          impressions?: number
-          is_active?: boolean
+          impressions?: number | null
+          is_active?: boolean | null
           link_url?: string
           placement?: string
           start_date?: string
           title?: string
-          updated_at?: string
+          updated_at?: string | null
         }
         Relationships: []
       }
       adsense_units: {
         Row: {
           client_id: string
-          created_at: string
+          created_at: string | null
           id: string
-          is_active: boolean
+          is_active: boolean | null
           page: string
           slot: string
           unit_id: string
-          updated_at: string
+          updated_at: string | null
         }
-        ComputedFields: never
         Insert: {
           client_id: string
-          created_at?: string
+          created_at?: string | null
           id?: string
-          is_active?: boolean
+          is_active?: boolean | null
           page: string
-          slot?: string
+          slot: string
           unit_id: string
-          updated_at?: string
+          updated_at?: string | null
         }
         Update: {
           client_id?: string
-          created_at?: string
+          created_at?: string | null
           id?: string
-          is_active?: boolean
+          is_active?: boolean | null
           page?: string
           slot?: string
           unit_id?: string
-          updated_at?: string
+          updated_at?: string | null
         }
         Relationships: []
       }
       banner_slots: {
         Row: {
-          created_at: string
+          created_at: string | null
           desktop_sizes: string[]
           id: string
-          is_active: boolean
+          is_active: boolean | null
           mobile_sizes: string[]
           page: string
-          sales_enabled: boolean
           slot: string
-          verified_at: string | null
         }
-        ComputedFields: never
         Insert: {
-          created_at?: string
-          desktop_sizes?: string[]
+          created_at?: string | null
+          desktop_sizes: string[]
           id?: string
-          is_active?: boolean
-          mobile_sizes?: string[]
+          is_active?: boolean | null
+          mobile_sizes: string[]
           page: string
-          sales_enabled?: boolean
-          slot?: string
-          verified_at?: string | null
+          slot: string
         }
         Update: {
-          created_at?: string
+          created_at?: string | null
           desktop_sizes?: string[]
           id?: string
-          is_active?: boolean
+          is_active?: boolean | null
           mobile_sizes?: string[]
           page?: string
-          sales_enabled?: boolean
           slot?: string
-          verified_at?: string | null
         }
         Relationships: []
       }
-      catalog_import_candidates: {
-        Row: {
-          approved_for_publication_at: string | null
-          candidate_data: NonNullable<Json>
-          candidate_type: string
-          consent_required: boolean
-          consent_status: string
-          created_at: string
-          created_by: string | null
-          dedupe_key: string | null
-          id: string
-          media_manifest: NonNullable<Json>
-          prospect_id: string | null
-          review_status: string
-          reviewed_at: string | null
-          reviewed_by: string | null
-          source_name: string | null
-          source_rights_notes: string | null
-          source_rights_status: string
-          source_url: string
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          approved_for_publication_at?: string | null
-          candidate_data?: NonNullable<Json>
-          candidate_type: string
-          consent_required?: boolean
-          consent_status?: string
-          created_at?: string
-          created_by?: string | null
-          dedupe_key?: string | null
-          id?: string
-          media_manifest?: NonNullable<Json>
-          prospect_id?: string | null
-          review_status?: string
-          reviewed_at?: string | null
-          reviewed_by?: string | null
-          source_name?: string | null
-          source_rights_notes?: string | null
-          source_rights_status?: string
-          source_url: string
-          updated_at?: string
-        }
-        Update: {
-          approved_for_publication_at?: string | null
-          candidate_data?: NonNullable<Json>
-          candidate_type?: string
-          consent_required?: boolean
-          consent_status?: string
-          created_at?: string
-          created_by?: string | null
-          dedupe_key?: string | null
-          id?: string
-          media_manifest?: NonNullable<Json>
-          prospect_id?: string | null
-          review_status?: string
-          reviewed_at?: string | null
-          reviewed_by?: string | null
-          source_name?: string | null
-          source_rights_notes?: string | null
-          source_rights_status?: string
-          source_url?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "catalog_import_candidates_prospect_id_fkey"
-            columns: ["prospect_id"]
-            isOneToOne: false
-            referencedRelation: "merchant_prospects"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       categories: {
         Row: {
-          created_at: string
+          created_at: string | null
           icon: string | null
           id: string
-          is_active: boolean
+          is_active: boolean | null
           name_ar: string
           name_fr: string
           parent_id: string | null
           slug: string
-          sort_order: number
+          sort_order: number | null
         }
-        ComputedFields: never
         Insert: {
-          created_at?: string
+          created_at?: string | null
           icon?: string | null
           id?: string
-          is_active?: boolean
+          is_active?: boolean | null
           name_ar: string
           name_fr: string
           parent_id?: string | null
           slug: string
-          sort_order?: number
+          sort_order?: number | null
         }
         Update: {
-          created_at?: string
+          created_at?: string | null
           icon?: string | null
           id?: string
-          is_active?: boolean
+          is_active?: boolean | null
           name_ar?: string
           name_fr?: string
           parent_id?: string | null
           slug?: string
-          sort_order?: number
+          sort_order?: number | null
         }
         Relationships: [
           {
@@ -543,9 +450,9 @@ export type Database = {
       }
       cities: {
         Row: {
-          created_at: string
+          created_at: string | null
           id: string
-          is_active: boolean
+          is_active: boolean | null
           lat: number | null
           lng: number | null
           name_ar: string
@@ -553,13 +460,12 @@ export type Database = {
           region_ar: string | null
           region_fr: string | null
           slug: string
-          sort_order: number
+          sort_order: number | null
         }
-        ComputedFields: never
         Insert: {
-          created_at?: string
+          created_at?: string | null
           id?: string
-          is_active?: boolean
+          is_active?: boolean | null
           lat?: number | null
           lng?: number | null
           name_ar: string
@@ -567,12 +473,12 @@ export type Database = {
           region_ar?: string | null
           region_fr?: string | null
           slug: string
-          sort_order?: number
+          sort_order?: number | null
         }
         Update: {
-          created_at?: string
+          created_at?: string | null
           id?: string
-          is_active?: boolean
+          is_active?: boolean | null
           lat?: number | null
           lng?: number | null
           name_ar?: string
@@ -580,132 +486,7 @@ export type Database = {
           region_ar?: string | null
           region_fr?: string | null
           slug?: string
-          sort_order?: number
-        }
-        Relationships: []
-      }
-      commercial_ad_payment_instructions: {
-        Row: {
-          bank_name: string
-          beneficiary_name: string
-          iban: string | null
-          id: boolean
-          instructions_ar: string | null
-          instructions_fr: string | null
-          is_enabled: boolean
-          rib: string
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          bank_name?: string
-          beneficiary_name?: string
-          iban?: string | null
-          id?: boolean
-          instructions_ar?: string | null
-          instructions_fr?: string | null
-          is_enabled?: boolean
-          rib?: string
-          updated_at?: string
-        }
-        Update: {
-          bank_name?: string
-          beneficiary_name?: string
-          iban?: string | null
-          id?: boolean
-          instructions_ar?: string | null
-          instructions_fr?: string | null
-          is_enabled?: boolean
-          rib?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      favorites: {
-        Row: {
-          created_at: string
-          id: string
-          product_id: string
-          user_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          id?: string
-          product_id: string
-          user_id?: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          product_id?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "favorites_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "items"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      influencers: {
-        Row: {
-          bio: string | null
-          contact_email: string | null
-          contact_phone: string | null
-          created_at: string
-          engagement_rate: number | null
-          followers_count: number | null
-          id: string
-          is_active: boolean
-          is_verified: boolean
-          location: string | null
-          name: string
-          niche: string | null
-          platform: string | null
-          profile_url: string | null
-          updated_at: string
-          username: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          bio?: string | null
-          contact_email?: string | null
-          contact_phone?: string | null
-          created_at?: string
-          engagement_rate?: number | null
-          followers_count?: number | null
-          id?: string
-          is_active?: boolean
-          is_verified?: boolean
-          location?: string | null
-          name: string
-          niche?: string | null
-          platform?: string | null
-          profile_url?: string | null
-          updated_at?: string
-          username?: string | null
-        }
-        Update: {
-          bio?: string | null
-          contact_email?: string | null
-          contact_phone?: string | null
-          created_at?: string
-          engagement_rate?: number | null
-          followers_count?: number | null
-          id?: string
-          is_active?: boolean
-          is_verified?: boolean
-          location?: string | null
-          name?: string
-          niche?: string | null
-          platform?: string | null
-          profile_url?: string | null
-          updated_at?: string
-          username?: string | null
+          sort_order?: number | null
         }
         Relationships: []
       }
@@ -713,30 +494,29 @@ export type Database = {
         Row: {
           alt_text_ar: string | null
           alt_text_fr: string | null
-          created_at: string
+          created_at: string | null
           id: string
           image_url: string
           item_id: string
-          sort_order: number
+          sort_order: number | null
         }
-        ComputedFields: never
         Insert: {
           alt_text_ar?: string | null
           alt_text_fr?: string | null
-          created_at?: string
+          created_at?: string | null
           id?: string
           image_url: string
           item_id: string
-          sort_order?: number
+          sort_order?: number | null
         }
         Update: {
           alt_text_ar?: string | null
           alt_text_fr?: string | null
-          created_at?: string
+          created_at?: string | null
           id?: string
           image_url?: string
           item_id?: string
-          sort_order?: number
+          sort_order?: number | null
         }
         Relationships: [
           {
@@ -748,166 +528,114 @@ export type Database = {
           },
         ]
       }
-      item_parts: {
-        Row: {
-          created_at: string
-          id: string
-          item_id: string
-          part: string
-          status: string
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          id?: string
-          item_id: string
-          part: string
-          status?: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          item_id?: string
-          part?: string
-          status?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "item_parts_item_id_fkey"
-            columns: ["item_id"]
-            isOneToOne: false
-            referencedRelation: "items"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       items: {
         Row: {
+          computer_details: Json | null
           brand: string | null
           city_id: string | null
-          computer_details: Json | null
           condition: string
-          created_at: string
-          currency: string
+          created_at: string | null
+          currency: string | null
           description_ar: string | null
           description_fr: string | null
-          details: NonNullable<Json>
-          expired_at: string | null
-          expires_at: string | null
-          gaming_details: NonNullable<Json>
           id: string
-          is_demo: boolean
+          published_at: string | null
+          expires_at: string | null
+          expired_at: string | null
+          renewal_count: number
+          gaming_details: Json | null
+          is_demo: boolean | null
           item_type: string
-          low_stock_threshold: number
           meta_description: string | null
           meta_title: string | null
           model: string | null
-          model_key: string
           neighborhood_custom: string | null
           neighborhood_id: string | null
           phone: string | null
-          phone_clicks: number
-          phone_details: NonNullable<Json>
+          phone_clicks: number | null
           price: number | null
           price_text: string | null
-          published_at: string | null
-          renewal_count: number
-          sku: string | null
           slug: string
-          status: string
-          stock_quantity: number | null
+          status: string | null
           store_id: string
           title_ar: string
           title_fr: string
-          updated_at: string
-          view_count: number
+          updated_at: string | null
+          view_count: number | null
           whatsapp: string | null
-          whatsapp_clicks: number
+          whatsapp_clicks: number | null
         }
-        ComputedFields: never
         Insert: {
+          computer_details?: Json | null
           brand?: string | null
           city_id?: string | null
-          computer_details?: Json | null
           condition: string
-          created_at?: string
-          currency?: string
+          created_at?: string | null
+          currency?: string | null
           description_ar?: string | null
           description_fr?: string | null
-          details?: NonNullable<Json>
-          expired_at?: string | null
-          expires_at?: string | null
-          gaming_details?: NonNullable<Json>
           id?: string
-          is_demo?: boolean
+          published_at?: string | null
+          expires_at?: string | null
+          expired_at?: string | null
+          renewal_count?: number
+          gaming_details?: Json | null
+          is_demo?: boolean | null
           item_type: string
-          low_stock_threshold?: number
           meta_description?: string | null
           meta_title?: string | null
           model?: string | null
-          model_key?: string
           neighborhood_custom?: string | null
           neighborhood_id?: string | null
           phone?: string | null
-          phone_clicks?: number
-          phone_details?: NonNullable<Json>
+          phone_clicks?: number | null
           price?: number | null
           price_text?: string | null
-          published_at?: string | null
-          renewal_count?: number
-          sku?: string | null
           slug: string
-          status?: string
-          stock_quantity?: number | null
+          status?: string | null
           store_id: string
           title_ar: string
           title_fr: string
-          updated_at?: string
-          view_count?: number
+          updated_at?: string | null
+          view_count?: number | null
           whatsapp?: string | null
-          whatsapp_clicks?: number
+          whatsapp_clicks?: number | null
         }
         Update: {
+          computer_details?: Json | null
           brand?: string | null
           city_id?: string | null
-          computer_details?: Json | null
           condition?: string
-          created_at?: string
-          currency?: string
+          created_at?: string | null
+          currency?: string | null
           description_ar?: string | null
           description_fr?: string | null
-          details?: NonNullable<Json>
-          expired_at?: string | null
-          expires_at?: string | null
-          gaming_details?: NonNullable<Json>
           id?: string
-          is_demo?: boolean
+          published_at?: string | null
+          expires_at?: string | null
+          expired_at?: string | null
+          renewal_count?: number
+          gaming_details?: Json | null
+          is_demo?: boolean | null
           item_type?: string
-          low_stock_threshold?: number
           meta_description?: string | null
           meta_title?: string | null
           model?: string | null
-          model_key?: string
           neighborhood_custom?: string | null
           neighborhood_id?: string | null
           phone?: string | null
-          phone_clicks?: number
-          phone_details?: NonNullable<Json>
+          phone_clicks?: number | null
           price?: number | null
           price_text?: string | null
-          published_at?: string | null
-          renewal_count?: number
-          sku?: string | null
           slug?: string
-          status?: string
-          stock_quantity?: number | null
+          status?: string | null
           store_id?: string
           title_ar?: string
           title_fr?: string
-          updated_at?: string
-          view_count?: number
+          updated_at?: string | null
+          view_count?: number | null
           whatsapp?: string | null
-          whatsapp_clicks?: number
+          whatsapp_clicks?: number | null
         }
         Relationships: [
           {
@@ -928,131 +656,38 @@ export type Database = {
             foreignKeyName: "items_store_id_fkey"
             columns: ["store_id"]
             isOneToOne: false
-            referencedRelation: "public_seller_avatars"
-            referencedColumns: ["store_id"]
-          },
-          {
-            foreignKeyName: "items_store_id_fkey"
-            columns: ["store_id"]
-            isOneToOne: false
             referencedRelation: "stores"
             referencedColumns: ["id"]
           },
         ]
       }
-      job_applications: {
-        Row: {
-          cover_note: string | null
-          created_at: string
-          id: string
-          job_id: string
-          status: string
-          technician_id: string
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          cover_note?: string | null
-          created_at?: string
-          id?: string
-          job_id: string
-          status?: string
-          technician_id?: string
-          updated_at?: string
-        }
-        Update: {
-          cover_note?: string | null
-          created_at?: string
-          id?: string
-          job_id?: string
-          status?: string
-          technician_id?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "job_applications_job_id_fkey"
-            columns: ["job_id"]
-            isOneToOne: false
-            referencedRelation: "job_listings"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      job_listings: {
-        Row: {
-          city: string | null
-          created_at: string
-          creator_id: string
-          description: string | null
-          id: string
-          location: string | null
-          payment_amount: number | null
-          payment_type: string | null
-          required_skills: string[]
-          status: string
-          title: string
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          city?: string | null
-          created_at?: string
-          creator_id?: string
-          description?: string | null
-          id?: string
-          location?: string | null
-          payment_amount?: number | null
-          payment_type?: string | null
-          required_skills?: string[]
-          status?: string
-          title: string
-          updated_at?: string
-        }
-        Update: {
-          city?: string | null
-          created_at?: string
-          creator_id?: string
-          description?: string | null
-          id?: string
-          location?: string | null
-          payment_amount?: number | null
-          payment_type?: string | null
-          required_skills?: string[]
-          status?: string
-          title?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
       listing_images: {
         Row: {
           alt_text_ar: string | null
           alt_text_fr: string | null
-          created_at: string
+          created_at: string | null
           id: string
           image_url: string
           listing_id: string
-          sort_order: number
+          sort_order: number | null
         }
-        ComputedFields: never
         Insert: {
           alt_text_ar?: string | null
           alt_text_fr?: string | null
-          created_at?: string
+          created_at?: string | null
           id?: string
           image_url: string
           listing_id: string
-          sort_order?: number
+          sort_order?: number | null
         }
         Update: {
           alt_text_ar?: string | null
           alt_text_fr?: string | null
-          created_at?: string
+          created_at?: string | null
           id?: string
           image_url?: string
           listing_id?: string
-          sort_order?: number
+          sort_order?: number | null
         }
         Relationships: [
           {
@@ -1070,91 +705,87 @@ export type Database = {
           category_id: string | null
           city_id: string | null
           condition: string | null
-          created_at: string
-          currency: string
+          created_at: string | null
+          currency: string | null
           description_ar: string | null
           description_fr: string | null
           id: string
-          is_demo: boolean
-          is_featured: boolean
+          is_demo: boolean | null
+          is_featured: boolean | null
           meta_description: string | null
           meta_title: string | null
           model: string | null
           neighborhood_id: string | null
           phone: string | null
-          phone_clicks: number
-          phone_details: Json | null
+          phone_clicks: number | null
           price: number | null
           slug: string
-          status: string
+          status: string | null
           title_ar: string
           title_fr: string
-          updated_at: string
-          user_id: string
-          view_count: number
+          updated_at: string | null
+          user_id: string | null
+          view_count: number | null
           whatsapp: string | null
-          whatsapp_clicks: number
+          whatsapp_clicks: number | null
         }
-        ComputedFields: never
         Insert: {
           brand?: string | null
           category_id?: string | null
           city_id?: string | null
           condition?: string | null
-          created_at?: string
-          currency?: string
+          created_at?: string | null
+          currency?: string | null
           description_ar?: string | null
           description_fr?: string | null
           id?: string
-          is_demo?: boolean
-          is_featured?: boolean
+          is_demo?: boolean | null
+          is_featured?: boolean | null
           meta_description?: string | null
           meta_title?: string | null
           model?: string | null
           neighborhood_id?: string | null
           phone?: string | null
-          phone_clicks?: number
-          phone_details?: Json | null
+          phone_clicks?: number | null
           price?: number | null
           slug: string
-          status?: string
+          status?: string | null
           title_ar: string
           title_fr: string
-          updated_at?: string
-          user_id?: string
-          view_count?: number
+          updated_at?: string | null
+          user_id?: string | null
+          view_count?: number | null
           whatsapp?: string | null
-          whatsapp_clicks?: number
+          whatsapp_clicks?: number | null
         }
         Update: {
           brand?: string | null
           category_id?: string | null
           city_id?: string | null
           condition?: string | null
-          created_at?: string
-          currency?: string
+          created_at?: string | null
+          currency?: string | null
           description_ar?: string | null
           description_fr?: string | null
           id?: string
-          is_demo?: boolean
-          is_featured?: boolean
+          is_demo?: boolean | null
+          is_featured?: boolean | null
           meta_description?: string | null
           meta_title?: string | null
           model?: string | null
           neighborhood_id?: string | null
           phone?: string | null
-          phone_clicks?: number
-          phone_details?: Json | null
+          phone_clicks?: number | null
           price?: number | null
           slug?: string
-          status?: string
+          status?: string | null
           title_ar?: string
           title_fr?: string
-          updated_at?: string
-          user_id?: string
-          view_count?: number
+          updated_at?: string | null
+          user_id?: string | null
+          view_count?: number | null
           whatsapp?: string | null
-          whatsapp_clicks?: number
+          whatsapp_clicks?: number | null
         }
         Relationships: [
           {
@@ -1172,222 +803,41 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "listings_neighborhood_id_fkey"
-            columns: ["neighborhood_id"]
+            foreignKeyName: "listings_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
-            referencedRelation: "neighborhoods"
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
-      }
-      media_review_submissions: {
-        Row: {
-          created_at: string
-          entity_id: string | null
-          id: string
-          media_type: string
-          mime_type: string
-          published_url: string | null
-          rejection_reason: string | null
-          reviewed_at: string | null
-          reviewed_by: string | null
-          status: string
-          storage_path: string
-          user_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          entity_id?: string | null
-          id?: string
-          media_type: string
-          mime_type: string
-          published_url?: string | null
-          rejection_reason?: string | null
-          reviewed_at?: string | null
-          reviewed_by?: string | null
-          status?: string
-          storage_path: string
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          entity_id?: string | null
-          id?: string
-          media_type?: string
-          mime_type?: string
-          published_url?: string | null
-          rejection_reason?: string | null
-          reviewed_at?: string | null
-          reviewed_by?: string | null
-          status?: string
-          storage_path?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
-      merchant_prospects: {
-        Row: {
-          account_status: string
-          business_name: string
-          business_type: string
-          city: string | null
-          consent_recorded_at: string | null
-          consent_status: string
-          consent_text: string | null
-          consent_text_version: string | null
-          contact_channel: string
-          created_at: string
-          created_by: string | null
-          id: string
-          invited_at: string | null
-          invited_user_id: string | null
-          linked_store_id: string | null
-          notes: string | null
-          outreach_status: string
-          owner_email: string | null
-          preview_expires_at: string | null
-          preview_shared_at: string | null
-          preview_status: string
-          preview_token_hash: string | null
-          public_contact: string | null
-          source_url: string | null
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          account_status?: string
-          business_name: string
-          business_type: string
-          city?: string | null
-          consent_recorded_at?: string | null
-          consent_status?: string
-          consent_text?: string | null
-          consent_text_version?: string | null
-          contact_channel?: string
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          invited_at?: string | null
-          invited_user_id?: string | null
-          linked_store_id?: string | null
-          notes?: string | null
-          outreach_status?: string
-          owner_email?: string | null
-          preview_expires_at?: string | null
-          preview_shared_at?: string | null
-          preview_status?: string
-          preview_token_hash?: string | null
-          public_contact?: string | null
-          source_url?: string | null
-          updated_at?: string
-        }
-        Update: {
-          account_status?: string
-          business_name?: string
-          business_type?: string
-          city?: string | null
-          consent_recorded_at?: string | null
-          consent_status?: string
-          consent_text?: string | null
-          consent_text_version?: string | null
-          contact_channel?: string
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          invited_at?: string | null
-          invited_user_id?: string | null
-          linked_store_id?: string | null
-          notes?: string | null
-          outreach_status?: string
-          owner_email?: string | null
-          preview_expires_at?: string | null
-          preview_shared_at?: string | null
-          preview_status?: string
-          preview_token_hash?: string | null
-          public_contact?: string | null
-          source_url?: string | null
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "merchant_prospects_linked_store_id_fkey"
-            columns: ["linked_store_id"]
-            isOneToOne: false
-            referencedRelation: "public_seller_avatars"
-            referencedColumns: ["store_id"]
-          },
-          {
-            foreignKeyName: "merchant_prospects_linked_store_id_fkey"
-            columns: ["linked_store_id"]
-            isOneToOne: false
-            referencedRelation: "stores"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      messages: {
-        Row: {
-          content: string
-          created_at: string
-          id: string
-          is_read: boolean
-          receiver_id: string
-          related_to_id: string | null
-          related_to_type: string | null
-          sender_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          content: string
-          created_at?: string
-          id?: string
-          is_read?: boolean
-          receiver_id: string
-          related_to_id?: string | null
-          related_to_type?: string | null
-          sender_id?: string
-        }
-        Update: {
-          content?: string
-          created_at?: string
-          id?: string
-          is_read?: boolean
-          receiver_id?: string
-          related_to_id?: string | null
-          related_to_type?: string | null
-          sender_id?: string
-        }
-        Relationships: []
       }
       neighborhoods: {
         Row: {
           city_id: string
-          created_at: string
+          created_at: string | null
           created_by: string | null
           id: string
-          is_verified: boolean
+          is_verified: boolean | null
           name: string
           name_ar: string | null
           slug: string
         }
-        ComputedFields: never
         Insert: {
           city_id: string
-          created_at?: string
+          created_at?: string | null
           created_by?: string | null
           id?: string
-          is_verified?: boolean
+          is_verified?: boolean | null
           name: string
           name_ar?: string | null
           slug: string
         }
         Update: {
           city_id?: string
-          created_at?: string
+          created_at?: string | null
           created_by?: string | null
           id?: string
-          is_verified?: boolean
+          is_verified?: boolean | null
           name?: string
           name_ar?: string | null
           slug?: string
@@ -1402,167 +852,105 @@ export type Database = {
           },
         ]
       }
-      notifications: {
+      otp_requests: {
         Row: {
-          channel: string
-          created_at: string
+          attempts: number | null
+          code_hash: string
+          created_at: string | null
+          expires_at: string
           id: string
-          is_read: boolean
-          message: string
-          related_id: string | null
-          scheduled_for: string | null
-          title: string
-          type: string
-          user_id: string
+          phone: string
+          verified: boolean | null
         }
-        ComputedFields: never
         Insert: {
-          channel?: string
-          created_at?: string
+          attempts?: number | null
+          code_hash: string
+          created_at?: string | null
+          expires_at: string
           id?: string
-          is_read?: boolean
-          message: string
-          related_id?: string | null
-          scheduled_for?: string | null
-          title: string
-          type?: string
-          user_id?: string
+          phone: string
+          verified?: boolean | null
         }
         Update: {
-          channel?: string
-          created_at?: string
+          attempts?: number | null
+          code_hash?: string
+          created_at?: string | null
+          expires_at?: string
           id?: string
-          is_read?: boolean
-          message?: string
-          related_id?: string | null
-          scheduled_for?: string | null
-          title?: string
-          type?: string
-          user_id?: string
+          phone?: string
+          verified?: boolean | null
         }
         Relationships: []
       }
-      part_requests: {
-        Row: {
-          brand: string | null
-          city_id: string | null
-          created_at: string
-          id: string
-          model: string
-          model_key: string
-          notes: string | null
-          part: string
-          phone: string
-          status: string
-          user_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          brand?: string | null
-          city_id?: string | null
-          created_at?: string
-          id?: string
-          model: string
-          model_key?: string
-          notes?: string | null
-          part: string
-          phone: string
-          status?: string
-          user_id?: string
-        }
-        Update: {
-          brand?: string | null
-          city_id?: string | null
-          created_at?: string
-          id?: string
-          model?: string
-          model_key?: string
-          notes?: string | null
-          part?: string
-          phone?: string
-          status?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "part_requests_city_id_fkey"
-            columns: ["city_id"]
-            isOneToOne: false
-            referencedRelation: "cities"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       profiles: {
         Row: {
-          avatar_url: string | null
-          city: string | null
-          city_id: string | null
-          created_at: string
-          description: string | null
-          display_name: string | null
+          id: string
           email: string | null
           full_name: string | null
-          id: string
+          display_name: string | null
+          phone: string | null
+          whatsapp: string | null
+          avatar_url: string | null
+          role: string
+          user_type: string | null
+          city: string | null
+          city_id: string | null
+          neighborhood_id: string | null
+          shop_name: string | null
+          description: string | null
+          store_id: string | null
+          is_verified: boolean
           is_active: boolean
           is_admin: boolean
-          is_verified: boolean
-          neighborhood_id: string | null
-          phone: string | null
-          role: string
-          shop_name: string | null
-          store_id: string | null
           subscription_type: string | null
+          created_at: string
           updated_at: string
-          user_type: string | null
-          whatsapp: string | null
         }
-        ComputedFields: never
         Insert: {
-          avatar_url?: string | null
-          city?: string | null
-          city_id?: string | null
-          created_at?: string
-          description?: string | null
-          display_name?: string | null
+          id: string
           email?: string | null
           full_name?: string | null
-          id: string
+          display_name?: string | null
+          phone?: string | null
+          whatsapp?: string | null
+          avatar_url?: string | null
+          role?: string
+          user_type?: string | null
+          city?: string | null
+          city_id?: string | null
+          neighborhood_id?: string | null
+          shop_name?: string | null
+          description?: string | null
+          store_id?: string | null
+          is_verified?: boolean
           is_active?: boolean
           is_admin?: boolean
-          is_verified?: boolean
-          neighborhood_id?: string | null
-          phone?: string | null
-          role?: string
-          shop_name?: string | null
-          store_id?: string | null
           subscription_type?: string | null
+          created_at?: string
           updated_at?: string
-          user_type?: string | null
-          whatsapp?: string | null
         }
         Update: {
-          avatar_url?: string | null
-          city?: string | null
-          city_id?: string | null
-          created_at?: string
-          description?: string | null
-          display_name?: string | null
+          id?: string
           email?: string | null
           full_name?: string | null
-          id?: string
+          display_name?: string | null
+          phone?: string | null
+          whatsapp?: string | null
+          avatar_url?: string | null
+          role?: string
+          user_type?: string | null
+          city?: string | null
+          city_id?: string | null
+          neighborhood_id?: string | null
+          shop_name?: string | null
+          description?: string | null
+          store_id?: string | null
+          is_verified?: boolean
           is_active?: boolean
           is_admin?: boolean
-          is_verified?: boolean
-          neighborhood_id?: string | null
-          phone?: string | null
-          role?: string
-          shop_name?: string | null
-          store_id?: string | null
           subscription_type?: string | null
+          created_at?: string
           updated_at?: string
-          user_type?: string | null
-          whatsapp?: string | null
         }
         Relationships: [
           {
@@ -1579,84 +967,90 @@ export type Database = {
             referencedRelation: "neighborhoods"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "profiles_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
         ]
       }
       repair_services: {
         Row: {
           city_id: string | null
-          created_at: string
+          created_at: string | null
           description_ar: string | null
           description_fr: string | null
-          device_types: string[]
+          device_types: string[] | null
           estimated_duration: string | null
           id: string
-          is_demo: boolean
+          is_demo: boolean | null
           neighborhood_custom: string | null
           neighborhood_id: string | null
           phone: string | null
-          phone_clicks: number
+          phone_clicks: number | null
           price: number | null
-          price_on_request: boolean
+          price_on_request: boolean | null
           service_name_ar: string
           service_name_fr: string
           slug: string
-          status: string
+          status: string | null
           store_id: string
-          updated_at: string
-          view_count: number
+          updated_at: string | null
+          view_count: number | null
           whatsapp: string | null
-          whatsapp_clicks: number
+          whatsapp_clicks: number | null
         }
-        ComputedFields: never
         Insert: {
           city_id?: string | null
-          created_at?: string
+          created_at?: string | null
           description_ar?: string | null
           description_fr?: string | null
-          device_types?: string[]
+          device_types?: string[] | null
           estimated_duration?: string | null
           id?: string
-          is_demo?: boolean
+          is_demo?: boolean | null
           neighborhood_custom?: string | null
           neighborhood_id?: string | null
           phone?: string | null
-          phone_clicks?: number
+          phone_clicks?: number | null
           price?: number | null
-          price_on_request?: boolean
+          price_on_request?: boolean | null
           service_name_ar: string
           service_name_fr: string
           slug: string
-          status?: string
+          status?: string | null
           store_id: string
-          updated_at?: string
-          view_count?: number
+          updated_at?: string | null
+          view_count?: number | null
           whatsapp?: string | null
-          whatsapp_clicks?: number
+          whatsapp_clicks?: number | null
         }
         Update: {
           city_id?: string | null
-          created_at?: string
+          created_at?: string | null
           description_ar?: string | null
           description_fr?: string | null
-          device_types?: string[]
+          device_types?: string[] | null
           estimated_duration?: string | null
           id?: string
-          is_demo?: boolean
+          is_demo?: boolean | null
           neighborhood_custom?: string | null
           neighborhood_id?: string | null
           phone?: string | null
-          phone_clicks?: number
+          phone_clicks?: number | null
           price?: number | null
-          price_on_request?: boolean
+          price_on_request?: boolean | null
           service_name_ar?: string
           service_name_fr?: string
           slug?: string
-          status?: string
+          status?: string | null
           store_id?: string
-          updated_at?: string
-          view_count?: number
+          updated_at?: string | null
+          view_count?: number | null
           whatsapp?: string | null
-          whatsapp_clicks?: number
+          whatsapp_clicks?: number | null
         }
         Relationships: [
           {
@@ -1677,13 +1071,6 @@ export type Database = {
             foreignKeyName: "repair_services_store_id_fkey"
             columns: ["store_id"]
             isOneToOne: false
-            referencedRelation: "public_seller_avatars"
-            referencedColumns: ["store_id"]
-          },
-          {
-            foreignKeyName: "repair_services_store_id_fkey"
-            columns: ["store_id"]
-            isOneToOne: false
             referencedRelation: "stores"
             referencedColumns: ["id"]
           },
@@ -1694,15 +1081,11 @@ export type Database = {
           address_ar: string | null
           address_fr: string | null
           city_id: string | null
-          created_at: string
+          created_at: string | null
           description_ar: string | null
           description_fr: string | null
-          directory_last_checked_at: string | null
-          directory_notice: string | null
-          directory_source_url: string | null
-          directory_verification_status: string
           id: string
-          is_demo: boolean
+          is_demo: boolean | null
           lat: number | null
           lng: number | null
           meta_description: string | null
@@ -1711,32 +1094,27 @@ export type Database = {
           name_fr: string
           neighborhood_id: string | null
           phone: string | null
-          phone_clicks: number
+          phone_clicks: number | null
           slug: string
-          specialties: string[]
-          status: string
-          updated_at: string
+          specialties: string[] | null
+          status: string | null
+          updated_at: string | null
           user_id: string | null
-          view_count: number
+          view_count: number | null
           website: string | null
           whatsapp: string | null
-          whatsapp_clicks: number
-          working_hours: NonNullable<Json>
+          whatsapp_clicks: number | null
+          working_hours: Json | null
         }
-        ComputedFields: never
         Insert: {
           address_ar?: string | null
           address_fr?: string | null
           city_id?: string | null
-          created_at?: string
+          created_at?: string | null
           description_ar?: string | null
           description_fr?: string | null
-          directory_last_checked_at?: string | null
-          directory_notice?: string | null
-          directory_source_url?: string | null
-          directory_verification_status?: string
           id?: string
-          is_demo?: boolean
+          is_demo?: boolean | null
           lat?: number | null
           lng?: number | null
           meta_description?: string | null
@@ -1745,31 +1123,27 @@ export type Database = {
           name_fr: string
           neighborhood_id?: string | null
           phone?: string | null
-          phone_clicks?: number
+          phone_clicks?: number | null
           slug: string
-          specialties?: string[]
-          status?: string
-          updated_at?: string
+          specialties?: string[] | null
+          status?: string | null
+          updated_at?: string | null
           user_id?: string | null
-          view_count?: number
+          view_count?: number | null
           website?: string | null
           whatsapp?: string | null
-          whatsapp_clicks?: number
-          working_hours?: NonNullable<Json>
+          whatsapp_clicks?: number | null
+          working_hours?: Json | null
         }
         Update: {
           address_ar?: string | null
           address_fr?: string | null
           city_id?: string | null
-          created_at?: string
+          created_at?: string | null
           description_ar?: string | null
           description_fr?: string | null
-          directory_last_checked_at?: string | null
-          directory_notice?: string | null
-          directory_source_url?: string | null
-          directory_verification_status?: string
           id?: string
-          is_demo?: boolean
+          is_demo?: boolean | null
           lat?: number | null
           lng?: number | null
           meta_description?: string | null
@@ -1778,17 +1152,74 @@ export type Database = {
           name_fr?: string
           neighborhood_id?: string | null
           phone?: string | null
-          phone_clicks?: number
+          phone_clicks?: number | null
           slug?: string
-          specialties?: string[]
-          status?: string
-          updated_at?: string
+          specialties?: string[] | null
+          status?: string | null
+          updated_at?: string | null
           user_id?: string | null
-          view_count?: number
-          website?: string | null
+          view_count?: number | null
           whatsapp?: string | null
-          whatsapp_clicks?: number
-          working_hours?: NonNullable<Json>
+          whatsapp_clicks?: number | null
+          working_hours?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repair_shops_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: false
+            referencedRelation: "cities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_shops_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_shops_neighborhood_id_fkey"
+            columns: ["neighborhood_id"]
+            isOneToOne: false
+            referencedRelation: "neighborhoods"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reviews: {
+        Row: {
+          comment: string | null
+          created_at: string
+          id: string
+          is_visible: boolean
+          rating: number
+          target_id: string
+          target_type: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          comment?: string | null
+          created_at?: string
+          id?: string
+          is_visible?: boolean
+          rating: number
+          target_id: string
+          target_type: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string
+          id?: string
+          is_visible?: boolean
+          rating?: number
+          target_id?: string
+          target_type?: string
+          updated_at?: string
+          user_id?: string
         }
         Relationships: [
           {
@@ -1807,114 +1238,36 @@ export type Database = {
           },
         ]
       }
-      reports: {
-        Row: {
-          admin_notes: string | null
-          created_at: string
-          description: string | null
-          id: string
-          reason: string
-          reported_id: string
-          reported_type: string
-          reporter_id: string
-          status: string
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          admin_notes?: string | null
-          created_at?: string
-          description?: string | null
-          id?: string
-          reason: string
-          reported_id: string
-          reported_type: string
-          reporter_id?: string
-          status?: string
-          updated_at?: string
-        }
-        Update: {
-          admin_notes?: string | null
-          created_at?: string
-          description?: string | null
-          id?: string
-          reason?: string
-          reported_id?: string
-          reported_type?: string
-          reporter_id?: string
-          status?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      reviews: {
-        Row: {
-          comment: string | null
-          created_at: string
-          id: string
-          is_visible: boolean
-          rating: number
-          target_id: string
-          target_type: string
-          updated_at: string
-          user_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          comment?: string | null
-          created_at?: string
-          id?: string
-          is_visible?: boolean
-          rating: number
-          target_id: string
-          target_type: string
-          updated_at?: string
-          user_id?: string
-        }
-        Update: {
-          comment?: string | null
-          created_at?: string
-          id?: string
-          is_visible?: boolean
-          rating?: number
-          target_id?: string
-          target_type?: string
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
       shop_images: {
         Row: {
           alt_text_ar: string | null
           alt_text_fr: string | null
-          created_at: string
+          created_at: string | null
           id: string
           image_url: string
-          is_cover: boolean
+          is_cover: boolean | null
           shop_id: string
-          sort_order: number
+          sort_order: number | null
         }
-        ComputedFields: never
         Insert: {
           alt_text_ar?: string | null
           alt_text_fr?: string | null
-          created_at?: string
+          created_at?: string | null
           id?: string
           image_url: string
-          is_cover?: boolean
+          is_cover?: boolean | null
           shop_id: string
-          sort_order?: number
+          sort_order?: number | null
         }
         Update: {
           alt_text_ar?: string | null
           alt_text_fr?: string | null
-          created_at?: string
+          created_at?: string | null
           id?: string
           image_url?: string
-          is_cover?: boolean
+          is_cover?: boolean | null
           shop_id?: string
-          sort_order?: number
+          sort_order?: number | null
         }
         Relationships: [
           {
@@ -1926,111 +1279,38 @@ export type Database = {
           },
         ]
       }
-      store_branches: {
-        Row: {
-          address_ar: string | null
-          address_fr: string | null
-          city_id: string | null
-          created_at: string
-          id: string
-          is_active: boolean
-          name_ar: string
-          name_fr: string
-          phone: string | null
-          store_id: string
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          address_ar?: string | null
-          address_fr?: string | null
-          city_id?: string | null
-          created_at?: string
-          id?: string
-          is_active?: boolean
-          name_ar: string
-          name_fr: string
-          phone?: string | null
-          store_id: string
-          updated_at?: string
-        }
-        Update: {
-          address_ar?: string | null
-          address_fr?: string | null
-          city_id?: string | null
-          created_at?: string
-          id?: string
-          is_active?: boolean
-          name_ar?: string
-          name_fr?: string
-          phone?: string | null
-          store_id?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "store_branches_city_id_fkey"
-            columns: ["city_id"]
-            isOneToOne: false
-            referencedRelation: "cities"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "store_branches_store_id_fkey"
-            columns: ["store_id"]
-            isOneToOne: false
-            referencedRelation: "public_seller_avatars"
-            referencedColumns: ["store_id"]
-          },
-          {
-            foreignKeyName: "store_branches_store_id_fkey"
-            columns: ["store_id"]
-            isOneToOne: false
-            referencedRelation: "stores"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       store_images: {
         Row: {
           alt_text_ar: string | null
           alt_text_fr: string | null
-          created_at: string
+          created_at: string | null
           id: string
           image_url: string
-          is_cover: boolean
-          sort_order: number
+          is_cover: boolean | null
+          sort_order: number | null
           store_id: string
         }
-        ComputedFields: never
         Insert: {
           alt_text_ar?: string | null
           alt_text_fr?: string | null
-          created_at?: string
+          created_at?: string | null
           id?: string
           image_url: string
-          is_cover?: boolean
-          sort_order?: number
+          is_cover?: boolean | null
+          sort_order?: number | null
           store_id: string
         }
         Update: {
           alt_text_ar?: string | null
           alt_text_fr?: string | null
-          created_at?: string
+          created_at?: string | null
           id?: string
           image_url?: string
-          is_cover?: boolean
-          sort_order?: number
+          is_cover?: boolean | null
+          sort_order?: number | null
           store_id?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "store_images_store_id_fkey"
-            columns: ["store_id"]
-            isOneToOne: false
-            referencedRelation: "public_seller_avatars"
-            referencedColumns: ["store_id"]
-          },
           {
             foreignKeyName: "store_images_store_id_fkey"
             columns: ["store_id"]
@@ -2043,43 +1323,35 @@ export type Database = {
       store_reviews: {
         Row: {
           comment: string | null
-          created_at: string
+          created_at: string | null
           id: string
           rating: number
           reviewer_name: string
           reviewer_phone: string | null
-          status: string
+          status: string | null
           store_id: string
         }
-        ComputedFields: never
         Insert: {
           comment?: string | null
-          created_at?: string
+          created_at?: string | null
           id?: string
           rating: number
           reviewer_name: string
           reviewer_phone?: string | null
-          status?: string
+          status?: string | null
           store_id: string
         }
         Update: {
           comment?: string | null
-          created_at?: string
+          created_at?: string | null
           id?: string
           rating?: number
           reviewer_name?: string
           reviewer_phone?: string | null
-          status?: string
+          status?: string | null
           store_id?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "store_reviews_store_id_fkey"
-            columns: ["store_id"]
-            isOneToOne: false
-            referencedRelation: "public_seller_avatars"
-            referencedColumns: ["store_id"]
-          },
           {
             foreignKeyName: "store_reviews_store_id_fkey"
             columns: ["store_id"]
@@ -2094,17 +1366,17 @@ export type Database = {
           address_ar: string | null
           address_fr: string | null
           city_id: string | null
-          created_at: string
+          created_at: string | null
           description_ar: string | null
           description_fr: string | null
-          directory_last_checked_at: string | null
-          directory_notice: string | null
-          directory_source_url: string | null
-          directory_verification_status: string
+          directory_last_checked_at?: string | null
+          directory_notice?: string | null
+          directory_source_url?: string | null
+          directory_verification_status?: string | null
           email: string | null
-          emergency_service: boolean
+          emergency_service: boolean | null
           id: string
-          is_demo: boolean
+          is_demo: boolean | null
           lat: number | null
           lng: number | null
           meta_description: string | null
@@ -2114,37 +1386,36 @@ export type Database = {
           neighborhood_custom: string | null
           neighborhood_id: string | null
           phone: string | null
-          phone_clicks: number
-          rating_avg: number
-          rating_count: number
+          phone_clicks: number | null
+          rating_avg: number | null
+          rating_count: number | null
           slug: string
-          status: string
+          status: string | null
           store_type: string
-          updated_at: string
+          updated_at: string | null
           user_id: string | null
-          view_count: number
+          view_count: number | null
           website: string | null
           whatsapp: string | null
-          whatsapp_clicks: number
-          working_days: string[]
-          working_hours: NonNullable<Json>
+          whatsapp_clicks: number | null
+          working_days: string[] | null
+          working_hours: Json | null
         }
-        ComputedFields: never
         Insert: {
           address_ar?: string | null
           address_fr?: string | null
           city_id?: string | null
-          created_at?: string
+          created_at?: string | null
           description_ar?: string | null
           description_fr?: string | null
           directory_last_checked_at?: string | null
           directory_notice?: string | null
           directory_source_url?: string | null
-          directory_verification_status?: string
+          directory_verification_status?: string | null
           email?: string | null
-          emergency_service?: boolean
+          emergency_service?: boolean | null
           id?: string
-          is_demo?: boolean
+          is_demo?: boolean | null
           lat?: number | null
           lng?: number | null
           meta_description?: string | null
@@ -2154,36 +1425,32 @@ export type Database = {
           neighborhood_custom?: string | null
           neighborhood_id?: string | null
           phone?: string | null
-          phone_clicks?: number
-          rating_avg?: number
-          rating_count?: number
+          phone_clicks?: number | null
+          rating_avg?: number | null
+          rating_count?: number | null
           slug: string
-          status?: string
+          status?: string | null
           store_type?: string
-          updated_at?: string
+          updated_at?: string | null
           user_id?: string | null
-          view_count?: number
+          view_count?: number | null
           website?: string | null
           whatsapp?: string | null
-          whatsapp_clicks?: number
-          working_days?: string[]
-          working_hours?: NonNullable<Json>
+          whatsapp_clicks?: number | null
+          working_days?: string[] | null
+          working_hours?: Json | null
         }
         Update: {
           address_ar?: string | null
           address_fr?: string | null
           city_id?: string | null
-          created_at?: string
+          created_at?: string | null
           description_ar?: string | null
           description_fr?: string | null
-          directory_last_checked_at?: string | null
-          directory_notice?: string | null
-          directory_source_url?: string | null
-          directory_verification_status?: string
           email?: string | null
-          emergency_service?: boolean
+          emergency_service?: boolean | null
           id?: string
-          is_demo?: boolean
+          is_demo?: boolean | null
           lat?: number | null
           lng?: number | null
           meta_description?: string | null
@@ -2193,20 +1460,20 @@ export type Database = {
           neighborhood_custom?: string | null
           neighborhood_id?: string | null
           phone?: string | null
-          phone_clicks?: number
-          rating_avg?: number
-          rating_count?: number
+          phone_clicks?: number | null
+          rating_avg?: number | null
+          rating_count?: number | null
           slug?: string
-          status?: string
+          status?: string | null
           store_type?: string
-          updated_at?: string
+          updated_at?: string | null
           user_id?: string | null
-          view_count?: number
+          view_count?: number | null
           website?: string | null
           whatsapp?: string | null
-          whatsapp_clicks?: number
-          working_days?: string[]
-          working_hours?: NonNullable<Json>
+          whatsapp_clicks?: number | null
+          working_days?: string[] | null
+          working_hours?: Json | null
         }
         Relationships: [
           {
@@ -2225,246 +1492,372 @@ export type Database = {
           },
         ]
       }
-      subscription_plans: {
+      influencers: {
         Row: {
-          advanced_analytics_enabled: boolean
-          analytics_enabled: boolean
-          created_at: string
-          eligible_user_types: string[]
-          features_ar: string[]
-          features_fr: string[]
           id: string
-          inventory_enabled: boolean
-          is_active: boolean
-          max_active_items: number
-          max_branches: number
-          monthly_price_mad: number
-          name_ar: string
-          name_fr: string
-          sort_order: number
-          updated_at: string
+          name: string
+          username: string
+          platform: string
+          followers_count: number
+          engagement_rate: number | null
+          niche: string | null
+          contact_email: string | null
+          contact_phone: string | null
+          location: string | null
+          bio: string | null
+          profile_url: string | null
+          is_verified: boolean | null
+          is_active: boolean | null
+          created_at: string | null
+          updated_at: string | null
         }
-        ComputedFields: never
         Insert: {
-          advanced_analytics_enabled?: boolean
-          analytics_enabled?: boolean
-          created_at?: string
-          eligible_user_types?: string[]
-          features_ar?: string[]
-          features_fr?: string[]
-          id: string
-          inventory_enabled?: boolean
-          is_active?: boolean
-          max_active_items?: number
-          max_branches?: number
-          monthly_price_mad: number
-          name_ar: string
-          name_fr: string
-          sort_order?: number
-          updated_at?: string
+          id?: string
+          name: string
+          username: string
+          platform: string
+          followers_count: number
+          engagement_rate?: number | null
+          niche?: string | null
+          contact_email?: string | null
+          contact_phone?: string | null
+          location?: string | null
+          bio?: string | null
+          profile_url?: string | null
+          is_verified?: boolean | null
+          is_active?: boolean | null
+          created_at?: string | null
+          updated_at?: string | null
         }
         Update: {
-          advanced_analytics_enabled?: boolean
-          analytics_enabled?: boolean
-          created_at?: string
-          eligible_user_types?: string[]
-          features_ar?: string[]
-          features_fr?: string[]
           id?: string
-          inventory_enabled?: boolean
-          is_active?: boolean
-          max_active_items?: number
-          max_branches?: number
-          monthly_price_mad?: number
-          name_ar?: string
-          name_fr?: string
-          sort_order?: number
-          updated_at?: string
+          name?: string
+          username?: string
+          platform?: string
+          followers_count?: number
+          engagement_rate?: number | null
+          niche?: string | null
+          contact_email?: string | null
+          contact_phone?: string | null
+          location?: string | null
+          bio?: string | null
+          profile_url?: string | null
+          is_verified?: boolean | null
+          is_active?: boolean | null
+          created_at?: string | null
+          updated_at?: string | null
         }
         Relationships: []
       }
-      subscription_requests: {
+      notifications: {
         Row: {
-          admin_note: string | null
-          final_reviewed_at: string | null
           id: string
-          payment_confirmed: boolean
-          payment_proof_path: string | null
-          payment_reference: string | null
-          payment_submitted_at: string | null
-          plan_id: string
-          requested_at: string
-          reviewed_at: string | null
-          reviewed_by: string | null
-          status: string
           user_id: string
-          user_type: string
+          title: string
+          message: string
+          type: string
+          related_id: string | null
+          is_read: boolean
+          channel: string
+          created_at: string
+          scheduled_for: string | null
         }
-        ComputedFields: never
         Insert: {
-          admin_note?: string | null
-          final_reviewed_at?: string | null
           id?: string
-          payment_confirmed?: boolean
-          payment_proof_path?: string | null
-          payment_reference?: string | null
-          payment_submitted_at?: string | null
-          plan_id: string
-          requested_at?: string
-          reviewed_at?: string | null
-          reviewed_by?: string | null
-          status?: string
-          user_id?: string
-          user_type: string
+          user_id: string
+          title: string
+          message: string
+          type?: string
+          related_id?: string | null
+          is_read?: boolean
+          channel?: string
+          created_at?: string
+          scheduled_for?: string | null
         }
         Update: {
-          admin_note?: string | null
-          final_reviewed_at?: string | null
           id?: string
-          payment_confirmed?: boolean
-          payment_proof_path?: string | null
-          payment_reference?: string | null
-          payment_submitted_at?: string | null
-          plan_id?: string
-          requested_at?: string
-          reviewed_at?: string | null
-          reviewed_by?: string | null
-          status?: string
           user_id?: string
-          user_type?: string
+          title?: string
+          message?: string
+          type?: string
+          related_id?: string | null
+          is_read?: boolean
+          channel?: string
+          created_at?: string
+          scheduled_for?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "subscription_requests_plan_id_fkey"
-            columns: ["plan_id"]
-            isOneToOne: false
-            referencedRelation: "subscription_plans"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
+      }
+      favorites: {
+        Row: {
+          id: string
+          user_id: string
+          product_id: string
+          created_at: string | null
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          product_id: string
+          created_at?: string | null
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          product_id?: string
+          created_at?: string | null
+        }
+        Relationships: []
+      }
+      jobs: {
+        Row: {
+          id: string
+          title: string
+          description: string
+          creator_id: string
+          status: string
+          created_at: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          id?: string
+          title: string
+          description: string
+          creator_id: string
+          status?: string
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          id?: string
+          title?: string
+          description?: string
+          creator_id?: string
+          status?: string
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      messages: {
+        Row: {
+          id: string
+          sender_id: string
+          receiver_id: string
+          content: string
+          is_read: boolean
+          related_to_type: string | null
+          related_to_id: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          sender_id: string
+          receiver_id: string
+          content: string
+          is_read?: boolean
+          related_to_type?: string | null
+          related_to_id?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          sender_id?: string
+          receiver_id?: string
+          content?: string
+          is_read?: boolean
+          related_to_type?: string | null
+          related_to_id?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      products: {
+        Row: {
+          id: string
+          seller_id: string
+          title: string
+          description: string | null
+          price: number
+          category_id: string | null
+          created_at: string | null
+          updated_at: string | null
+          status: string | null
+        }
+        Insert: {
+          id?: string
+          seller_id: string
+          title: string
+          description?: string | null
+          price: number
+          category_id?: string | null
+          created_at?: string | null
+          updated_at?: string | null
+          status?: string | null
+        }
+        Update: {
+          id?: string
+          seller_id?: string
+          title?: string
+          description?: string | null
+          price?: number
+          category_id?: string | null
+          created_at?: string | null
+          updated_at?: string | null
+          status?: string | null
+        }
+        Relationships: []
+      }
+      reports: {
+        Row: {
+          id: string
+          reporter_id: string
+          reported_item_id: string
+          reason: string
+          created_at: string | null
+        }
+        Insert: {
+          id?: string
+          reporter_id: string
+          reported_item_id: string
+          reason: string
+          created_at?: string | null
+        }
+        Update: {
+          id?: string
+          reporter_id?: string
+          reported_item_id?: string
+          reason?: string
+          created_at?: string | null
+        }
+        Relationships: []
       }
       subscriptions: {
         Row: {
-          created_at: string
-          end_date: string | null
-          expires_at: string | null
           id: string
-          payment_method: string | null
-          plan_id: string
-          plan_type: string
-          start_date: string
-          status: string
-          updated_at: string
           user_id: string
+          plan_id: string
+          plan_type: string | null
+          status: string
+          start_date: string | null
+          end_date: string | null
+          payment_method: string | null
+          created_at: string | null
+          expires_at: string | null
         }
-        ComputedFields: never
         Insert: {
-          created_at?: string
-          end_date?: string | null
-          expires_at?: string | null
           id?: string
-          payment_method?: string | null
-          plan_id?: string
-          plan_type?: string
-          start_date?: string
+          user_id: string
+          plan_id: string
+          plan_type?: string | null
           status?: string
-          updated_at?: string
-          user_id?: string
+          start_date?: string | null
+          end_date?: string | null
+          payment_method?: string | null
+          created_at?: string | null
+          expires_at?: string | null
         }
         Update: {
-          created_at?: string
-          end_date?: string | null
-          expires_at?: string | null
           id?: string
-          payment_method?: string | null
-          plan_id?: string
-          plan_type?: string
-          start_date?: string
-          status?: string
-          updated_at?: string
           user_id?: string
+          plan_id?: string
+          plan_type?: string | null
+          status?: string
+          start_date?: string | null
+          end_date?: string | null
+          payment_method?: string | null
+          created_at?: string | null
+          expires_at?: string | null
         }
         Relationships: []
       }
-      user_feedback: {
+      technician_bookings: {
         Row: {
-          category: string
-          created_at: string
-          email: string | null
           id: string
-          message: string
-          page_url: string | null
-          screenshot_url: string | null
+          customer_id: string
+          technician_id: string
+          service_id: string
           status: string
-          updated_at: string
-          user_id: string | null
+          created_at: string | null
         }
-        ComputedFields: never
         Insert: {
-          category: string
-          created_at?: string
-          email?: string | null
           id?: string
-          message: string
-          page_url?: string | null
-          screenshot_url?: string | null
+          customer_id: string
+          technician_id: string
+          service_id: string
           status?: string
-          updated_at?: string
-          user_id?: string | null
+          created_at?: string | null
         }
         Update: {
-          category?: string
-          created_at?: string
-          email?: string | null
           id?: string
-          message?: string
-          page_url?: string | null
-          screenshot_url?: string | null
+          customer_id?: string
+          technician_id?: string
+          service_id?: string
           status?: string
-          updated_at?: string
-          user_id?: string | null
+          created_at?: string | null
         }
         Relationships: []
       }
     }
     Views: {
-      public_seller_avatars: {
-        Row: {
-          avatar_url: string | null
-          store_id: string | null
-        }
-        ComputedFields: never
-        Relationships: []
-      }
+      [_ in never]: never
     }
     Functions: {
-      admin_list_user_storage_objects: {
-        Args: { p_user_id: string }
+      get_homepage_summary: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      get_store_item_counts: {
+        Args: { p_store_ids: string[] }
+        Returns: Json
+      }
+      add_or_get_neighborhood: {
+        Args: { p_city_id: string; p_name: string; p_user_id?: string }
+        Returns: string
+      }
+      check_booking_availability: {
+        Args: {
+          p_end_date: string
+          p_exclude_campaign_id?: string
+          p_page: string
+          p_slot: string
+          p_start_date: string
+        }
+        Returns: boolean
+      }
+      generate_item_slug: { Args: { title: string }; Returns: string }
+      generate_neighborhood_slug: {
+        Args: { name_input: string }
+        Returns: string
+      }
+      generate_service_slug: { Args: { name: string }; Returns: string }
+      generate_slug: {
+        Args: { table_name: string; title: string }
+        Returns: string
+      }
+      generate_store_slug: { Args: { name: string }; Returns: string }
+      get_booking_calendar: {
+        Args: {
+          p_from_date?: string
+          p_page: string
+          p_slot: string
+          p_to_date?: string
+        }
         Returns: {
-          bucket_id: string
-          name: string
+          booking_date: string
+          campaign_id: string
+          is_booked: boolean
         }[]
       }
-      admin_review_commercial_ad_campaign: {
-        Args: { p_action: string; p_admin_note?: string; p_campaign_id: string }
-        Returns: undefined
-      }
-      bump_counter: {
-        Args: { p_id: string; p_table: string; p_type: string }
-        Returns: undefined
-      }
-      delete_user_account: { Args: { p_user_id: string }; Returns: undefined }
-      expire_stale_items: { Args: Record<PropertyKey, never>; Returns: number }
-      finalize_subscription_request: {
+      get_next_available_date: {
         Args: {
-          p_admin_note?: string
-          p_decision: string
-          p_request_id: string
+          p_duration_days: number
+          p_page: string
+          p_slot: string
+          p_start_from?: string
         }
-        Returns: undefined
+        Returns: string
       }
-      get_homepage_summary: { Args: Record<PropertyKey, never>; Returns: Json }
-      get_store_item_counts: { Args: { p_store_ids: string[] }; Returns: Json }
       increment_ad_click: { Args: { p_ad_id: string }; Returns: undefined }
       increment_ad_impression: { Args: { p_ad_id: string }; Returns: undefined }
       increment_counter: {
@@ -2479,6 +1872,10 @@ export type Database = {
         Args: { p_listing_id: string }
         Returns: undefined
       }
+      increment_product_view: {
+        Args: { p_product_id: string }
+        Returns: undefined
+      }
       increment_service_counter: {
         Args: { p_counter_type: string; p_service_id: string }
         Returns: undefined
@@ -2491,60 +1888,8 @@ export type Database = {
         Args: { p_counter_type: string; p_store_id: string }
         Returns: undefined
       }
-      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
-      normalize_model_key: { Args: { p: string }; Returns: string }
-      owns_store: { Args: { target_store_id: string }; Returns: boolean }
-      part_label: { Args: { p: string }; Returns: string }
-      record_merchant_preview_consent: {
-        Args: { p_action: string; p_token_hash: string }
-        Returns: Json
-      }
-      review_subscription_request: {
-        Args: {
-          p_admin_note?: string
-          p_decision: string
-          p_request_id: string
-        }
-        Returns: undefined
-      }
-      slugify: { Args: { p_text: string }; Returns: string }
-      submit_commercial_ad_booking: {
-        Args: {
-          p_banner_desktop_url: string
-          p_banner_mobile_url: string
-          p_booking_id: string
-          p_campaign_id: string
-          p_description: string
-          p_end_date: string
-          p_fixed_total: number
-          p_page: string
-          p_payment_proof_path: string
-          p_slot: string
-          p_start_date: string
-          p_target_url: string
-          p_title: string
-        }
-        Returns: string
-      }
-      submit_commercial_ad_payment_proof: {
-        Args: {
-          p_campaign_id: string
-          p_payment_method: string
-          p_payment_proof_path: string
-          p_payment_reference: string
-        }
-        Returns: string
-      }
-      submit_subscription_payment: {
-        Args: {
-          p_payment_proof_path: string
-          p_payment_reference: string
-          p_request_id: string
-        }
-        Returns: undefined
-      }
-      unique_slug: {
-        Args: { p_base: string; p_table: string }
+      sanitize_neighborhood_name: {
+        Args: { name_input: string }
         Returns: string
       }
     }
@@ -2565,12 +1910,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -2594,11 +1939,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -2619,11 +1964,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -2644,11 +1989,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -2661,11 +2006,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never) = never,
+    : never = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
