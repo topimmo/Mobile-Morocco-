@@ -80,6 +80,10 @@ export function MerchantPreviewPage() {
       return;
     }
     setConsentResult(action === 'approve' ? 'granted' : 'declined');
+    if (action === 'approve') {
+      const refreshed = await supabase.functions.invoke('merchant-preview', { body: { token, action: 'view' } });
+      if (!refreshed.error && refreshed.data?.merchant) setPayload(refreshed.data as PreviewPayload);
+    }
   };
 
   return (
@@ -128,7 +132,7 @@ export function MerchantPreviewPage() {
                   const specs = data.specifications && typeof data.specifications === 'object' ? data.specifications : null;
                   return (
                     <article key={item.id} className="overflow-hidden rounded-xl border bg-card">
-                      {item.media[0] ? <img src={item.media[0].url} alt={item.media[0].alt} loading="lazy" className="aspect-[4/3] w-full object-cover" /> : <div className="flex aspect-[4/3] items-center justify-center bg-muted text-sm text-muted-foreground">{ar ? 'الصورة غير متاحة للمعاينة' : 'Image non disponible'}</div>}
+                      {item.media[0] ? <img src={item.media[0].url} alt={item.media[0].alt} loading="lazy" referrerPolicy="no-referrer" className="aspect-[4/3] w-full object-cover" /> : <div className="flex aspect-[4/3] items-center justify-center bg-muted text-sm text-muted-foreground">{ar ? 'الصورة غير متاحة للمعاينة' : 'Image non disponible'}</div>}
                       <div className="space-y-2 p-4">
                         <span className="text-xs text-primary">{typeLabel(item.type, ar)}</span>
                         <h3 className="font-semibold">{title}</h3>
