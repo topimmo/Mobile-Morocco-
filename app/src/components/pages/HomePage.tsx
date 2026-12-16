@@ -94,7 +94,7 @@ export function HomePage() {
         title: item.title_fr || item.title_ar,
         price: item.price ?? 0,
         condition: item.condition === 'new' ? 'Neuf' : item.condition === 'refurbished' ? 'Reconditionné' : 'Occasion',
-        image: item.images?.[0]?.image_url || '/brand-mark.svg',
+        image: item.images?.[0]?.image_url || '/catalog-placeholder.svg',
         location: [item.city?.name_fr, item.neighborhood?.name || item.neighborhood_custom].filter(Boolean).join(' · ') || 'Maroc',
         phone: item.phone || item.store?.phone || null,
         seller: item.store?.name_fr || item.store?.name_ar || 'Vendeur',
@@ -110,7 +110,7 @@ export function HomePage() {
         rating: service.store?.rating_avg || 0,
         reviews: service.store?.rating_count || 0,
         price: service.price_on_request || service.price == null ? 'Prix sur demande' : `À partir de ${service.price.toLocaleString('fr-MA')} MAD`,
-        image: '/brand-mark.svg',
+        image: '/catalog-placeholder.svg',
       })));
       setTopStores((storesResult.data || []).map(store => {
         const images = [...(store.images || [])].sort((a, b) => {
@@ -121,13 +121,13 @@ export function HomePage() {
         return {
           id: store.id,
           name: store.name_fr || store.name_ar,
-          logo: images[0]?.image_url || '/brand-mark.svg',
+          logo: images[0]?.image_url || '',
           type: store.store_type === 'individual' ? 'Particulier' : 'Fournisseur',
           location: [store.city?.name_fr, store.neighborhood?.name || store.neighborhood_custom].filter(Boolean).join(' · ') || store.address_fr || 'Maroc',
           rating: store.rating_avg || 0,
           reviews: store.rating_count || 0,
           listings: summary.store_item_counts?.[store.id] || 0,
-          verified: store.status === 'approved',
+          verified: false,
         };
       }));
       const counts: Record<string, number> = {};
