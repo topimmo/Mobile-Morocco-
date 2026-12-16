@@ -118,8 +118,8 @@ export function MerchantCatalogCandidates({ prospect, language }: Props) {
   const addCandidate = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (itemTitle.trim().length < 2 || !sourceUrl.trim()) return;
-    if (rights === 'permission_granted' && rightsNotes.trim().length < 8) {
-      toast({ title: ar ? 'أضف مرجعاً أو ملاحظة تثبت الإذن الصريح' : 'Ajoutez une référence ou une preuve de l’autorisation', variant: 'destructive' });
+    if (permittedRights.includes(rights) && rightsNotes.trim().length < 8) {
+      toast({ title: ar ? 'أضف مرجعاً أو إثباتاً لحقوق المحتوى قبل اعتماده للمعاينة' : 'Ajoutez une preuve des droits avant de valider l’aperçu', variant: 'destructive' });
       return;
     }
     setSaving(true);
@@ -136,7 +136,7 @@ export function MerchantCatalogCandidates({ prospect, language }: Props) {
       specifications: specs.trim() || null,
     };
     const mediaManifest = imageUrl.trim() && permittedRights.includes(rights)
-      ? [{ url: imageUrl.trim(), alt: itemTitle.trim(), rights_status: rights }]
+      ? [{ url: imageUrl.trim(), alt: itemTitle.trim(), rights_status: rights, rights_evidence: rightsNotes.trim() }]
       : [];
     const reviewStatus = permittedRights.includes(rights) ? 'ready_for_preview' : 'needs_review';
     const { error } = await supabase.from('catalog_import_candidates').insert({
