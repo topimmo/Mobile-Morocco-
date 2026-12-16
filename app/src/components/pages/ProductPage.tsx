@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { AlertTriangle, BarChart2, Calendar, ChevronLeft, ChevronRight, Eye, Heart, MapPin, MessageCircle, Phone, Share2, Star, Store, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { AlertTriangle, BarChart2, Calendar, ChevronLeft, ChevronRight, Eye, Heart, ImageOff, MapPin, MessageCircle, Phone, Share2, Star, Store, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { useComparison } from '@/contexts/ComparisonContext';
 import { useFavorites } from '@/contexts/FavoritesContext';
 import { useToast } from '@/components/ui/use-toast';
@@ -61,7 +61,7 @@ function mapListing(item: any): ListingCardData {
     title: item.title_fr || item.title_ar || 'Produit',
     price: item.price ?? 0,
     condition: mapCondition(item.condition),
-    image: item.images?.[0]?.image_url || '/brand-mark.svg',
+    image: item.images?.[0]?.image_url || '',
     location: [item.city?.name_fr, item.neighborhood?.name || item.neighborhood_custom].filter(Boolean).join(' · ') || 'Maroc',
     seller: item.store?.name_fr || item.store?.name_ar || 'Vendeur',
     sellerType: item.store?.store_type === 'individual' ? 'Particulier' : 'Fournisseur',
@@ -201,7 +201,7 @@ export function ProductPage() {
         priceText: item.price_text || (item.price == null ? 'Prix sur demande' : null),
         currency: item.currency || 'MAD',
         condition: item.condition,
-        images: images.length ? images : ['/brand-mark.svg'],
+        images,
         views: (item.view_count || 0) + 1,
         postedDate: item.created_at ? new Date(item.created_at).toLocaleDateString('fr-MA') : '—',
         description: item.description_fr || item.description_ar || 'Aucune description disponible.',
@@ -303,7 +303,7 @@ export function ProductPage() {
       price: listing.price ?? 0,
       currency: listing.currency,
       condition: listing.condition === 'new' ? 'new' : listing.condition === 'refurbished' ? 'refurbished' : 'used',
-      image: listing.images[0] || '/brand-mark.svg',
+      image: listing.images[0] || '',
       images: listing.images,
       sellerName: listing.seller.name,
       sellerRating: listing.seller.rating,
@@ -370,12 +370,12 @@ export function ProductPage() {
         title={listing.title}
         description={listing.description?.slice(0, 300) || listing.title + ' — annonce au Maroc sur Mobile Morocco.'}
         canonical={'/listing/' + listing.id}
-        image={listing.images[0] || '/brand-mark.svg'}
+        image={listing.images[0]}
         type="product"
         structuredData={listing.price != null ? generateProductSchema({
           name: listing.title,
           description: listing.description || listing.title,
-          image: listing.images[0] || 'https://www.mobilemorocco.com/brand-mark.svg',
+          image: listing.images[0] || '',
           price: listing.price,
           currency: listing.currency || 'MAD',
           condition: listing.condition === 'new' ? 'NewCondition' : listing.condition === 'refurbished' ? 'RefurbishedCondition' : 'UsedCondition',
@@ -394,6 +394,7 @@ export function ProductPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {listing.images.length === 0 && <div className="flex aspect-square items-center justify-center rounded-xl border border-dashed border-[#E7E2D9] bg-[#F7F5F0] text-gray-300"><div className="flex flex-col items-center gap-2"><ImageOff className="h-10 w-10" /><span className="text-sm text-[#687482]">Aucune photo fournie par le vendeur</span></div></div>}
               {listing.images.map((image, index) => (
                 <button
                   type="button"
