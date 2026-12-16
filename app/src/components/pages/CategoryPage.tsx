@@ -118,7 +118,7 @@ export function CategoryPage() {
             price: item.price ?? 0,
             priceText: item.price_text || (item.price == null ? 'Prix sur demande' : null),
             condition: item.condition === 'new' ? 'Neuf' : item.condition === 'refurbished' ? 'Reconditionné' : 'Occasion',
-            image: item.images?.[0]?.image_url || '/brand-mark.svg',
+            image: item.images?.[0]?.image_url || '/catalog-placeholder.svg',
             location: [item.city?.name_fr, item.neighborhood?.name || item.neighborhood_custom].filter(Boolean).join(' · ') || 'Maroc',
             seller: item.store?.name_fr || item.store?.name_ar || 'Vendeur',
             sellerType: item.store?.store_type === 'individual' ? 'Particulier' : 'Fournisseur',
