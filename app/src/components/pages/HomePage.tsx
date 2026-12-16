@@ -110,7 +110,7 @@ export function HomePage() {
         rating: service.store?.rating_avg || 0,
         reviews: service.store?.rating_count || 0,
         price: service.price_on_request || service.price == null ? 'Prix sur demande' : `À partir de ${service.price.toLocaleString('fr-MA')} MAD`,
-        image: '/brand-mark.svg',
+        image: 'https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=900&q=82',
       })));
       setTopStores((storesResult.data || []).map(store => {
         const images = [...(store.images || [])].sort((a, b) => {
@@ -197,14 +197,18 @@ export function HomePage() {
                 <span>À DÉCOUVRIR</span><span className="rounded-full border border-white/20 px-3 py-1 text-white/85">MAROC</span>
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <div className="flex min-h-56 flex-col justify-between rounded-2xl bg-[#F4F0E8] p-5">
-                  <Smartphone className="h-8 w-8 text-[#D65B2A]" />
-                  <div><p className="text-xs text-[#77818B]">SMARTPHONES</p><p className="mt-1 text-lg font-bold text-[#17212B]">Le bon modèle.</p></div>
-                </div>
-                <div className="mt-8 flex min-h-56 flex-col justify-between rounded-2xl bg-[#DCE7E0] p-5">
-                  <Monitor className="h-8 w-8 text-[#174A3A]" />
-                  <div><p className="text-xs text-[#64766C]">ORDINATEURS</p><p className="mt-1 text-lg font-bold text-[#17212B]">Le bon outil.</p></div>
-                </div>
+                <Link to="/phones" className="group relative flex min-h-56 flex-col justify-between overflow-hidden rounded-2xl bg-[#F4F0E8] p-5 shadow-sm transition-transform duration-300 hover:-translate-y-1">
+                  <img src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=900&q=82" alt="Smartphone moderne" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" onError={(event) => { event.currentTarget.style.display = 'none'; }} />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#17212B]/85 via-[#17212B]/15 to-[#17212B]/10" />
+                  <Smartphone className="relative z-10 h-8 w-8 text-white drop-shadow" />
+                  <div className="relative z-10"><p className="text-xs font-semibold tracking-wider text-white/80">SMARTPHONES</p><p className="mt-1 text-lg font-bold text-white">Le bon modèle.</p></div>
+                </Link>
+                <Link to="/computers" className="group relative mt-8 flex min-h-56 flex-col justify-between overflow-hidden rounded-2xl bg-[#DCE7E0] p-5 shadow-sm transition-transform duration-300 hover:-translate-y-1">
+                  <img src="https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=900&q=82" alt="Ordinateur portable" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" onError={(event) => { event.currentTarget.style.display = 'none'; }} />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#17212B]/85 via-[#17212B]/15 to-[#17212B]/10" />
+                  <Monitor className="relative z-10 h-8 w-8 text-white drop-shadow" />
+                  <div className="relative z-10"><p className="text-xs font-semibold tracking-wider text-white/80">ORDINATEURS</p><p className="mt-1 text-lg font-bold text-white">Le bon outil.</p></div>
+                </Link>
               </div>
               <div className="mt-3 flex items-center justify-between rounded-xl border border-[#E7E2D9] bg-[#F4F0E8] px-4 py-3 text-sm text-[#17212B]">
                 <span>Comparer jusqu’à 3 appareils</span><ArrowRight className="h-4 w-4 text-[#F28A58]" />
@@ -233,16 +237,16 @@ export function HomePage() {
             <motion.div key={category.name} variants={fadeUp} className="h-full">
               <Link to={category.path} aria-label={`Explorer la catégorie ${category.name}`} className="block h-full">
                 <div className="h-full overflow-hidden rounded-2xl border border-[#E7E2D9] bg-white shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-[#E67E22]/50 hover:shadow-lg group">
-                  <div className="relative h-28 sm:h-36 md:h-40 overflow-hidden bg-[#F1EEE8]">
-                    <img src={category.image} alt={category.imageAlt} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                  <div className="relative h-32 sm:h-40 md:h-44 overflow-hidden bg-[#F1EEE8]">
+                    <img src={category.image} alt={category.imageAlt} loading="lazy" decoding="async" onError={(event) => { event.currentTarget.style.display = 'none'; }} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#17212B]/55 via-transparent to-transparent" />
                     <div className="absolute bottom-3 left-3 flex h-9 w-9 items-center justify-center rounded-xl border border-white/40 bg-white/90 text-[#17212B] shadow-sm">
                       <category.icon className="h-5 w-5" aria-hidden="true" />
                     </div>
                   </div>
                   <div className="flex min-h-[88px] flex-col justify-center p-3 sm:p-4 text-center">
-                    <h3 className="font-grotesk font-semibold leading-snug text-[#17212B] text-xs sm:text-sm md:text-base group-hover:text-[#D65B2A] transition-colors">{category.name}</h3>
-                    <p className="font-mono-jet text-[10px] sm:text-xs text-[#71808D] mt-1.5">{category.featuredOnly ? 'Consoles · PC · Jeux · Accessoires' : `${(categoryCounts[category.path] || 0).toLocaleString('fr-MA')} annonces`}</p>
+                    <h3 className="font-grotesk font-semibold leading-snug text-[#17212B] text-sm sm:text-base md:text-base group-hover:text-[#D65B2A] transition-colors">{category.name}</h3>
+                    <p className="font-mono-jet text-xs sm:text-sm text-[#657487] mt-1.5">{category.featuredOnly ? 'Consoles · PC · Jeux · Accessoires' : `${(categoryCounts[category.path] || 0).toLocaleString('fr-MA')} annonces`}</p>
                   </div>
                 </div>
               </Link>
@@ -292,7 +296,7 @@ export function HomePage() {
             </motion.div> : <p className="rounded-xl border border-dashed border-[#D9D3C9] p-8 text-center text-sm text-[#71808D]">{catalogLoading ? 'Chargement des annonces...' : 'Aucune annonce approuvée pour le moment.'}</p>}
           </div>
           <div className="space-y-6">
-            <SidebarAd maxAds={2} />
+            <SidebarAd maxAds={2} page="home" />
             <div className="rounded-xl border border-[#E67E22]/20 bg-gradient-to-b from-[#E67E22]/10 to-transparent p-5">
               <h3 className="font-grotesk font-semibold text-[#17212B] text-sm mb-2">Vous vendez ?</h3>
               <p className="text-xs text-[#71808D] mb-4">Publiez votre annonce gratuitement et touchez des milliers d'acheteurs.</p>
@@ -318,7 +322,20 @@ export function HomePage() {
                 <motion.div key={service.id} variants={fadeUp}>
                   <div className="rounded-xl border border-[#E7E2D9] bg-white overflow-hidden group hover:border-[#E67E22]/40 transition-all duration-200">
                     <div className="relative h-40 overflow-hidden">
-                      <img src={service.image} alt={service.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                      <img
+                        src={service.image}
+                        alt={service.title}
+                        loading="lazy"
+                        decoding="async"
+                        onError={(event) => {
+                          const image = event.currentTarget;
+                          if (image.dataset.fallbackApplied) return;
+                          image.dataset.fallbackApplied = 'true';
+                          image.src = '/brand-mark.svg';
+                          image.className = 'w-full h-full object-contain bg-[#F2F5F7] p-8';
+                        }}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                       <div className="absolute bottom-3 left-3"><Badge className="bg-[#E67E22] text-[#17212B] text-[10px]"><Wrench className="h-3 w-3 mr-1" />Service</Badge></div>
                     </div>
@@ -377,7 +394,7 @@ export function HomePage() {
       </section>
 
       <FeedbackWidget />
-      <section className="container mx-auto px-4 py-6"><FooterAd /></section>
+      <section className="container mx-auto px-4 py-6"><FooterAd page="home" /></section>
     </PublicLayout>
   );
 }

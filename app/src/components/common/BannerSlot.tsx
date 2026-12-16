@@ -40,14 +40,7 @@ export function BannerSlot({ page, slot, showPlaceholder = true }: BannerSlotPro
   const [adsenseUnit, setAdsenseUnit] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
-  // Get language context with fallback
-  let language = 'fr';
-  try {
-    const langContext = useLanguage();
-    language = langContext.language;
-  } catch {
-    // Language context not available, using default
-  }
+  const { language } = useLanguage();
   const isRTL = language === 'ar';
   const PLACEHOLDER_BANNERS = getPlaceholderBanners(isRTL);
 

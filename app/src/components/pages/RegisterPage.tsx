@@ -228,11 +228,11 @@ export function RegisterPage() {
   return (
     <div className="auth-page min-h-screen overflow-x-hidden bg-[#F2F7FC] text-[#17212B]">
       {/* Legal Disclaimer Banner */}
-      <div className="bg-yellow-500/10 border-b border-yellow-500/20">
+      <div className="bg-[#FFF7E8] border-b border-[#E9C98D]">
         <div className="container mx-auto px-4 py-3">
-          <div className="flex items-center gap-3 text-sm">
-            <AlertTriangle className="h-5 w-5 text-yellow-400 flex-shrink-0" />
-            <p className="text-yellow-200">
+          <div className="flex items-center gap-3 text-sm text-[#49371E]">
+            <AlertTriangle className="h-5 w-5 text-[#98621D] flex-shrink-0" />
+            <p className="text-[#705A3A] leading-6">
               <strong>Important:</strong> Mobile Maroc est une plateforme d'annonces uniquement. 
               Nous ne gérons aucune transaction ou paiement.
             </p>
@@ -517,8 +517,8 @@ export function RegisterPage() {
                   )}
 
                   {/* Disclaimer */}
-                  <div className="flex items-start gap-3 p-4 rounded-xl bg-yellow-500/10 border border-yellow-500/20">
-                    <AlertTriangle className="h-5 w-5 text-yellow-400 flex-shrink-0 mt-0.5" />
+                  <div className="flex items-start gap-3 p-4 rounded-xl bg-[#FFF7E8] border border-[#E9C98D]">
+                    <AlertTriangle className="h-5 w-5 text-[#98621D] flex-shrink-0 mt-0.5" />
                     <p className="text-sm leading-6 text-[#85551A]">
                       En vous inscrivant, vous acceptez que Mobile Maroc est une plateforme d'annonces uniquement 
                       et ne participe à aucune transaction commerciale, paiement ou livraison.

@@ -336,3 +336,206 @@
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }
+
+
+/* Visual quality pass — consistent desktop readability and predictable media frames. */
+@layer components {
+  .public-site {
+    font-size: 16px;
+    line-height: 1.55;
+  }
+
+  .public-site main > section > .container > .flex.items-center.justify-between,
+  .public-site main > section .container > .flex.items-center.justify-between {
+    gap: 1rem;
+  }
+
+  .public-site main :where(h2) {
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+  }
+
+  .public-site main :where(p) {
+    text-wrap: pretty;
+  }
+
+  .public-site main :where(img) {
+    max-width: 100%;
+  }
+
+  .public-site main :where(a > img, .group img) {
+    backface-visibility: hidden;
+  }
+
+  .public-site main :where(.rounded-xl, .rounded-2xl, .rounded-3xl) {
+    min-width: 0;
+  }
+
+  .public-site main :where(input, select, textarea) {
+    color: var(--mm-ink);
+    font-size: 1rem;
+  }
+
+  .public-site main :where(button) {
+    font-weight: 600;
+  }
+}
+
+@media (min-width: 1280px) {
+  .public-site main > section > .container {
+    max-width: 80rem;
+  }
+
+  .public-site .home-hero > .container {
+    padding-top: 5.5rem;
+    padding-bottom: 5.5rem;
+  }
+
+  .public-site .home-hero h1 {
+    max-width: 12ch;
+    font-size: clamp(3.25rem, 4.2vw, 4.5rem);
+    line-height: 1.04;
+  }
+}
+
+@media (max-width: 640px) {
+  .public-site .home-hero > .container {
+    gap: 1.75rem !important;
+    padding-top: 2rem !important;
+    padding-bottom: 2.5rem !important;
+  }
+
+  .public-site .home-hero > .container > div:last-child {
+    width: 100%;
+  }
+
+  .public-site .home-hero > .container > div:last-child > div:first-child {
+    padding: 1rem;
+    border-radius: 1.35rem;
+  }
+
+  .public-site .home-hero > .container > div:last-child .grid > a {
+    min-height: 10rem;
+    padding: .9rem;
+  }
+
+  .public-site main > section.container {
+    padding-top: 2rem;
+    padding-bottom: 2rem;
+  }
+
+  .public-site main :where(h2) {
+    font-size: clamp(1.25rem, 5.4vw, 1.65rem);
+  }
+}
+
+
+/* Product detail: touch-first gallery and readable seller panel on phones. */
+@media (max-width: 700px) {
+  .public-site .product-detail-layout {
+    display: flex !important;
+    flex-direction: column;
+    gap: 1rem !important;
+  }
+
+  .public-site .product-detail-layout > div:first-child {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .public-site .product-gallery {
+    display: flex !important;
+    flex-wrap: nowrap;
+    gap: .75rem !important;
+    width: calc(100% + 1.25rem);
+    max-width: calc(100% + 1.25rem);
+    margin-inline: -.625rem;
+    padding: 0 .625rem .5rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: .625rem;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+
+  .public-site .product-gallery-item {
+    flex: 0 0 min(84vw, 34rem);
+    width: min(84vw, 34rem);
+    min-width: 0;
+    aspect-ratio: 4 / 3 !important;
+    scroll-snap-align: start;
+    border-radius: 1rem;
+    background: #e9eef3;
+  }
+
+  .public-site .product-gallery-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #eef2f6;
+  }
+
+  .public-site .product-gallery-item span {
+    opacity: 1;
+    bottom: .65rem;
+    right: .65rem;
+    padding: .4rem .65rem;
+    font-size: .72rem;
+  }
+
+  .public-site .product-detail-layout aside {
+    width: 100%;
+    min-width: 0;
+    gap: .85rem;
+  }
+
+  .public-site .product-info-card {
+    padding: 1rem !important;
+    border-radius: 1rem;
+  }
+
+  .public-site .product-info-card h1 {
+    font-size: clamp(1.25rem, 5.5vw, 1.65rem) !important;
+    line-height: 1.3 !important;
+    overflow-wrap: anywhere;
+  }
+
+  .public-site .product-info-card > p.text-3xl {
+    font-size: clamp(1.55rem, 7vw, 2rem) !important;
+    line-height: 1.2;
+  }
+
+  .public-site .product-info-card a[href^="tel:"],
+  .public-site .product-info-card a[href*="wa.me"],
+  .public-site .product-info-card button {
+    min-height: 2.9rem;
+    font-size: .9rem;
+  }
+
+  .public-site .product-detail-layout > aside > .glass-card {
+    padding: 1rem !important;
+  }
+
+  .public-site main > div.border-b.border-\\[\\#E7E2D9\\] > .container {
+    overflow-x: auto;
+    white-space: nowrap;
+    padding-top: .65rem;
+    padding-bottom: .65rem;
+  }
+
+  .public-site .product-detail-layout + section {
+    padding-top: 1.25rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .public-site .product-gallery-item {
+    flex-basis: 88vw;
+    width: 88vw;
+  }
+}

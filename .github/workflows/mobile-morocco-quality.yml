@@ -1,9 +1,13 @@
 name: Mobile Morocco quality checks
 
 on:
+  pull_request:
+    branches:
+      - main
   push:
     branches:
-      - design/mobile-morocco-premium-identity
+      - main
+  workflow_dispatch:
 
 permissions:
   contents: read
