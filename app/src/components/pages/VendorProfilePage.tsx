@@ -70,11 +70,9 @@ export function VendorProfilePage() {
 
       const data = result.data;
       void supabase.rpc('increment_store_counter', { p_store_id: data.id, p_counter_type: 'view' });
-      const images = [...(data.images || [])].sort((a, b) => {
-        const aAvatar = a.alt_text_ar === 'صورة الملف الشخصي' ? 0 : 1;
-        const bAvatar = b.alt_text_ar === 'صورة الملف الشخصي' ? 0 : 1;
-        return aAvatar - bAvatar || (a.sort_order ?? 0) - (b.sort_order ?? 0);
-      });
+      const images = [...(data.images || [])]
+        .filter(image => !/(?:صورة منتج|صورة الملف الشخصي|photo produit|photo de profil|product photo|seller profile)/i.test([image.alt_text_ar, image.alt_text_fr].filter(Boolean).join(' ')))
+        .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
       const location = [data.city?.name_fr, data.neighborhood?.name || data.neighborhood_custom].filter(Boolean).join(' · ') || data.address_fr || 'Maroc';
       setStore({
         id: data.id,
@@ -89,7 +87,7 @@ export function VendorProfilePage() {
         rating: data.rating_avg || 0,
         reviews: data.rating_count || 0,
         memberSince: data.created_at ? new Date(data.created_at).toLocaleDateString('fr-MA') : '—',
-        logo: images[0]?.image_url || '/catalog-placeholder.svg',
+        logo: images[0]?.image_url || '',
       });
 
       const [itemResult, serviceResult] = await Promise.all([
@@ -136,7 +134,7 @@ export function VendorProfilePage() {
       <section className="container mx-auto px-4 py-8">
         <div className="rounded-2xl border border-[#E7E2D9] bg-white p-5 md:p-7">
           <div className="flex flex-col md:flex-row gap-5 md:items-center">
-            <img src={store.logo} alt={store.name} className="w-24 h-24 rounded-xl object-cover border border-[#E7E2D9] bg-[#F5F2EC]" />
+            {store.logo ? <img src={store.logo} alt={store.name} onError={event => { event.currentTarget.style.display = 'none'; }} className="w-24 h-24 rounded-xl object-cover border border-[#E7E2D9] bg-[#F5F2EC]" /> : <div className="w-24 h-24 rounded-xl border border-[#E7E2D9] bg-[#F5F2EC] flex items-center justify-center text-[#89929B]" role="img" aria-label="Photo du magasin non fournie"><Store className="h-8 w-8" /></div>}
             <div className="flex-1 min-w-0"><div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl md:text-3xl font-bold text-[#17212B]">{store.name}</h1><Badge variant="outline">{store.type}</Badge><Badge className="bg-[#174A3A] text-white">Approuvé</Badge></div><p className="text-sm text-[#687482] mt-2">{store.description || 'Aucune description disponible.'}</p><div className="flex flex-wrap gap-4 mt-3 text-xs text-[#687482]"><span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{store.location}</span><span className="flex items-center gap-1"><Calendar className="h-3.5 w-3.5" />Membre depuis {store.memberSince}</span>{store.rating > 0 && <span className="flex items-center gap-1"><Star className="h-3.5 w-3.5 text-yellow-500" />{store.rating.toFixed(1)} ({store.reviews} avis)</span>}</div></div>
             <div className="flex flex-wrap gap-2">
               {store.phone && <a href={`tel:${store.phone}`} onClick={() => { void supabase.rpc('increment_store_counter', { p_store_id: store.id, p_counter_type: 'phone' }); }}><Button><Phone className="h-4 w-4 mr-2" />Appeler</Button></a>}
