@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Heart, Trash2, MapPin, ArrowRight } from 'lucide-react';
+import { Heart, Trash2, MapPin, ArrowRight, ImageOff } from 'lucide-react';
 import { PublicLayout } from '@/components/layout';
 import { Button } from '@/components/ui/button';
 import { useFavorites } from '@/contexts/FavoritesContext';

@@ -30,10 +30,10 @@ export function StoresPage() {
       try {
         const cacheKey = 'homepage:stores:v2:' + [selectedCityId || 'all', selectedNeighborhoodId || 'all'].join(':');
         const { stores: storeRows, itemCounts } = await apiCache.getOrLoad(cacheKey, async () => {
-          let storeQuery = supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,status,rating_avg,rating_count,city_id,neighborhood_id,neighborhood_custom,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images!inner(image_url,alt_text_ar,alt_text_fr,sort_order,is_cover)').eq('status', 'approved');
+          let storeQuery = supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,status,rating_avg,rating_count,city_id,neighborhood_id,neighborhood_custom,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order,is_cover)').eq('status', 'approved');
           if (selectedCityId) storeQuery = storeQuery.eq('city_id', selectedCityId);
           if (selectedNeighborhoodId) storeQuery = storeQuery.eq('neighborhood_id', selectedNeighborhoodId);
-          const storeResult = await storeQuery.order('created_at', { ascending: false }).limit(100);
+          const storeResult = await storeQuery.order('created_at', { ascending: false }).limit(500);
           if (storeResult.error) throw storeResult.error;
           const storeIds = (storeResult.data || []).map(store => store.id);
           const countsResult = storeIds.length
@@ -57,7 +57,7 @@ export function StoresPage() {
           listings: counts.get(store.id) || 0,
           verified: false,
         };
-      }).filter(store => Boolean(store.logo));
+      });
         setStores(mapped);
       } catch (error) {
         if (!active) return;
