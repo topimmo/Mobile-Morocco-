@@ -24,6 +24,7 @@ type StoreProfile = {
   reviews: number;
   memberSince: string;
   logo: string;
+  verificationStatus: string | null;
 };
 
 type ServiceSummary = {
@@ -52,7 +53,7 @@ export function VendorProfilePage() {
       setLoading(true);
       setLoadError(false);
       if (!id) { setStore(null); setLoading(false); return; }
-      const select = 'id,name_ar,name_fr,description_ar,description_fr,store_type,phone,whatsapp,email,website,address_fr,neighborhood_custom,status,rating_avg,rating_count,created_at,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order,is_cover)';
+      const select = 'id,name_ar,name_fr,description_ar,description_fr,store_type,phone,whatsapp,email,website,address_fr,neighborhood_custom,status,directory_verification_status,rating_avg,rating_count,created_at,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order,is_cover)';
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
       const result = isUuid
         ? await supabase.from('stores').select(select).eq('id', id).eq('status', 'approved').maybeSingle()
@@ -78,29 +79,31 @@ export function VendorProfilePage() {
         description: data.description_fr || data.description_ar || '',
         type: data.store_type === 'individual' ? 'Particulier' : 'Magasin professionnel',
         location,
-        phone: data.phone,
-        whatsapp: data.whatsapp,
-        email: data.email,
+        phone: data.directory_verification_status === 'owner_confirmed' ? data.phone : null,
+        whatsapp: data.directory_verification_status === 'owner_confirmed' ? data.whatsapp : null,
+        email: data.directory_verification_status === 'owner_confirmed' ? data.email : null,
         website: data.website,
         rating: data.rating_avg || 0,
         reviews: data.rating_count || 0,
-        memberSince: data.created_at ? new Date(data.created_at).toLocaleDateString('fr-MA') : '—',
-        logo: images[0]?.image_url || '/brand-mark.svg',
+        memberSince: data.directory_verification_status === 'owner_confirmed' && data.created_at ? new Date(data.created_at).toLocaleDateString('fr-MA') : '—',
+        logo: images.find(image => image.image_url?.includes('/storage/v1/object/public/store-images/'))?.image_url || '',
+        verificationStatus: data.directory_verification_status || null,
       });
 
       const [itemResult, serviceResult] = await Promise.all([
-        supabase.from('items').select('id,title_ar,title_fr,price,condition,created_at,view_count,neighborhood_custom,images:item_images!inner(image_url),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('store_id', data.id).eq('status', 'approved').order('created_at', { ascending: false }).limit(50),
+        supabase.from('items').select('id,title_ar,title_fr,price,condition,created_at,view_count,neighborhood_custom,images:item_images(image_url),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('store_id', data.id).eq('status', 'approved').order('created_at', { ascending: false }).limit(50),
         supabase.from('repair_services').select('id,service_name_ar,service_name_fr,description_ar,description_fr,price,price_on_request,estimated_duration').eq('store_id', data.id).eq('status', 'approved').order('created_at', { ascending: false }).limit(50),
       ]);
       if (!active) return;
       if (itemResult.error) console.error('Store products load failed:', itemResult.error);
       if (serviceResult.error) console.error('Store services load failed:', serviceResult.error);
-      setProducts((itemResult.data || []).map(item => ({
+      const authenticItems = data.directory_verification_status === 'owner_confirmed' ? (itemResult.data || []).map(item => ({ ...item, realPhoto: item.images?.find(image => image.image_url?.includes('/storage/v1/object/public/item-images/'))?.image_url || '' })).filter(item => item.realPhoto) : [];
+      setProducts(authenticItems.map(item => ({
         id: item.id,
         title: item.title_fr || item.title_ar,
         price: item.price ?? 0,
         condition: conditionLabel(item.condition),
-        image: item.images?.[0]?.image_url || '',
+        image: item.realPhoto,
         location: [item.city?.name_fr, item.neighborhood?.name || item.neighborhood_custom].filter(Boolean).join(' · ') || location,
         seller: data.name_fr || data.name_ar,
         sellerType: data.store_type === 'individual' ? 'Particulier' : 'Fournisseur',
@@ -132,8 +135,8 @@ export function VendorProfilePage() {
       <section className="container mx-auto px-4 py-8">
         <div className="rounded-2xl border border-[#E7E2D9] bg-white p-5 md:p-7">
           <div className="flex flex-col md:flex-row gap-5 md:items-center">
-            <img src={store.logo} alt={store.name} className="w-24 h-24 rounded-xl object-cover border border-[#E7E2D9] bg-[#F5F2EC]" />
-            <div className="flex-1 min-w-0"><div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl md:text-3xl font-bold text-[#17212B]">{store.name}</h1><Badge variant="outline">{store.type}</Badge><Badge className="bg-[#174A3A] text-white">Approuvé</Badge></div><p className="text-sm text-[#687482] mt-2">{store.description || 'Aucune description disponible.'}</p><div className="flex flex-wrap gap-4 mt-3 text-xs text-[#687482]"><span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{store.location}</span><span className="flex items-center gap-1"><Calendar className="h-3.5 w-3.5" />Membre depuis {store.memberSince}</span>{store.rating > 0 && <span className="flex items-center gap-1"><Star className="h-3.5 w-3.5 text-yellow-500" />{store.rating.toFixed(1)} ({store.reviews} avis)</span>}</div></div>
+            {store.logo ? <img src={store.logo} alt={`Photo réelle de ${store.name}`} className="w-24 h-24 rounded-xl object-cover border border-[#E7E2D9] bg-[#F5F2EC]" /> : <div className="flex h-24 w-24 items-center justify-center rounded-xl border border-[#E7E2D9] bg-[#F5F2EC] text-[#8A918F]" aria-label="Photo réelle non fournie"><Store className="h-8 w-8" /></div>}
+            <div className="flex-1 min-w-0"><div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl md:text-3xl font-bold text-[#17212B]">{store.name}</h1><Badge variant="outline">{store.type}</Badge><Badge className={store.verificationStatus === 'owner_confirmed' ? 'bg-[#174A3A] text-white' : ''}>{store.verificationStatus === 'owner_confirmed' ? 'Informations confirmées par le commerçant' : 'Fiche publique — informations à confirmer'}</Badge></div><p className="text-sm text-[#687482] mt-2">{store.description || 'Aucune description disponible.'}</p><div className="flex flex-wrap gap-4 mt-3 text-xs text-[#687482]"><span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{store.location}</span>{store.memberSince !== '—' && <span className="flex items-center gap-1"><Calendar className="h-3.5 w-3.5" />Membre depuis {store.memberSince}</span>}{store.rating > 0 && <span className="flex items-center gap-1"><Star className="h-3.5 w-3.5 text-yellow-500" />{store.rating.toFixed(1)} ({store.reviews} avis)</span>}</div></div>
             <div className="flex flex-wrap gap-2">
               {store.phone && <a href={`tel:${store.phone}`} onClick={() => { void supabase.rpc('increment_store_counter', { p_store_id: store.id, p_counter_type: 'phone' }); }}><Button><Phone className="h-4 w-4 mr-2" />Appeler</Button></a>}
               {whatsappNumber && <a href={`https://wa.me/${whatsappNumber}`} onClick={() => { void supabase.rpc('increment_store_counter', { p_store_id: store.id, p_counter_type: 'whatsapp' }); }} target="_blank" rel="noreferrer"><Button variant="outline"><MessageCircle className="h-4 w-4 mr-2" />WhatsApp</Button></a>}
