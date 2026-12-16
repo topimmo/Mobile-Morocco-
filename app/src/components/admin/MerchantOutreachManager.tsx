@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { toast } from '@/components/ui/use-toast';
+import { MerchantCatalogCandidates } from '@/components/admin/MerchantCatalogCandidates';
 
 type BusinessType = 'phone_store' | 'computer_store' | 'parts_supplier' | 'repair_shop' | 'multi_category';
 type OutreachStatus = 'not_contacted' | 'prepared' | 'sent' | 'replied' | 'follow_up' | 'closed';
@@ -215,6 +216,7 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
                 <label className="space-y-1 text-xs"><span>{ar ? 'المعاينة' : 'Aperçu'}</span><select value={row.preview_status} onChange={e => void updateField(row.id, 'preview_status', e.target.value)} className="h-9 w-full rounded-md border bg-background px-2">{previewStatuses.map(value => <option key={value} value={value}>{label(value, ar)}</option>)}</select></label>
               </div>
               {row.notes && <p className="whitespace-pre-wrap rounded-md bg-muted/40 p-3 text-sm text-muted-foreground">{row.notes}</p>}
+              <MerchantCatalogCandidates prospect={row} language={language} />
               <div className="flex flex-wrap items-center gap-2 text-xs"><Badge variant="secondary">{label(row.outreach_status, ar)}</Badge><Badge variant={row.consent_status === 'granted' ? 'default' : 'outline'}>{label(row.consent_status, ar)}</Badge><span className="text-muted-foreground">{new Date(row.created_at).toLocaleDateString(ar ? 'ar-MA' : 'fr-MA')}</span></div>
             </article>
           ))}
