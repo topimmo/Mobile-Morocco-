@@ -61,7 +61,7 @@ function mapListing(item: any): ListingCardData {
     title: item.title_fr || item.title_ar || 'Produit',
     price: item.price ?? 0,
     condition: mapCondition(item.condition),
-    image: item.images?.[0]?.image_url || '/brand-mark.svg',
+    image: item.images?.[0]?.image_url || '/catalog-placeholder.svg',
     location: [item.city?.name_fr, item.neighborhood?.name || item.neighborhood_custom].filter(Boolean).join(' · ') || 'Maroc',
     seller: item.store?.name_fr || item.store?.name_ar || 'Vendeur',
     sellerType: item.store?.store_type === 'individual' ? 'Particulier' : 'Fournisseur',
@@ -201,7 +201,7 @@ export function ProductPage() {
         priceText: item.price_text || (item.price == null ? 'Prix sur demande' : null),
         currency: item.currency || 'MAD',
         condition: item.condition,
-        images: images.length ? images : ['/brand-mark.svg'],
+        images: images.length ? images : ['/catalog-placeholder.svg'],
         views: (item.view_count || 0) + 1,
         postedDate: item.created_at ? new Date(item.created_at).toLocaleDateString('fr-MA') : '—',
         description: item.description_fr || item.description_ar || 'Aucune description disponible.',
@@ -303,7 +303,7 @@ export function ProductPage() {
       price: listing.price ?? 0,
       currency: listing.currency,
       condition: listing.condition === 'new' ? 'new' : listing.condition === 'refurbished' ? 'refurbished' : 'used',
-      image: listing.images[0] || '/brand-mark.svg',
+      image: listing.images[0] || '/catalog-placeholder.svg',
       images: listing.images,
       sellerName: listing.seller.name,
       sellerRating: listing.seller.rating,
@@ -370,7 +370,7 @@ export function ProductPage() {
         title={listing.title}
         description={listing.description?.slice(0, 300) || listing.title + ' — annonce au Maroc sur Mobile Morocco.'}
         canonical={'/listing/' + listing.id}
-        image={listing.images[0] || '/brand-mark.svg'}
+        image={listing.images[0] || '/catalog-placeholder.svg'}
         type="product"
         structuredData={listing.price != null ? generateProductSchema({
           name: listing.title,
