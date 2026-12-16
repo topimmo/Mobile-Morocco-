@@ -50,6 +50,12 @@ create index if not exists catalog_candidates_prospect_idx
   on public.catalog_import_candidates (prospect_id, review_status, created_at desc);
 create index if not exists catalog_candidates_type_status_idx
   on public.catalog_import_candidates (candidate_type, review_status, created_at desc);
+create index if not exists catalog_candidates_created_by_idx
+  on public.catalog_import_candidates (created_by);
+create index if not exists catalog_candidates_reviewed_by_idx
+  on public.catalog_import_candidates (reviewed_by);
+create index if not exists merchant_prospects_created_by_idx
+  on public.merchant_prospects (created_by);
 create unique index if not exists catalog_candidates_dedupe_key_uidx
   on public.catalog_import_candidates (dedupe_key)
   where dedupe_key is not null;
