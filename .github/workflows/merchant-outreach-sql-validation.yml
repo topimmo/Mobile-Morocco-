@@ -87,6 +87,9 @@ jobs:
             IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.catalog_import_candidates'::regclass) THEN
               RAISE EXCEPTION 'catalog_import_candidates must have RLS enabled';
             END IF;
+            IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'merchant_prospects' AND column_name = 'preview_token_hash') THEN
+              RAISE EXCEPTION 'Preview token hash column must exist';
+            END IF;
             IF has_table_privilege('anon', 'public.merchant_prospects', 'SELECT')
                OR has_table_privilege('anon', 'public.catalog_import_candidates', 'SELECT') THEN
               RAISE EXCEPTION 'Anonymous role must not read private outreach tables';
