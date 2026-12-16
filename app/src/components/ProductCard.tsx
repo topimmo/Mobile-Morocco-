@@ -10,6 +10,7 @@ import {
   Phone,
   MessageCircle,
   Flag,
+  ImageOff,
 } from "lucide-react";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -62,17 +63,17 @@ interface ProductCardProps {
 
 const ProductCard = ({
   id = "1",
-  title = "iPhone 13 Pro Max - 256GB",
+  title = "",
   price = 5999,
   currency = "MAD",
   condition = "used",
-  image = "https://images.unsplash.com/photo-1591337676887-a217a6970a8a?w=400&q=80",
+  image = "",
   images = [],
-  sellerName = "Tech Marketplace",
-  sellerRating = 4.5,
-  location = "Casablanca",
+  sellerName = "",
+  sellerRating = 0,
+  location = "",
   initialFavorite = false,
-  phoneNumber = "0612345678",
+  phoneNumber = "",
   showPhoneNumber = false,
   enableWhatsApp = false,
   isPremium = false,
@@ -110,14 +111,7 @@ const ProductCard = ({
   };
 
   // If images array is empty but we have a single image, use that
-  const allImages =
-    images.length > 0
-      ? images
-      : image
-        ? [image]
-        : [
-            "https://images.unsplash.com/photo-1591337676887-a217a6970a8a?w=800&q=80",
-          ];
+  const allImages = (images.length > 0 ? images : image ? [image] : []).filter(Boolean);
 
   const nextImage = () => {
     setCurrentImageIndex((prevIndex) =>
@@ -252,7 +246,7 @@ const ProductCard = ({
       className={`w-full overflow-hidden transition-all duration-200 hover:shadow-md bg-white cursor-pointer flex flex-col ${isPremium ? "ring-2 ring-sky-600 ring-offset-2" : ""} ${isFeatured ? "shadow-lg" : ""}`}
       onClick={handleCardClick}
     >
-      <div className="relative aspect-[4/3] overflow-hidden bg-gray-100">
+      <div className="relative aspect-square sm:aspect-[4/3] overflow-hidden bg-gray-100">
         {isPremium && (
           <div className="absolute top-0 left-0 z-20 bg-sky-600 text-white px-2 py-1 text-xs font-bold">
             PREMIUM
@@ -269,11 +263,11 @@ const ProductCard = ({
           </div>
         )}
         {/* Image carousel */}
-        <img
-          src={allImages[currentImageIndex]}
-          alt={`${title} - image ${currentImageIndex + 1}`}
-          className="w-full h-full object-contain p-3 transition-transform duration-300 hover:scale-[1.02]"
-        />
+        {allImages.length > 0 ? (
+          <img src={allImages[currentImageIndex]} alt={`${title} - image ${currentImageIndex + 1}`} loading="lazy" decoding="async" className="w-full h-full object-contain p-2 sm:p-3 transition-transform duration-300 hover:scale-[1.02]" />
+        ) : (
+          <div className="absolute inset-0 flex items-center justify-center text-gray-300" aria-label="Aucune photo réelle fournie"><ImageOff className="h-10 w-10 sm:h-12 sm:w-12" /></div>
+        )}
 
         {/* Navigation arrows - only show if there are multiple images */}
         {allImages.length > 1 && (
@@ -391,10 +385,10 @@ const ProductCard = ({
       </div>
 
       <CardContent className="p-3 sm:p-4 flex-1">
-        <h3 className="font-medium text-base sm:text-lg line-clamp-2 mb-1 sm:mb-2 min-h-[3rem]">
+        <h3 className="font-medium text-sm sm:text-lg line-clamp-2 mb-1 sm:mb-2 min-h-[2.5rem] sm:min-h-[3rem]">
           {title}
         </h3>
-        <p className="text-lg sm:text-xl font-bold text-sky-600 mb-1 sm:mb-2">
+        <p className="text-base sm:text-xl font-bold text-sky-600 mb-1 sm:mb-2">
           {price.toLocaleString()} {currency}
         </p>
         
