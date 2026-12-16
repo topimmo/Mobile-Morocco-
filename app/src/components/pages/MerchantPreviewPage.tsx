@@ -43,6 +43,11 @@ export function MerchantPreviewPage() {
   const { language } = useLanguage();
   const ar = language === 'ar';
   const token = params.get('token') || '';
+  useEffect(() => {
+    if (token && typeof window !== 'undefined') {
+      window.history.replaceState(window.history.state, '', '/merchant-preview');
+    }
+  }, [token]);
   const [payload, setPayload] = useState<PreviewPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [expired, setExpired] = useState(false);
