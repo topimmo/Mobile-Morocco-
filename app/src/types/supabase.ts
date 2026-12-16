@@ -530,6 +530,7 @@ export type Database = {
       }
       items: {
         Row: {
+          computer_details: Json | null
           brand: string | null
           city_id: string | null
           condition: string
@@ -565,6 +566,7 @@ export type Database = {
           whatsapp_clicks: number | null
         }
         Insert: {
+          computer_details?: Json | null
           brand?: string | null
           city_id?: string | null
           condition: string
@@ -600,6 +602,7 @@ export type Database = {
           whatsapp_clicks?: number | null
         }
         Update: {
+          computer_details?: Json | null
           brand?: string | null
           city_id?: string | null
           condition?: string
