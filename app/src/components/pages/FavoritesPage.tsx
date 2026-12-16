@@ -46,7 +46,7 @@ export function FavoritesPage() {
               <article key={item.id} className="overflow-hidden rounded-xl border border-[#E7E2D9] bg-white">
                 <Link to={`/listing/${item.id}`} className="block">
                   <div className="aspect-[4/3] bg-[#F1EEE8] overflow-hidden">
-                    <img src={item.image || '/brand-mark.svg'} alt={item.title} className="h-full w-full object-cover" loading="lazy" />
+                    <img src={item.image || '/catalog-placeholder.svg'} alt={item.title} className="h-full w-full object-cover" loading="lazy" />
                   </div>
                 </Link>
                 <div className="p-4">
