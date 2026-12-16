@@ -1,4 +1,5 @@
-import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
 import { RefreshCw, Plus, Trash2, ExternalLink } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -125,6 +126,15 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
   };
 
   const updateField = async (id: string, field: 'outreach_status' | 'consent_status' | 'preview_status', value: string) => {
+    const current = rows.find(row => row.id === id);
+    if (field === 'preview_status' && value === 'approved' && current?.consent_status !== 'granted') {
+      toast({ title: ar ? 'لا يمكن اعتماد المعاينة قبل تسجيل موافقة التاجر' : 'Le consentement du commerce est requis avant validation', variant: 'destructive' });
+      return;
+    }
+    if (field === 'preview_status' && current && ['declined', 'withdrawn'].includes(current.consent_status) && value !== 'declined' && value !== 'expired') {
+      toast({ title: ar ? 'المعاينة موقوفة بعد رفض المشاركة أو سحب الموافقة' : 'Aperçu bloqué après refus ou retrait du consentement', variant: 'destructive' });
+      return;
+    }
     const patch = field === 'consent_status' && (value === 'declined' || value === 'withdrawn')
       ? { [field]: value, preview_status: 'declined' }
       : { [field]: value };
