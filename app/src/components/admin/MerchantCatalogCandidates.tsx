@@ -174,6 +174,7 @@ export function MerchantCatalogCandidates({ prospect, language }: Props) {
       preview_expires_at: expiresAt,
       preview_shared_at: new Date().toISOString(),
       preview_status: 'shared',
+      consent_status: prospect.consent_status === 'unknown' ? 'requested' : prospect.consent_status,
     }).eq('id', prospect.id);
     if (error) {
       toast({ title: ar ? 'تعذر إنشاء رابط المعاينة' : 'Impossible de créer le lien', description: error.message, variant: 'destructive' });
