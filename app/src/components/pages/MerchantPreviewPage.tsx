@@ -1,0 +1,137 @@
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { AlertCircle, Clock3, PackageSearch, ShieldCheck } from 'lucide-react';
+import { PublicLayout } from '@/components/layout';
+import { SEO } from '@/components/SEO';
+import { supabase } from '@/lib/supabase/client';
+import { useLanguage } from '@/contexts/LanguageContext';
+
+type PreviewItem = {
+  id: string;
+  type: string;
+  data: Record<string, unknown>;
+  media: Array<{ url: string; alt: string }>;
+};
+type PreviewPayload = {
+  merchant: { name: string; type: string; city: string | null };
+  items: PreviewItem[];
+  notice: string;
+};
+
+const typeLabel = (type: string, ar: boolean) => ({
+  item: ar ? 'منتج' : 'Produit',
+  store: ar ? 'متجر' : 'Magasin',
+  repair_shop: ar ? 'محل إصلاح' : 'Atelier',
+  repair_service: ar ? 'خدمة إصلاح' : 'Service de réparation',
+}[type] || (ar ? 'عرض' : 'Offre'));
+
+const valueText = (value: unknown): string => {
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') return String(value);
+  if (Array.isArray(value)) return value.map(valueText).filter(Boolean).join('، ');
+  if (typeof value === 'object') return Object.entries(value as Record<string, unknown>)
+    .map(([key, item]) => item === null || item === undefined ? '' : `${key}: ${valueText(item)}`)
+    .filter(Boolean).join(' · ');
+  return '';
+};
+
+export function MerchantPreviewPage() {
+  const [params] = useSearchParams();
+  const { language } = useLanguage();
+  const ar = language === 'ar';
+  const token = params.get('token') || '';
+  const [payload, setPayload] = useState<PreviewPayload | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [expired, setExpired] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      if (!token) { setExpired(true); setLoading(false); return; }
+      const { data, error } = await supabase.functions.invoke('merchant-preview', { body: { token } });
+      if (!active) return;
+      if (error || !data?.merchant) {
+        setExpired(true);
+      } else {
+        setPayload(data as PreviewPayload);
+      }
+      setLoading(false);
+    };
+    void load();
+    return () => { active = false; };
+  }, [token]);
+
+  return (
+    <PublicLayout>
+      <SEO title={ar ? 'معاينة خاصة للمتجر | Mobile Morocco' : 'Aperçu privé du commerce | Mobile Morocco'} description={ar ? 'معاينة خاصة غير منشورة.' : 'Aperçu privé non publié.'} noindex />
+      <main className="container mx-auto max-w-6xl px-4 py-8 sm:py-12" dir={ar ? 'rtl' : 'ltr'}>
+        <div className="mb-7 rounded-2xl border bg-card p-5 sm:p-7">
+          <div className="flex items-center gap-2 text-sm font-medium text-primary"><ShieldCheck className="h-4 w-4" />{ar ? 'معاينة خاصة قبل الإطلاق' : 'Aperçu privé avant lancement'}</div>
+          <h1 className="mt-3 text-2xl font-bold sm:text-3xl">{ar ? 'هكذا سيظهر نشاطك على Mobile Morocco' : 'Voici comment votre commerce apparaîtra sur Mobile Morocco'}</h1>
+          <p className="mt-2 max-w-3xl text-sm leading-7 text-muted-foreground">
+            {ar ? 'هذه صفحة مراجعة خاصة أُعدّت لتتمكن من فحص المعلومات وطريقة عرضها. لم يتم نشرها للعامة، ولن تُنشر دون موافقتك.' : 'Cette page privée vous permet de vérifier les informations et leur présentation. Rien n’est publié au public sans votre accord.'}
+          </p>
+        </div>
+
+        {loading ? (
+          <div className="rounded-xl border bg-card p-12 text-center text-muted-foreground"><Clock3 className="mx-auto mb-3 h-6 w-6 animate-pulse" />{ar ? 'جارٍ تحميل المعاينة...' : 'Chargement de l’aperçu...'}</div>
+        ) : expired || !payload ? (
+          <div className="rounded-xl border bg-card p-10 text-center">
+            <AlertCircle className="mx-auto mb-3 h-8 w-8 text-muted-foreground" />
+            <h2 className="text-lg font-semibold">{ar ? 'رابط المعاينة غير صالح أو انتهت صلاحيته' : 'Lien invalide ou expiré'}</h2>
+            <p className="mt-2 text-sm text-muted-foreground">{ar ? 'اطلب من فريق Mobile Morocco إرسال رابط جديد.' : 'Demandez à l’équipe Mobile Morocco de vous envoyer un nouveau lien.'}</p>
+          </div>
+        ) : (
+          <>
+            <section className="mb-6 rounded-xl border bg-card p-5">
+              <p className="text-xs text-muted-foreground">{ar ? 'النشاط المعروض' : 'Commerce présenté'}</p>
+              <h2 className="mt-1 text-xl font-bold">{payload.merchant.name}</h2>
+              <p className="mt-1 text-sm text-muted-foreground">{typeLabel(payload.merchant.type, ar)}{payload.merchant.city ? ` · ${payload.merchant.city}` : ''}</p>
+            </section>
+
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h2 className="text-lg font-bold">{ar ? 'المنتجات والخدمات في المعاينة' : 'Produits et services en aperçu'}</h2>
+              <span className="rounded-full bg-muted px-3 py-1 text-xs">{payload.items.length} {ar ? 'عنصر' : 'élément(s)'}</span>
+            </div>
+
+            {payload.items.length === 0 ? (
+              <div className="rounded-xl border border-dashed p-10 text-center text-muted-foreground"><PackageSearch className="mx-auto mb-3 h-7 w-7" />{ar ? 'لا توجد عناصر جاهزة للمعاينة بعد.' : 'Aucun élément prêt pour l’aperçu.'}</div>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {payload.items.map(item => {
+                  const data = item.data;
+                  const title = valueText(data.title || data.name) || (ar ? 'عنصر بدون عنوان' : 'Élément sans titre');
+                  const price = valueText(data.price);
+                  const currency = valueText(data.currency) || 'MAD';
+                  const description = valueText(data.description_ar || data.description || data.description_fr);
+                  const specs = data.specifications && typeof data.specifications === 'object' ? data.specifications : null;
+                  return (
+                    <article key={item.id} className="overflow-hidden rounded-xl border bg-card">
+                      {item.media[0] ? <img src={item.media[0].url} alt={item.media[0].alt} loading="lazy" className="aspect-[4/3] w-full object-cover" /> : <div className="flex aspect-[4/3] items-center justify-center bg-muted text-sm text-muted-foreground">{ar ? 'الصورة غير متاحة للمعاينة' : 'Image non disponible'}</div>}
+                      <div className="space-y-2 p-4">
+                        <span className="text-xs text-primary">{typeLabel(item.type, ar)}</span>
+                        <h3 className="font-semibold">{title}</h3>
+                        {price && <p className="text-lg font-bold">{price} {currency}</p>}
+                        {description && <p className="line-clamp-3 text-sm leading-6 text-muted-foreground">{description}</p>}
+                        <dl className="grid grid-cols-2 gap-2 text-xs">
+                          {(['brand','model','condition','city','storage','ram','battery'] as const).map(key => data[key] ? <div key={key} className="rounded-md bg-muted/50 p-2"><dt className="text-muted-foreground">{key}</dt><dd className="mt-1 font-medium">{valueText(data[key])}</dd></div> : null)}
+                        </dl>
+                        {specs && <p className="text-xs leading-5 text-muted-foreground">{valueText(specs)}</p>}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="mt-8 rounded-xl border border-primary/20 bg-primary/5 p-5 text-sm leading-7">
+              <p className="font-semibold">{ar ? 'ماذا نحتاج منك؟' : 'Que devez-vous faire ?'}</p>
+              <p className="mt-1">{ar ? 'راجع الاسم والصور والأسعار والمواصفات ووسائل التواصل. أرسل لنا موافقتك أو التعديلات المطلوبة. هذه المعاينة لا تنشر المحتوى تلقائياً.' : 'Vérifiez le nom, les photos, les prix, les caractéristiques et les coordonnées. Envoyez votre accord ou les corrections souhaitées. Cet aperçu ne publie rien automatiquement.'}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{payload.notice}</p>
+            </div>
+          </>
+        )}
+      </main>
+    </PublicLayout>
+  );
+}
