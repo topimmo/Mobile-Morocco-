@@ -97,6 +97,7 @@ export function MerchantCatalogCandidates({ prospect, language }: Props) {
   const [specs, setSpecs] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [rights, setRights] = useState<RightsStatus>('unknown');
+  const [rightsNotes, setRightsNotes] = useState('');
   const [previewUrl, setPreviewUrl] = useState('');
 
   const load = useCallback(async () => {
@@ -117,6 +118,10 @@ export function MerchantCatalogCandidates({ prospect, language }: Props) {
   const addCandidate = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (itemTitle.trim().length < 2 || !sourceUrl.trim()) return;
+    if (rights === 'permission_granted' && rightsNotes.trim().length < 8) {
+      toast({ title: ar ? 'أضف مرجعاً أو ملاحظة تثبت الإذن الصريح' : 'Ajoutez une référence ou une preuve de l’autorisation', variant: 'destructive' });
+      return;
+    }
     setSaving(true);
     const { data: auth } = await supabase.auth.getUser();
     const candidateData: Record<string, unknown> = {
@@ -140,7 +145,7 @@ export function MerchantCatalogCandidates({ prospect, language }: Props) {
       source_url: sourceUrl.trim(),
       source_name: sourceName.trim() || null,
       source_rights_status: rights,
-      source_rights_notes: rights === 'permission_granted' ? 'Permission recorded by admin; retain evidence in internal notes.' : null,
+      source_rights_notes: rightsNotes.trim() || null,
       candidate_data: candidateData as never,
       media_manifest: mediaManifest as never,
       consent_required: true,
@@ -154,7 +159,7 @@ export function MerchantCatalogCandidates({ prospect, language }: Props) {
       return;
     }
     setItemTitle(''); setDescription(''); setPrice(''); setBrand(''); setModel(''); setCondition('');
-    setSpecs(''); setImageUrl(''); setSourceUrl(''); setSourceName(''); setRights('unknown');
+    setSpecs(''); setImageUrl(''); setSourceUrl(''); setSourceName(''); setRights('unknown'); setRightsNotes('');
     setShowForm(false);
     await load();
   };
@@ -220,6 +225,7 @@ export function MerchantCatalogCandidates({ prospect, language }: Props) {
         <label className="space-y-1 text-xs sm:col-span-2"><span>{t.description}</span><textarea rows={2} value={description} onChange={e => setDescription(e.target.value)} className="w-full rounded-md border bg-background px-2 py-2" /></label>
         <label className="space-y-1 text-xs sm:col-span-2"><span>{t.specs}</span><textarea rows={2} value={specs} onChange={e => setSpecs(e.target.value)} className="w-full rounded-md border bg-background px-2 py-2" /></label>
         <label className="space-y-1 text-xs sm:col-span-2"><span>{t.rights}</span><select value={rights} onChange={e => setRights(e.target.value as RightsStatus)} className="h-9 w-full rounded-md border bg-background px-2">{(['unknown','licensed','permission_granted','public_domain','not_reusable'] as RightsStatus[]).map(value => <option key={value} value={value}>{t[value]}</option>)}</select></label>
+        <label className="space-y-1 text-xs sm:col-span-2"><span>{ar ? 'مرجع أو إثبات الحقوق (داخلي)' : 'Référence/preuve des droits (interne)'}</span><textarea rows={2} value={rightsNotes} onChange={e => setRightsNotes(e.target.value)} className="w-full rounded-md border bg-background px-2 py-2" placeholder={ar ? 'مثال: رابط ترخيص الصورة أو تاريخ موافقة التاجر...' : 'Ex. lien de licence ou date de l’autorisation...'} /></label>
         <label className="space-y-1 text-xs sm:col-span-2"><span>{t.image}</span><input type="url" value={imageUrl} onChange={e => setImageUrl(e.target.value)} placeholder="https://" className="h-9 w-full rounded-md border bg-background px-2" /></label>
         <div className="flex items-center gap-2 sm:col-span-2"><Button type="submit" disabled={saving}>{saving ? t.loading : t.save}</Button><Button type="button" variant="outline" onClick={() => setShowForm(false)}>{ar ? 'إلغاء' : 'Annuler'}</Button></div>
       </form>}
