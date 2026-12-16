@@ -19,6 +19,8 @@ type RepairShop = {
   whatsapp: string | null;
   website: string | null;
   specialties: string[];
+  directoryUnconfirmed: boolean;
+  directoryNotice: string | null;
 };
 
 export function RepairShopsPage() {
@@ -35,7 +37,7 @@ export function RepairShopsPage() {
       setLoading(true);
       setLoadError(false);
       let query = supabase.from('repair_shops')
-         .select('id,name_ar,name_fr,description_ar,description_fr,address_ar,address_fr,phone,whatsapp,website,specialties,city_id,neighborhood_id,city:cities(name_fr),neighborhood:neighborhoods(name)')
+         .select('id,name_ar,name_fr,description_ar,description_fr,address_ar,address_fr,phone,whatsapp,website,specialties,directory_verification_status,directory_notice,city_id,neighborhood_id,city:cities(name_fr),neighborhood:neighborhoods(name)')
         .eq('status', 'approved');
       if (cityId) query = query.eq('city_id', cityId);
       if (neighborhoodId) query = query.eq('neighborhood_id', neighborhoodId);
@@ -56,6 +58,8 @@ export function RepairShopsPage() {
           whatsapp: shop.whatsapp,
           website: shop.website,
           specialties: shop.specialties || [],
+          directoryUnconfirmed: shop.directory_verification_status === 'public_source_unconfirmed',
+          directoryNotice: shop.directory_notice,
         })));
       }
       setLoading(false);
@@ -80,7 +84,7 @@ export function RepairShopsPage() {
         : filtered.length ? <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">{filtered.map(shop => {
           const wa = shop.whatsapp ? whatsappLink(shop.whatsapp) : '';
           const websiteUrl = getSafeExternalWebsiteUrl(shop.website);
-          return <article key={shop.id} className="rounded-xl border border-[#E7E2D9] bg-white p-5 space-y-4"><div className="flex items-start gap-3"><div className="h-12 w-12 rounded-xl bg-[#F5F2EC] flex items-center justify-center shrink-0"><Wrench className="h-6 w-6 text-[#D65B2A]" /></div><div className="min-w-0"><h2 className="font-semibold text-[#17212B]">{shop.name}</h2><p className="text-xs text-[#687482] mt-1 flex items-center gap-1"><MapPin className="h-3 w-3" />{shop.location}</p></div></div><p className="text-sm text-muted-foreground line-clamp-3">{shop.description || 'Atelier de réparation spécialisé.'}</p>{shop.specialties.length > 0 && <div className="flex flex-wrap gap-1.5">{shop.specialties.map(tag => <span key={tag} className="rounded-full bg-[#F5F2EC] px-2.5 py-1 text-xs text-[#596675]">{tag}</span>)}</div>}{shop.address && <p className="text-xs text-muted-foreground">{shop.address}</p>}<div className="flex flex-wrap gap-2 pt-2 border-t border-[#E7E2D9]">{shop.phone ? <a href={'tel:' + shop.phone} onClick={() => { void supabase.rpc('increment_shop_counter', { p_shop_id: shop.id, p_counter_type: 'phone' }); }}><Button size="sm"><Phone className="h-4 w-4 mr-1" />Appeler</Button></a> : <Button size="sm" disabled>Appel indisponible</Button>}{wa && <a href={'https://wa.me/' + wa} onClick={() => { void supabase.rpc('increment_shop_counter', { p_shop_id: shop.id, p_counter_type: 'whatsapp' }); }} target="_blank" rel="noopener noreferrer"><Button size="sm" variant="outline"><MessageCircle className="h-4 w-4 mr-1" />WhatsApp</Button></a>}{websiteUrl && <a href={websiteUrl} target="_blank" rel="noopener noreferrer"><Button size="sm" variant="outline"><Globe className="h-4 w-4 mr-1" />Site web officiel</Button></a>}</div></article>;
+          return <article key={shop.id} className="rounded-xl border border-[#E7E2D9] bg-white p-5 space-y-4"><div className="flex items-start gap-3"><div className="h-12 w-12 rounded-xl bg-[#F5F2EC] flex items-center justify-center shrink-0"><Wrench className="h-6 w-6 text-[#D65B2A]" /></div><div className="min-w-0"><h2 className="font-semibold text-[#17212B]">{shop.name}</h2>{shop.directoryUnconfirmed && <span className="mt-1 inline-flex rounded-full border border-amber-300 px-2 py-0.5 text-[10px] text-amber-700">Fiche à confirmer</span>}<p className="text-xs text-[#687482] mt-1 flex items-center gap-1"><MapPin className="h-3 w-3" />{shop.location}</p></div></div><p className="text-sm text-muted-foreground line-clamp-3">{shop.description || 'Atelier de réparation spécialisé.'}</p>{shop.directoryUnconfirmed && <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">{shop.directoryNotice || 'Informations issues de sources publiques, à confirmer par l’atelier.'}</p>}{shop.specialties.length > 0 && <div className="flex flex-wrap gap-1.5">{shop.specialties.map(tag => <span key={tag} className="rounded-full bg-[#F5F2EC] px-2.5 py-1 text-xs text-[#596675]">{tag}</span>)}</div>}{shop.address && <p className="text-xs text-muted-foreground">{shop.address}</p>}<div className="flex flex-wrap gap-2 pt-2 border-t border-[#E7E2D9]">{shop.phone ? <a href={'tel:' + shop.phone} onClick={() => { void supabase.rpc('increment_shop_counter', { p_shop_id: shop.id, p_counter_type: 'phone' }); }}><Button size="sm"><Phone className="h-4 w-4 mr-1" />Appeler</Button></a> : <Button size="sm" disabled>Appel indisponible</Button>}{wa && <a href={'https://wa.me/' + wa} onClick={() => { void supabase.rpc('increment_shop_counter', { p_shop_id: shop.id, p_counter_type: 'whatsapp' }); }} target="_blank" rel="noopener noreferrer"><Button size="sm" variant="outline"><MessageCircle className="h-4 w-4 mr-1" />WhatsApp</Button></a>}{websiteUrl && <a href={websiteUrl} target="_blank" rel="noopener noreferrer"><Button size="sm" variant="outline"><Globe className="h-4 w-4 mr-1" />Site web officiel</Button></a>}</div></article>;
         })}</div> : <EmptyState type="services" />}
       </section>
     </PublicLayout>
