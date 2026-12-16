@@ -110,7 +110,7 @@ export function VendorProfilePage() {
         views: item.view_count || 0,
         postedDate: item.created_at ? new Date(item.created_at).toLocaleDateString('fr-MA') : undefined,
       })));
-      setServices((serviceResult.data || []).map(service => ({
+      setServices((data.directory_verification_status === 'owner_confirmed' ? serviceResult.data || [] : []).map(service => ({
         id: service.id,
         title: service.service_name_fr || service.service_name_ar,
         description: service.description_fr || service.description_ar || '',
