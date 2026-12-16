@@ -21,7 +21,7 @@ const publicFields = [
   "title", "name", "brand", "model", "category", "description", "description_ar",
   "description_fr", "price", "currency", "condition", "city", "storage", "ram",
   "battery", "screen", "processor", "graphics", "specifications", "working_hours",
-  "working_days", "services", "warranty", "availability",
+  "working_days", "services", "warranty", "availability", "phone", "whatsapp", "website", "address",
 ] as const;
 
 async function sha256Hex(value: string): Promise<string> {
