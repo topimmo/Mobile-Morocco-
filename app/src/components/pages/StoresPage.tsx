@@ -53,13 +53,13 @@ export function StoresPage() {
         return {
           id: store.id,
           name: store.name_fr || store.name_ar,
-          logo: images[0]?.image_url || '/brand-mark.svg',
+          logo: images[0]?.image_url || '',
           type: store.store_type === 'individual' ? 'Particulier' : 'Magasin professionnel',
           location: [store.city?.name_fr, store.neighborhood?.name || store.neighborhood_custom].filter(Boolean).join(' · ') || store.address_fr || 'Maroc',
           rating: store.rating_avg || 0,
           reviews: store.rating_count || 0,
           listings: counts.get(store.id) || 0,
-          verified: store.status === 'approved',
+          verified: false,
         };
       });
         setStores(mapped);
