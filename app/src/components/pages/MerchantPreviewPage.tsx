@@ -18,12 +18,15 @@ type PreviewPayload = {
   notice: string;
 };
 
-const typeLabel = (type: string, ar: boolean) => ({
-  item: ar ? 'منتج' : 'Produit',
-  store: ar ? 'متجر' : 'Magasin',
-  repair_shop: ar ? 'محل إصلاح' : 'Atelier',
-  repair_service: ar ? 'خدمة إصلاح' : 'Service de réparation',
-}[type] || (ar ? 'عرض' : 'Offre'));
+const typeLabel = (type: string, ar: boolean) => {
+  const labels: Record<string, string> = {
+    item: ar ? 'منتج' : 'Produit',
+    store: ar ? 'متجر' : 'Magasin',
+    repair_shop: ar ? 'محل إصلاح' : 'Atelier',
+    repair_service: ar ? 'خدمة إصلاح' : 'Service de réparation',
+  };
+  return labels[type] || (ar ? 'عرض' : 'Offre');
+};
 
 const valueText = (value: unknown): string => {
   if (value === null || value === undefined) return '';
