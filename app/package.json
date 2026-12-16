@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "tsc && node --test scripts/merchant-preview-contract.test.mjs && vite build",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
@@ -19,7 +19,7 @@
     "test:load": "k6 run load-tests/public-traffic.js",
     "postbuild": "node scripts/prerender-public-pages.mjs && node scripts/prerender-catalog-pages.mjs",
     "test:merchant-preview": "node --test scripts/merchant-preview-contract.test.mjs",
-    "validate:merchant-preview": "pnpm run typecheck && pnpm run test:merchant-preview && pnpm run build"
+    "validate:merchant-preview": "npm run typecheck && npm run test:merchant-preview && npm run build"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.6.0",
