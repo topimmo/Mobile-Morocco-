@@ -91,7 +91,7 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
       toast({ title: ar ? 'تعذر تحميل قائمة المتاجر' : 'Impossible de charger les prospects', variant: 'destructive' });
       setRows([]);
     } else {
-      setRows((data || []) as MerchantProspect[]);
+      setRows((data || []) as unknown as MerchantProspect[]);
     }
     setLoading(false);
   }, [ar]);
