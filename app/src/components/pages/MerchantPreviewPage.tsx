@@ -46,6 +46,8 @@ export function MerchantPreviewPage() {
   const [payload, setPayload] = useState<PreviewPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [expired, setExpired] = useState(false);
+  const [consentSaving, setConsentSaving] = useState(false);
+  const [consentResult, setConsentResult] = useState<'granted' | 'declined' | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -63,6 +65,22 @@ export function MerchantPreviewPage() {
     void load();
     return () => { active = false; };
   }, [token]);
+
+  const submitConsent = async (action: 'approve' | 'decline') => {
+    if (!token || consentSaving || consentResult) return;
+    const confirmed = window.confirm(action === 'approve'
+      ? (ar ? 'هل توافق على استخدام المعلومات والصور المعروضة بعد مراجعة الإدارة؟ لن يتم النشر تلقائياً.' : 'Autorisez-vous l’utilisation des informations et images affichées après vérification par l’administration ? Rien ne sera publié automatiquement.')
+      : (ar ? 'هل تؤكد رفض استخدام هذه المعلومات والصور؟' : 'Confirmez-vous le refus d’utilisation de ces informations et images ?'));
+    if (!confirmed) return;
+    setConsentSaving(true);
+    const { data, error } = await supabase.functions.invoke('merchant-preview', { body: { token, action } });
+    setConsentSaving(false);
+    if (error || !data?.success) {
+      setExpired(true);
+      return;
+    }
+    setConsentResult(action === 'approve' ? 'granted' : 'declined');
+  };
 
   return (
     <PublicLayout>
@@ -129,8 +147,18 @@ export function MerchantPreviewPage() {
 
             <div className="mt-8 rounded-xl border border-primary/20 bg-primary/5 p-5 text-sm leading-7">
               <p className="font-semibold">{ar ? 'ماذا نحتاج منك؟' : 'Que devez-vous faire ?'}</p>
-              <p className="mt-1">{ar ? 'راجع الاسم والصور والأسعار والمواصفات ووسائل التواصل. أرسل لنا موافقتك أو التعديلات المطلوبة. هذه المعاينة لا تنشر المحتوى تلقائياً.' : 'Vérifiez le nom, les photos, les prix, les caractéristiques et les coordonnées. Envoyez votre accord ou les corrections souhaitées. Cet aperçu ne publie rien automatiquement.'}</p>
+              <p className="mt-1">{ar ? 'راجع الاسم والصور والأسعار والمواصفات ووسائل التواصل. يمكنك الموافقة على استخدام ما يظهر هنا بعد مراجعة الإدارة النهائية، أو رفض المشاركة. الموافقة لا تعني النشر التلقائي.' : 'Vérifiez le nom, les photos, les prix, les caractéristiques et les coordonnées. Vous pouvez autoriser leur utilisation après vérification finale par l’administration, ou refuser. Votre accord ne déclenche aucune publication automatique.'}</p>
               <p className="mt-2 text-xs text-muted-foreground">{payload.notice}</p>
+              {consentResult === 'granted' ? (
+                <p className="mt-4 rounded-lg bg-background p-3 font-medium text-green-700">{ar ? 'تم تسجيل موافقتك. سيبقى المحتوى قيد المراجعة الإدارية قبل أي نشر.' : 'Votre accord est enregistré. Le contenu reste soumis à la validation administrative avant toute publication.'}</p>
+              ) : consentResult === 'declined' ? (
+                <p className="mt-4 rounded-lg bg-background p-3 font-medium">{ar ? 'تم تسجيل رفضك وإلغاء رابط المعاينة.' : 'Votre refus est enregistré et le lien d’aperçu est révoqué.'}</p>
+              ) : (
+                <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                  <button type="button" disabled={consentSaving} onClick={() => void submitConsent('approve')} className="rounded-lg bg-primary px-4 py-3 font-semibold text-primary-foreground disabled:opacity-60">{consentSaving ? (ar ? 'جارٍ التسجيل...' : 'Enregistrement...') : (ar ? 'أوافق على الاستخدام بعد المراجعة' : 'J’autorise après vérification')}</button>
+                  <button type="button" disabled={consentSaving} onClick={() => void submitConsent('decline')} className="rounded-lg border px-4 py-3 font-semibold disabled:opacity-60">{ar ? 'أرفض المشاركة' : 'Je refuse'}</button>
+                </div>
+              )}
             </div>
           </>
         )}
