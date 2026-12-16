@@ -30,11 +30,12 @@ async function sha256Hex(value: string): Promise<string> {
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-function safeData(input: unknown): Record<string, unknown> {
+function safeData(input: unknown, allowContact: boolean): Record<string, unknown> {
   if (!input || typeof input !== "object" || Array.isArray(input)) return {};
   const source = input as Record<string, unknown>;
   const output: Record<string, unknown> = {};
   for (const key of publicFields) {
+    if (!allowContact && ["phone", "whatsapp", "website", "address"].includes(key)) continue;
     const value = source[key];
     if (value === null || value === undefined) continue;
     if (typeof value === "string") output[key] = value.slice(0, 2000);
@@ -68,6 +69,7 @@ Deno.serve(async (request: Request) => {
   try {
     const payload = await request.json();
     const token = typeof payload?.token === "string" ? payload.token.trim() : "";
+    const action = typeof payload?.action === "string" ? payload.action : "view";
     if (!/^[A-Za-z0-9_-]{40,100}$/.test(token)) return json({ error: "invalid_or_expired_link" }, 404);
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -93,6 +95,28 @@ Deno.serve(async (request: Request) => {
       return json({ error: "preview_unavailable" }, 410);
     }
 
+    if (action === "approve" || action === "decline") {
+      const approved = action === "approve";
+      const consentText = approved
+        ? "أوافق على استخدام المعلومات والصور المعروضة في هذه المعاينة لإنشاء صفحة/إعلانات لنشاطي على Mobile Morocco، بعد مراجعة الإدارة النهائية. أفهم أن هذه الموافقة لا تنشر المحتوى تلقائياً، ويمكنني طلب سحبها."
+        : "رفض صاحب النشاط استخدام المعلومات والصور المعروضة في المعاينة.";
+      const { error: consentError } = await admin.from("merchant_prospects").update({
+        consent_status: approved ? "granted" : "declined",
+        consent_recorded_at: new Date().toISOString(),
+        consent_text_version: "2026-12-16-v1",
+        consent_text: consentText,
+        preview_status: approved ? "shared" : "declined",
+        ...(approved ? {} : { preview_token_hash: null, preview_expires_at: null }),
+      }).eq("id", prospect.id);
+      if (consentError) return json({ error: "consent_record_failed" }, 503);
+      const { error: candidateConsentError } = await admin.from("catalog_import_candidates")
+        .update({ consent_status: approved ? "granted" : "declined" })
+        .eq("prospect_id", prospect.id);
+      if (candidateConsentError) return json({ error: "consent_record_failed" }, 503);
+      return json({ success: true, consent: approved ? "granted" : "declined", notice: consentText });
+    }
+    if (action !== "view") return json({ error: "invalid_action" }, 400);
+
     const { data: candidates, error: candidatesError } = await admin
       .from("catalog_import_candidates")
       .select("id,candidate_type,candidate_data,media_manifest,source_rights_status,consent_status,review_status")
@@ -114,7 +138,7 @@ Deno.serve(async (request: Request) => {
       items: (candidates || []).map((candidate) => ({
         id: candidate.id,
         type: candidate.candidate_type,
-        data: safeData(candidate.candidate_data),
+        data: safeData(candidate.candidate_data, prospect.consent_status === "granted" && candidate.consent_status === "granted"),
         media: safeMedia(candidate.media_manifest),
       })),
       notice: "معاينة خاصة للتاجر فقط. لا تعني الموافقة على النشر العام.",
