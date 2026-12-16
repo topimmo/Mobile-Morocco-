@@ -54,8 +54,10 @@ export function StoresPage() {
           location: [store.city?.name_fr, store.neighborhood?.name || store.neighborhood_custom].filter(Boolean).join(' · ') || store.address_fr || 'Maroc',
           rating: store.rating_avg || 0,
           reviews: store.rating_count || 0,
-          listings: counts.get(store.id) || 0,
-          verified: false,
+          listings: productsByStoreMap.get(store.id)?.length || 0,
+          products: productsByStoreMap.get(store.id) || [],
+          verificationStatus: store.directory_verification_status,
+          verified: store.directory_verification_status === 'owner_confirmed',
         };
       });
         setStores(mapped);
