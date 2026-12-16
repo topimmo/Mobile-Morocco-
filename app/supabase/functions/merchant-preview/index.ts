@@ -99,28 +99,14 @@ Deno.serve(async (request: Request) => {
     }
 
     if (action === "approve" || action === "decline") {
-      if (prospect.consent_status === "granted" || prospect.consent_status === "declined") {
-        return json({ error: "consent_already_recorded" }, 409);
+      const { data: consentResult, error: consentError } = await admin.rpc(
+        "record_merchant_preview_consent",
+        { p_token_hash: tokenHash, p_action: action },
+      );
+      if (consentError || !consentResult?.success) {
+        return json({ error: "consent_record_failed" }, 409);
       }
-      const approved = action === "approve";
-      const consentText = approved
-        ? "أوافق على استخدام المعلومات والصور المعروضة في هذه المعاينة لإنشاء صفحة/إعلانات لنشاطي على Mobile Morocco، بعد مراجعة الإدارة النهائية. أفهم أن هذه الموافقة لا تنشر المحتوى تلقائياً، ويمكنني طلب سحبها."
-        : "رفض صاحب النشاط استخدام المعلومات والصور المعروضة في المعاينة.";
-      const { error: consentError } = await admin.from("merchant_prospects").update({
-        consent_status: approved ? "granted" : "declined",
-        consent_recorded_at: new Date().toISOString(),
-        consent_text_version: "2026-12-16-v1",
-        consent_text: consentText,
-        preview_status: approved ? "shared" : "declined",
-        ...(approved ? {} : { preview_token_hash: null, preview_expires_at: null }),
-      }).eq("id", prospect.id).eq("consent_status", prospect.consent_status);
-      if (consentError) return json({ error: "consent_record_failed" }, 503);
-      const { error: candidateConsentError } = await admin.from("catalog_import_candidates")
-        .update({ consent_status: approved ? "granted" : "declined" })
-        .eq("prospect_id", prospect.id)
-        .in("consent_status", ["unknown", "requested"]);
-      if (candidateConsentError) return json({ error: "consent_record_failed" }, 503);
-      return json({ success: true, consent: approved ? "granted" : "declined", notice: consentText });
+      return json(consentResult);
     }
     if (action !== "view") return json({ error: "invalid_action" }, 400);
 
