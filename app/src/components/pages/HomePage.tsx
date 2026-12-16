@@ -72,7 +72,7 @@ export function HomePage() {
       const [itemsResult, servicesResult, storesResult] = await apiCache.getOrLoad('homepage:public:v2', async () => Promise.all([
         supabase.from('items').select('id,store_id,item_type,title_ar,title_fr,price,condition,created_at,view_count,city_id,neighborhood_id,neighborhood_custom,phone,images:item_images(image_url),store:stores!inner(id,name_fr,name_ar,store_type,phone,status,directory_verification_status),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('status', 'approved').eq('store.status', 'approved').eq('store.directory_verification_status', 'owner_confirmed').order('created_at', { ascending: false }).limit(40),
         supabase.from('repair_services').select('id,service_name_ar,service_name_fr,price,price_on_request,neighborhood_custom,store:stores!inner(name_fr,name_ar,status,rating_avg,rating_count,directory_verification_status),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('status', 'approved').eq('store.status', 'approved').eq('store.directory_verification_status', 'owner_confirmed').order('created_at', { ascending: false }).limit(500),
-        supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,neighborhood_custom,status,directory_verification_status,rating_avg,rating_count,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order,is_cover)').eq('status', 'approved').eq('directory_verification_status', 'owner_confirmed').order('created_at', { ascending: false }).limit(4),
+        supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,neighborhood_custom,status,directory_verification_status,rating_avg,rating_count,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order,is_cover)', { count: 'exact' }).eq('status', 'approved').order('created_at', { ascending: false }).limit(6),
       ]), 30_000);
       if (!active) return;
       if (itemsResult.error) console.error('Homepage products load failed:', itemsResult.error);
@@ -132,7 +132,7 @@ export function HomePage() {
       setCategoryCounts(counts);
       setPlatformStats({
         listings: realPhotoItems.length,
-        stores: storesResult.data?.length ?? 0,
+        stores: storesResult.count ?? storesResult.data?.length ?? 0,
         services: servicesResult.data?.length ?? 0,
       });
       setCatalogLoading(false);
