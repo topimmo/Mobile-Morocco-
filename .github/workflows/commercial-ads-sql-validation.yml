@@ -38,11 +38,11 @@ jobs:
           cache: npm
           cache-dependency-path: app/package-lock.json
       - name: Install locked dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
       - name: TypeScript validation
-        run: npm run typecheck
+        run: pnpm run typecheck
       - name: Production build
-        run: npm run build
+        run: pnpm run build
 
   postgres-integration:
     runs-on: ubuntu-latest
