@@ -31,9 +31,6 @@ export function StoreCard({ store }: StoreCardProps) {
               <h3 className="font-semibold text-sm text-[#17212B] group-hover:text-[#B95120] transition-colors truncate">
                 {store.name}
               </h3>
-              {store.verified && (
-                <Shield className="h-3.5 w-3.5 text-[#174A3A] flex-shrink-0" />
-              )}
             </div>
             <Badge variant="outline" className="text-[10px] border-[#E7E2D9] text-[#687482] mt-1">
               {store.type}
@@ -46,11 +43,7 @@ export function StoreCard({ store }: StoreCardProps) {
             <MapPin className="h-3 w-3" />
             {store.location}
           </span>
-          <span className="flex items-center gap-1">
-            <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
-            {store.rating}
-            <span className="text-[#687482]">({store.reviews})</span>
-          </span>
+          <span className="flex items-center gap-1">{store.reviews > 0 ? <><Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />{store.rating.toFixed(1)} <span className="text-[#687482]">({store.reviews})</span></> : <span>Pas encore d’avis</span>}</span>
         </div>
 
         <div className="flex items-center justify-between mt-4 pt-3 border-t border-[#E7E2D9]">
