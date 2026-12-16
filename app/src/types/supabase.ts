@@ -37,19 +37,19 @@ export type Database = {
           id: string; business_name: string; business_type: string; city: string | null;
           source_url: string | null; public_contact: string | null; contact_channel: string;
           outreach_status: string; consent_status: string; preview_status: string; notes: string | null;
-          created_by: string | null; created_at: string; updated_at: string;
+          created_by: string | null; preview_token_hash: string | null; preview_expires_at: string | null; preview_shared_at: string | null; created_at: string; updated_at: string;
         };
         Insert: {
           id?: string; business_name: string; business_type: string; city?: string | null;
           source_url?: string | null; public_contact?: string | null; contact_channel?: string;
           outreach_status?: string; consent_status?: string; preview_status?: string; notes?: string | null;
-          created_by?: string | null; created_at?: string; updated_at?: string;
+          created_by?: string | null; preview_token_hash?: string | null; preview_expires_at?: string | null; preview_shared_at?: string | null; created_at?: string; updated_at?: string;
         };
         Update: {
           id?: string; business_name?: string; business_type?: string; city?: string | null;
           source_url?: string | null; public_contact?: string | null; contact_channel?: string;
           outreach_status?: string; consent_status?: string; preview_status?: string; notes?: string | null;
-          created_by?: string | null; created_at?: string; updated_at?: string;
+          created_by?: string | null; preview_token_hash?: string | null; preview_expires_at?: string | null; preview_shared_at?: string | null; created_at?: string; updated_at?: string;
         };
         Relationships: [];
       };
