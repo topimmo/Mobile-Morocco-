@@ -30,7 +30,7 @@ export function StoresPage() {
       try {
         const cacheKey = 'homepage:stores:v2:' + [selectedCityId || 'all', selectedNeighborhoodId || 'all'].join(':');
         const { stores: storeRows, itemCounts } = await apiCache.getOrLoad(cacheKey, async () => {
-          let storeQuery = supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,status,rating_avg,rating_count,city_id,neighborhood_id,neighborhood_custom,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order)').eq('status', 'approved');
+          let storeQuery = supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,status,rating_avg,rating_count,city_id,neighborhood_id,neighborhood_custom,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images!inner(image_url,alt_text_ar,alt_text_fr,sort_order,is_cover)').eq('status', 'approved');
           if (selectedCityId) storeQuery = storeQuery.eq('city_id', selectedCityId);
           if (selectedNeighborhoodId) storeQuery = storeQuery.eq('neighborhood_id', selectedNeighborhoodId);
           const storeResult = await storeQuery.order('created_at', { ascending: false }).limit(100);
@@ -45,11 +45,7 @@ export function StoresPage() {
         if (!active) return;
         const counts = new Map<string, number>(Object.entries(itemCounts));
         const mapped: StoreCardData[] = (storeRows || []).map(store => {
-        const images = [...(store.images || [])].sort((a, b) => {
-          const aAvatar = a.alt_text_ar === 'صورة الملف الشخصي' ? 0 : 1;
-          const bAvatar = b.alt_text_ar === 'صورة الملف الشخصي' ? 0 : 1;
-          return aAvatar - bAvatar || (a.sort_order ?? 0) - (b.sort_order ?? 0);
-        });
+        const images = [...(store.images || [])].filter(image => image.image_url && image.alt_text_ar !== 'صورة الملف الشخصي').sort((a, b) => Number(Boolean(b.is_cover)) - Number(Boolean(a.is_cover)) || (a.sort_order ?? 0) - (b.sort_order ?? 0));
         return {
           id: store.id,
           name: store.name_fr || store.name_ar,
@@ -61,7 +57,7 @@ export function StoresPage() {
           listings: counts.get(store.id) || 0,
           verified: false,
         };
-      });
+      }).filter(store => Boolean(store.logo));
         setStores(mapped);
       } catch (error) {
         if (!active) return;
