@@ -482,11 +482,11 @@ export function CreateListingForm({ onSuccess, onCancel }: CreateListingFormProp
                   </SelectContent>
                 </Select>
               </div>
-              {categoryType === 'phone' ? (
+              {(categoryType === 'phone' || categoryType === 'computer') ? (
                 <div className="md:col-span-2">
                   <BrandModelSelector
                     language={language}
-                    deviceType="phone"
+                    deviceType={categoryType === 'computer' ? 'computer' : 'phone'}
                     brand={brand}
                     model={model}
                     onBrandChange={setBrand}
