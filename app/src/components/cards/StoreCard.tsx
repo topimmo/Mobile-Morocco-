@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, Star, ChevronRight, Store } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -19,12 +20,13 @@ interface StoreCardProps {
 }
 
 export function StoreCard({ store }: StoreCardProps) {
+  const [imageFailed, setImageFailed] = useState(false);
   return (
     <Link to={`/vendor/${store.id}`} className="block">
       <div className="rounded-xl border border-[#E7E2D9] bg-white p-5 group hover:border-[#D65B2A]/40 hover:bg-[#F5F2EC] transition-all duration-200">
         <div className="flex items-start gap-4">
           <div className="w-14 h-14 rounded-xl overflow-hidden bg-white flex-shrink-0 border border-[#E7E2D9]">
-            {store.logo ? <img src={store.logo} alt={`Photo de ${store.name}`} className="w-full h-full object-cover" loading="lazy" /> : <div className="flex h-full w-full items-center justify-center bg-[#F1EEE8] text-[#8A918F]" aria-label="Aucune photo fournie"><Store className="h-7 w-7" /></div>}
+            {store.logo && !imageFailed ? <img src={store.logo} alt={`Photo de ${store.name}`} onError={() => setImageFailed(true)} className="w-full h-full object-cover" loading="lazy" /> : <div className="flex h-full w-full items-center justify-center bg-[#F1EEE8] text-[#8A918F]" role="img" aria-label="Aucune photo fournie"><Store className="h-7 w-7" /></div>}
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
