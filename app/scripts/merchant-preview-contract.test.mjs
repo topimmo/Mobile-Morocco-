@@ -8,7 +8,7 @@ const page = read('../src/components/pages/MerchantPreviewPage.tsx');
 const seo = read('../src/components/SEO.tsx');
 const migration = read('../supabase/migrations/20261216093813_merchant_outreach_catalog_staging.sql');
 const tokenMigration = read('../supabase/migrations/20261216093824_merchant_preview_access_tokens.sql');
-const consentMigration = read('../supabase/migrations/20261216110000_merchant_preview_consent_rpc.sql');
+const consentMigration = read('../supabase/migrations/20261216094709_merchant_preview_consent_rpc.sql');
 
 test('preview tokens are hashed before database lookup and expire', () => {
   assert.match(edge, /crypto\.subtle\.digest\("SHA-256"/);
