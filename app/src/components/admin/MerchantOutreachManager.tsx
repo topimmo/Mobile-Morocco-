@@ -82,7 +82,7 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
   const load = useCallback(async () => {
     setLoading(true);
     const { data, error } = await supabase
-      .from('merchant_prospects' as any)
+      .from('merchant_prospects')
       .select('*')
       .order('created_at', { ascending: false })
       .limit(200);
@@ -91,7 +91,7 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
       toast({ title: ar ? 'تعذر تحميل قائمة المتاجر' : 'Impossible de charger les prospects', variant: 'destructive' });
       setRows([]);
     } else {
-      setRows((data || []) as unknown as MerchantProspect[]);
+      setRows((data || []) as MerchantProspect[]);
     }
     setLoading(false);
   }, [ar]);
@@ -103,7 +103,7 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
     if (businessName.trim().length < 2) return;
     setSaving(true);
     const { data: authData } = await supabase.auth.getUser();
-    const { error } = await supabase.from('merchant_prospects' as any).insert({
+    const { error } = await supabase.from('merchant_prospects').insert({
       business_name: businessName.trim(),
       business_type: businessType,
       city: city.trim() || null,
@@ -138,7 +138,7 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
     const patch = field === 'consent_status' && (value === 'declined' || value === 'withdrawn')
       ? { [field]: value, preview_status: 'declined' }
       : { [field]: value };
-    const { error } = await supabase.from('merchant_prospects' as any).update(patch).eq('id', id);
+    const { error } = await supabase.from('merchant_prospects').update(patch).eq('id', id);
     if (error) {
       toast({ title: ar ? 'تعذر تحديث الحالة' : 'Impossible de mettre à jour', description: error.message, variant: 'destructive' });
       return;
@@ -151,7 +151,7 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
       ? `هل تريد حذف ${row.business_name} وكل مرشحات المحتوى المرتبطة به؟`
       : `Supprimer ${row.business_name} et ses contenus importés associés ?`);
     if (!confirmed) return;
-    const { error } = await supabase.from('merchant_prospects' as any).delete().eq('id', row.id);
+    const { error } = await supabase.from('merchant_prospects').delete().eq('id', row.id);
     if (error) {
       toast({ title: ar ? 'تعذر الحذف' : 'Suppression impossible', description: error.message, variant: 'destructive' });
       return;
