@@ -40,9 +40,6 @@ function getOptimizedUrl(src: string, width?: number, quality: number = 75): str
 // Placeholder for loading state
 const PLACEHOLDER_BLUR = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjZjNmNGY2Ii8+PC9zdmc+';
 
-// Default fallback image
-const DEFAULT_FALLBACK = 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=400&q=60';
-
 export const OptimizedImage = memo(function OptimizedImage({
   src,
   alt,
@@ -51,7 +48,7 @@ export const OptimizedImage = memo(function OptimizedImage({
   height,
   quality = 75,
   priority = false,
-  fallbackSrc = DEFAULT_FALLBACK,
+  fallbackSrc,
   objectFit = 'cover',
   onLoad,
   onError,
@@ -60,7 +57,7 @@ export const OptimizedImage = memo(function OptimizedImage({
   const [hasError, setHasError] = useState(false);
   const [currentSrc, setCurrentSrc] = useState(src);
 
-  const optimizedSrc = getOptimizedUrl(currentSrc, width, quality);
+  const optimizedSrc = currentSrc ? getOptimizedUrl(currentSrc, width, quality) : '';
 
   const handleLoad = useCallback(() => {
     setIsLoading(false);
@@ -68,7 +65,7 @@ export const OptimizedImage = memo(function OptimizedImage({
   }, [onLoad]);
 
   const handleError = useCallback(() => {
-    if (currentSrc !== fallbackSrc) {
+    if (fallbackSrc && currentSrc !== fallbackSrc) {
       setCurrentSrc(fallbackSrc);
     } else {
       setHasError(true);
@@ -76,7 +73,7 @@ export const OptimizedImage = memo(function OptimizedImage({
     onError?.();
   }, [currentSrc, fallbackSrc, onError]);
 
-  if (hasError) {
+  if (!src || hasError) {
     return (
       <div
         className={cn(
