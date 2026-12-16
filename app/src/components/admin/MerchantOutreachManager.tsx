@@ -229,7 +229,7 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
               </div>
               {row.notes && <p className="whitespace-pre-wrap rounded-md bg-muted/40 p-3 text-sm text-muted-foreground">{row.notes}</p>}
               <MerchantCatalogCandidates prospect={row} language={language} />
-              <MerchantOwnerInvite prospectId={row.id} businessName={row.business_name} ownerEmail={row.owner_email} accountStatus={row.account_status} language={language} />
+              <MerchantOwnerInvite prospectId={row.id} businessName={row.business_name} ownerEmail={row.owner_email} ownerPhone={row.contact_channel === 'whatsapp' || row.contact_channel === 'phone' ? row.public_contact : null} accountStatus={row.account_status} language={language} />
               <div className="flex flex-wrap items-center gap-2 text-xs"><Badge variant="secondary">{label(row.outreach_status, ar)}</Badge><Badge variant={row.consent_status === 'granted' ? 'default' : 'outline'}>{label(row.consent_status, ar)}</Badge><span className="text-muted-foreground">{new Date(row.created_at).toLocaleDateString(ar ? 'ar-MA' : 'fr-MA')}</span></div>
             </article>
           ))}
