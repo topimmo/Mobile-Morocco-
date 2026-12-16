@@ -86,7 +86,8 @@ export function ListingCard({ listing, variant = 'default', compareEnabled = fal
         <div className="flex rounded-xl border border-[#E7E2D9] bg-white overflow-hidden group hover:border-[#E67E22]/40 hover:bg-[#F5F2EC] transition-all duration-200">
           <div className="relative w-36 sm:w-48 flex-shrink-0 overflow-hidden">
             <img
-              src={listing.image}
+              src={listing.image || '/catalog-placeholder.svg'}
+              onError={(event) => { if (event.currentTarget.src !== new URL('/catalog-placeholder.svg', window.location.origin).href) event.currentTarget.src = '/catalog-placeholder.svg'; }}
               alt={listing.title}
               className="w-full h-full object-contain bg-[#F7F7F5] p-2 group-hover:scale-[1.02] transition-transform duration-300"
             />
@@ -138,7 +139,8 @@ export function ListingCard({ listing, variant = 'default', compareEnabled = fal
       <div className="rounded-xl border border-[#E7E2D9] bg-white overflow-hidden group hover:border-[#E67E22]/40 hover:bg-[#F5F2EC] transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:shadow-black/20">
         <div className="relative aspect-[4/3] overflow-hidden">
           <img
-            src={listing.image}
+            src={listing.image || '/catalog-placeholder.svg'}
+            onError={(event) => { if (event.currentTarget.src !== new URL('/catalog-placeholder.svg', window.location.origin).href) event.currentTarget.src = '/catalog-placeholder.svg'; }}
             alt={listing.title}
             className="w-full h-full object-contain bg-[#F7F7F5] p-2 group-hover:scale-[1.02] transition-transform duration-300"
           />
