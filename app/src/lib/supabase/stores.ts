@@ -408,6 +408,7 @@ function getMockItems(itemType?: ItemType): ItemWithRelations[] {
   const mockPhones: ItemWithRelations[] = [
     {
       id: '1', store_id: '1', item_type: 'phone' as const, condition: 'new' as const,
+      computer_details: null,
       title_fr: 'iPhone 15 Pro Max 256GB', title_ar: 'آيفون 15 برو ماكس 256 جيجا', slug: 'iphone-15-pro-max-256',
       description_fr: 'iPhone 15 Pro Max neuf, garantie 1 an', description_ar: 'آيفون 15 برو ماكس جديد، ضمان سنة',
       price: 14999, price_text: null, currency: 'MAD', brand: 'Apple', model: 'iPhone 15 Pro Max',
@@ -418,6 +419,7 @@ function getMockItems(itemType?: ItemType): ItemWithRelations[] {
     },
     {
       id: '2', store_id: '2', item_type: 'phone' as const, condition: 'used' as const,
+      computer_details: null,
       title_fr: 'Samsung Galaxy S24 Ultra', title_ar: 'سامسونج جالاكسي S24 الترا', slug: 'samsung-s24-ultra',
       description_fr: 'Samsung S24 Ultra en excellent état', description_ar: 'سامسونج S24 الترا في حالة ممتازة',
       price: 11500, price_text: null, currency: 'MAD', brand: 'Samsung', model: 'Galaxy S24 Ultra',
@@ -428,6 +430,7 @@ function getMockItems(itemType?: ItemType): ItemWithRelations[] {
     },
     {
       id: '3', store_id: '3', item_type: 'phone' as const, condition: 'used' as const,
+      computer_details: null,
       title_fr: 'Xiaomi 14 Pro', title_ar: 'شاومي 14 برو', slug: 'xiaomi-14-pro',
       description_fr: 'Xiaomi 14 Pro occasion, très bon état', description_ar: 'شاومي 14 برو مستعمل، حالة جيدة جداً',
       price: 6500, price_text: null, currency: 'MAD', brand: 'Xiaomi', model: '14 Pro',
@@ -441,6 +444,7 @@ function getMockItems(itemType?: ItemType): ItemWithRelations[] {
   const mockSpareParts: ItemWithRelations[] = [
     {
       id: '4', store_id: '1', item_type: 'spare_part' as const, condition: 'new' as const,
+      computer_details: null,
       title_fr: 'Écran iPhone 14 Pro Original', title_ar: 'شاشة آيفون 14 برو أصلية', slug: 'ecran-iphone-14-pro',
       description_fr: 'Écran OLED original Apple pour iPhone 14 Pro', description_ar: 'شاشة OLED أصلية أبل لآيفون 14 برو',
       price: 2800, price_text: null, currency: 'MAD', brand: 'Apple', model: 'iPhone 14 Pro',
@@ -451,6 +455,7 @@ function getMockItems(itemType?: ItemType): ItemWithRelations[] {
     },
     {
       id: '5', store_id: '1', item_type: 'spare_part' as const, condition: 'new' as const,
+      computer_details: null,
       title_fr: 'Batterie Samsung S23', title_ar: 'بطارية سامسونج S23', slug: 'batterie-samsung-s23',
       description_fr: 'Batterie de remplacement Samsung Galaxy S23', description_ar: 'بطارية بديلة لسامسونج جالاكسي S23',
       price: 350, price_text: null, currency: 'MAD', brand: 'Samsung', model: 'Galaxy S23',
@@ -464,6 +469,7 @@ function getMockItems(itemType?: ItemType): ItemWithRelations[] {
   const mockEquipment: ItemWithRelations[] = [
     {
       id: '6', store_id: '1', item_type: 'equipment' as const, condition: 'new' as const,
+      computer_details: null,
       title_fr: 'Station de Soudure JBC', title_ar: 'محطة لحام JBC', slug: 'station-soudure-jbc',
       description_fr: 'Station de soudure professionnelle JBC', description_ar: 'محطة لحام احترافية JBC',
       price: 4500, price_text: null, currency: 'MAD', brand: 'JBC', model: 'CD-2BE',
@@ -474,6 +480,7 @@ function getMockItems(itemType?: ItemType): ItemWithRelations[] {
     },
     {
       id: '7', store_id: '2', item_type: 'equipment' as const, condition: 'used' as const,
+      computer_details: null,
       title_fr: 'Microscope Trinoculaire', title_ar: 'مجهر ثلاثي العينيات', slug: 'microscope-trinoculaire',
       description_fr: 'Microscope trinoculaire pour réparation mobile', description_ar: 'مجهر ثلاثي لإصلاح الهواتف',
       price: 2800, price_text: null, currency: 'MAD', brand: 'AmScope', model: 'SM-4TZ-144A',

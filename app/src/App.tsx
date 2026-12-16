@@ -33,6 +33,7 @@ const AdminDashboardPage = lazy(() => import("./components/pages/AdminDashboardP
 const ComparisonPage = lazy(() => import("./components/pages/ComparisonPage").then((m) => ({ default: m.ComparisonPage })));
 const ResetPasswordPage = lazy(() => import("./components/pages/ResetPasswordPage").then((m) => ({ default: m.ResetPasswordPage })));
 const DonorPhonesPage = lazy(() => import("./components/pages/DonorPhonesPage").then((m) => ({ default: m.DonorPhonesPage })));
+const MerchantPreviewPage = lazy(() => import("./components/pages/MerchantPreviewPage").then((m) => ({ default: m.MerchantPreviewPage })));
 const FavoritesPage = lazy(() => import("./components/pages/FavoritesPage").then((m) => ({ default: m.FavoritesPage })));
 
 function App() {
@@ -58,6 +59,7 @@ function App() {
                     <Route path="/publish-computer-part" element={<VendorDashboard />} />
                     <Route path="/post-ad" element={<VendorDashboard />} />
                     <Route path="/admin" element={<AdminDashboardPage />} />
+                    <Route path="/merchant-preview" element={<MerchantPreviewPage />} />
                     <Route path="/profile" element={<ProfilePage />} />
                     <Route path="/login" element={<LoginPage />} />
                     {/* Backward-compatible auth URLs used by navigation and email links */}

@@ -57,6 +57,9 @@ export function SEO({
     setMetaTag('author', author);
     setMetaTag('robots', noindex ? 'noindex, nofollow' : 'index, follow');
     setMetaTag('googlebot', noindex ? 'noindex, nofollow' : 'index, follow');
+    const previousReferrer = document.querySelector('meta[name="referrer"]') as HTMLMetaElement | null;
+    const previousReferrerContent = previousReferrer?.content;
+    if (noindex) setMetaTag('referrer', 'no-referrer');
 
     setMetaTag('og:type', type === 'local_business' ? 'business.business' : type, true);
     setMetaTag('og:title', fullTitle, true);
@@ -95,6 +98,10 @@ export function SEO({
 
     return () => {
       document.querySelector('script[data-seo-structured]')?.remove();
+      if (noindex) {
+        if (previousReferrer) previousReferrer.content = previousReferrerContent || '';
+        else document.querySelector('meta[name="referrer"]')?.remove();
+      }
     };
   }, [fullTitle, description, keywords, author, noindex, type, imageUrl, locale, canonicalUrl, structuredData]);
 

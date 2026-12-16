@@ -1,0 +1,62 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const edge = read('../supabase/functions/merchant-preview/index.ts');
+const page = read('../src/components/pages/MerchantPreviewPage.tsx');
+const seo = read('../src/components/SEO.tsx');
+const migration = read('../supabase/migrations/20261216093813_merchant_outreach_catalog_staging.sql');
+const tokenMigration = read('../supabase/migrations/20261216093824_merchant_preview_access_tokens.sql');
+const consentMigration = read('../supabase/migrations/20261216094709_merchant_preview_consent_rpc.sql');
+
+test('preview tokens are hashed before database lookup and expire', () => {
+  assert.match(edge, /crypto\.subtle\.digest\("SHA-256"/);
+  assert.match(edge, /\.eq\("preview_token_hash", tokenHash\)/);
+  assert.match(edge, /getTime\(\) <= Date\.now\(\)/);
+  assert.match(edge, /preview_expires_at/);
+});
+
+test('preview API validates token shape and supported actions', () => {
+  assert.match(edge, /\["view", "approve", "decline"\]\.includes\(action\)/);
+  assert.match(edge, /A-Za-z0-9_-/);
+});
+
+test('contact data is gated until explicit merchant consent', () => {
+  const allowList = edge.match(/const publicFields = \[([\s\S]*?)\] as const/)?.[1] || '';
+  for (const key of ['phone', 'whatsapp', 'website', 'address']) {
+    assert.match(allowList, new RegExp('"' + key + '"'));
+    assert.match(edge, new RegExp('!allowContact && \\[.*' + key));
+  }
+  assert.match(edge, /prospect\.consent_status === "granted" && candidate\.consent_status === "granted"/);
+});
+
+test('media requires an allowed rights status and evidence', () => {
+  assert.match(edge, /allowedRights\.has\(String\(media\.rights_status\)\)/);
+  assert.match(edge, /media\.rights_evidence\.trim\(\)\.length < 8/);
+  assert.match(edge, /candidate\.source_rights_notes\.trim\(\)\.length >= 8/);
+});
+
+test('consent is explicit, recorded once and protected from repeat submissions', () => {
+  assert.match(edge, /record_merchant_preview_consent/);
+  assert.match(consentMigration, /consent_recorded_at/);
+  assert.match(consentMigration, /consent_text_version/);
+  assert.match(consentMigration, /for update/i);
+  assert.match(consentMigration, /revoke all on function[\s\S]*from public, anon, authenticated/i);
+  assert.match(consentMigration, /grant execute[\s\S]*to service_role/i);
+  assert.match(page, /submitConsent\('approve'\)/);
+  assert.match(page, /submitConsent\('decline'\)/);
+});
+
+test('private staging tables use RLS and admin-only policies', () => {
+  assert.match(migration, /alter table public\.merchant_prospects enable row level security/i);
+  assert.match(migration, /alter table public\.catalog_import_candidates enable row level security/i);
+  assert.match(migration, /using \(public\.is_admin\(\)\)/i);
+  assert.match(migration, /with check \(public\.is_admin\(\)\)/i);
+  assert.match(tokenMigration, /preview_token_hash ~ '\^\[0-9a-f\]\{64\}\$'/);
+});
+
+test('private preview is noindex and suppresses referrer headers', () => {
+  assert.match(page, /noindex/);
+  assert.match(seo, /setMetaTag\('referrer', 'no-referrer'\)/);
+});

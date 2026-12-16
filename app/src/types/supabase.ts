@@ -32,6 +32,62 @@ export type Database = {
         };
         Relationships: [];
       };
+      merchant_prospects: {
+        Row: {
+          id: string; business_name: string; business_type: string; city: string | null;
+          source_url: string | null; public_contact: string | null; contact_channel: string;
+          outreach_status: string; consent_status: string; preview_status: string; notes: string | null;
+          created_by: string | null; preview_token_hash: string | null; preview_expires_at: string | null; preview_shared_at: string | null; consent_recorded_at: string | null; consent_text_version: string | null; consent_text: string | null; created_at: string; updated_at: string;
+        };
+        Insert: {
+          id?: string; business_name: string; business_type: string; city?: string | null;
+          source_url?: string | null; public_contact?: string | null; contact_channel?: string;
+          outreach_status?: string; consent_status?: string; preview_status?: string; notes?: string | null;
+          created_by?: string | null; preview_token_hash?: string | null; preview_expires_at?: string | null; preview_shared_at?: string | null; consent_recorded_at?: string | null; consent_text_version?: string | null; consent_text?: string | null; created_at?: string; updated_at?: string;
+        };
+        Update: {
+          id?: string; business_name?: string; business_type?: string; city?: string | null;
+          source_url?: string | null; public_contact?: string | null; contact_channel?: string;
+          outreach_status?: string; consent_status?: string; preview_status?: string; notes?: string | null;
+          created_by?: string | null; preview_token_hash?: string | null; preview_expires_at?: string | null; preview_shared_at?: string | null; created_at?: string; updated_at?: string;
+        };
+        Relationships: [];
+      };
+      catalog_import_candidates: {
+        Row: {
+          id: string; prospect_id: string | null; candidate_type: string; source_url: string;
+          source_name: string | null; source_rights_status: string; source_rights_notes: string | null;
+          candidate_data: Json; media_manifest: Json; consent_required: boolean; consent_status: string;
+          review_status: string; dedupe_key: string | null; reviewed_by: string | null;
+          reviewed_at: string | null; approved_for_publication_at: string | null;
+          created_by: string | null; created_at: string; updated_at: string;
+        };
+        Insert: {
+          id?: string; prospect_id?: string | null; candidate_type: string; source_url: string;
+          source_name?: string | null; source_rights_status?: string; source_rights_notes?: string | null;
+          candidate_data?: Json; media_manifest?: Json; consent_required?: boolean; consent_status?: string;
+          review_status?: string; dedupe_key?: string | null; reviewed_by?: string | null;
+          reviewed_at?: string | null; approved_for_publication_at?: string | null;
+          created_by?: string | null; created_at?: string; updated_at?: string;
+        };
+        Update: {
+          id?: string; prospect_id?: string | null; candidate_type?: string; source_url?: string;
+          source_name?: string | null; source_rights_status?: string; source_rights_notes?: string | null;
+          candidate_data?: Json; media_manifest?: Json; consent_required?: boolean; consent_status?: string;
+          review_status?: string; dedupe_key?: string | null; reviewed_by?: string | null;
+          reviewed_at?: string | null; approved_for_publication_at?: string | null;
+          created_by?: string | null; created_at?: string; updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "catalog_import_candidates_prospect_id_fkey";
+            columns: ["prospect_id"];
+            isOneToOne: false;
+            referencedRelation: "merchant_prospects";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       user_feedback: {
         Row: {
           id: string
@@ -474,6 +530,7 @@ export type Database = {
       }
       items: {
         Row: {
+          computer_details: Json | null
           brand: string | null
           city_id: string | null
           condition: string
@@ -509,6 +566,7 @@ export type Database = {
           whatsapp_clicks: number | null
         }
         Insert: {
+          computer_details?: Json | null
           brand?: string | null
           city_id?: string | null
           condition: string
@@ -544,6 +602,7 @@ export type Database = {
           whatsapp_clicks?: number | null
         }
         Update: {
+          computer_details?: Json | null
           brand?: string | null
           city_id?: string | null
           condition?: string

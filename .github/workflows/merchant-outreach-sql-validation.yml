@@ -1,0 +1,163 @@
+name: Merchant outreach SQL validation
+
+on:
+  pull_request:
+    paths:
+      - 'app/supabase/migrations/*merchant_outreach_catalog_staging.sql'
+      - 'app/supabase/migrations/*merchant_preview_access_tokens.sql'
+      - 'app/supabase/functions/merchant-preview/**'
+      - 'app/src/components/admin/MerchantCatalogCandidates.tsx'
+      - 'app/src/components/pages/MerchantPreviewPage.tsx'
+      - 'app/src/App.tsx'
+      - 'app/src/components/admin/MerchantOutreachManager.tsx'
+      - 'app/src/components/pages/AdminDashboardPage.tsx'
+      - '.github/workflows/merchant-outreach-sql-validation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: merchant_outreach_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d merchant_outreach_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: merchant_outreach_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Bootstrap minimal Supabase auth/admin schema
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE anon NOLOGIN;
+          CREATE ROLE authenticated NOLOGIN;
+          CREATE SCHEMA auth;
+          GRANT USAGE ON SCHEMA auth TO authenticated;
+          CREATE EXTENSION IF NOT EXISTS pgcrypto;
+          CREATE TABLE auth.users (id uuid PRIMARY KEY);
+          CREATE OR REPLACE FUNCTION auth.uid()
+          RETURNS uuid LANGUAGE sql STABLE
+          AS $$ SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+          CREATE TABLE public.profiles (
+            id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+            role text NOT NULL DEFAULT 'user',
+            is_admin boolean NOT NULL DEFAULT false
+          );
+          GRANT SELECT ON public.profiles TO authenticated;
+          CREATE OR REPLACE FUNCTION public.is_admin()
+          RETURNS boolean LANGUAGE sql STABLE SECURITY INVOKER
+          AS $$
+            SELECT EXISTS (
+              SELECT 1 FROM public.profiles
+              WHERE id = auth.uid() AND (role = 'admin' OR is_admin IS TRUE)
+            )
+          $$;
+          GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated;
+          INSERT INTO auth.users(id) VALUES
+            ('10000000-0000-4000-8000-000000000001'),
+            ('20000000-0000-4000-8000-000000000002');
+          INSERT INTO public.profiles(id, role, is_admin) VALUES
+            ('10000000-0000-4000-8000-000000000001', 'user', false),
+            ('20000000-0000-4000-8000-000000000002', 'admin', true);
+          SQL
+      - name: Apply merchant outreach migration
+        run: |
+          psql -v ON_ERROR_STOP=1 -f app/supabase/migrations/20261216093813_merchant_outreach_catalog_staging.sql
+          psql -v ON_ERROR_STOP=1 -f app/supabase/migrations/20261216093824_merchant_preview_access_tokens.sql
+      - name: Verify admin-only access and consent-safe deletion
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          BEGIN
+            IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.merchant_prospects'::regclass) THEN
+              RAISE EXCEPTION 'merchant_prospects must have RLS enabled';
+            END IF;
+            IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.catalog_import_candidates'::regclass) THEN
+              RAISE EXCEPTION 'catalog_import_candidates must have RLS enabled';
+            END IF;
+            IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'merchant_prospects' AND column_name = 'preview_token_hash') THEN
+              RAISE EXCEPTION 'Preview token hash column must exist';
+            END IF;
+            IF has_table_privilege('anon', 'public.merchant_prospects', 'SELECT')
+               OR has_table_privilege('anon', 'public.catalog_import_candidates', 'SELECT') THEN
+              RAISE EXCEPTION 'Anonymous role must not read private outreach tables';
+            END IF;
+            IF (SELECT count(*) FROM pg_policies
+                WHERE schemaname = 'public'
+                  AND tablename IN ('merchant_prospects','catalog_import_candidates')
+                  AND policyname IN ('merchant_prospects_admin_all','catalog_import_candidates_admin_all')) <> 2 THEN
+              RAISE EXCEPTION 'Both admin-only RLS policies must exist';
+            END IF;
+          END
+          $$;
+
+          SET ROLE authenticated;
+          SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+          DO $$
+          DECLARE v_count integer;
+          BEGIN
+            SELECT count(*) INTO v_count FROM public.merchant_prospects;
+            IF v_count <> 0 THEN
+              RAISE EXCEPTION 'Non-admin user can read merchant prospects';
+            END IF;
+            BEGIN
+              INSERT INTO public.merchant_prospects(business_name, business_type)
+              VALUES ('Unauthorized shop', 'phone_store');
+              RAISE EXCEPTION 'Non-admin user inserted a merchant prospect';
+            EXCEPTION WHEN insufficient_privilege THEN
+              NULL;
+            END;
+          END
+          $$;
+          RESET ROLE;
+
+          SET ROLE authenticated;
+          SELECT set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+          INSERT INTO public.merchant_prospects(business_name, business_type, consent_status)
+          VALUES ('Authorized test shop', 'phone_store', 'unknown');
+          INSERT INTO public.catalog_import_candidates(
+            prospect_id, candidate_type, source_url, candidate_data,
+            source_rights_status, consent_status, review_status
+          )
+          SELECT id, 'item', 'https://example.test/product', '{"title":"Test phone"}',
+                 'unknown', 'unknown', 'collected'
+          FROM public.merchant_prospects WHERE business_name = 'Authorized test shop';
+          DO $$
+          BEGIN
+            IF (SELECT count(*) FROM public.merchant_prospects WHERE business_name = 'Authorized test shop') <> 1 THEN
+              RAISE EXCEPTION 'Admin could not create/read a prospect';
+            END IF;
+            IF (SELECT count(*) FROM public.catalog_import_candidates) <> 1 THEN
+              RAISE EXCEPTION 'Admin could not create/read an import candidate';
+            END IF;
+          END
+          $$;
+          DELETE FROM public.merchant_prospects WHERE business_name = 'Authorized test shop';
+          DO $$
+          BEGIN
+            IF EXISTS (SELECT 1 FROM public.catalog_import_candidates) THEN
+              RAISE EXCEPTION 'Deleting a declined prospect must remove its staged candidates';
+            END IF;
+          END
+          $$;
+          RESET ROLE;
+          SQL
