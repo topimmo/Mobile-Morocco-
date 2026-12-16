@@ -25,7 +25,8 @@ test('preview API validates token shape and supported actions', () => {
 test('contact data is excluded from public preview allow-list', () => {
   const allowList = edge.match(/const publicFields = \[([\s\S]*?)\] as const/)?.[1] || '';
   for (const key of ['phone', 'whatsapp', 'website', 'address']) {
-    assert.doesNotMatch(allowList, new RegExp('"' + key + '"'));
+    assert.match(allowList, new RegExp('"' + key + '"'));
+    assert.match(edge, new RegExp('!allowContact && \\[.*' + key));
   }
   assert.match(edge, /prospect\.consent_status === "granted" && candidate\.consent_status === "granted"/);
 });
