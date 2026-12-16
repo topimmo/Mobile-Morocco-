@@ -402,7 +402,7 @@ export function ProductPage() {
                   aria-label={`تكبير الصورة ${index + 1} من ${listing.images.length} للمنتج ${listing.title}`}
                   className={`group relative rounded-xl overflow-hidden border border-[#E7E2D9] bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${index === 0 ? 'sm:row-span-2 aspect-square' : 'aspect-square'}`}
                 >
-                  <img src={image} alt={`${listing.title} - الصورة ${index + 1}`} loading={index === 0 ? 'eager' : 'lazy'} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
+                  <img src={image || '/catalog-placeholder.svg'} alt={`${listing.title} - الصورة ${index + 1}`} onError={event => { event.currentTarget.onerror = null; event.currentTarget.src = '/catalog-placeholder.svg'; }} loading={index === 0 ? 'eager' : 'lazy'} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
                   <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-black/65 px-3 py-1.5 text-xs font-medium text-white opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                     <ZoomIn className="h-4 w-4" /> تكبير الصورة
                   </span>
@@ -485,8 +485,9 @@ export function ProductPage() {
               </Button>
             )}
             <img
-              src={listing.images[imageViewerIndex]}
+              src={listing.images[imageViewerIndex] || '/catalog-placeholder.svg'}
               alt={`${listing.title} - الصورة ${imageViewerIndex + 1}`}
+              onError={event => { event.currentTarget.onerror = null; event.currentTarget.src = '/catalog-placeholder.svg'; }}
               onDoubleClick={() => setImageZoomed(value => !value)}
               className={`max-h-full max-w-full object-contain transition-transform duration-200 ${imageZoomed ? 'scale-150 cursor-zoom-out' : 'scale-100 cursor-zoom-in'}`}
               style={{ touchAction: 'pinch-zoom' }}
