@@ -252,7 +252,7 @@ const ProductCard = ({
       className={`w-full overflow-hidden transition-all duration-200 hover:shadow-md bg-white cursor-pointer flex flex-col ${isPremium ? "ring-2 ring-sky-600 ring-offset-2" : ""} ${isFeatured ? "shadow-lg" : ""}`}
       onClick={handleCardClick}
     >
-      <div className="relative aspect-[4/3] overflow-hidden bg-gray-100">
+      <div className="relative aspect-square sm:aspect-[4/3] overflow-hidden bg-gray-100">
         {isPremium && (
           <div className="absolute top-0 left-0 z-20 bg-sky-600 text-white px-2 py-1 text-xs font-bold">
             PREMIUM
@@ -272,7 +272,7 @@ const ProductCard = ({
         <img
           src={allImages[currentImageIndex]}
           alt={`${title} - image ${currentImageIndex + 1}`}
-          className="w-full h-full object-contain p-3 transition-transform duration-300 hover:scale-[1.02]"
+          className="w-full h-full object-contain p-2 sm:p-3 transition-transform duration-300 hover:scale-[1.02]"
         />
 
         {/* Navigation arrows - only show if there are multiple images */}
@@ -390,11 +390,11 @@ const ProductCard = ({
         </Badge>
       </div>
 
-      <CardContent className="p-3 sm:p-4 flex-1">
-        <h3 className="font-medium text-base sm:text-lg line-clamp-2 mb-1 sm:mb-2 min-h-[3rem]">
+      <CardContent className="p-2 sm:p-4 flex-1">
+        <h3 className="font-medium text-xs sm:text-lg leading-snug line-clamp-2 mb-1 sm:mb-2 min-h-[2.25rem] sm:min-h-[3rem]">
           {title}
         </h3>
-        <p className="text-lg sm:text-xl font-bold text-sky-600 mb-1 sm:mb-2">
+        <p className="text-sm sm:text-xl font-bold text-sky-600 mb-1 sm:mb-2">
           {price.toLocaleString()} {currency}
         </p>
         
@@ -407,7 +407,7 @@ const ProductCard = ({
           </div>
         )}
         
-        <div className="flex items-center justify-between text-xs sm:text-sm text-gray-600">
+        <div className="hidden sm:flex items-center justify-between text-xs sm:text-sm text-gray-600">
           <div className="flex items-center gap-1">
             <Star className="h-3 w-3 sm:h-4 sm:w-4 fill-amber-400 text-amber-400" />
             <span>{sellerRating}</span>
@@ -415,13 +415,13 @@ const ProductCard = ({
             <span className="truncate">{sellerName}</span>
           </div>
         </div>
-        <div className="flex items-center mt-1 text-xs sm:text-sm text-gray-500">
+        <div className="hidden sm:flex items-center mt-1 text-xs sm:text-sm text-gray-500">
           <MapPin className="h-2.5 w-2.5 sm:h-3 sm:w-3 mr-1" />
           <span>{location}</span>
         </div>
       </CardContent>
 
-      <CardFooter className="p-3 sm:p-4 pt-0 flex flex-col gap-2 mt-auto">
+      <CardFooter className="p-2 sm:p-4 pt-0 flex flex-col gap-1.5 sm:gap-2 mt-auto">
         <div className="flex gap-2 w-full">
           <Button
             className="flex-1 text-xs sm:text-sm"
