@@ -391,16 +391,16 @@ export function ProductPage() {
       </div>
 
       <section className="container mx-auto px-4 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="product-detail-layout grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="product-gallery grid grid-cols-1 sm:grid-cols-2 gap-4">
               {listing.images.map((image, index) => (
                 <button
                   type="button"
                   key={image + index}
                   onClick={() => { setImageViewerIndex(index); setImageZoomed(false); }}
                   aria-label={`تكبير الصورة ${index + 1} من ${listing.images.length} للمنتج ${listing.title}`}
-                  className={`group relative rounded-xl overflow-hidden border border-[#E7E2D9] bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${index === 0 ? 'sm:row-span-2 aspect-square' : 'aspect-square'}`}
+                  className={`product-gallery-item group relative rounded-xl overflow-hidden border border-[#E7E2D9] bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${index === 0 ? 'lg:row-span-2 aspect-square' : 'aspect-square'}`}
                 >
                   <img src={image} alt={`${listing.title} - الصورة ${index + 1}`} loading={index === 0 ? 'eager' : 'lazy'} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
                   <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-black/65 px-3 py-1.5 text-xs font-medium text-white opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
@@ -413,7 +413,7 @@ export function ProductPage() {
           </div>
 
           <aside className="space-y-4">
-            <div className="glass-card rounded-xl p-5 border border-[#E7E2D9]">
+            <div className="product-info-card glass-card rounded-xl p-5 border border-[#E7E2D9]">
               <div className="flex items-center justify-between text-sm text-muted-foreground mb-3"><Badge variant="outline">{mapCondition(listing.condition)}</Badge><span className="flex items-center gap-1"><Eye className="h-4 w-4" />{listing.views} vues</span></div>
               <h1 className="text-2xl font-bold mb-2">{listing.title}</h1>
               <p className="text-xs text-muted-foreground mb-4 flex items-center gap-2"><Calendar className="h-4 w-4" />Publié le {listing.postedDate}</p>
