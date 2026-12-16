@@ -16,14 +16,13 @@ interface SEOProps {
 const BASE_URL = 'https://www.mobilemorocco.com';
 const DEFAULT_TITLE = 'Mobile Morocco — Marketplace des téléphones et de la tech au Maroc';
 const DEFAULT_DESCRIPTION = 'Achetez et vendez smartphones, ordinateurs, accessoires et pièces détachées au Maroc. Trouvez des boutiques et des services de réparation près de chez vous.';
-const DEFAULT_IMAGE = `${BASE_URL}/brand-mark.svg`;
 const SITE_NAME = 'Mobile Morocco';
 
 export function SEO({
   title,
   description = DEFAULT_DESCRIPTION,
   canonical,
-  image = DEFAULT_IMAGE,
+  image,
   type = 'website',
   noindex = false,
   structuredData,
@@ -36,7 +35,7 @@ export function SEO({
   const canonicalUrl = /^https?:\/\//i.test(canonicalPath)
     ? canonicalPath
     : `${BASE_URL}${canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`}`;
-  const imageUrl = image.startsWith('http') ? image : `${BASE_URL}${image.startsWith('/') ? image : `/${image}`}`;
+  const imageUrl = image ? (image.startsWith('http') ? image : `${BASE_URL}${image.startsWith('/') ? image : `/${image}`}`) : '';
 
   useEffect(() => {
     document.title = fullTitle;
@@ -64,10 +63,17 @@ export function SEO({
     setMetaTag('og:type', type === 'local_business' ? 'business.business' : type, true);
     setMetaTag('og:title', fullTitle, true);
     setMetaTag('og:description', description, true);
-    setMetaTag('og:image', imageUrl, true);
-    setMetaTag('og:image:width', '1200', true);
-    setMetaTag('og:image:height', '630', true);
-    setMetaTag('og:image:alt', fullTitle, true);
+    if (imageUrl) {
+      setMetaTag('og:image', imageUrl, true);
+      setMetaTag('og:image:width', '1200', true);
+      setMetaTag('og:image:height', '630', true);
+      setMetaTag('og:image:alt', fullTitle, true);
+    } else {
+      document.querySelector('meta[property="og:image"]')?.remove();
+      document.querySelector('meta[property="og:image:width"]')?.remove();
+      document.querySelector('meta[property="og:image:height"]')?.remove();
+      document.querySelector('meta[property="og:image:alt"]')?.remove();
+    }
     setMetaTag('og:site_name', SITE_NAME, true);
     setMetaTag('og:url', canonicalUrl, true);
     setMetaTag('og:locale', locale, true);
@@ -76,7 +82,8 @@ export function SEO({
     setMetaTag('twitter:card', 'summary_large_image');
     setMetaTag('twitter:title', fullTitle);
     setMetaTag('twitter:description', description);
-    setMetaTag('twitter:image', imageUrl);
+    if (imageUrl) setMetaTag('twitter:image', imageUrl);
+    else document.querySelector('meta[name="twitter:image"]')?.remove();
 
     let canonicalElement = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
     if (!canonicalElement) {
@@ -111,7 +118,7 @@ export function SEO({
 export function generateProductSchema(product: {
   name: string;
   description: string;
-  image: string;
+  image?: string;
   price: number;
   currency?: string;
   condition?: 'NewCondition' | 'UsedCondition' | 'RefurbishedCondition';
@@ -124,7 +131,7 @@ export function generateProductSchema(product: {
     '@type': 'Product',
     name: product.name,
     description: product.description,
-    image: product.image,
+    image: product.image || undefined,
     sku: product.sku || undefined,
     brand: product.brand ? { '@type': 'Brand', name: product.brand } : undefined,
     offers: {
