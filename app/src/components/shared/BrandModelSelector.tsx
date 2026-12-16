@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 type Props = {
-  language: 'ar' | 'fr';
+  language: 'ar' | 'fr' | 'en';
   deviceType: 'phone' | 'computer';
   brand: string;
   model: string;
