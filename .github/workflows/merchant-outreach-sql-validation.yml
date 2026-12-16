@@ -4,6 +4,11 @@ on:
   pull_request:
     paths:
       - 'app/supabase/migrations/*merchant_outreach_catalog_staging.sql'
+      - 'app/supabase/migrations/*merchant_preview_access_tokens.sql'
+      - 'app/supabase/functions/merchant-preview/**'
+      - 'app/src/components/admin/MerchantCatalogCandidates.tsx'
+      - 'app/src/components/pages/MerchantPreviewPage.tsx'
+      - 'app/src/App.tsx'
       - 'app/src/components/admin/MerchantOutreachManager.tsx'
       - 'app/src/components/pages/AdminDashboardPage.tsx'
       - '.github/workflows/merchant-outreach-sql-validation.yml'
@@ -75,7 +80,9 @@ jobs:
             ('20000000-0000-4000-8000-000000000002', 'admin', true);
           SQL
       - name: Apply merchant outreach migration
-        run: psql -v ON_ERROR_STOP=1 -f app/supabase/migrations/20261216091500_merchant_outreach_catalog_staging.sql
+        run: |
+          psql -v ON_ERROR_STOP=1 -f app/supabase/migrations/20261216091500_merchant_outreach_catalog_staging.sql
+          psql -v ON_ERROR_STOP=1 -f app/supabase/migrations/20261216101500_merchant_preview_access_tokens.sql
       - name: Verify admin-only access and consent-safe deletion
         run: |
           psql -v ON_ERROR_STOP=1 <<'SQL'
