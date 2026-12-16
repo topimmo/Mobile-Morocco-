@@ -104,7 +104,7 @@ export function VendorProfilePage() {
         title: item.title_fr || item.title_ar,
         price: item.price ?? 0,
         condition: conditionLabel(item.condition),
-        image: item.images?.[0]?.image_url || '/brand-mark.svg',
+        image: item.images?.[0]?.image_url || '',
         location: [item.city?.name_fr, item.neighborhood?.name || item.neighborhood_custom].filter(Boolean).join(' · ') || location,
         seller: data.name_fr || data.name_ar,
         sellerType: data.store_type === 'individual' ? 'Particulier' : 'Fournisseur',
