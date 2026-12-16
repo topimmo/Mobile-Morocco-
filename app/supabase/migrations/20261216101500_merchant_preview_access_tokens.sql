@@ -3,7 +3,10 @@
 alter table public.merchant_prospects
   add column if not exists preview_token_hash text,
   add column if not exists preview_expires_at timestamptz,
-  add column if not exists preview_shared_at timestamptz;
+  add column if not exists preview_shared_at timestamptz,
+  add column if not exists consent_recorded_at timestamptz,
+  add column if not exists consent_text_version text,
+  add column if not exists consent_text text;
 
 create unique index if not exists merchant_prospects_preview_token_hash_uidx
   on public.merchant_prospects (preview_token_hash)
