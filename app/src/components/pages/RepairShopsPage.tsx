@@ -36,7 +36,7 @@ export function RepairShopsPage() {
       setLoading(true);
       setLoadError(false);
       let query = supabase.from('repair_shops')
-         .select('id,name_ar,name_fr,description_ar,description_fr,address_ar,address_fr,phone,whatsapp,website,specialties,city_id,neighborhood_id,city:cities(name_fr),neighborhood:neighborhoods(name),images:shop_images(image_url,alt_text_fr,alt_text_ar,is_cover,sort_order)')
+         .select('id,name_ar,name_fr,description_ar,description_fr,address_ar,address_fr,phone,whatsapp,website,specialties,city_id,neighborhood_id,city:cities(name_fr),neighborhood:neighborhoods(name),images:shop_images!inner(image_url,alt_text_fr,alt_text_ar,is_cover,sort_order)')
         .eq('status', 'approved');
       if (cityId) query = query.eq('city_id', cityId);
       if (neighborhoodId) query = query.eq('neighborhood_id', neighborhoodId);
