@@ -94,7 +94,7 @@ export function HomePage() {
         title: item.title_fr || item.title_ar,
         price: item.price ?? 0,
         condition: item.condition === 'new' ? 'Neuf' : item.condition === 'refurbished' ? 'Reconditionné' : 'Occasion',
-        image: item.images?.[0]?.image_url || '/catalog-placeholder.svg',
+        image: item.images?.[0]?.image_url || '',
         location: [item.city?.name_fr, item.neighborhood?.name || item.neighborhood_custom].filter(Boolean).join(' · ') || 'Maroc',
         phone: item.phone || item.store?.phone || null,
         seller: item.store?.name_fr || item.store?.name_ar || 'Vendeur',
@@ -110,7 +110,7 @@ export function HomePage() {
         rating: service.store?.rating_avg || 0,
         reviews: service.store?.rating_count || 0,
         price: service.price_on_request || service.price == null ? 'Prix sur demande' : `À partir de ${service.price.toLocaleString('fr-MA')} MAD`,
-        image: '/catalog-placeholder.svg',
+        image: '',
       })));
       setTopStores((storesResult.data || []).map(store => {
         const images = [...(store.images || [])].sort((a, b) => {
@@ -317,8 +317,8 @@ export function HomePage() {
               {featuredServices.length > 0 ? featuredServices.map((service) => (
                 <motion.div key={service.id} variants={fadeUp}>
                   <div className="rounded-xl border border-[#E7E2D9] bg-white overflow-hidden group hover:border-[#E67E22]/40 transition-all duration-200">
-                    <div className="relative h-40 overflow-hidden">
-                      <img src={service.image} alt={service.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                    <div className="relative flex h-40 items-center justify-center overflow-hidden bg-[#F1EEE8] text-[#A5AAA8]">
+                      {service.image ? <img src={service.image} alt={service.title} loading="lazy" className="w-full h-full object-cover" /> : <Wrench className="h-10 w-10" aria-label="Photo du service non fournie" />}
                       <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                       <div className="absolute bottom-3 left-3"><Badge className="bg-[#E67E22] text-[#17212B] text-[10px]"><Wrench className="h-3 w-3 mr-1" />Service</Badge></div>
                     </div>
