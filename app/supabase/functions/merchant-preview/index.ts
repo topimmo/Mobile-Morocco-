@@ -20,9 +20,8 @@ const allowedCandidateStatuses = new Set(["ready_for_preview", "approved"]);
 const publicFields = [
   "title", "name", "brand", "model", "category", "description", "description_ar",
   "description_fr", "price", "currency", "condition", "city", "storage", "ram",
-  "battery", "screen", "processor", "graphics", "specifications", "phone",
-  "whatsapp", "website", "address", "working_hours", "working_days", "services",
-  "warranty", "availability",
+  "battery", "screen", "processor", "graphics", "specifications", "working_hours",
+  "working_days", "services", "warranty", "availability",
 ] as const;
 
 async function sha256Hex(value: string): Promise<string> {
@@ -52,6 +51,7 @@ function safeMedia(input: unknown): Array<{ url: string; alt: string }> {
     if (!entry || typeof entry !== "object") return [];
     const media = entry as Record<string, unknown>;
     if (typeof media.url !== "string" || !allowedRights.has(String(media.rights_status))) return [];
+    if (typeof media.rights_evidence !== "string" || media.rights_evidence.trim().length < 8) return [];
     try {
       const parsed = new URL(media.url);
       if (parsed.protocol !== "https:") return [];
@@ -70,6 +70,9 @@ Deno.serve(async (request: Request) => {
     const payload = await request.json();
     const token = typeof payload?.token === "string" ? payload.token.trim() : "";
     const action = typeof payload?.action === "string" ? payload.action : "view";
+    if (typeof token !== "string" || token.length > 100 || !["view", "approve", "decline"].includes(action)) {
+      return json({ error: "invalid_request" }, 400);
+    }
     if (!/^[A-Za-z0-9_-]{40,100}$/.test(token)) return json({ error: "invalid_or_expired_link" }, 404);
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -96,6 +99,9 @@ Deno.serve(async (request: Request) => {
     }
 
     if (action === "approve" || action === "decline") {
+      if (prospect.consent_status === "granted" || prospect.consent_status === "declined") {
+        return json({ error: "consent_already_recorded" }, 409);
+      }
       const approved = action === "approve";
       const consentText = approved
         ? "أوافق على استخدام المعلومات والصور المعروضة في هذه المعاينة لإنشاء صفحة/إعلانات لنشاطي على Mobile Morocco، بعد مراجعة الإدارة النهائية. أفهم أن هذه الموافقة لا تنشر المحتوى تلقائياً، ويمكنني طلب سحبها."
@@ -107,11 +113,12 @@ Deno.serve(async (request: Request) => {
         consent_text: consentText,
         preview_status: approved ? "shared" : "declined",
         ...(approved ? {} : { preview_token_hash: null, preview_expires_at: null }),
-      }).eq("id", prospect.id);
+      }).eq("id", prospect.id).eq("consent_status", prospect.consent_status);
       if (consentError) return json({ error: "consent_record_failed" }, 503);
       const { error: candidateConsentError } = await admin.from("catalog_import_candidates")
         .update({ consent_status: approved ? "granted" : "declined" })
-        .eq("prospect_id", prospect.id);
+        .eq("prospect_id", prospect.id)
+        .eq("consent_status", "requested");
       if (candidateConsentError) return json({ error: "consent_record_failed" }, 503);
       return json({ success: true, consent: approved ? "granted" : "declined", notice: consentText });
     }
