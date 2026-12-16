@@ -8,6 +8,7 @@ const page = read('../src/components/pages/MerchantPreviewPage.tsx');
 const seo = read('../src/components/SEO.tsx');
 const migration = read('../supabase/migrations/20261216093813_merchant_outreach_catalog_staging.sql');
 const tokenMigration = read('../supabase/migrations/20261216093824_merchant_preview_access_tokens.sql');
+const consentMigration = read('../supabase/migrations/20261216110000_merchant_preview_consent_rpc.sql');
 
 test('preview tokens are hashed before database lookup and expire', () => {
   assert.match(edge, /crypto\.subtle\.digest\("SHA-256"/);
@@ -38,7 +39,11 @@ test('media requires an allowed rights status and evidence', () => {
 test('consent is explicit, recorded once and protected from repeat submissions', () => {
   assert.match(edge, /consent_recorded_at/);
   assert.match(edge, /consent_text_version/);
-  assert.match(edge, /consent_already_recorded/);
+  assert.match(edge, /record_merchant_preview_consent/);
+  assert.match(consentMigration, /for update/i);
+  assert.match(consentMigration, /consent_recorded_at/);
+  assert.match(consentMigration, /revoke all on function[\\s\\S]*from public, anon, authenticated/i);
+  assert.match(consentMigration, /grant execute[\\s\\S]*to service_role/i);
   assert.match(page, /submitConsent\('approve'\)/);
   assert.match(page, /submitConsent\('decline'\)/);
 });
