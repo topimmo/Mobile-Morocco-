@@ -745,9 +745,7 @@ export function CreateListingForm({ onSuccess, onCancel }: CreateListingFormProp
                     src={url}
                     alt={`Image ${index + 1}`}
                     className="w-full h-24 object-cover rounded-md"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1586953208448-b95a79798f07?w=200&q=60';
-                    }}
+                    onError={(e) => { e.currentTarget.style.display = 'none'; }}
                   />
                   <button
                     type="button"
