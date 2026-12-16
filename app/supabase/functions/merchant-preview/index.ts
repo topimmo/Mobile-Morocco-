@@ -118,7 +118,7 @@ Deno.serve(async (request: Request) => {
       const { error: candidateConsentError } = await admin.from("catalog_import_candidates")
         .update({ consent_status: approved ? "granted" : "declined" })
         .eq("prospect_id", prospect.id)
-        .eq("consent_status", "requested");
+        .in("consent_status", ["unknown", "requested"]);
       if (candidateConsentError) return json({ error: "consent_record_failed" }, 503);
       return json({ success: true, consent: approved ? "granted" : "declined", notice: consentText });
     }
@@ -126,7 +126,7 @@ Deno.serve(async (request: Request) => {
 
     const { data: candidates, error: candidatesError } = await admin
       .from("catalog_import_candidates")
-      .select("id,candidate_type,candidate_data,media_manifest,source_rights_status,consent_status,review_status")
+      .select("id,candidate_type,candidate_data,media_manifest,source_rights_status,source_rights_notes,consent_status,review_status")
       .eq("prospect_id", prospect.id)
       .in("review_status", Array.from(allowedCandidateStatuses))
       .in("source_rights_status", Array.from(allowedRights))
@@ -142,7 +142,7 @@ Deno.serve(async (request: Request) => {
         type: prospect.business_type,
         city: prospect.city,
       },
-      items: (candidates || []).map((candidate) => ({
+      items: (candidates || []).filter((candidate) => typeof candidate.source_rights_notes === "string" && candidate.source_rights_notes.trim().length >= 8).map((candidate) => ({
         id: candidate.id,
         type: candidate.candidate_type,
         data: safeData(candidate.candidate_data, prospect.consent_status === "granted" && candidate.consent_status === "granted"),
