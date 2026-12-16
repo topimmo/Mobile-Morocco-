@@ -89,7 +89,8 @@ export function HomePage() {
         store_item_counts?: Record<string, number>;
       };
 
-      const realPhotoItems = (itemsResult.data || []).map(item => ({ ...item, realPhoto: item.images?.find(image => image.image_url?.includes('/storage/v1/object/public/item-images/'))?.image_url || '' })).filter(item => item.realPhoto).slice(0, 6);\n      setFeaturedListings(realPhotoItems.map(item => ({
+      const realPhotoItems = (itemsResult.data || []).map(item => ({ ...item, realPhoto: item.images?.find(image => image.image_url?.includes('/storage/v1/object/public/item-images/'))?.image_url || '' })).filter(item => item.realPhoto).slice(0, 6);
+      setFeaturedListings(realPhotoItems.map(item => ({
         id: item.id,
         title: item.title_fr || item.title_ar,
         price: item.price ?? 0,
@@ -112,8 +113,13 @@ export function HomePage() {
         price: service.price_on_request || service.price == null ? 'Prix sur demande' : `À partir de ${service.price.toLocaleString('fr-MA')} MAD`,
         image: '',
       })));
+      const productsByStore = new Map<string, { id: string; title: string; price: number | null; image: string }[]>();
+      realPhotoItems.forEach(item => {
+        const product = { id: item.id, title: item.title_fr || item.title_ar, price: item.price == null ? null : Number(item.price), image: item.realPhoto };
+        productsByStore.set(item.store_id, [...(productsByStore.get(item.store_id) || []), product]);
+      });
       setTopStores((storesResult.data || []).map(store => {
-        const images = [...(store.images || [])].filter(image => image.image_url && image.alt_text_ar !== 'صورة الملف الشخصي').sort((a, b) => Number(Boolean(b.is_cover)) - Number(Boolean(a.is_cover)) || (a.sort_order ?? 0) - (b.sort_order ?? 0));
+        const images = [...(store.images || [])].filter(image => image.image_url?.includes('/storage/v1/object/public/store-images/') && image.alt_text_ar !== 'صورة الملف الشخصي').sort((a, b) => Number(Boolean(b.is_cover)) - Number(Boolean(a.is_cover)) || (a.sort_order ?? 0) - (b.sort_order ?? 0));
         return {
           id: store.id,
           name: store.name_fr || store.name_ar,
@@ -122,8 +128,10 @@ export function HomePage() {
           location: [store.city?.name_fr, store.neighborhood?.name || store.neighborhood_custom].filter(Boolean).join(' · ') || store.address_fr || 'Maroc',
           rating: store.rating_avg || 0,
           reviews: store.rating_count || 0,
-          listings: summary.store_item_counts?.[store.id] || 0,
-          verified: false,
+          listings: productsByStore.get(store.id)?.length || 0,
+          products: productsByStore.get(store.id) || [],
+          verificationStatus: store.directory_verification_status,
+          verified: store.directory_verification_status === 'owner_confirmed',
         };
       }));
       const counts: Record<string, number> = {};
