@@ -108,7 +108,7 @@ export function MerchantCatalogCandidates({ prospect, language }: Props) {
     if (error) {
       toast({ title: ar ? 'تعذر تحميل عناصر المتجر' : 'Impossible de charger les éléments', description: error.message, variant: 'destructive' });
       setRows([]);
-    } else setRows((data || []) as Candidate[]);
+    } else setRows((data || []) as unknown as Candidate[]);
     setLoading(false);
   }, [prospect.id, ar]);
 
@@ -124,7 +124,7 @@ export function MerchantCatalogCandidates({ prospect, language }: Props) {
       description: description.trim(),
       price: price.trim() ? Number(price) : null,
       currency: 'MAD',
-      city: city.trim() || prospect.business_name,
+      city: city.trim() || null,
       brand: brand.trim() || null,
       model: model.trim() || null,
       condition: condition.trim() || null,
