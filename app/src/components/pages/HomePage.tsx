@@ -70,9 +70,9 @@ export function HomePage() {
     const load = async () => {
       setCatalogLoading(true);
       const [itemsResult, servicesResult, storesResult, summaryResult] = await apiCache.getOrLoad('homepage:public:v2', async () => Promise.all([
-        supabase.from('items').select('id,title_ar,title_fr,price,condition,created_at,view_count,city_id,neighborhood_id,neighborhood_custom,phone,images:item_images!inner(image_url),store:stores(name_fr,name_ar,store_type,phone),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('status', 'approved').order('created_at', { ascending: false }).limit(6),
+        supabase.from('items').select('id,store_id,title_ar,title_fr,price,condition,created_at,view_count,city_id,neighborhood_id,neighborhood_custom,phone,images:item_images(image_url),store:stores!inner(id,name_fr,name_ar,store_type,phone,status,directory_verification_status),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('status', 'approved').eq('store.status', 'approved').eq('store.directory_verification_status', 'owner_confirmed').order('created_at', { ascending: false }).limit(40),
         supabase.from('repair_services').select('id,service_name_ar,service_name_fr,price,price_on_request,neighborhood_custom,store:stores(name_fr,name_ar,status,rating_avg,rating_count),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('status', 'approved').order('created_at', { ascending: false }).limit(3),
-        supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,neighborhood_custom,status,rating_avg,rating_count,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order,is_cover)').eq('status', 'approved').order('rating_avg', { ascending: false }).limit(4),
+        supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,neighborhood_custom,status,directory_verification_status,rating_avg,rating_count,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order,is_cover)').eq('status', 'approved').eq('directory_verification_status', 'owner_confirmed').order('created_at', { ascending: false }).limit(4),
         supabase.rpc('get_homepage_summary'),
       ]), 30_000);
       if (!active) return;
@@ -89,12 +89,12 @@ export function HomePage() {
         store_item_counts?: Record<string, number>;
       };
 
-      setFeaturedListings((itemsResult.data || []).map(item => ({
+      const realPhotoItems = (itemsResult.data || []).map(item => ({ ...item, realPhoto: item.images?.find(image => image.image_url?.includes('/storage/v1/object/public/item-images/'))?.image_url || '' })).filter(item => item.realPhoto).slice(0, 6);\n      setFeaturedListings(realPhotoItems.map(item => ({
         id: item.id,
         title: item.title_fr || item.title_ar,
         price: item.price ?? 0,
         condition: item.condition === 'new' ? 'Neuf' : item.condition === 'refurbished' ? 'Reconditionné' : 'Occasion',
-        image: item.images?.[0]?.image_url || '',
+        image: item.realPhoto,
         location: [item.city?.name_fr, item.neighborhood?.name || item.neighborhood_custom].filter(Boolean).join(' · ') || 'Maroc',
         phone: item.phone || item.store?.phone || null,
         seller: item.store?.name_fr || item.store?.name_ar || 'Vendeur',
