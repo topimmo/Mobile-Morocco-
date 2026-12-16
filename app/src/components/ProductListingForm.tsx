@@ -684,10 +684,7 @@ const ProductListingForm: React.FC<ProductListingFormProps> = ({
                       src={url}
                       alt={`Product image ${index + 1}`}
                       className="w-full h-32 object-cover rounded-lg border"
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).src =
-                          "https://images.unsplash.com/photo-1591337676887-a217a6970a8a?w=400&q=80";
-                      }}
+                      onError={(e) => { e.currentTarget.style.display = 'none'; }}
                     />
                     <Button
                       type="button"
