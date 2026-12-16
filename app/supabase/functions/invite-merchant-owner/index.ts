@@ -43,7 +43,7 @@ Deno.serve(async (req: Request) => {
   if (["declined", "withdrawn"].includes(prospect.consent_status)) return json(409, { error: "Merchant consent is not active" });
   if (prospect.invited_user_id && prospect.account_status === "active") return json(409, { error: "This merchant already has an active account" });
 
-  const redirectTo = "https://www.mobilemorocco.com/auth/callback?next=%2Fmerchant";
+  const redirectTo = "https://www.mobilemorocco.com/auth/callback?next=%2Fdashboard";
   const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
     redirectTo,
     data: { role: "merchant", user_type: "seller", full_name: prospect.business_name, shop_name: prospect.business_name },
