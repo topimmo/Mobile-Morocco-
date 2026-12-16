@@ -10,6 +10,7 @@ import {
   Phone,
   MessageCircle,
   Flag,
+  ImageOff,
 } from "lucide-react";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -66,7 +67,7 @@ const ProductCard = ({
   price = 5999,
   currency = "MAD",
   condition = "used",
-  image = "https://images.unsplash.com/photo-1591337676887-a217a6970a8a?w=400&q=80",
+  image,
   images = [],
   sellerName = "Tech Marketplace",
   sellerRating = 4.5,
@@ -115,9 +116,7 @@ const ProductCard = ({
       ? images
       : image
         ? [image]
-        : [
-            "https://images.unsplash.com/photo-1591337676887-a217a6970a8a?w=800&q=80",
-          ];
+        : [];
 
   const nextImage = () => {
     setCurrentImageIndex((prevIndex) =>
@@ -269,11 +268,11 @@ const ProductCard = ({
           </div>
         )}
         {/* Image carousel */}
-        <img
-          src={allImages[currentImageIndex]}
-          alt={`${title} - image ${currentImageIndex + 1}`}
-          className="w-full h-full object-contain p-3 transition-transform duration-300 hover:scale-[1.02]"
-        />
+        {allImages[currentImageIndex] ? (
+          <img src={allImages[currentImageIndex]} alt={`${title} - image ${currentImageIndex + 1}`} className="w-full h-full object-contain p-3 transition-transform duration-300 hover:scale-[1.02]" onError={(event) => { event.currentTarget.style.display = 'none'; }} />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center text-gray-400" aria-label="لا توجد صورة حقيقية"><ImageOff className="h-12 w-12" /></div>
+        )}
 
         {/* Navigation arrows - only show if there are multiple images */}
         {allImages.length > 1 && (
