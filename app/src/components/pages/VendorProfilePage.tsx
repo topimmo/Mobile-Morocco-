@@ -89,7 +89,7 @@ export function VendorProfilePage() {
         rating: data.rating_avg || 0,
         reviews: data.rating_count || 0,
         memberSince: data.created_at ? new Date(data.created_at).toLocaleDateString('fr-MA') : '—',
-        logo: images[0]?.image_url || '/brand-mark.svg',
+        logo: images[0]?.image_url || '/catalog-placeholder.svg',
       });
 
       const [itemResult, serviceResult] = await Promise.all([
@@ -104,7 +104,7 @@ export function VendorProfilePage() {
         title: item.title_fr || item.title_ar,
         price: item.price ?? 0,
         condition: conditionLabel(item.condition),
-        image: item.images?.[0]?.image_url || '/brand-mark.svg',
+        image: item.images?.[0]?.image_url || '/catalog-placeholder.svg',
         location: [item.city?.name_fr, item.neighborhood?.name || item.neighborhood_custom].filter(Boolean).join(' · ') || location,
         seller: data.name_fr || data.name_ar,
         sellerType: data.store_type === 'individual' ? 'Particulier' : 'Fournisseur',
