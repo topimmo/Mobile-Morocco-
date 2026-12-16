@@ -137,7 +137,7 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
       return;
     }
     const patch = field === 'consent_status' && (value === 'declined' || value === 'withdrawn')
-      ? { [field]: value, preview_status: 'declined' }
+      ? { [field]: value, preview_status: 'declined', preview_token_hash: null, preview_expires_at: null }
       : { [field]: value };
     const { error } = await supabase.from('merchant_prospects').update(patch).eq('id', id);
     if (error) {
