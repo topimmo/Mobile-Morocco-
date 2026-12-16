@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { MapPin, Eye, Phone, Heart, BarChart2 } from 'lucide-react';
+import { MapPin, Eye, Phone, Heart, BarChart2, ImageOff } from 'lucide-react';
 import { useComparison } from '@/contexts/ComparisonContext';
 import { useFavorites } from '@/contexts/FavoritesContext';
 import { useToast } from '@/components/ui/use-toast';
@@ -85,11 +85,11 @@ export function ListingCard({ listing, variant = 'default', compareEnabled = fal
       <Link to={`/listing/${listing.id}`} className="block" onClick={handleSelectForComparison}>
         <div className="flex rounded-xl border border-[#E7E2D9] bg-white overflow-hidden group hover:border-[#E67E22]/40 hover:bg-[#F5F2EC] transition-all duration-200">
           <div className="relative w-36 sm:w-48 flex-shrink-0 overflow-hidden">
-            <img
-              src={listing.image}
-              alt={listing.title}
-              className="w-full h-full object-contain bg-[#F7F7F5] p-2 group-hover:scale-[1.02] transition-transform duration-300"
-            />
+            {listing.image ? (
+              <img src={listing.image} alt={listing.title} className="w-full h-full object-contain bg-[#F7F7F5] p-2 group-hover:scale-[1.02] transition-transform duration-300" onError={(event) => { event.currentTarget.style.display = 'none'; }} />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center bg-[#F1EEE8] text-[#A0A7AE]" aria-label="لا توجد صورة حقيقية"><ImageOff className="h-10 w-10" /></div>
+            )}
             <Badge className="absolute top-2 left-2 bg-green-100 text-green-800 text-[10px] px-1.5 py-0.5">
               {listing.condition}
             </Badge>
@@ -137,11 +137,11 @@ export function ListingCard({ listing, variant = 'default', compareEnabled = fal
     <Link to={`/listing/${listing.id}`} className="block" onClick={handleSelectForComparison}>
       <div className="rounded-xl border border-[#E7E2D9] bg-white overflow-hidden group hover:border-[#E67E22]/40 hover:bg-[#F5F2EC] transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:shadow-black/20">
         <div className="relative aspect-[4/3] overflow-hidden">
-          <img
-            src={listing.image}
-            alt={listing.title}
-            className="w-full h-full object-contain bg-[#F7F7F5] p-2 group-hover:scale-[1.02] transition-transform duration-300"
-          />
+          {listing.image ? (
+              <img src={listing.image} alt={listing.title} className="w-full h-full object-contain bg-[#F7F7F5] p-2 group-hover:scale-[1.02] transition-transform duration-300" onError={(event) => { event.currentTarget.style.display = 'none'; }} />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center bg-[#F1EEE8] text-[#A0A7AE]" aria-label="لا توجد صورة حقيقية"><ImageOff className="h-10 w-10" /></div>
+            )}
           <Badge className="absolute top-2.5 left-2.5 bg-green-100 text-green-800 text-[10px] px-2 py-0.5">
             {listing.condition}
           </Badge>
