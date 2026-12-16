@@ -14,7 +14,7 @@ const headers = { apikey: key, Authorization: 'Bearer ' + key };
 const esc = (v) => String(v ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const clean = (v, fallback) => String(v || fallback || '').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,280);
 const pageLanguage = (primary, secondary) => primary ? 'fr' : secondary ? 'ar' : 'fr';
-const imageUrl = (v) => v && /^https?:\/\//i.test(v) ? v : site + '/brand-mark.svg';
+const imageUrl = (v) => v && /^https?:\/\//i.test(v) ? v : site + '/catalog-placeholder.svg';
 
 async function rows(table, fields) {
   const result = [];
