@@ -14,14 +14,14 @@ type PreviewStatus = 'not_ready' | 'preparing' | 'ready' | 'shared' | 'approved'
 interface MerchantProspect {
   id: string;
   business_name: string;
-  business_type: BusinessType;
+  business_type: string;
   city: string | null;
   source_url: string | null;
   public_contact: string | null;
   contact_channel: string;
-  outreach_status: OutreachStatus;
-  consent_status: ConsentStatus;
-  preview_status: PreviewStatus;
+  outreach_status: string;
+  consent_status: string;
+  preview_status: string;
   notes: string | null;
   created_at: string;
 }
@@ -91,7 +91,7 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
       toast({ title: ar ? 'تعذر تحميل قائمة المتاجر' : 'Impossible de charger les prospects', variant: 'destructive' });
       setRows([]);
     } else {
-      setRows((data || []) as MerchantProspect[]);
+      setRows(data || []);
     }
     setLoading(false);
   }, [ar]);
