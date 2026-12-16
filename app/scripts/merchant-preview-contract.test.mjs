@@ -43,7 +43,7 @@ test('consent is explicit, recorded once and protected from repeat submissions',
   assert.match(consentMigration, /consent_text_version/);
   assert.match(consentMigration, /for update/i);
   assert.match(consentMigration, /revoke all on function[\s\S]*from public, anon, authenticated/i);
-  assert.match(consentMigration, /grant execute[\\s\\S]*to service_role/i);
+  assert.match(consentMigration, /grant execute[\s\S]*to service_role/i);
   assert.match(page, /submitConsent\('approve'\)/);
   assert.match(page, /submitConsent\('decline'\)/);
 });
