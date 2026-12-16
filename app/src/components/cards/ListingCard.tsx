@@ -136,7 +136,7 @@ export function ListingCard({ listing, variant = 'default', compareEnabled = fal
   return (
     <Link to={`/listing/${listing.id}`} className="block" onClick={handleSelectForComparison}>
       <div className="rounded-xl border border-[#E7E2D9] bg-white overflow-hidden group hover:border-[#E67E22]/40 hover:bg-[#F5F2EC] transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:shadow-black/20">
-        <div className="relative aspect-[4/3] overflow-hidden">
+        <div className="relative aspect-square sm:aspect-[4/3] overflow-hidden bg-[#F7F7F5]">
           <img
             src={listing.image}
             alt={listing.title}
@@ -157,8 +157,8 @@ export function ListingCard({ listing, variant = 'default', compareEnabled = fal
           </div>
         </div>
 
-        <div className="p-3.5">
-          <h3 className="font-semibold text-sm text-[#17212B] group-hover:text-[#D65B2A] transition-colors line-clamp-2 leading-snug min-h-[2.5rem]">
+        <div className="p-2.5 sm:p-3.5">
+          <h3 className="font-semibold text-xs sm:text-sm text-[#17212B] group-hover:text-[#D65B2A] transition-colors line-clamp-2 leading-snug min-h-[2.25rem] sm:min-h-[2.5rem]">
             {listing.title}
           </h3>
 
@@ -168,16 +168,16 @@ export function ListingCard({ listing, variant = 'default', compareEnabled = fal
           </div>
 
           <div className="flex items-center gap-2 mt-2">
-            <Badge variant="outline" className="text-[10px] border-[#E7E2D9] text-[#687482] px-1.5 py-0">
+            <Badge variant="outline" className="text-[9px] sm:text-[10px] border-[#E7E2D9] text-[#687482] px-1.5 py-0 max-w-full truncate">
               {listing.sellerType}
             </Badge>
             {listing.postedDate && (
-              <span className="text-[10px] text-[#687482]">• {listing.postedDate}</span>
+              <span className="hidden sm:inline text-[10px] text-[#687482]">• {listing.postedDate}</span>
             )}
           </div>
 
           <div className="flex items-center justify-between mt-3 pt-3 border-t border-[#E7E2D9]">
-            <span className="text-base font-mono-jet font-bold text-[#D65B2A]">
+            <span className="text-sm sm:text-base font-mono-jet font-bold text-[#D65B2A] leading-tight">
               {listing.priceText || `${listing.price.toLocaleString()} MAD`}
             </span>
             <Button
