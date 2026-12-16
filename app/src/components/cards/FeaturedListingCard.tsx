@@ -1,3 +1,4 @@
+import { ImageOff } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { MapPin, Eye, Phone, Zap } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -19,11 +20,11 @@ export function FeaturedListingCard({ listing }: FeaturedListingCardProps) {
         </div>
 
         <div className="relative aspect-[4/3] overflow-hidden mt-0">
-          <img
-            src={listing.image}
-            alt={listing.title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-          />
+          {listing.image ? (
+            <img src={listing.image} alt={listing.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onError={(event) => { event.currentTarget.style.display = 'none'; }} />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center bg-[#F1EEE8] text-[#A0A7AE]"><ImageOff className="h-10 w-10" /></div>
+          )}
           <Badge className="absolute top-9 left-2.5 bg-green-500/80 text-white text-[10px] px-2 py-0.5">
             {listing.condition}
           </Badge>
