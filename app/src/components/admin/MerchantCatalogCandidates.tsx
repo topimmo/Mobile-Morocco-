@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Copy, ExternalLink, ImagePlus, Link2, Plus, RefreshCw } from 'lucide-react';
+import { Copy, ExternalLink, Link2, Plus, RefreshCw } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
