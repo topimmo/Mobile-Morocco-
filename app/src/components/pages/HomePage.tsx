@@ -155,6 +155,9 @@ export function HomePage() {
         canonical="/"
         structuredData={generateWebsiteSchema()}
       />
+      {/* Reserved sponsored banner at the top of the homepage */}
+      <section className="container mx-auto px-4 pt-5"><AdBanner placement="homepage" /></section>
+
       {/* Brand-led marketplace introduction */}
       <section className="home-hero relative overflow-hidden bg-[#F7F5F0]">
         <div className="absolute -right-24 -top-28 h-96 w-96 rounded-full bg-[#E67E22]/[0.08] blur-3xl" />
@@ -209,9 +212,6 @@ export function HomePage() {
           </div>
         </div>
       </section>
-      {/* Reserved sponsored banner at the top of the homepage */}
-      <section className="container mx-auto px-4 pt-5"><AdBanner placement="homepage" /></section>
-
       {/* Categories */}
       <section className="container mx-auto px-4 py-12">
         <div className="flex items-center justify-between mb-8">
