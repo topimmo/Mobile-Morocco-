@@ -13,9 +13,8 @@ import { PublicLayout } from '@/components/layout';
 import { ListingCard, FeaturedListingCard, StoreCard, type ListingCardData, type StoreCardData } from '@/components/cards';
 import { supabase } from '@/lib/supabase/client';
 import { apiCache } from '@/lib/cache';
-import { AdBanner, SidebarAd, FooterAd } from '@/components/ads';
+import { AdBanner, SidebarAd } from '@/components/ads';
 import { SEO, generateWebsiteSchema } from '@/components/SEO';
-import { LaunchCountdown } from '@/components/LaunchCountdown';
 import { FeedbackWidget } from '@/components/FeedbackWidget';
 
 const categories = [
@@ -210,8 +209,8 @@ export function HomePage() {
           </div>
         </div>
       </section>
-      <section className="container mx-auto px-4 pt-8"><LaunchCountdown /></section>
-      <section className="container mx-auto px-4 py-6"><AdBanner placement="homepage" /></section>
+      {/* Reserved sponsored banner at the top of the homepage */}
+      <section className="container mx-auto px-4 pt-5"><AdBanner placement="homepage" /></section>
 
       {/* Categories */}
       <section className="container mx-auto px-4 py-12">
@@ -371,7 +370,6 @@ export function HomePage() {
       </section>
 
       <FeedbackWidget />
-      <section className="container mx-auto px-4 py-6"><FooterAd /></section>
     </PublicLayout>
   );
 }
