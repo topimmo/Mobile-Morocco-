@@ -40,8 +40,16 @@ Deno.serve(async (req: Request) => {
     .select("id,business_name,business_type,city,consent_status,linked_store_id,invited_user_id,account_status")
     .eq("id", prospectId).maybeSingle();
   if (prospectError || !prospect) return json(404, { error: "Merchant prospect not found" });
-  if (["declined", "withdrawn"].includes(prospect.consent_status)) return json(409, { error: "Merchant consent is not active" });
-  if (prospect.invited_user_id && prospect.account_status === "active") return json(409, { error: "This merchant already has an active account" });
+  if (prospect.consent_status !== "granted") return json(409, { error: "Merchant must approve the preview before receiving an account invitation" });
+  if (prospect.invited_user_id && ["invited", "active"].includes(prospect.account_status)) return json(409, { error: "This merchant already has an account invitation or active account" });
+
+  // A linked store may be claimed only while it is unowned. Never transfer an existing owner's store.
+  if (prospect.linked_store_id) {
+    const { data: linkedStore, error: linkedStoreError } = await admin.from("stores")
+      .select("id,user_id").eq("id", prospect.linked_store_id).maybeSingle();
+    if (linkedStoreError || !linkedStore) return json(404, { error: "Linked store not found" });
+    if (linkedStore.user_id) return json(409, { error: "Linked store already has an owner; ownership cannot be transferred by invitation" });
+  }
 
   const redirectTo = "https://www.mobilemorocco.com/auth/callback?next=%2Fdashboard";
   const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
@@ -61,8 +69,11 @@ Deno.serve(async (req: Request) => {
     storeId = existing?.id ?? null;
   }
   if (storeId) {
-    const { error } = await admin.from("stores").update({ email, name_fr: prospect.business_name, name_ar: prospect.business_name, store_type: "shop" }).eq("id", storeId).eq("user_id", userId);
-    if (error) return json(500, { error: "Account invited but store linking failed", detail: error.message, user_id: userId });
+    const storeUpdate = admin.from("stores").update({ user_id: userId, email, name_fr: prospect.business_name, name_ar: prospect.business_name, store_type: "shop" }).eq("id", storeId);
+    const { data: claimedStore, error } = prospect.linked_store_id
+      ? await storeUpdate.is("user_id", null).select("id").maybeSingle()
+      : await storeUpdate.eq("user_id", userId).select("id").maybeSingle();
+    if (error || !claimedStore) return json(409, { error: "Store could not be claimed; it may have been assigned to another owner", detail: error?.message, user_id: userId });
   } else {
     const { data: store, error } = await admin.from("stores").insert({
       user_id: userId, name_fr: prospect.business_name, name_ar: prospect.business_name,

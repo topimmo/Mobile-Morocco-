@@ -28,9 +28,13 @@ interface MerchantProspect {
   created_at: string;
   owner_email?: string | null;
   account_status?: string | null;
+  linked_store_id?: string | null;
+  invited_user_id?: string | null;
+  invited_at?: string | null;
 }
 
 interface Props { language?: 'ar' | 'fr' }
+interface UnownedStore { id: string; name_ar: string | null; name_fr: string | null; status: string | null }
 
 const businessTypes: BusinessType[] = ['phone_store', 'computer_store', 'parts_supplier', 'repair_shop', 'multi_category'];
 const outreachStatuses: OutreachStatus[] = ['not_contacted', 'prepared', 'sent', 'replied', 'follow_up', 'closed'];
@@ -72,6 +76,7 @@ const label = (value: string, ar: boolean) => labels[value]?.[ar ? 'ar' : 'fr'] 
 export function MerchantOutreachManager({ language = 'ar' }: Props) {
   const ar = language === 'ar';
   const [rows, setRows] = useState<MerchantProspect[]>([]);
+  const [unownedStores, setUnownedStores] = useState<UnownedStore[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -90,6 +95,13 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
       .select('*')
       .order('created_at', { ascending: false })
       .limit(200);
+    const { data: stores, error: storesError } = await supabase
+      .from('stores')
+      .select('id,name_ar,name_fr,status')
+      .is('user_id', null)
+      .order('name_fr', { ascending: true })
+      .limit(500);
+    if (!storesError) setUnownedStores((stores || []) as UnownedStore[]);
     if (error) {
       console.error('Merchant outreach load failed:', error);
       toast({ title: ar ? 'تعذر تحميل قائمة المتاجر' : 'Impossible de charger les prospects', variant: 'destructive' });
@@ -127,6 +139,25 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
     setShowForm(false);
     toast({ title: ar ? 'تمت إضافة المتجر إلى قائمة الاستقطاب' : 'Prospect ajouté à la liste' });
     await load();
+  };
+
+  const linkStore = async (prospect: MerchantProspect, storeId: string) => {
+    if (prospect.invited_user_id || ['invited', 'active'].includes(prospect.account_status || '')) {
+      toast({ title: ar ? 'لا يمكن تغيير الصفحة بعد إرسال الدعوة' : 'Impossible de changer la boutique après invitation', variant: 'destructive' });
+      return;
+    }
+    const selected = unownedStores.find(store => store.id === storeId);
+    if (storeId && !selected) {
+      toast({ title: ar ? 'الصفحة غير متاحة أو لها مالك بالفعل' : 'Boutique indisponible ou déjà attribuée', variant: 'destructive' });
+      return;
+    }
+    const { error } = await supabase.from('merchant_prospects').update({ linked_store_id: storeId || null }).eq('id', prospect.id);
+    if (error) {
+      toast({ title: ar ? 'تعذر ربط صفحة المتجر' : 'Impossible de lier la boutique', description: error.message, variant: 'destructive' });
+      return;
+    }
+    setRows(current => current.map(row => row.id === prospect.id ? { ...row, linked_store_id: storeId || null } : row));
+    toast({ title: ar ? 'تم حفظ ربط الصفحة داخلياً' : 'Association enregistrée' });
   };
 
   const updateField = async (id: string, field: 'outreach_status' | 'consent_status' | 'preview_status', value: string) => {
@@ -228,9 +259,19 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
                 <label className="space-y-1 text-xs"><span>{ar ? 'المعاينة' : 'Aperçu'}</span><select value={row.preview_status} onChange={e => void updateField(row.id, 'preview_status', e.target.value)} className="h-9 w-full rounded-md border bg-background px-2">{previewStatuses.map(value => <option key={value} value={value}>{label(value, ar)}</option>)}</select></label>
               </div>
               {row.notes && <p className="whitespace-pre-wrap rounded-md bg-muted/40 p-3 text-sm text-muted-foreground">{row.notes}</p>}
+              <div className="rounded-lg border p-3 space-y-2">
+                <label className="block space-y-1 text-xs">
+                  <span>{ar ? 'صفحة المتجر الموجودة التي ستُربط بصاحب النشاط' : 'Boutique existante à associer au propriétaire'}</span>
+                  <select value={row.linked_store_id || ''} onChange={e => void linkStore(row, e.target.value)} disabled={!!row.invited_user_id || ['invited','active'].includes(row.account_status || '')} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+                    <option value="">{ar ? 'إنشاء صفحة جديدة عند الدعوة' : 'Créer une nouvelle boutique lors de l’invitation'}</option>
+                    {unownedStores.map(store => <option key={store.id} value={store.id}>{store.name_ar || store.name_fr || store.id} · {store.status || '—'}</option>)}
+                  </select>
+                </label>
+                <p className="text-[11px] text-muted-foreground">{ar ? 'تظهر هنا الصفحات التي لا مالك لها فقط. لا يتم نقل ملكية صفحة مرتبطة بحساب آخر.' : 'Seules les boutiques sans propriétaire sont proposées. Une boutique déjà attribuée ne peut pas être transférée.'}</p>
+              </div>
               <MerchantCatalogCandidates prospect={row} language={language} />
-              <MerchantOwnerInvite prospectId={row.id} businessName={row.business_name} ownerEmail={row.owner_email} ownerPhone={row.contact_channel === 'whatsapp' || row.contact_channel === 'phone' ? row.public_contact : null} accountStatus={row.account_status} language={language} />
-              <div className="flex flex-wrap items-center gap-2 text-xs"><Badge variant="secondary">{label(row.outreach_status, ar)}</Badge><Badge variant={row.consent_status === 'granted' ? 'default' : 'outline'}>{label(row.consent_status, ar)}</Badge><span className="text-muted-foreground">{new Date(row.created_at).toLocaleDateString(ar ? 'ar-MA' : 'fr-MA')}</span></div>
+              <MerchantOwnerInvite prospectId={row.id} businessName={row.business_name} ownerEmail={row.owner_email} ownerPhone={row.contact_channel === 'whatsapp' || row.contact_channel === 'phone' ? row.public_contact : null} accountStatus={row.account_status} consentStatus={row.consent_status} language={language} />
+              <div className="flex flex-wrap items-center gap-2 text-xs"><Badge variant="secondary">{label(row.outreach_status, ar)}</Badge><Badge variant={row.consent_status === 'granted' ? 'default' : 'outline'}>{label(row.consent_status, ar)}</Badge><Badge variant="outline">{label(row.preview_status, ar)}</Badge><Badge variant={row.account_status === 'active' ? 'default' : 'outline'}>{ar ? 'الحساب: ' : 'Compte : '}{row.account_status || 'not_invited'}</Badge><span className="text-muted-foreground">{new Date(row.created_at).toLocaleDateString(ar ? 'ar-MA' : 'fr-MA')}</span></div>
             </article>
           ))}
         </div>

@@ -10,6 +10,7 @@ interface Props {
   ownerEmail?: string | null;
   ownerPhone?: string | null;
   accountStatus?: string | null;
+  consentStatus?: string | null;
   language?: 'ar' | 'fr';
 }
 
@@ -20,7 +21,7 @@ const normalizeMoroccanPhone = (value: string) => {
   return digits;
 };
 
-export function MerchantOwnerInvite({ prospectId, businessName, ownerEmail, ownerPhone, accountStatus, language = 'ar' }: Props) {
+export function MerchantOwnerInvite({ prospectId, businessName, ownerEmail, ownerPhone, accountStatus, consentStatus, language = 'ar' }: Props) {
   const ar = language === 'ar';
   const [email, setEmail] = useState(ownerEmail || '');
   const [phone, setPhone] = useState(ownerPhone || '');
@@ -29,7 +30,7 @@ export function MerchantOwnerInvite({ prospectId, businessName, ownerEmail, owne
 
   const invite = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (saving || !email.trim()) return;
+    if (saving || !email.trim() || consentStatus !== 'granted') return;
     setSaving(true);
     const { data, error } = await supabase.functions.invoke('invite-merchant-owner', {
       body: { prospect_id: prospectId, email: email.trim() },
@@ -90,7 +91,7 @@ export function MerchantOwnerInvite({ prospectId, businessName, ownerEmail, owne
         />
       </label>
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" size="sm" disabled={saving || sent || !email.trim()}>
+        <Button type="submit" size="sm" disabled={saving || sent || !email.trim() || consentStatus !== 'granted'}>
           <Mail className="mr-2 h-4 w-4" />
           {saving ? (ar ? 'جارٍ الإرسال...' : 'Envoi...') : sent ? (ar ? 'تم إرسال دعوة البريد' : 'E-mail envoyé') : (ar ? 'إرسال دعوة عبر البريد' : 'Inviter par e-mail')}
         </Button>

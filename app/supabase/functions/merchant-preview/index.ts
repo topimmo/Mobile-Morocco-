@@ -95,7 +95,7 @@ Deno.serve(async (request: Request) => {
     if (!prospect.preview_expires_at || new Date(prospect.preview_expires_at).getTime() <= Date.now()) {
       return json({ error: "invalid_or_expired_link" }, 404);
     }
-    if (!["shared", "ready"].includes(prospect.preview_status) ||
+    if (!["shared", "ready", "approved"].includes(prospect.preview_status) ||
         ["declined", "withdrawn"].includes(prospect.consent_status)) {
       return json({ error: "preview_unavailable" }, 410);
     }
