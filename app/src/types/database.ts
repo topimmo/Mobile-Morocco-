@@ -33,6 +33,10 @@ export interface Database {
           is_active: boolean;
           created_at: string;
           updated_at: string;
+          directory_source_url: string | null;
+          directory_verification_status: string | null;
+          directory_last_checked_at: string | null;
+          directory_notice: string | null;
         };
         Insert: {
           id: string;
@@ -46,6 +50,10 @@ export interface Database {
           is_active?: boolean;
           created_at?: string;
           updated_at?: string;
+          directory_source_url?: string | null;
+          directory_verification_status?: string | null;
+          directory_last_checked_at?: string | null;
+          directory_notice?: string | null;
         };
         Update: {
           id?: string;
@@ -711,6 +719,10 @@ export interface Database {
           meta_description?: string | null;
           created_at?: string;
           updated_at?: string;
+          directory_source_url?: string | null;
+          directory_verification_status?: string | null;
+          directory_last_checked_at?: string | null;
+          directory_notice?: string | null;
         };
       };
       store_images: {
