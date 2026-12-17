@@ -91,7 +91,7 @@ export function VendorProfilePage() {
       });
 
       const [itemResult, serviceResult] = await Promise.all([
-        supabase.from('items').select('id,title_ar,title_fr,price,condition,created_at,view_count,neighborhood_custom,images:item_images!inner(image_url),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('store_id', data.id).eq('status', 'approved').order('created_at', { ascending: false }).limit(50),
+        supabase.from('items').select('id,title_ar,title_fr,price,condition,created_at,view_count,neighborhood_custom,images:item_images(image_url),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('store_id', data.id).eq('status', 'approved').order('created_at', { ascending: false }).limit(50),
         supabase.from('repair_services').select('id,service_name_ar,service_name_fr,description_ar,description_fr,price,price_on_request,estimated_duration').eq('store_id', data.id).eq('status', 'approved').order('created_at', { ascending: false }).limit(50),
       ]);
       if (!active) return;
