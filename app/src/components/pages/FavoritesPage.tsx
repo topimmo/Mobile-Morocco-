@@ -41,11 +41,11 @@ export function FavoritesPage() {
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
             {favorites.map((item) => (
               <article key={item.id} className="overflow-hidden rounded-xl border border-[#E7E2D9] bg-white">
                 <Link to={`/listing/${item.id}`} className="block">
-                  <div className="aspect-[4/3] bg-[#F1EEE8] overflow-hidden">
+                  <div className="aspect-square sm:aspect-[4/3] bg-[#F1EEE8] overflow-hidden">
                     {item.image ? <img src={item.image && !/mobile[-_ ]?morocco|\/logo(?:[._/?-]|$)|brand-mark\.svg/i.test(item.image) ? item.image : "/catalog-placeholder.svg"} alt={item.title} onError={event => { event.currentTarget.onerror = null; event.currentTarget.src = "/catalog-placeholder.svg"; }} className="h-full w-full object-cover" loading="lazy" /> : <div className="flex h-full items-center justify-center text-gray-300"><ImageOff className="h-9 w-9" /></div>}
                   </div>
                 </Link>
