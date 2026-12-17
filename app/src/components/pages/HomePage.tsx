@@ -69,40 +69,31 @@ export function HomePage() {
     let active = true;
     const load = async () => {
       setCatalogLoading(true);
-      const [itemsResult, servicesResult, storesResult, summaryResult] = await apiCache.getOrLoad('homepage:public:v3', async () => Promise.all([
-        supabase.from('items').select('id,title_ar,title_fr,price,condition,created_at,view_count,city_id,neighborhood_id,neighborhood_custom,phone,images:item_images(image_url),store:stores(name_fr,name_ar,store_type,phone),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('status', 'approved').order('created_at', { ascending: false }).limit(18),
-        supabase.from('repair_services').select('id,service_name_ar,service_name_fr,price,price_on_request,neighborhood_custom,store:stores(name_fr,name_ar,status,rating_avg,rating_count),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('status', 'approved').order('created_at', { ascending: false }).limit(3),
-        (supabase.from('stores') as any).select('id,name_ar,name_fr,store_type,address_fr,neighborhood_custom,status,directory_verification_status,rating_avg,rating_count,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order,is_cover)').eq('status', 'approved').order('rating_avg', { ascending: false }).limit(4),
-        supabase.rpc('get_homepage_summary'),
+      const [itemsResult, servicesResult, storesResult] = await apiCache.getOrLoad('homepage:public:v4', async () => Promise.all([
+        supabase.from('items').select('id,store_id,item_type,title_ar,title_fr,price,condition,created_at,view_count,city_id,neighborhood_id,neighborhood_custom,phone,images:item_images(image_url),store:stores!inner(id,name_fr,name_ar,store_type,phone,status,directory_verification_status),city:cities(name_fr),neighborhood:neighborhoods(name)', { count: 'exact' }).eq('status', 'approved').eq('store.status', 'approved').eq('store.directory_verification_status', 'owner_confirmed').order('created_at', { ascending: false }).limit(40),
+        supabase.from('repair_services').select('id,service_name_ar,service_name_fr,price,price_on_request,neighborhood_custom,store:stores!inner(name_fr,name_ar,status,rating_avg,rating_count,directory_verification_status),city:cities(name_fr),neighborhood:neighborhoods(name)', { count: 'exact' }).eq('status', 'approved').eq('store.status', 'approved').eq('store.directory_verification_status', 'owner_confirmed').order('created_at', { ascending: false }).limit(500),
+        supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,neighborhood_custom,status,directory_verification_status,rating_avg,rating_count,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order,is_cover)', { count: 'exact' }).eq('status', 'approved').order('created_at', { ascending: false }).limit(6),
       ]), 30_000);
       if (!active) return;
       if (itemsResult.error) console.error('Homepage products load failed:', itemsResult.error);
       if (servicesResult.error) console.error('Homepage services load failed:', servicesResult.error);
       if (storesResult.error) console.error('Homepage stores load failed:', storesResult.error);
-      if (summaryResult.error) console.error('Homepage summary load failed:', summaryResult.error);
 
-      const summary = (summaryResult.data || {}) as unknown as {
-        category_counts?: Record<string, number>;
-        total_items?: number;
-        total_stores?: number;
-        total_services?: number;
-        store_item_counts?: Record<string, number>;
-      };
-
-      setFeaturedListings((itemsResult.data || []).map(item => ({
+      const realPhotoItems = (itemsResult.data || []).map(item => ({ ...item, realPhoto: item.images?.find(image => image.image_url?.includes('/storage/v1/object/public/item-images/'))?.image_url || '' })).filter(item => item.realPhoto).slice(0, 6);
+      setFeaturedListings(realPhotoItems.map(item => ({
         id: item.id,
         title: item.title_fr || item.title_ar,
         price: item.price ?? 0,
         condition: item.condition === 'new' ? 'Neuf' : item.condition === 'refurbished' ? 'Reconditionné' : 'Occasion',
-        image: item.images?.find(image => image.image_url && !/mobile[-_ ]?morocco|\/logo(?:[._/?-]|$)|brand-mark\.svg/i.test(image.image_url))?.image_url || '',
+        image: item.realPhoto,
         location: [item.city?.name_fr, item.neighborhood?.name || item.neighborhood_custom].filter(Boolean).join(' · ') || 'Maroc',
         phone: item.phone || item.store?.phone || null,
         seller: item.store?.name_fr || item.store?.name_ar || 'Vendeur',
         sellerType: item.store?.store_type === 'individual' ? 'Particulier' : 'Fournisseur',
         views: item.view_count || 0,
         postedDate: item.created_at ? new Date(item.created_at).toLocaleDateString('fr-MA') : undefined,
-      })).sort((a, b) => Number(Boolean(b.image)) - Number(Boolean(a.image))).slice(0, 6));
-      setFeaturedServices((servicesResult.data || []).map(service => ({
+      })));
+      setFeaturedServices((servicesResult.data || []).slice(0, 3).map(service => ({
         id: service.id,
         title: service.service_name_fr || service.service_name_ar,
         provider: service.store?.name_fr || service.store?.name_ar || 'Prestataire',
@@ -112,31 +103,37 @@ export function HomePage() {
         price: service.price_on_request || service.price == null ? 'Prix sur demande' : `À partir de ${service.price.toLocaleString('fr-MA')} MAD`,
         image: '',
       })));
+      const productsByStore = new Map<string, { id: string; title: string; price: number | null; image: string }[]>();
+      realPhotoItems.forEach(item => {
+        const product = { id: item.id, title: item.title_fr || item.title_ar, price: item.price == null ? null : Number(item.price), image: item.realPhoto };
+        productsByStore.set(item.store_id, [...(productsByStore.get(item.store_id) || []), product]);
+      });
       setTopStores((storesResult.data || []).map(store => {
-        const images = [...(store.images || [])].filter(image => image.image_url && !/mobile[-_ ]?morocco|\/logo(?:[._/?-]|$)|brand-mark\.svg/i.test(image.image_url) && !/(?:صورة منتج|صورة الملف الشخصي|photo produit|photo de profil|product photo|seller profile)/i.test([image.alt_text_ar, image.alt_text_fr].filter(Boolean).join(' '))).sort((a, b) => Number(Boolean(b.is_cover)) - Number(Boolean(a.is_cover)) || (a.sort_order ?? 0) - (b.sort_order ?? 0));
+        const images = [...(store.images || [])].filter(image => image.image_url?.includes('/storage/v1/object/public/store-images/') && image.alt_text_ar !== 'صورة الملف الشخصي').sort((a, b) => Number(Boolean(b.is_cover)) - Number(Boolean(a.is_cover)) || (a.sort_order ?? 0) - (b.sort_order ?? 0));
         return {
           id: store.id,
           name: store.name_fr || store.name_ar,
-          directoryUnconfirmed: store.directory_verification_status === 'public_source_unconfirmed',
           logo: images[0]?.image_url || '',
           type: store.store_type === 'individual' ? 'Particulier' : 'Fournisseur',
           location: [store.city?.name_fr, store.neighborhood?.name || store.neighborhood_custom].filter(Boolean).join(' · ') || store.address_fr || 'Maroc',
           rating: store.rating_avg || 0,
           reviews: store.rating_count || 0,
-          listings: summary.store_item_counts?.[store.id] || 0,
-          verified: false,
+          listings: productsByStore.get(store.id)?.length || 0,
+          products: productsByStore.get(store.id) || [],
+          verificationStatus: store.directory_verification_status,
+          verified: store.directory_verification_status === 'owner_confirmed',
         };
       }));
       const counts: Record<string, number> = {};
       categories.filter(category => !category.featuredOnly && category.itemType !== 'service').forEach(category => {
-        counts[category.path] = summary.category_counts?.[category.itemType] ?? 0;
+        counts[category.path] = realPhotoItems.filter(item => item.item_type === category.itemType).length;
       });
-      counts['/repair/phones'] = summary.total_services ?? 0;
+      counts['/repair/phones'] = servicesResult.data?.length ?? 0;
       setCategoryCounts(counts);
       setPlatformStats({
-        listings: summary.total_items ?? 0,
-        stores: summary.total_stores ?? 0,
-        services: summary.total_services ?? 0,
+        listings: itemsResult.count ?? realPhotoItems.length,
+        stores: storesResult.count ?? storesResult.data?.length ?? 0,
+        services: servicesResult.data?.length ?? 0,
       });
       setCatalogLoading(false);
     };
