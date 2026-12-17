@@ -45,7 +45,7 @@ export function StoresPage() {
         if (!active) return;
         const counts = new Map<string, number>(Object.entries(itemCounts));
         const mapped: StoreCardData[] = (storeRows || []).map(store => {
-        const images = [...(store.images || [])].filter(image => image.image_url && image.alt_text_ar !== 'صورة الملف الشخصي').sort((a, b) => Number(Boolean(b.is_cover)) - Number(Boolean(a.is_cover)) || (a.sort_order ?? 0) - (b.sort_order ?? 0));
+        const images = [...(store.images || [])].filter(image => image.image_url && !/mobile[-_ ]?morocco|\/logo(?:[._/?-]|$)|brand-mark\.svg/i.test(image.image_url) && !/(?:صورة منتج|صورة الملف الشخصي|photo produit|photo de profil|product photo|seller profile)/i.test([image.alt_text_ar, image.alt_text_fr].filter(Boolean).join(' '))).sort((a, b) => Number(Boolean(b.is_cover)) - Number(Boolean(a.is_cover)) || (a.sort_order ?? 0) - (b.sort_order ?? 0));
         return {
           id: store.id,
           name: store.name_fr || store.name_ar,
