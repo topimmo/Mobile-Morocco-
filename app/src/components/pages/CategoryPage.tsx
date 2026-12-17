@@ -138,7 +138,7 @@ export function CategoryPage() {
           const sortedImages = [...(item.images || [])].sort((a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0));
           const productImage = sortedImages
             .map(image => image.image_url?.trim())
-            .find(url => url && /^(https?:\/\/|\/)/i.test(url) && !/mobile[-_ ]?morocco|\/logo(?:[._-]|$)/i.test(url)) || '';
+            .find(url => url?.includes('/storage/v1/object/public/item-images/')) || '';
           return {
             id: item.id,
             title: item.title_fr || item.title_ar,
