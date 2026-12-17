@@ -91,17 +91,17 @@ export function CategoryPage() {
       setLoading(true);
       setLoadError(false);
       try {
-        const cacheKey = 'listings:catalog:v4:' + [includeDonorPhones ? 'phone-parts-and-donors' : itemType || 'all', selectedCityId || 'all', selectedNeighborhoodId || 'all'].join(':');
+        const cacheKey = 'listings:catalog:v5:' + [includeDonorPhones ? 'phone-parts-and-donors' : itemType || 'all', selectedCityId || 'all', selectedNeighborhoodId || 'all'].join(':');
         const { data, count } = await apiCache.getOrLoad(cacheKey, async () => {
           let query = supabase.from('items').select(
-            'id,item_type,title_ar,title_fr,description_ar,description_fr,price,price_text,currency,condition,brand,model,created_at,view_count,city_id,neighborhood_id,neighborhood_custom,phone,images:item_images(image_url),store:stores!inner(name_ar,name_fr,store_type,phone,status),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)',
-            { count: 'planned' }
+            'id,item_type,title_ar,title_fr,description_ar,description_fr,price,price_text,currency,condition,brand,model,phone_details,computer_details,details,created_at,view_count,city_id,neighborhood_id,neighborhood_custom,phone,images:item_images(image_url,sort_order),store:stores!inner(name_ar,name_fr,store_type,phone,status),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)',
+            { count: 'exact' }
           ).eq('status', 'approved').eq('store.status', 'approved');
           if (includeDonorPhones) query = query.in('item_type', ['spare_part', 'donor_phone']);
           else if (itemType) query = query.eq('item_type', itemType);
           if (selectedCityId) query = query.eq('city_id', selectedCityId);
           if (selectedNeighborhoodId) query = query.eq('neighborhood_id', selectedNeighborhoodId);
-          const result = await query.order('created_at', { ascending: false }).limit(100);
+          const result = await query.order('created_at', { ascending: false }).limit(200);
           if (result.error) throw result.error;
           return { data: result.data || [], count: result.count };
         }, 30_000);
@@ -110,15 +110,39 @@ export function CategoryPage() {
           const specs: Record<string, string> = {};
           if (item.brand) specs.brand = item.brand;
           if (item.model) specs.model = item.model;
-          const gamingCategory = item.description_fr?.match(/^Catégorie gaming\s*:\s*(.+)$/m)?.[1]?.trim();
+          const phoneDetails = (item.phone_details || {}) as Record<string, unknown>;
+          const computerDetails = (item.computer_details || {}) as Record<string, unknown>;
+          const extraDetails = (item.details || {}) as Record<string, unknown>;
+          const addSpec = (key: string, value: unknown) => {
+            if (value !== null && value !== undefined && String(value).trim()) specs[key] = String(value).trim();
+          };
+          if (item.item_type === 'phone') {
+            addSpec('storage', phoneDetails.storage);
+            addSpec('ram', phoneDetails.ram);
+            addSpec('battery', phoneDetails.battery_health ? `${phoneDetails.battery_health}% santé batterie` : null);
+          } else if (item.item_type === 'computer') {
+            addSpec('processor', computerDetails.processor);
+            addSpec('ram', computerDetails.ram_gb ? `${computerDetails.ram_gb} Go RAM` : null);
+            addSpec('storage', computerDetails.storage_gb ? `${computerDetails.storage_gb} Go ${computerDetails.storage_type || ''}`.trim() : null);
+            addSpec('gpu', computerDetails.gpu);
+            addSpec('screen', computerDetails.screen_size);
+          } else {
+            addSpec('capacity', extraDetails.capacity);
+            addSpec('compatibility', Array.isArray(extraDetails.compatible_models) ? extraDetails.compatible_models.join(', ') : extraDetails.compatible_models);
+          }
+          const gamingCategory = item.description_fr?.match(/^Catégorie gaming\\s*:\\s*(.+)$/m)?.[1]?.trim();
           if (gamingCategory) specs.gamingCategory = gamingCategory;
+          const sortedImages = [...(item.images || [])].sort((a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0));
+          const productImage = sortedImages
+            .map(image => image.image_url?.trim())
+            .find(url => url && /^(https?:\\/\\/|\\/)/i.test(url) && !/mobile[-_ ]?morocco|\\/logo(?:[._-]|$)/i.test(url)) || '';
           return {
             id: item.id,
             title: item.title_fr || item.title_ar,
-            price: item.price ?? 0,
+            price: Number(item.price ?? 0),
             priceText: item.price_text || (item.price == null ? 'Prix sur demande' : null),
             condition: item.condition === 'new' ? 'Neuf' : item.condition === 'refurbished' ? 'Reconditionné' : 'Occasion',
-            image: item.images?.find(image => image.image_url && !/mobile[-_ ]?morocco|\/logo(?:[._-]|$)/i.test(image.image_url))?.image_url || '',
+            image: productImage,
             location: [item.city?.name_fr, item.neighborhood?.name || item.neighborhood_custom].filter(Boolean).join(' · ') || 'Maroc',
             seller: item.store?.name_fr || item.store?.name_ar || 'Vendeur',
             sellerType: item.store?.store_type === 'individual' ? 'Particulier' : 'Fournisseur',
