@@ -113,21 +113,24 @@ export function CategoryPage() {
           const phoneDetails = (item.phone_details || {}) as Record<string, unknown>;
           const computerDetails = (item.computer_details || {}) as Record<string, unknown>;
           const extraDetails = (item.details || {}) as Record<string, unknown>;
+          const catalogSnapshot = (extraDetails.catalog_snapshot || {}) as Record<string, unknown>;
           const addSpec = (key: string, value: unknown) => {
             if (value !== null && value !== undefined && String(value).trim()) specs[key] = String(value).trim();
           };
           if (item.item_type === 'phone') {
-            addSpec('storage', phoneDetails.storage);
-            addSpec('ram', phoneDetails.ram);
-            addSpec('battery', phoneDetails.battery_health ? `${phoneDetails.battery_health}% santé batterie` : null);
+            addSpec('storage', phoneDetails.storage ?? catalogSnapshot.storage);
+            addSpec('ram', phoneDetails.ram ?? catalogSnapshot.ram);
+            const batteryHealth = phoneDetails.battery_health ?? phoneDetails.battery ?? catalogSnapshot.battery;
+            addSpec('battery', batteryHealth ? `${String(batteryHealth).includes('%') ? batteryHealth : `${batteryHealth}%`} santé batterie` : null);
           } else if (item.item_type === 'computer') {
             addSpec('processor', computerDetails.processor);
-            addSpec('ram', computerDetails.ram_gb ? `${computerDetails.ram_gb} Go RAM` : null);
-            addSpec('storage', computerDetails.storage_gb ? `${computerDetails.storage_gb} Go ${computerDetails.storage_type || ''}`.trim() : null);
-            addSpec('gpu', computerDetails.gpu);
-            addSpec('screen', computerDetails.screen_size);
+            addSpec('ram', computerDetails.ram ?? (computerDetails.ram_gb ? `${computerDetails.ram_gb} Go RAM` : null) ?? catalogSnapshot.ram);
+            addSpec('storage', computerDetails.storage ?? (computerDetails.storage_gb ? `${computerDetails.storage_gb} Go ${computerDetails.storage_type || ''}`.trim() : null) ?? catalogSnapshot.storage);
+            addSpec('gpu', computerDetails.gpu ?? computerDetails.graphics ?? catalogSnapshot.graphics);
+            addSpec('screen', computerDetails.screen ?? computerDetails.screen_size ?? catalogSnapshot.screen);
           } else {
-            addSpec('capacity', extraDetails.capacity);
+            addSpec('category', extraDetails.category ?? catalogSnapshot.category);
+            addSpec('capacity', extraDetails.capacity ?? catalogSnapshot.capacity);
             addSpec('compatibility', Array.isArray(extraDetails.compatible_models) ? extraDetails.compatible_models.join(', ') : extraDetails.compatible_models);
           }
           const gamingCategory = item.description_fr?.match(/^Catégorie gaming\s*:\s*(.+)$/m)?.[1]?.trim();
