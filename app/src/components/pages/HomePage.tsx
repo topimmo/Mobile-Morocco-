@@ -278,7 +278,7 @@ export function HomePage() {
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
           <div className="lg:col-span-3">
-            {featuredListings.length > 0 ? <motion.div variants={stagger} initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-50px' }} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {featuredListings.length > 0 ? <motion.div variants={stagger} initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-50px' }} className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
               <motion.div variants={fadeUp}><FeaturedListingCard listing={featuredListings[0]} /></motion.div>
               {featuredListings.slice(1).map((listing) => (
                 <motion.div key={listing.id} variants={fadeUp}><ListingCard listing={listing} /></motion.div>
