@@ -101,7 +101,7 @@ export function HomePage() {
         sellerType: item.store?.store_type === 'individual' ? 'Particulier' : 'Fournisseur',
         views: item.view_count || 0,
         postedDate: item.created_at ? new Date(item.created_at).toLocaleDateString('fr-MA') : undefined,
-      })));
+      })).sort((a, b) => Number(Boolean(b.image)) - Number(Boolean(a.image))).slice(0, 6));
       setFeaturedServices((servicesResult.data || []).map(service => ({
         id: service.id,
         title: service.service_name_fr || service.service_name_ar,
