@@ -71,7 +71,7 @@ export function VendorProfilePage() {
 
       const data = result.data;
       void supabase.rpc('increment_store_counter', { p_store_id: data.id, p_counter_type: 'view' });
-      const images = [...(data.images || [])].filter(image => image.image_url && !/mobile[-_ ]?morocco|\/logo(?:[._/?-]|$)|brand-mark\.svg/i.test(image.image_url) && !/(?:صورة منتج|صورة الملف الشخصي|photo produit|photo de profil|product photo|seller profile)/i.test([image.alt_text_ar, image.alt_text_fr].filter(Boolean).join(' '))).sort((a, b) => Number(Boolean(b.is_cover)) - Number(Boolean(a.is_cover)) || (a.sort_order ?? 0) - (a.sort_order ?? 0));
+      const images = [...(data.images || [])].filter(image => image.image_url && !/mobile[-_ ]?morocco|\/logo(?:[._/?-]|$)|brand-mark\.svg/i.test(image.image_url) && !/(?:صورة منتج|صورة الملف الشخصي|photo produit|photo de profil|product photo|seller profile)/i.test([image.alt_text_ar, image.alt_text_fr].filter(Boolean).join(' '))).sort((a, b) => Number(Boolean(b.is_cover)) - Number(Boolean(a.is_cover)) || (a.sort_order ?? 0) - (b.sort_order ?? 0));
       const location = [data.city?.name_fr, data.neighborhood?.name || data.neighborhood_custom].filter(Boolean).join(' · ') || data.address_fr || 'Maroc';
       setLogoFailed(false);
       setStore({
