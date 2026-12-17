@@ -43,3 +43,12 @@ test('public category, search and product-detail routes exclude unconfirmed shop
   assert.match(productPage, /store\.directory_verification_status', 'owner_confirmed'/);
   assert.match(productPage, /\/storage\/v1\/object\/public\/item-images\//);
 });
+
+test('SEO prerender excludes unconfirmed product listings and labels public-source shops', () => {
+  const prerender = readFileSync(new URL('../scripts/prerender-catalog-pages.mjs', import.meta.url), 'utf8');
+  assert.match(prerender, /store\.directory_verification_status=eq\.owner_confirmed/);
+  assert.match(prerender, /item-images/);
+  assert.match(prerender, /store-images/);
+  assert.match(prerender, /Fiche publique — informations non encore confirmées/);
+  assert.match(prerender, /non encore confirmée par le commerçant/);
+});
