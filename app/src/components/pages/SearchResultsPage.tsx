@@ -129,7 +129,7 @@ export function SearchResultsPage() {
             <div><div className="flex items-center justify-between mb-5 gap-3"><h2 className="text-lg font-grotesk font-semibold text-[#17212B]">Produits {query && <>pour "<span className="text-[#D65B2A]">{query}</span>"</>}</h2><span className="text-xs text-[#687482]">{items.length} annonces</span></div>
               {loading ? <p className="py-8 text-center text-sm text-muted-foreground"><RefreshCw className="inline h-4 w-4 animate-spin mr-2" />Recherche en cours...</p>
               : loadError && items.length === 0 ? <p className="py-8 text-center text-sm text-red-600">Impossible de charger les résultats. Veuillez réessayer.</p>
-              : items.length ? <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">{items.map(item => <ListingCard key={item.id} listing={item} />)}</motion.div> : <EmptyState type="search" />}
+              : items.length ? <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">{items.map(item => <ListingCard key={item.id} listing={item} />)}</motion.div> : <EmptyState type="search" />}
             </div>
             {services.length > 0 && <div><div className="flex items-center justify-between mb-5"><h2 className="text-lg font-grotesk font-semibold text-[#17212B]">Services de réparation</h2><Badge variant="secondary">{services.length} services</Badge></div><div className="grid grid-cols-1 md:grid-cols-2 gap-4">{services.map(service => {
               const whatsappNumber = service.whatsapp?.replace(/\D/g, '').replace(/^0/, '212');
