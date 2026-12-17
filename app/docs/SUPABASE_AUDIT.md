@@ -165,11 +165,16 @@ Tables restricted to admin role:
 - `VITE_FROM_EMAIL` - From email for notifications
 - Email provider API keys are server-side secrets only; never prefix them with VITE_.
 
-### Security: **EXCELLENT** ✅
-- ✅ Service key never exposed to frontend
-- ✅ Proper VITE_ prefix for frontend vars
-- ✅ .env.example comprehensive
-- ✅ No secrets in .env.example
+### Security status: follow-up required
+
+- Frontend configuration should contain only the public Supabase URL and publishable/anon key; these are not secrets.
+- Never put service-role keys, database passwords, signing keys, or email-provider credentials in frontend variables or source control.
+- Live database check on 2026-12-17: no function in the `public` schema with SECURITY DEFINER is executable by `anon`.
+- Two private counter helpers (`private.bump_public_counter` and `private.bump_public_ad_counter`) retain SECURITY DEFINER and anon EXECUTE so the SECURITY INVOKER public counter wrappers can call them. Keep the `private` schema out of the exposed Data API schemas and preserve the helper allow-list.
+- Supabase Security Advisor still reports leaked-password protection as disabled. Enable it in Authentication password/security settings before treating authentication hardening as complete.
+- Advisor INFO findings for private-schema tables without policies should be reviewed against schema exposure; do not add broad policies or remove valid functions blindly.
+- This document is a historical audit record, not a security certification. Re-run live advisors and role tests after every schema change.
+
 
 ---
 
@@ -367,3 +372,31 @@ The Supabase database is well-designed with:
 **Audit Performed By**: Diagnostic Agent  
 **Review Status**: Complete  
 **Next Review**: After production deployment
+
+### Migration source parity: incomplete (2026-12-17)
+
+The live Supabase project reports 93 applied migrations. The repository has two migration locations (`supabase/migrations` and `app/supabase/migrations`). The three merchant-outreach foundation migrations from 2026-12-16 are present under `app/supabase/migrations`. The current release branch also restores the already-applied counter-permission and seller-avatar-view migrations.
+
+At least 18 other applied migration versions are not present in either migration directory on `main`:
+
+- `20261214205308 add_admin_delete_user_account`
+- `20261214211228 admin_storage_object_lookup`
+- `20261214213434 default_item_json_details`
+- `20261214223822 add_profile_store_shop_media_review`
+- `20261214224420 enforce_moderated_profile_and_store_images`
+- `20261214224649 lock_repair_shop_images_behind_moderation`
+- `20261214224731 remove_legacy_repair_shop_image_write_policies`
+- `20261214225129 index_media_review_reviewer_fk`
+- `20261215195447 least_privilege_public_commercial_ad_reads`
+- `20261215195625 remove_duplicate_shop_image_read_policies`
+- `20261216111221 catalog_original_copy_rights_status`
+- `20261216113654 merchant_owner_accounts`
+- `20261216120222 allow_unclaimed_merchant_storefronts`
+- `20261216120448 allow_admin_catalogue_import_for_unclaimed_stores`
+- `20261216120805 allow_unclaimed_repair_directory_entries`
+- `20261216120820 add_public_directory_provenance`
+- `20261216120931 allow_admin_directory_import_without_claimed_store`
+- `20261216121017 allow_unclaimed_repair_shop_directory_records`
+
+The exact SQL for these versions was not recoverable from the checked Git branches or migration-history table. Do not invent replacement SQL, run a database reset, or treat migration source parity as complete until the original statements are recovered or a separately reviewed baseline is produced. This is a release blocker for reproducible database rebuilds and future migration pushes.
+

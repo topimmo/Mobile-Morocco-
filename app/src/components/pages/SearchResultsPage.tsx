@@ -46,8 +46,8 @@ export function SearchResultsPage() {
       setLoading(true);
       setLoadError(false);
       const safeQuery = query.trim().replace(/[^a-zA-Z0-9\u0600-\u06FF\s-]/g, ' ').replace(/\s+/g, ' ').slice(0, 80);
-      let itemQuery = supabase.from('items').select('id,title_ar,title_fr,price,condition,created_at,view_count,city_id,neighborhood_id,neighborhood_custom,phone,images:item_images(image_url),store:stores(name_ar,name_fr,store_type,phone),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('status', 'approved');
-      let serviceQuery = supabase.from('repair_services').select('id,service_name_ar,service_name_fr,description_ar,description_fr,price,price_on_request,phone,whatsapp,city_id,neighborhood_id,neighborhood_custom,store:stores(name_ar,name_fr,phone,whatsapp),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('status', 'approved');
+      let itemQuery = supabase.from('items').select('id,title_ar,title_fr,price,condition,created_at,view_count,city_id,neighborhood_id,neighborhood_custom,phone,images:item_images(image_url),store:stores!inner(name_ar,name_fr,store_type,phone,status,directory_verification_status),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('status', 'approved').eq('store.status', 'approved').eq('store.directory_verification_status', 'owner_confirmed');
+      let serviceQuery = supabase.from('repair_services').select('id,service_name_ar,service_name_fr,description_ar,description_fr,price,price_on_request,phone,whatsapp,city_id,neighborhood_id,neighborhood_custom,store:stores!inner(name_ar,name_fr,phone,whatsapp,status,directory_verification_status),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('status', 'approved').eq('store.status', 'approved').eq('store.directory_verification_status', 'owner_confirmed');
       if (cityId) { itemQuery = itemQuery.eq('city_id', cityId); serviceQuery = serviceQuery.eq('city_id', cityId); }
       if (neighborhoodId) { itemQuery = itemQuery.eq('neighborhood_id', neighborhoodId); serviceQuery = serviceQuery.eq('neighborhood_id', neighborhoodId); }
       if (/^(gaming|jeux? video|jeux? vidéos?)$/i.test(safeQuery)) {
@@ -78,7 +78,7 @@ export function SearchResultsPage() {
         title: item.title_fr || item.title_ar,
         price: item.price ?? 0,
         condition: item.condition === 'new' ? 'Neuf' : item.condition === 'refurbished' ? 'Reconditionné' : 'Occasion',
-        image: item.images?.find(image => image.image_url && !/mobile[-_ ]?morocco|\/logo(?:[._/?-]|$)|brand-mark\.svg/i.test(image.image_url))?.image_url || '',
+        image: item.images?.find(image => image.image_url?.includes('/storage/v1/object/public/item-images/'))?.image_url || '',
         location: [item.city?.name_fr, item.neighborhood?.name || item.neighborhood_custom].filter(Boolean).join(' · ') || 'Maroc',
         seller: item.store?.name_fr || item.store?.name_ar || 'Vendeur',
         sellerType: item.store?.store_type === 'individual' ? 'Particulier' : 'Fournisseur',
@@ -129,7 +129,7 @@ export function SearchResultsPage() {
             <div><div className="flex items-center justify-between mb-5 gap-3"><h2 className="text-lg font-grotesk font-semibold text-[#17212B]">Produits {query && <>pour "<span className="text-[#D65B2A]">{query}</span>"</>}</h2><span className="text-xs text-[#687482]">{items.length} annonces</span></div>
               {loading ? <p className="py-8 text-center text-sm text-muted-foreground"><RefreshCw className="inline h-4 w-4 animate-spin mr-2" />Recherche en cours...</p>
               : loadError && items.length === 0 ? <p className="py-8 text-center text-sm text-red-600">Impossible de charger les résultats. Veuillez réessayer.</p>
-              : items.length ? <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">{items.map(item => <ListingCard key={item.id} listing={item} />)}</motion.div> : <EmptyState type="search" />}
+              : items.length ? <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">{items.map(item => <ListingCard key={item.id} listing={item} />)}</motion.div> : <EmptyState type="search" />}
             </div>
             {services.length > 0 && <div><div className="flex items-center justify-between mb-5"><h2 className="text-lg font-grotesk font-semibold text-[#17212B]">Services de réparation</h2><Badge variant="secondary">{services.length} services</Badge></div><div className="grid grid-cols-1 md:grid-cols-2 gap-4">{services.map(service => {
               const whatsappNumber = service.whatsapp?.replace(/\D/g, '').replace(/^0/, '212');

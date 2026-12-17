@@ -1096,6 +1096,10 @@ export type Database = {
           created_at: string | null
           description_ar: string | null
           description_fr: string | null
+          directory_last_checked_at: string | null
+          directory_notice: string | null
+          directory_source_url: string | null
+          directory_verification_status: string | null
           id: string
           is_demo: boolean | null
           lat: number | null
@@ -1125,6 +1129,10 @@ export type Database = {
           created_at?: string | null
           description_ar?: string | null
           description_fr?: string | null
+          directory_last_checked_at?: string | null
+          directory_notice?: string | null
+          directory_source_url?: string | null
+          directory_verification_status?: string | null
           id?: string
           is_demo?: boolean | null
           lat?: number | null
@@ -1154,6 +1162,10 @@ export type Database = {
           created_at?: string | null
           description_ar?: string | null
           description_fr?: string | null
+          directory_last_checked_at?: string | null
+          directory_notice?: string | null
+          directory_source_url?: string | null
+          directory_verification_status?: string | null
           id?: string
           is_demo?: boolean | null
           lat?: number | null
@@ -1379,6 +1391,7 @@ export type Database = {
           address_fr: string | null
           city_id: string | null
           created_at: string | null
+          directory_verification_status: string | null
           description_ar: string | null
           description_fr: string | null
           email: string | null
@@ -1414,6 +1427,7 @@ export type Database = {
           address_fr?: string | null
           city_id?: string | null
           created_at?: string | null
+          directory_verification_status?: string | null
           description_ar?: string | null
           description_fr?: string | null
           email?: string | null
@@ -1449,6 +1463,7 @@ export type Database = {
           address_fr?: string | null
           city_id?: string | null
           created_at?: string | null
+          directory_verification_status?: string | null
           description_ar?: string | null
           description_fr?: string | null
           email?: string | null

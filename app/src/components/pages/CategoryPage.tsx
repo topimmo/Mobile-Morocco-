@@ -91,12 +91,12 @@ export function CategoryPage() {
       setLoading(true);
       setLoadError(false);
       try {
-        const cacheKey = 'listings:catalog:v5:' + [includeDonorPhones ? 'phone-parts-and-donors' : itemType || 'all', selectedCityId || 'all', selectedNeighborhoodId || 'all'].join(':');
+        const cacheKey = 'listings:catalog:v6:' + [includeDonorPhones ? 'phone-parts-and-donors' : itemType || 'all', selectedCityId || 'all', selectedNeighborhoodId || 'all'].join(':');
         const { data, count } = await apiCache.getOrLoad(cacheKey, async () => {
           let query = supabase.from('items').select(
-            'id,item_type,title_ar,title_fr,description_ar,description_fr,price,price_text,currency,condition,brand,model,phone_details,computer_details,details,created_at,view_count,city_id,neighborhood_id,neighborhood_custom,phone,images:item_images(image_url,sort_order),store:stores!inner(name_ar,name_fr,store_type,phone,status),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)',
+            'id,item_type,title_ar,title_fr,description_ar,description_fr,price,price_text,currency,condition,brand,model,phone_details,computer_details,details,created_at,view_count,city_id,neighborhood_id,neighborhood_custom,phone,images:item_images(image_url,sort_order),store:stores!inner(name_ar,name_fr,store_type,phone,status,directory_verification_status),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)',
             { count: 'exact' }
-          ).eq('status', 'approved').eq('store.status', 'approved');
+          ).eq('status', 'approved').eq('store.status', 'approved').eq('store.directory_verification_status', 'owner_confirmed');
           if (includeDonorPhones) query = query.in('item_type', ['spare_part', 'donor_phone']);
           else if (itemType) query = query.eq('item_type', itemType);
           if (selectedCityId) query = query.eq('city_id', selectedCityId);
@@ -138,7 +138,7 @@ export function CategoryPage() {
           const sortedImages = [...(item.images || [])].sort((a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0));
           const productImage = sortedImages
             .map(image => image.image_url?.trim())
-            .find(url => url && /^(https?:\/\/|\/)/i.test(url) && !/mobile[-_ ]?morocco|\/logo(?:[._-]|$)/i.test(url)) || '';
+            .find(url => url?.includes('/storage/v1/object/public/item-images/')) || '';
           return {
             id: item.id,
             title: item.title_fr || item.title_ar,

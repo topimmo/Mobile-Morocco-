@@ -153,6 +153,7 @@ function getMockStores(): StoreWithRelations[] {
       city_id: null, neighborhood_id: null, neighborhood_custom: 'Maarif', lat: null, lng: null,
       phone: '+212 661 234 567', whatsapp: '212661234567', email: 'contact@techmobile.ma', website: null,
       working_hours: {}, working_days: ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam'], emergency_service: false,
+      directory_verification_status: null,
       status: 'approved' as const, whatsapp_clicks: 0, phone_clicks: 0, view_count: 0, rating_avg: 4.5, rating_count: 23,
       meta_title: null, meta_description: null, is_demo: false, created_at: new Date().toISOString(), updated_at: new Date().toISOString()
     },
@@ -163,6 +164,7 @@ function getMockStores(): StoreWithRelations[] {
       city_id: null, neighborhood_id: null, neighborhood_custom: 'Agdal', lat: null, lng: null,
       phone: '+212 662 345 678', whatsapp: '212662345678', email: 'info@mobileexpert.ma', website: null,
       working_hours: {}, working_days: ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam'], emergency_service: true,
+      directory_verification_status: null,
       status: 'approved' as const, whatsapp_clicks: 0, phone_clicks: 0, view_count: 0, rating_avg: 4.8, rating_count: 45,
       meta_title: null, meta_description: null, is_demo: false, created_at: new Date().toISOString(), updated_at: new Date().toISOString()
     },
@@ -173,6 +175,7 @@ function getMockStores(): StoreWithRelations[] {
       city_id: null, neighborhood_id: null, neighborhood_custom: 'Guéliz', lat: null, lng: null,
       phone: '+212 663 456 789', whatsapp: '212663456789', email: null, website: null,
       working_hours: {}, working_days: [], emergency_service: false,
+      directory_verification_status: null,
       status: 'approved' as const, whatsapp_clicks: 0, phone_clicks: 0, view_count: 0, rating_avg: 4.2, rating_count: 8,
       meta_title: null, meta_description: null, is_demo: false, created_at: new Date().toISOString(), updated_at: new Date().toISOString()
     }
@@ -757,7 +760,8 @@ function getMockServices(): ServiceWithRelations[] {
         city_id: null, neighborhood_id: null, neighborhood_custom: null, lat: null, lng: null,
         phone: '+212 661 234 567', whatsapp: '212661234567', email: null, website: null,
         working_hours: {}, working_days: [], emergency_service: true,
-        status: 'approved' as const, whatsapp_clicks: 0, phone_clicks: 0, view_count: 0, rating_avg: 4.5, rating_count: 23,
+        directory_verification_status: null,
+      status: 'approved' as const, whatsapp_clicks: 0, phone_clicks: 0, view_count: 0, rating_avg: 4.5, rating_count: 23,
         meta_title: null, meta_description: null, is_demo: false, created_at: new Date().toISOString(), updated_at: new Date().toISOString()
       }
     },
@@ -776,7 +780,8 @@ function getMockServices(): ServiceWithRelations[] {
         city_id: null, neighborhood_id: null, neighborhood_custom: null, lat: null, lng: null,
         phone: '+212 662 345 678', whatsapp: '212662345678', email: null, website: null,
         working_hours: {}, working_days: [], emergency_service: false,
-        status: 'approved' as const, whatsapp_clicks: 0, phone_clicks: 0, view_count: 0, rating_avg: 4.8, rating_count: 45,
+        directory_verification_status: null,
+      status: 'approved' as const, whatsapp_clicks: 0, phone_clicks: 0, view_count: 0, rating_avg: 4.8, rating_count: 45,
         meta_title: null, meta_description: null, is_demo: false, created_at: new Date().toISOString(), updated_at: new Date().toISOString()
       }
     },

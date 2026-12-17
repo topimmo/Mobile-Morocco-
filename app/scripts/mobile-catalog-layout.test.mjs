@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+
+test('homepage and search show two product cards per row on phones', () => {
+  assert.match(read('../src/components/pages/HomePage.tsx'), /grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4/);
+  assert.match(read('../src/components/pages/SearchResultsPage.tsx'), /grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4/);
+});
+
+test('favorites, vendor and related-product grids are two columns on phones', () => {
+  assert.match(read('../src/components/pages/FavoritesPage.tsx'), /grid-cols-2 sm:grid-cols-2/);
+  assert.match(read('../src/components/pages/VendorProfilePage.tsx'), /grid-cols-2 sm:grid-cols-2/);
+  assert.match(read('../src/components/pages/ProductPage.tsx'), /grid-cols-2 sm:grid-cols-2/);
+});
+
+test('listing cards use compact mobile typography and square imagery', () => {
+  const card = read('../src/components/cards/ListingCard.tsx');
+  assert.match(card, /aspect-square sm:aspect-\[4\/3\]/);
+  assert.match(card, /p-2\.5 sm:p-3\.5/);
+  assert.match(card, /text-xs sm:text-sm/);
+  assert.match(card, /text-sm sm:text-base/);
+});

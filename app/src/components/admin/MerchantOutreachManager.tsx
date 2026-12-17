@@ -270,7 +270,7 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
                 <p className="text-[11px] text-muted-foreground">{ar ? 'تظهر هنا الصفحات التي لا مالك لها فقط. لا يتم نقل ملكية صفحة مرتبطة بحساب آخر.' : 'Seules les boutiques sans propriétaire sont proposées. Une boutique déjà attribuée ne peut pas être transférée.'}</p>
               </div>
               <MerchantCatalogCandidates prospect={row} language={language} />
-              <MerchantOwnerInvite prospectId={row.id} businessName={row.business_name} ownerEmail={row.owner_email} ownerPhone={row.contact_channel === 'whatsapp' || row.contact_channel === 'phone' ? row.public_contact : null} accountStatus={row.account_status} consentStatus={row.consent_status} language={language} />
+              <MerchantOwnerInvite prospectId={row.id} businessName={row.business_name} ownerEmail={row.owner_email} accountStatus={row.account_status} consentStatus={row.consent_status} language={language} />
               <div className="flex flex-wrap items-center gap-2 text-xs"><Badge variant="secondary">{label(row.outreach_status, ar)}</Badge><Badge variant={row.consent_status === 'granted' ? 'default' : 'outline'}>{label(row.consent_status, ar)}</Badge><Badge variant="outline">{label(row.preview_status, ar)}</Badge><Badge variant={row.account_status === 'active' ? 'default' : 'outline'}>{ar ? 'الحساب: ' : 'Compte : '}{row.account_status || 'not_invited'}</Badge><span className="text-muted-foreground">{new Date(row.created_at).toLocaleDateString(ar ? 'ar-MA' : 'fr-MA')}</span></div>
             </article>
           ))}

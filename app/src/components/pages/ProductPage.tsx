@@ -61,7 +61,7 @@ function mapListing(item: any): ListingCardData {
     title: item.title_fr || item.title_ar || 'Produit',
     price: item.price ?? 0,
     condition: mapCondition(item.condition),
-    image: item.images?.find(image => image.image_url && !/mobile[-_ ]?morocco|\/logo(?:[._/?-]|$)|brand-mark\.svg/i.test(image.image_url))?.image_url || '',
+    image: item.images?.find(image => image.image_url?.includes('/storage/v1/object/public/item-images/') && !/mobile[-_ ]?morocco|\/logo(?:[._/?-]|$)|brand-mark\.svg/i.test(image.image_url))?.image_url || '',
     location: [item.city?.name_fr, item.neighborhood?.name || item.neighborhood_custom].filter(Boolean).join(' · ') || 'Maroc',
     seller: item.store?.name_fr || item.store?.name_ar || 'Vendeur',
     sellerType: item.store?.store_type === 'individual' ? 'Particulier' : 'Fournisseur',
@@ -94,14 +94,15 @@ export function ProductPage() {
         return;
       }
 
-      const select = 'id,item_type,title_ar,title_fr,price,price_text,currency,condition,description_ar,description_fr,brand,model,phone_details,computer_details,gaming_details,details,item_parts(part,status),created_at,view_count,neighborhood_custom,phone,whatsapp,images:item_images(image_url,sort_order),store:stores!inner(id,user_id,name_ar,name_fr,store_type,phone,whatsapp,address_ar,address_fr,status,rating_avg,rating_count,created_at,images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order)),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)';
+      const select = 'id,item_type,title_ar,title_fr,price,price_text,currency,condition,description_ar,description_fr,brand,model,phone_details,computer_details,gaming_details,details,item_parts(part,status),created_at,view_count,neighborhood_custom,phone,whatsapp,images:item_images(image_url,sort_order),store:stores!inner(id,user_id,name_ar,name_fr,store_type,phone,whatsapp,address_ar,address_fr,status,directory_verification_status,rating_avg,rating_count,created_at,images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order)),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)';
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
       // Generated client types lag behind the live JSONB columns; keep the query
       // typed at the boundary and normalize the JSON fields below.
       const itemsTable = (supabase as any).from('items');
       const publicItemQuery = itemsTable.select(select)
         .eq('status', 'approved')
-        .eq('store.status', 'approved');
+        .eq('store.status', 'approved')
+        .eq('store.directory_verification_status', 'owner_confirmed');
       const result = isUuid
         ? await publicItemQuery.eq('id', id).maybeSingle()
         : await publicItemQuery.eq('slug', id).maybeSingle();
@@ -124,7 +125,7 @@ export function ProductPage() {
         item_parts?: { part: string; status: string }[];
       };
       const store = item.store;
-      const storeImages = [...(store?.images || [])].filter(image => image.image_url && !/mobile[-_ ]?morocco|\/logo(?:[._/?-]|$)|brand-mark\.svg/i.test(image.image_url) && !/(?:صورة منتج|photo produit|product photo)/i.test([image.alt_text_ar, image.alt_text_fr].filter(Boolean).join(' '))).sort((a, b) => {
+      const storeImages = [...(store?.images || [])].filter(image => image.image_url && !/mobile[-_ ]?morocco|\/logo(?:[._/?-]|$)|brand-mark\.svg/i.test(image.image_url) && image.image_url.includes('/storage/v1/object/public/store-images/') && !/(?:صورة منتج|photo produit|product photo)/i.test([image.alt_text_ar, image.alt_text_fr].filter(Boolean).join(' '))).sort((a, b) => {
         const aAvatar = a.alt_text_ar === 'صورة الملف الشخصي' ? 0 : 1;
         const bAvatar = b.alt_text_ar === 'صورة الملف الشخصي' ? 0 : 1;
         return aAvatar - bAvatar || (a.sort_order ?? 0) - (b.sort_order ?? 0);
@@ -175,6 +176,16 @@ export function ProductPage() {
         const partLabels: Record<string, string> = { screen: 'Écran', battery: 'Batterie', camera_rear: 'Caméra arrière', camera_front: 'Caméra avant', motherboard: 'Carte mère', charging_port: 'Connecteur de charge', speaker: 'Haut-parleur', back_cover: 'Coque arrière', buttons: 'Boutons', sim_tray: 'Tiroir SIM', charger: 'Chargeur', other: 'Autre' };
         const partStates: Record<string, string> = { working: 'Fonctionnelle', partial: 'Partiellement endommagée', unknown: 'État inconnu' };
         (item.item_parts || []).forEach(part => addSpec(partLabels[part.part] || part.part, partStates[part.status] || part.status));
+      } else if (item.item_type === 'computer_part') {
+        const storedPartDetails = item.computer_details && Object.keys(item.computer_details).length
+          ? item.computer_details
+          : (item.details?.computer_part as Record<string, unknown> | undefined) || {};
+        addSpec('Catégorie de pièce', storedPartDetails.part_category);
+        addSpec('Type / norme', storedPartDetails.part_type);
+        addSpec('Capacité', storedPartDetails.capacity);
+        addSpec('Vitesse', storedPartDetails.speed);
+        addSpec('Modèles compatibles', storedPartDetails.compatible_models);
+        addSpec('Quantité en stock', storedPartDetails.stock_quantity);
       } else if (item.item_type === 'computer') {
         addSpec('Processeur', storedComputerDetails.processor);
         addSpec('RAM', storedComputerDetails.ram_gb, 'GB');
@@ -201,7 +212,7 @@ export function ProductPage() {
         priceText: item.price_text || (item.price == null ? 'Prix sur demande' : null),
         currency: item.currency || 'MAD',
         condition: item.condition,
-        images: images.length ? images : ['/catalog-placeholder.svg'],
+        images,
         views: (item.view_count || 0) + 1,
         postedDate: item.created_at ? new Date(item.created_at).toLocaleDateString('fr-MA') : '—',
         description: item.description_fr || item.description_ar || 'Aucune description disponible.',
@@ -216,17 +227,18 @@ export function ProductPage() {
           location,
           rating: store?.rating_avg || 0,
           reviews: store?.rating_count || 0,
-          verified: store?.status === 'approved',
-          phone: item.phone || store?.phone || null,
-          whatsapp: item.whatsapp || store?.whatsapp || null,
+          verified: store?.directory_verification_status === 'owner_confirmed',
+          phone: store?.directory_verification_status === 'owner_confirmed' ? item.phone || store?.phone || null : null,
+          whatsapp: store?.directory_verification_status === 'owner_confirmed' ? item.whatsapp || store?.whatsapp || null : null,
           memberSince: store?.created_at ? new Date(store.created_at).toLocaleDateString('fr-MA') : '—',
         },
       });
 
       const related = await supabase.from('items')
-        .select('id,title_ar,title_fr,price,condition,created_at,view_count,neighborhood_custom,images:item_images(image_url),store:stores!inner(name_fr,name_ar,store_type,status),city:cities(name_fr),neighborhood:neighborhoods(name)')
+        .select('id,title_ar,title_fr,price,condition,created_at,view_count,neighborhood_custom,images:item_images(image_url),store:stores!inner(name_fr,name_ar,store_type,status,directory_verification_status),city:cities(name_fr),neighborhood:neighborhoods(name)')
         .eq('status', 'approved')
         .eq('store.status', 'approved')
+        .eq('store.directory_verification_status', 'owner_confirmed')
         .eq('item_type', item.item_type)
         .neq('id', item.id)
         .order('created_at', { ascending: false })
@@ -303,7 +315,7 @@ export function ProductPage() {
       price: listing.price ?? 0,
       currency: listing.currency,
       condition: listing.condition === 'new' ? 'new' : listing.condition === 'refurbished' ? 'refurbished' : 'used',
-      image: listing.images[0] || '/catalog-placeholder.svg',
+      image: listing.images[0] || '',
       images: listing.images,
       sellerName: listing.seller.name,
       sellerRating: listing.seller.rating,
@@ -457,7 +469,7 @@ export function ProductPage() {
         <div className="rounded-xl border border-yellow-500/20 bg-yellow-500/5 p-5 flex gap-3"><AlertTriangle className="h-6 w-6 text-yellow-500 shrink-0" /><div><h2 className="font-semibold mb-2">Conseils de sécurité</h2><ul className="text-sm text-muted-foreground space-y-1"><li>• Vérifiez le produit avant tout paiement.</li><li>• Privilégiez un lieu public pour une remise en main propre.</li><li>• Ne partagez jamais vos informations bancaires.</li><li>• Mobile Morocco ne participe pas directement aux transactions.</li></ul></div></div>
       </section>
 
-      {relatedListings.length > 0 && <section className="container mx-auto px-4 py-8"><h2 className="text-2xl font-bold mb-6">Annonces similaires</h2><div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">{relatedListings.map(item=><ListingCard key={item.id} listing={item} />)}</div></section>}
+      {relatedListings.length > 0 && <section className="container mx-auto px-4 py-8"><h2 className="text-2xl font-bold mb-6">Annonces similaires</h2><div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">{relatedListings.map(item=><ListingCard key={item.id} listing={item} />)}</div></section>}
 
       {imageViewerIndex !== null && (
         <div

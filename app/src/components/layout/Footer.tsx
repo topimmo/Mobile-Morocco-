@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { CirclePlus as PlusCircle, TriangleAlert as AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { FooterAd } from '@/components/ads';
 
 const FOOTER_CATEGORIES = [
   { label: 'Smartphones', path: '/phones' },
@@ -31,7 +32,11 @@ const FOOTER_EXPLORE = [
 
 export function Footer() {
   return (
-    <footer className="border-t border-[#E7E2D9] bg-[#172B3A]">
+    <>
+      <div className="bg-[#F7F5F0] px-4 py-4">
+        <div className="container mx-auto"><FooterAd /></div>
+      </div>
+      <footer className="border-t border-[#E7E2D9] bg-[#172B3A]">
       <div className="border-b border-white/10">
         <div className="container mx-auto px-4 py-12">
           <div className="rounded-2xl p-8 md:p-12 border border-white/10 bg-white/[0.04] relative overflow-hidden">
@@ -94,6 +99,7 @@ export function Footer() {
           <p>Développé au Maroc</p>
         </div>
       </div>
-    </footer>
+      </footer>
+    </>
   );
 }
