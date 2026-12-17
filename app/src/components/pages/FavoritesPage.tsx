@@ -46,7 +46,7 @@ export function FavoritesPage() {
               <article key={item.id} className="overflow-hidden rounded-xl border border-[#E7E2D9] bg-white">
                 <Link to={`/listing/${item.id}`} className="block">
                   <div className="aspect-[4/3] bg-[#F1EEE8] overflow-hidden">
-                    {item.image ? <img src={item.image} alt={item.title} className="h-full w-full object-cover" loading="lazy" /> : <div className="flex h-full items-center justify-center text-gray-300"><ImageOff className="h-9 w-9" /></div>}
+                    {item.image ? <img src={item.image && !/mobile[-_ ]?morocco|\/logo(?:[._/?-]|$)|brand-mark\.svg/i.test(item.image) ? item.image : "/catalog-placeholder.svg"} alt={item.title} onError={event => { event.currentTarget.onerror = null; event.currentTarget.src = "/catalog-placeholder.svg"; }} className="h-full w-full object-cover" loading="lazy" /> : <div className="flex h-full items-center justify-center text-gray-300"><ImageOff className="h-9 w-9" /></div>}
                   </div>
                 </Link>
                 <div className="p-4">
