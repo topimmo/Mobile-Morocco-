@@ -37,6 +37,16 @@ test('original copy text may be previewed while media still requires explicit im
   assert.match(edge, /allowedRights\.has\(String\(media\.rights_status\)\)/);
 });
 
+test('admin catalog UI allows text-only source references without treating them as image rights', () => {
+  const catalog = read('../src/components/admin/MerchantCatalogCandidates.tsx');
+  assert.match(catalog, /permittedContentRights/);
+  assert.match(catalog, /permittedMediaRights/);
+  assert.match(catalog, /public_source_reference/);
+  assert.match(catalog, /original_copy/);
+  assert.match(catalog, /permittedMediaRights\.includes\(rights\)/);
+  assert.match(catalog, /permittedContentRights\.includes\(row\.source_rights_status\)/);
+});
+
 test('media requires an allowed rights status and evidence', () => {
   assert.match(edge, /allowedRights\.has\(String\(media\.rights_status\)\)/);
   assert.match(edge, /media\.rights_evidence\.trim\(\)\.length < 8/);
