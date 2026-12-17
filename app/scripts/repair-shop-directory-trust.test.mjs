@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const source = readFileSync(new URL('../src/components/pages/RepairShopsPage.tsx', import.meta.url), 'utf8');
+
+test('repair shop directory does not require a photo row to show an approved shop', () => {
+  assert.match(source, /images:shop_images\(image_url,alt_text_fr,alt_text_ar,is_cover,sort_order\)/);
+  assert.doesNotMatch(source, /shop_images!inner/);
+});
+
+test('public-source repair shop contact details remain hidden until owner confirmation', () => {
+  assert.match(source, /directory_verification_status,directory_notice/);
+  assert.match(source, /phone: shop\.directory_verification_status === 'owner_confirmed' \? shop\.phone : null/);
+  assert.match(source, /whatsapp: shop\.directory_verification_status === 'owner_confirmed' \? shop\.whatsapp : null/);
+  assert.match(source, /website: shop\.directory_verification_status === 'owner_confirmed' \? shop\.website : null/);
+});
+
+test('unconfirmed repair shop entries display a provenance notice', () => {
+  assert.match(source, /directoryUnconfirmed: shop\.directory_verification_status === 'public_source_unconfirmed'/);
+  assert.match(source, /Fiche à confirmer/);
+  assert.match(source, /Informations issues de sources publiques/);
+});
