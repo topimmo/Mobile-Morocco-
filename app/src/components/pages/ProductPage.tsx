@@ -179,12 +179,12 @@ export function ProductPage() {
         const storedPartDetails = item.computer_details && Object.keys(item.computer_details).length
           ? item.computer_details
           : (item.details?.computer_part as Record<string, unknown> | undefined) || {};
-        addSpec('Catégorie de القطعة', storedPartDetails.part_category);
-        addSpec('النوع / المعيار', storedPartDetails.part_type);
-        addSpec('السعة', storedPartDetails.capacity);
-        addSpec('السرعة', storedPartDetails.speed);
-        addSpec('الأجهزة المتوافقة', storedPartDetails.compatible_models);
-        addSpec('الكمية في المخزون', storedPartDetails.stock_quantity);
+        addSpec('Catégorie de pièce', storedPartDetails.part_category);
+        addSpec('Type / norme', storedPartDetails.part_type);
+        addSpec('Capacité', storedPartDetails.capacity);
+        addSpec('Vitesse', storedPartDetails.speed);
+        addSpec('Modèles compatibles', storedPartDetails.compatible_models);
+        addSpec('Quantité en stock', storedPartDetails.stock_quantity);
       } else if (item.item_type === 'computer') {
         addSpec('Processeur', storedComputerDetails.processor);
         addSpec('RAM', storedComputerDetails.ram_gb, 'GB');
