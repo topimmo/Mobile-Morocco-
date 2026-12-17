@@ -52,3 +52,17 @@ test('SEO prerender excludes unconfirmed product listings and labels public-sour
   assert.match(prerender, /Fiche publique — informations non encore confirmées/);
   assert.match(prerender, /non encore confirmée par le commerçant/);
 });
+
+test('category and search cards only use uploaded item photos', () => {
+  const category = readFileSync(new URL('../src/components/pages/CategoryPage.tsx', import.meta.url), 'utf8');
+  const searchPage = readFileSync(new URL('../src/components/pages/SearchResultsPage.tsx', import.meta.url), 'utf8');
+  assert.match(category, /\/storage\/v1\/object\/public\/item-images\//);
+  assert.match(searchPage, /\/storage\/v1\/object\/public\/item-images\//);
+});
+
+test('product detail never exposes contacts unless the merchant is owner-confirmed', () => {
+  const productPage = readFileSync(new URL('../src/components/pages/ProductPage.tsx', import.meta.url), 'utf8');
+  assert.match(productPage, /phone: store\?\.directory_verification_status === 'owner_confirmed'/);
+  assert.match(productPage, /whatsapp: store\?\.directory_verification_status === 'owner_confirmed'/);
+  assert.match(productPage, /verified: store\?\.directory_verification_status === 'owner_confirmed'/);
+});
