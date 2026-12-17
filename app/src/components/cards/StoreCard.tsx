@@ -13,6 +13,7 @@ export interface StoreCardData {
   reviews: number;
   listings: number;
   verified?: boolean;
+  directoryUnconfirmed?: boolean;
 }
 
 interface StoreCardProps {
@@ -37,6 +38,7 @@ export function StoreCard({ store }: StoreCardProps) {
             <Badge variant="outline" className="text-[10px] border-[#E7E2D9] text-[#687482] mt-1">
               {store.type}
             </Badge>
+            {store.directoryUnconfirmed && <Badge variant="outline" className="mt-1 border-amber-500 text-amber-700 text-[9px]">À confirmer</Badge>}
           </div>
         </div>
 

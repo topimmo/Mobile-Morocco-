@@ -24,6 +24,7 @@ type StoreProfile = {
   reviews: number;
   memberSince: string;
   logo: string;
+  directoryUnconfirmed: boolean;
 };
 
 type ServiceSummary = {
@@ -53,11 +54,11 @@ export function VendorProfilePage() {
       setLoading(true);
       setLoadError(false);
       if (!id) { setStore(null); setLoading(false); return; }
-      const select = 'id,name_ar,name_fr,description_ar,description_fr,store_type,phone,whatsapp,email,website,address_fr,neighborhood_custom,status,rating_avg,rating_count,created_at,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order,is_cover)';
+      const select = 'id,name_ar,name_fr,description_ar,description_fr,store_type,phone,whatsapp,email,website,address_fr,neighborhood_custom,status,directory_verification_status,rating_avg,rating_count,created_at,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order,is_cover)';
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
       const result = isUuid
-        ? await supabase.from('stores').select(select).eq('id', id).eq('status', 'approved').maybeSingle()
-        : await supabase.from('stores').select(select).eq('slug', id).eq('status', 'approved').maybeSingle();
+        ? await (supabase.from('stores') as any).select(select).eq('id', id).eq('status', 'approved').maybeSingle()
+        : await (supabase.from('stores') as any).select(select).eq('slug', id).eq('status', 'approved').maybeSingle();
       if (!active) return;
       if (result.error || !result.data) {
         if (result.error) console.error('Store profile load failed:', result.error);
@@ -88,6 +89,7 @@ export function VendorProfilePage() {
         reviews: data.rating_count || 0,
         memberSince: data.created_at ? new Date(data.created_at).toLocaleDateString('fr-MA') : '—',
         logo: images[0]?.image_url || '',
+        directoryUnconfirmed: data.directory_verification_status === 'public_source_unconfirmed',
       });
 
       const [itemResult, serviceResult] = await Promise.all([
@@ -135,7 +137,7 @@ export function VendorProfilePage() {
         <div className="rounded-2xl border border-[#E7E2D9] bg-white p-5 md:p-7">
           <div className="flex flex-col md:flex-row gap-5 md:items-center">
             {store.logo && !logoFailed ? <img src={store.logo} alt={store.name} onError={() => setLogoFailed(true)} className="w-24 h-24 rounded-xl object-cover border border-[#E7E2D9] bg-[#F5F2EC]" /> : <div className="w-24 h-24 rounded-xl border border-[#E7E2D9] bg-[#F5F2EC] flex items-center justify-center text-[#89929B]" role="img" aria-label="Photo du magasin non fournie"><Store className="h-8 w-8" /></div>}
-            <div className="flex-1 min-w-0"><div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl md:text-3xl font-bold text-[#17212B]">{store.name}</h1><Badge variant="outline">{store.type}</Badge><Badge className="bg-[#174A3A] text-white">Approuvé</Badge></div><p className="text-sm text-[#687482] mt-2">{store.description || 'Aucune description disponible.'}</p><div className="flex flex-wrap gap-4 mt-3 text-xs text-[#687482]"><span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{store.location}</span><span className="flex items-center gap-1"><Calendar className="h-3.5 w-3.5" />Membre depuis {store.memberSince}</span>{store.rating > 0 && <span className="flex items-center gap-1"><Star className="h-3.5 w-3.5 text-yellow-500" />{store.rating.toFixed(1)} ({store.reviews} avis)</span>}</div></div>
+            <div className="flex-1 min-w-0"><div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl md:text-3xl font-bold text-[#17212B]">{store.name}</h1><Badge variant="outline">{store.type}</Badge>{store.directoryUnconfirmed ? <Badge variant="outline" className="border-amber-500 text-amber-700">Fiche publique à confirmer</Badge> : <Badge className="bg-[#174A3A] text-white">Profil approuvé</Badge>}</div><p className="text-sm text-[#687482] mt-2">{store.description || 'Aucune description disponible.'}</p>{store.directoryUnconfirmed && <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs leading-6 text-amber-900">هذه الصفحة أُعدّت اعتماداً على معلومات منشورة علناً، ولم يؤكد صاحب المحل بياناتها بعد. يمكنه طلب التصحيح أو الإزالة.<br />Fiche établie à partir d’informations publiques, non encore confirmées par le propriétaire. Celui-ci peut demander une correction ou un retrait.</div>}<div className="flex flex-wrap gap-4 mt-3 text-xs text-[#687482]"><span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{store.location}</span><span className="flex items-center gap-1"><Calendar className="h-3.5 w-3.5" />Membre depuis {store.memberSince}</span>{store.rating > 0 && <span className="flex items-center gap-1"><Star className="h-3.5 w-3.5 text-yellow-500" />{store.rating.toFixed(1)} ({store.reviews} avis)</span>}</div></div>
             <div className="flex flex-wrap gap-2">
               {store.phone && <a href={`tel:${store.phone}`} onClick={() => { void supabase.rpc('increment_store_counter', { p_store_id: store.id, p_counter_type: 'phone' }); }}><Button><Phone className="h-4 w-4 mr-2" />Appeler</Button></a>}
               {whatsappNumber && <a href={`https://wa.me/${whatsappNumber}`} onClick={() => { void supabase.rpc('increment_store_counter', { p_store_id: store.id, p_counter_type: 'whatsapp' }); }} target="_blank" rel="noreferrer"><Button variant="outline"><MessageCircle className="h-4 w-4 mr-2" />WhatsApp</Button></a>}
