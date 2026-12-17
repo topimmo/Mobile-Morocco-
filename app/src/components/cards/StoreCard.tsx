@@ -37,7 +37,7 @@ export function StoreCard({ store }: StoreCardProps) {
       <div className="h-full rounded-xl border border-[#E7E2D9] bg-white p-4 sm:p-5 group hover:border-[#D65B2A]/40 hover:bg-[#F5F2EC] transition-all duration-200">
         <div className="flex items-start gap-4">
           <div className="w-14 h-14 rounded-xl overflow-hidden bg-white flex-shrink-0 border border-[#E7E2D9]">
-            {store.logo && !imageFailed && !/mobile[-_ ]?morocco|\\/logo(?:[._/?-]|$)|brand-mark\\.svg/i.test(store.logo)
+            {store.logo && !imageFailed && !/mobile[-_ ]?morocco|\/logo(?:[._/?-]|$)|brand-mark\.svg/i.test(store.logo)
               ? <img src={store.logo} alt={`Photo réelle de ${store.name}`} onError={() => setImageFailed(true)} className="w-full h-full object-cover" loading="lazy" decoding="async" />
               : <div className="flex h-full w-full items-center justify-center bg-[#F1EEE8] text-[#8A918F]" role="img" aria-label="Photo réelle non fournie"><Store className="h-7 w-7" /></div>}
           </div>
