@@ -469,7 +469,7 @@ export function ProductPage() {
         <div className="rounded-xl border border-yellow-500/20 bg-yellow-500/5 p-5 flex gap-3"><AlertTriangle className="h-6 w-6 text-yellow-500 shrink-0" /><div><h2 className="font-semibold mb-2">Conseils de sécurité</h2><ul className="text-sm text-muted-foreground space-y-1"><li>• Vérifiez le produit avant tout paiement.</li><li>• Privilégiez un lieu public pour une remise en main propre.</li><li>• Ne partagez jamais vos informations bancaires.</li><li>• Mobile Morocco ne participe pas directement aux transactions.</li></ul></div></div>
       </section>
 
-      {relatedListings.length > 0 && <section className="container mx-auto px-4 py-8"><h2 className="text-2xl font-bold mb-6">Annonces similaires</h2><div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">{relatedListings.map(item=><ListingCard key={item.id} listing={item} />)}</div></section>}
+      {relatedListings.length > 0 && <section className="container mx-auto px-4 py-8"><h2 className="text-2xl font-bold mb-6">Annonces similaires</h2><div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">{relatedListings.map(item=><ListingCard key={item.id} listing={item} />)}</div></section>}
 
       {imageViewerIndex !== null && (
         <div
