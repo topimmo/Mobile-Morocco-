@@ -124,7 +124,7 @@ export function ProductPage() {
         item_parts?: { part: string; status: string }[];
       };
       const store = item.store;
-      const storeImages = [...(store?.images || [])].sort((a, b) => {
+      const storeImages = [...(store?.images || [])].filter(image => image.image_url && !/mobile[-_ ]?morocco|\/logo(?:[._/?-]|$)|brand-mark\.svg/i.test(image.image_url) && !/(?:صورة منتج|photo produit|product photo)/i.test([image.alt_text_ar, image.alt_text_fr].filter(Boolean).join(' '))).sort((a, b) => {
         const aAvatar = a.alt_text_ar === 'صورة الملف الشخصي' ? 0 : 1;
         const bAvatar = b.alt_text_ar === 'صورة الملف الشخصي' ? 0 : 1;
         return aAvatar - bAvatar || (a.sort_order ?? 0) - (b.sort_order ?? 0);
