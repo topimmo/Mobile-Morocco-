@@ -15,7 +15,7 @@ const json = (body: Record<string, unknown>, status = 200) =>
     headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8" },
   });
 
-const allowedRights = new Set(["licensed", "permission_granted", "public_domain", "public_source_reference"]);
+const allowedRights = new Set(["licensed", "permission_granted", "public_domain"]);
 // Text rewritten into original catalog copy may be previewed; media still requires explicit image rights.
 const allowedContentRights = new Set([...allowedRights, "original_copy"]);
 const allowedCandidateStatuses = new Set(["ready_for_preview", "approved"]);
