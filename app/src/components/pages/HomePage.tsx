@@ -72,7 +72,7 @@ export function HomePage() {
       const [itemsResult, servicesResult, storesResult, summaryResult] = await apiCache.getOrLoad('homepage:public:v3', async () => Promise.all([
         supabase.from('items').select('id,title_ar,title_fr,price,condition,created_at,view_count,city_id,neighborhood_id,neighborhood_custom,phone,images:item_images(image_url),store:stores(name_fr,name_ar,store_type,phone),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('status', 'approved').order('created_at', { ascending: false }).limit(18),
         supabase.from('repair_services').select('id,service_name_ar,service_name_fr,price,price_on_request,neighborhood_custom,store:stores(name_fr,name_ar,status,rating_avg,rating_count),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('status', 'approved').order('created_at', { ascending: false }).limit(3),
-        supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,neighborhood_custom,status,directory_verification_status,rating_avg,rating_count,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order,is_cover)').eq('status', 'approved').order('rating_avg', { ascending: false }).limit(4),
+        (supabase.from('stores') as any).select('id,name_ar,name_fr,store_type,address_fr,neighborhood_custom,status,directory_verification_status,rating_avg,rating_count,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order,is_cover)').eq('status', 'approved').order('rating_avg', { ascending: false }).limit(4),
         supabase.rpc('get_homepage_summary'),
       ]), 30_000);
       if (!active) return;
