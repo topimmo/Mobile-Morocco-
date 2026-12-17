@@ -69,8 +69,11 @@ Deno.serve(async (req: Request) => {
     storeId = existing?.id ?? null;
   }
   if (storeId) {
-    const { error } = await admin.from("stores").update({ user_id: userId, email, name_fr: prospect.business_name, name_ar: prospect.business_name, store_type: "shop" }).eq("id", storeId).is("user_id", null);
-    if (error) return json(500, { error: "Account invited but store linking failed", detail: error.message, user_id: userId });
+    const storeUpdate = admin.from("stores").update({ user_id: userId, email, name_fr: prospect.business_name, name_ar: prospect.business_name, store_type: "shop" }).eq("id", storeId);
+    const { data: claimedStore, error } = prospect.linked_store_id
+      ? await storeUpdate.is("user_id", null).select("id").maybeSingle()
+      : await storeUpdate.eq("user_id", userId).select("id").maybeSingle();
+    if (error || !claimedStore) return json(409, { error: "Store could not be claimed; it may have been assigned to another owner", detail: error?.message, user_id: userId });
   } else {
     const { data: store, error } = await admin.from("stores").insert({
       user_id: userId, name_fr: prospect.business_name, name_ar: prospect.business_name,
