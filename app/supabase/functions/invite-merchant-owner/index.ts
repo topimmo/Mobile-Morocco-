@@ -51,7 +51,7 @@ Deno.serve(async (req: Request) => {
     if (linkedStore.user_id) return json(409, { error: "Linked store already has an owner; ownership cannot be transferred by invitation" });
   }
 
-  const redirectTo = "https://www.mobilemorocco.com/auth/callback?next=%2Fmerchant";
+  const redirectTo = "https://www.mobilemorocco.com/auth/callback?next=%2Fdashboard";
   const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
     redirectTo,
     data: { role: "merchant", user_type: "seller", full_name: prospect.business_name, shop_name: prospect.business_name },
