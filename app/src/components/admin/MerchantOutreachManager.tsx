@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { RefreshCw, Plus, Trash2, ExternalLink } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
@@ -10,7 +10,6 @@ import { MerchantOwnerInvite } from '@/components/admin/MerchantOwnerInvite';
 
 type BusinessType = 'phone_store' | 'computer_store' | 'parts_supplier' | 'repair_shop' | 'multi_category';
 type OutreachStatus = 'not_contacted' | 'prepared' | 'sent' | 'replied' | 'follow_up' | 'closed';
-type ConsentStatus = 'unknown' | 'requested' | 'granted' | 'declined' | 'withdrawn';
 type PreviewStatus = 'not_ready' | 'preparing' | 'ready' | 'shared' | 'approved' | 'declined' | 'expired';
 
 interface MerchantProspect {
@@ -38,7 +37,6 @@ interface UnownedStore { id: string; name_ar: string | null; name_fr: string | n
 
 const businessTypes: BusinessType[] = ['phone_store', 'computer_store', 'parts_supplier', 'repair_shop', 'multi_category'];
 const outreachStatuses: OutreachStatus[] = ['not_contacted', 'prepared', 'sent', 'replied', 'follow_up', 'closed'];
-const consentStatuses: ConsentStatus[] = ['unknown', 'requested', 'granted', 'declined', 'withdrawn'];
 const previewStatuses: PreviewStatus[] = ['not_ready', 'preparing', 'ready', 'shared', 'approved', 'declined', 'expired'];
 
 const labels: Record<string, { ar: string; fr: string }> = {
@@ -76,6 +74,8 @@ const label = (value: string, ar: boolean) => labels[value]?.[ar ? 'ar' : 'fr'] 
 export function MerchantOutreachManager({ language = 'ar' }: Props) {
   const ar = language === 'ar';
   const [rows, setRows] = useState<MerchantProspect[]>([]);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [stageFilter, setStageFilter] = useState<'all' | 'action' | 'waiting' | 'uncontacted' | 'joined'>('all');
   const [unownedStores, setUnownedStores] = useState<UnownedStore[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -113,6 +113,30 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
   }, [ar]);
 
   useEffect(() => { void load(); }, [load]);
+  const visibleRows = useMemo(() => {
+    const query = searchTerm.trim().toLocaleLowerCase();
+    const matchesSearch = (row: MerchantProspect) => !query || [
+      row.business_name, row.city, row.public_contact, row.notes, row.owner_email,
+    ].some(value => String(value || '').toLocaleLowerCase().includes(query));
+    const matchesStage = (row: MerchantProspect) => {
+      if (stageFilter === 'action') return row.consent_status === 'granted' && !['invited', 'active'].includes(row.account_status || '');
+      if (stageFilter === 'waiting') return row.preview_status === 'shared' || row.consent_status === 'requested' || row.outreach_status === 'follow_up';
+      if (stageFilter === 'uncontacted') return row.outreach_status === 'not_contacted';
+      if (stageFilter === 'joined') return ['invited', 'active'].includes(row.account_status || '');
+      return true;
+    };
+    const priority = (row: MerchantProspect) => {
+      if (row.consent_status === 'granted' && !['invited', 'active'].includes(row.account_status || '')) return 0;
+      if (row.preview_status === 'shared' || row.consent_status === 'requested' || row.outreach_status === 'follow_up') return 1;
+      if (row.outreach_status === 'not_contacted') return 2;
+      if (['invited', 'active'].includes(row.account_status || '')) return 3;
+      return 4;
+    };
+    return rows.filter(row => matchesSearch(row) && matchesStage(row)).sort((a, b) =>
+      priority(a) - priority(b) || new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    );
+  }, [rows, searchTerm, stageFilter]);
+
 
   const addProspect = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -160,12 +184,8 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
     toast({ title: ar ? 'تم حفظ ربط الصفحة داخلياً' : 'Association enregistrée' });
   };
 
-  const updateField = async (id: string, field: 'outreach_status' | 'consent_status' | 'preview_status', value: string) => {
+  const updateField = async (id: string, field: 'outreach_status' | 'preview_status', value: string) => {
     const current = rows.find(row => row.id === id);
-    if (field === 'consent_status' && value === 'granted') {
-      toast({ title: ar ? 'يجب أن يسجل التاجر موافقته من رابط المعاينة بنفسه' : 'Le commerçant doit donner son accord depuis le lien d’aperçu', variant: 'destructive' });
-      return;
-    }
     if (field === 'preview_status' && value === 'approved' && current?.consent_status !== 'granted') {
       toast({ title: ar ? 'لا يمكن اعتماد المعاينة قبل تسجيل موافقة التاجر' : 'Le consentement du commerce est requis avant validation', variant: 'destructive' });
       return;
@@ -174,20 +194,13 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
       toast({ title: ar ? 'المعاينة موقوفة بعد رفض المشاركة أو سحب الموافقة' : 'Aperçu bloqué après refus ou retrait du consentement', variant: 'destructive' });
       return;
     }
-    const patch = field === 'consent_status' && (value === 'declined' || value === 'withdrawn')
-      ? { [field]: value, preview_status: 'declined', preview_token_hash: null, preview_expires_at: null }
-      : { [field]: value };
+    const patch = { [field]: value };
     const { error } = await supabase.from('merchant_prospects').update(patch).eq('id', id);
     if (error) {
       toast({ title: ar ? 'تعذر تحديث الحالة' : 'Impossible de mettre à jour', description: error.message, variant: 'destructive' });
       return;
     }
-    if (field === 'consent_status' && (value === 'declined' || value === 'withdrawn')) {
-      const candidateConsent = value === 'withdrawn' ? 'withdrawn' : 'declined';
-      const { error: candidateError } = await supabase.from('catalog_import_candidates').update({ consent_status: candidateConsent }).eq('prospect_id', id);
-      if (candidateError) toast({ title: ar ? 'تم إيقاف الرابط لكن تعذر تحديث حالة العناصر' : 'Lien révoqué, mais statut des éléments non mis à jour', description: candidateError.message, variant: 'destructive' });
-    }
-    setRows(current => current.map(row => row.id === id ? { ...row, ...patch } as MerchantProspect : row));
+    setRows(currentRows => currentRows.map(row => row.id === id ? { ...row, ...patch } as MerchantProspect : row));
   };
 
   const removeProspect = async (row: MerchantProspect) => {
@@ -240,9 +253,27 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
         ].map(([title, count]) => <div key={String(title)} className="rounded-lg border bg-card p-3"><p className="text-xs text-muted-foreground">{title}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{count}</p></div>)}
       </div>
 
-      {loading ? <p className="py-8 text-center text-sm text-muted-foreground">{ar ? 'جارٍ التحميل...' : 'Chargement...'}</p> : rows.length === 0 ? <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{ar ? 'لم تتم إضافة متاجر بعد. ابدأ بإضافة أول متجر.' : 'Aucun prospect. Ajoutez le premier commerce.'}</div> : (
+
+      <div className="grid grid-cols-1 gap-2 rounded-xl border bg-card p-3 sm:grid-cols-[minmax(0,1fr)_220px] sm:items-center">
+        <label className="space-y-1 text-xs">
+          <span className="font-medium">{ar ? 'ابحث عن محل أو مدينة أو رقم تواصل' : 'Rechercher un commerce, une ville ou un contact'}</span>
+          <input value={searchTerm} onChange={event => setSearchTerm(event.target.value)} placeholder={ar ? 'مثال: الدار البيضاء، اسم المحل...' : 'Ex. Casablanca, nom du commerce...'} className="h-10 w-full rounded-md border bg-background px-3 text-sm" />
+        </label>
+        <label className="space-y-1 text-xs">
+          <span className="font-medium">{ar ? 'تصفية حسب المرحلة' : 'Filtrer par étape'}</span>
+          <select value={stageFilter} onChange={event => setStageFilter(event.target.value as typeof stageFilter)} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+            <option value="all">{ar ? 'كل المحلات' : 'Tous les commerces'}</option>
+            <option value="action">{ar ? 'تحتاج إلى إجراء (موافقة جاهزة)' : 'Action requise (accord reçu)'}</option>
+            <option value="waiting">{ar ? 'بانتظار رد أو متابعة' : 'En attente / à relancer'}</option>
+            <option value="uncontacted">{ar ? 'لم يتم التواصل معها' : 'Pas encore contactés'}</option>
+            <option value="joined">{ar ? 'دُعيت أو انضمت' : 'Invités ou inscrits'}</option>
+          </select>
+        </label>
+        <p className="text-xs text-muted-foreground sm:col-span-2">{ar ? 'عرض ' + visibleRows.length + ' من أصل ' + rows.length + ' محل. المحلات التي وافقت ولم يُفعّل حسابها تظهر أولاً.' : visibleRows.length + ' sur ' + rows.length + '. Les commerces ayant donné leur accord et sans compte apparaissent en premier.'}</p>
+      </div>
+      {loading ? <p className="py-8 text-center text-sm text-muted-foreground">{ar ? 'جارٍ التحميل...' : 'Chargement...'}</p> : rows.length === 0 ? <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{ar ? 'لم تتم إضافة متاجر بعد. ابدأ بإضافة أول متجر.' : 'Aucun prospect. Ajoutez le premier commerce.'}</div> : visibleRows.length === 0 ? <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{ar ? 'لا توجد نتائج مطابقة. جرّب تغيير البحث أو التصفية.' : 'Aucun résultat. Modifiez la recherche ou le filtre.'}</div> : (
         <div className="space-y-3">
-          {rows.map(row => (
+          {visibleRows.map(row => (
             <article key={row.id} className="space-y-3 rounded-xl border bg-card p-4">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
@@ -255,7 +286,7 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
               </div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 <label className="space-y-1 text-xs"><span>{ar ? 'التواصل' : 'Prospection'}</span><select value={row.outreach_status} onChange={e => void updateField(row.id, 'outreach_status', e.target.value)} className="h-9 w-full rounded-md border bg-background px-2">{outreachStatuses.map(value => <option key={value} value={value}>{label(value, ar)}</option>)}</select></label>
-                <label className="space-y-1 text-xs"><span>{ar ? 'الموافقة' : 'Consentement'}</span><select value={row.consent_status} onChange={e => void updateField(row.id, 'consent_status', e.target.value)} className="h-9 w-full rounded-md border bg-background px-2">{consentStatuses.map(value => <option key={value} value={value}>{label(value, ar)}</option>)}</select></label>
+                <div className="space-y-1"><span className="block text-xs">{ar ? 'موافقة صاحب المحل' : 'Accord du commerçant'}</span><Badge variant={row.consent_status === 'granted' ? 'default' : 'outline'}>{label(row.consent_status, ar)}</Badge><p className="text-[11px] text-muted-foreground">{ar ? 'تُسجّل من رابط المعاينة بواسطة صاحب المحل فقط.' : 'Enregistré uniquement par le commerçant depuis son aperçu.'}</p></div>
                 <label className="space-y-1 text-xs"><span>{ar ? 'المعاينة' : 'Aperçu'}</span><select value={row.preview_status} onChange={e => void updateField(row.id, 'preview_status', e.target.value)} className="h-9 w-full rounded-md border bg-background px-2">{previewStatuses.map(value => <option key={value} value={value}>{label(value, ar)}</option>)}</select></label>
               </div>
               {row.notes && <p className="whitespace-pre-wrap rounded-md bg-muted/40 p-3 text-sm text-muted-foreground">{row.notes}</p>}

@@ -27,7 +27,7 @@ export function AdminDashboardPage() {
   const ar = language === 'ar';
   const panelLanguage: 'ar' | 'fr' = ar ? 'ar' : 'fr';
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState('stats');
+  const [activeTab, setActiveTab] = useState('outreach');
   const [neighborhoods, setNeighborhoods] = useState<PendingNeighborhood[]>([]);
 
   useEffect(() => {
@@ -80,13 +80,13 @@ export function AdminDashboardPage() {
 
           <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
             <TabsList className={`grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-3 ${commercialAdsEnabled ? 'lg:grid-cols-9' : 'lg:grid-cols-8'}`} dir={ar ? 'rtl' : 'ltr'}>
+              <TabsTrigger value="outreach">{ar ? 'استقطاب المحلات' : 'Prospection des commerces'}</TabsTrigger>
               <TabsTrigger value="stats">{ar ? 'الإحصائيات' : 'Statistiques'}</TabsTrigger>
               <TabsTrigger value="ads">{ar ? 'الإعلانات' : 'Publicités'}</TabsTrigger>
               <TabsTrigger value="neighborhoods">{ar ? 'الأحياء' : 'Quartiers'}</TabsTrigger>
               <TabsTrigger value="subscriptions">{ar ? 'الاشتراكات' : 'Abonnements'}</TabsTrigger>
               <TabsTrigger value="moderation">{ar ? 'المراجعة' : 'Modération'}</TabsTrigger>
               <TabsTrigger value="users">{ar ? 'المستخدمون' : 'Utilisateurs'}</TabsTrigger>
-              <TabsTrigger value="outreach">{ar ? 'استقطاب المتاجر' : 'Prospection'}</TabsTrigger>
               {commercialAdsEnabled && <TabsTrigger value="commercial">{ar ? 'الإعلانات الممولة' : 'Publicités sponsorisées'}</TabsTrigger>}
               <TabsTrigger value="feedback">{ar ? 'ملاحظات المستخدمين' : 'Retours utilisateurs'}</TabsTrigger>
             </TabsList>
