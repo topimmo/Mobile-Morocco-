@@ -94,7 +94,7 @@ export function CategoryPage() {
         const cacheKey = 'listings:catalog:v5:' + [includeDonorPhones ? 'phone-parts-and-donors' : itemType || 'all', selectedCityId || 'all', selectedNeighborhoodId || 'all'].join(':');
         const { data, count } = await apiCache.getOrLoad(cacheKey, async () => {
           let query = supabase.from('items').select(
-            'id,item_type,title_ar,title_fr,description_ar,description_fr,price,price_text,currency,condition,brand,model,phone_details,computer_details,details,created_at,view_count,city_id,neighborhood_id,neighborhood_custom,phone,images:item_images(image_url,sort_order),store:stores!inner(name_ar,name_fr,store_type,phone,status),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)',
+            'id,item_type,title_ar,title_fr,description_ar,description_fr,price,price_text,currency,condition,brand,model,details,created_at,view_count,city_id,neighborhood_id,neighborhood_custom,phone,images:item_images(image_url,sort_order),store:stores!inner(name_ar,name_fr,store_type,phone,status),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)',
             { count: 'exact' }
           ).eq('status', 'approved').eq('store.status', 'approved');
           if (includeDonorPhones) query = query.in('item_type', ['spare_part', 'donor_phone']);
@@ -110,28 +110,26 @@ export function CategoryPage() {
           const specs: Record<string, string> = {};
           if (item.brand) specs.brand = item.brand;
           if (item.model) specs.model = item.model;
-          const phoneDetails = (item.phone_details || {}) as Record<string, unknown>;
-          const computerDetails = (item.computer_details || {}) as Record<string, unknown>;
           const extraDetails = (item.details || {}) as Record<string, unknown>;
           const catalogSnapshot = (extraDetails.catalog_snapshot || {}) as Record<string, unknown>;
           const addSpec = (key: string, value: unknown) => {
             if (value !== null && value !== undefined && String(value).trim()) specs[key] = String(value).trim();
           };
           if (item.item_type === 'phone') {
-            addSpec('storage', phoneDetails.storage ?? catalogSnapshot.storage);
-            addSpec('ram', phoneDetails.ram ?? catalogSnapshot.ram);
-            const batteryHealth = phoneDetails.battery_health ?? phoneDetails.battery ?? catalogSnapshot.battery;
+            addSpec('storage', catalogSnapshot.storage);
+            const batteryHealth = catalogSnapshot.battery;
             addSpec('battery', batteryHealth ? `${String(batteryHealth).includes('%') ? batteryHealth : `${batteryHealth}%`} santé batterie` : null);
           } else if (item.item_type === 'computer') {
-            addSpec('processor', computerDetails.processor);
-            addSpec('ram', computerDetails.ram ?? (computerDetails.ram_gb ? `${computerDetails.ram_gb} Go RAM` : null) ?? catalogSnapshot.ram);
-            addSpec('storage', computerDetails.storage ?? (computerDetails.storage_gb ? `${computerDetails.storage_gb} Go ${computerDetails.storage_type || ''}`.trim() : null) ?? catalogSnapshot.storage);
-            addSpec('gpu', computerDetails.gpu ?? computerDetails.graphics ?? catalogSnapshot.graphics);
-            addSpec('screen', computerDetails.screen ?? computerDetails.screen_size ?? catalogSnapshot.screen);
+            const specsSnapshot = (catalogSnapshot.specifications || {}) as Record<string, unknown>;
+            addSpec('processor', catalogSnapshot.processor ?? specsSnapshot['المعالج']);
+            addSpec('ram', catalogSnapshot.ram ?? specsSnapshot['الذاكرة']);
+            addSpec('storage', catalogSnapshot.storage ?? specsSnapshot['التخزين']);
+            addSpec('gpu', catalogSnapshot.graphics ?? specsSnapshot['بطاقة الرسوميات']);
+            addSpec('screen', catalogSnapshot.screen ?? specsSnapshot['الشاشة']);
           } else {
-            addSpec('category', extraDetails.category ?? catalogSnapshot.category);
-            addSpec('capacity', extraDetails.capacity ?? catalogSnapshot.capacity);
-            addSpec('compatibility', Array.isArray(extraDetails.compatible_models) ? extraDetails.compatible_models.join(', ') : extraDetails.compatible_models);
+            addSpec('category', catalogSnapshot.category);
+            addSpec('capacity', catalogSnapshot.capacity);
+            addSpec('compatibility', Array.isArray(catalogSnapshot.compatible_models) ? catalogSnapshot.compatible_models.join(', ') : catalogSnapshot.compatible_models);
           }
           const gamingCategory = item.description_fr?.match(/^Catégorie gaming\s*:\s*(.+)$/m)?.[1]?.trim();
           if (gamingCategory) specs.gamingCategory = gamingCategory;
