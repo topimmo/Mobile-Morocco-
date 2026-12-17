@@ -94,7 +94,7 @@ export function HomePage() {
         title: item.title_fr || item.title_ar,
         price: item.price ?? 0,
         condition: item.condition === 'new' ? 'Neuf' : item.condition === 'refurbished' ? 'Reconditionné' : 'Occasion',
-        image: item.images?.[0]?.image_url || '',
+        image: item.images?.find(image => image.image_url && !/mobile[-_ ]?morocco|\/logo(?:[._-]|$)/i.test(image.image_url))?.image_url || '',
         location: [item.city?.name_fr, item.neighborhood?.name || item.neighborhood_custom].filter(Boolean).join(' · ') || 'Maroc',
         phone: item.phone || item.store?.phone || null,
         seller: item.store?.name_fr || item.store?.name_ar || 'Vendeur',
