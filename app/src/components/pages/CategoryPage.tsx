@@ -130,12 +130,12 @@ export function CategoryPage() {
             addSpec('capacity', extraDetails.capacity);
             addSpec('compatibility', Array.isArray(extraDetails.compatible_models) ? extraDetails.compatible_models.join(', ') : extraDetails.compatible_models);
           }
-          const gamingCategory = item.description_fr?.match(/^Catégorie gaming\\s*:\\s*(.+)$/m)?.[1]?.trim();
+          const gamingCategory = item.description_fr?.match(/^Catégorie gaming\s*:\s*(.+)$/m)?.[1]?.trim();
           if (gamingCategory) specs.gamingCategory = gamingCategory;
           const sortedImages = [...(item.images || [])].sort((a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0));
           const productImage = sortedImages
             .map(image => image.image_url?.trim())
-            .find(url => url && /^(https?:\\/\\/|\\/)/i.test(url) && !/mobile[-_ ]?morocco|\\/logo(?:[._-]|$)/i.test(url)) || '';
+            .find(url => url && /^(https?:\/\/|\/)/i.test(url) && !/mobile[-_ ]?morocco|\/logo(?:[._-]|$)/i.test(url)) || '';
           return {
             id: item.id,
             title: item.title_fr || item.title_ar,
