@@ -201,7 +201,7 @@ export function ProductPage() {
         priceText: item.price_text || (item.price == null ? 'Prix sur demande' : null),
         currency: item.currency || 'MAD',
         condition: item.condition,
-        images,
+        images: images.length ? images : ['/catalog-placeholder.svg'],
         views: (item.view_count || 0) + 1,
         postedDate: item.created_at ? new Date(item.created_at).toLocaleDateString('fr-MA') : '—',
         description: item.description_fr || item.description_ar || 'Aucune description disponible.',
@@ -488,6 +488,7 @@ export function ProductPage() {
             <img
               src={listing.images[imageViewerIndex] || "/catalog-placeholder.svg"}
               alt={`${listing.title} - الصورة ${imageViewerIndex + 1}`}
+              onError={event => { event.currentTarget.onerror = null; event.currentTarget.src = "/catalog-placeholder.svg"; }}
               onDoubleClick={() => setImageZoomed(value => !value)}
               className={`max-h-full max-w-full object-contain transition-transform duration-200 ${imageZoomed ? 'scale-150 cursor-zoom-out' : 'scale-100 cursor-zoom-in'}`}
               style={{ touchAction: 'pinch-zoom' }}
