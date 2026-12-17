@@ -30,7 +30,7 @@ export function StoresPage() {
       try {
         const cacheKey = 'homepage:stores:v3:' + [selectedCityId || 'all', selectedNeighborhoodId || 'all'].join(':');
         const { stores: storeRows, itemCounts } = await apiCache.getOrLoad(cacheKey, async () => {
-          let storeQuery = supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,status,directory_verification_status,rating_avg,rating_count,city_id,neighborhood_id,neighborhood_custom,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order,is_cover)').eq('status', 'approved');
+          let storeQuery = (supabase.from('stores') as any).select('id,name_ar,name_fr,store_type,address_fr,status,directory_verification_status,rating_avg,rating_count,city_id,neighborhood_id,neighborhood_custom,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order,is_cover)').eq('status', 'approved');
           if (selectedCityId) storeQuery = storeQuery.eq('city_id', selectedCityId);
           if (selectedNeighborhoodId) storeQuery = storeQuery.eq('neighborhood_id', selectedNeighborhoodId);
           const storeResult = await storeQuery.order('created_at', { ascending: false }).limit(500);
