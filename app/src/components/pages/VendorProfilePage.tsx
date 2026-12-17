@@ -57,8 +57,8 @@ export function VendorProfilePage() {
       const select = 'id,name_ar,name_fr,description_ar,description_fr,store_type,phone,whatsapp,email,website,address_fr,neighborhood_custom,status,directory_verification_status,rating_avg,rating_count,created_at,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order,is_cover)';
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
       const result = isUuid
-        ? await supabase.from('stores').select(select).eq('id', id).eq('status', 'approved').maybeSingle()
-        : await supabase.from('stores').select(select).eq('slug', id).eq('status', 'approved').maybeSingle();
+        ? await (supabase.from('stores') as any).select(select).eq('id', id).eq('status', 'approved').maybeSingle()
+        : await (supabase.from('stores') as any).select(select).eq('slug', id).eq('status', 'approved').maybeSingle();
       if (!active) return;
       if (result.error || !result.data) {
         if (result.error) console.error('Store profile load failed:', result.error);
