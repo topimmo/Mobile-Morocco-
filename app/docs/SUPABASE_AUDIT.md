@@ -165,11 +165,13 @@ Tables restricted to admin role:
 - `VITE_FROM_EMAIL` - From email for notifications
 - Email provider API keys are server-side secrets only; never prefix them with VITE_.
 
-### Security: **EXCELLENT** ✅
-- ✅ Service key never exposed to frontend
-- ✅ Proper VITE_ prefix for frontend vars
-- ✅ .env.example comprehensive
-- ✅ No secrets in .env.example
+### Security status: follow-up required
+
+- Public frontend configuration contains only the Supabase URL and publishable/anon key; these are not secrets.
+- Never put Supabase service-role keys, database passwords, signing keys, or email-provider credentials in frontend variables or source control.
+- RLS and least-privilege grants must be verified against the live database after every schema change.
+- This document is a historical audit record, not a current security certification. See the latest live Supabase advisor output and production test evidence before release.
+
 
 ---
 
