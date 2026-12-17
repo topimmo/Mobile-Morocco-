@@ -169,7 +169,10 @@ export function MerchantCatalogCandidates({ prospect, language }: Props) {
   };
 
   const createPreview = async () => {
+    const whatsappNumber = (prospect.public_contact || '').replace(/\\D/g, '').replace(/^0/, '212');
+    const whatsappWindow = whatsappNumber ? window.open('about:blank', '_blank') : null;
     if (['declined', 'withdrawn'].includes(prospect.consent_status)) {
+      if (whatsappWindow) whatsappWindow.close();
       toast({ title: t.blocked, variant: 'destructive' }); return;
     }
     if (!rows.some(row => row.review_status === 'ready_for_preview' && permittedContentRights.includes(row.source_rights_status))) {
@@ -193,9 +196,20 @@ export function MerchantCatalogCandidates({ prospect, language }: Props) {
     setPreviewUrl(url);
     try {
       await navigator.clipboard.writeText(url);
-      toast({ title: ar ? 'تم إنشاء الرابط ونسخه' : 'Lien créé et copié' });
     } catch {
-      toast({ title: ar ? 'تم إنشاء الرابط. انسخه من الحقل أدناه.' : 'Lien créé. Copiez-le ci-dessous.' });
+      // The link remains visible below if clipboard access is unavailable.
+    }
+    if (whatsappWindow && whatsappNumber) {
+      const message = ar
+        ? `السلام عليكم، هذه معاينة صفحة نشاطكم على Mobile Morocco. يمكنكم مراجعة اسم المحل والمنتجات والصور، ثم تسجيل الموافقة أو الرفض مباشرة من الرابط التالي: ${url}`
+        : `Bonjour, voici l’aperçu de votre commerce sur Mobile Morocco. Vérifiez le nom, les produits et les photos, puis confirmez votre accord ou refus directement ici : ${url}`;
+      whatsappWindow.location.href = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+      toast({ title: ar ? 'تم إنشاء الرابط وفتح واتساب برسالة المعاينة' : 'Lien créé, WhatsApp ouvert avec le message' });
+    } else {
+      toast({
+        title: ar ? 'تم إنشاء رابط المعاينة' : 'Lien d’aperçu créé',
+        description: ar ? 'أضف رقم واتساب للمحل في بيانات التواصل، أو انسخ الرابط الظاهر أدناه وأرسله يدوياً.' : 'Ajoutez le numéro WhatsApp du commerce ou copiez le lien affiché ci-dessous.',
+      });
     }
   };
 
@@ -242,7 +256,8 @@ export function MerchantCatalogCandidates({ prospect, language }: Props) {
       )}
 
       <div className="space-y-2 border-t pt-3">
-        <Button type="button" size="sm" disabled={['declined','withdrawn'].includes(prospect.consent_status)} onClick={() => void createPreview()}><Link2 className="mr-2 h-4 w-4" />{t.preview}</Button>
+        <Button type="button" size="sm" disabled={['declined','withdrawn'].includes(prospect.consent_status)} onClick={() => void createPreview()}><Link2 className="mr-2 h-4 w-4" />{prospect.public_contact ? (ar ? 'إنشاء الرابط وإرساله عبر WhatsApp' : 'Créer le lien et envoyer sur WhatsApp') : t.preview}</Button>
+        {!prospect.public_contact && <p className="text-xs text-amber-700">{ar ? 'لا يوجد رقم واتساب لهذا المحل. أضف الرقم في خانة «وسيلة التواصل المنشورة» أعلى بيانات المحل، ثم أنشئ الرابط لإرساله مباشرة.' : 'Aucun numéro WhatsApp. Ajoutez-le dans « Contact public » pour envoyer directement le lien.'}</p>}
         <p className="text-xs text-muted-foreground">{t.expires}</p>
         {previewUrl && <div className="space-y-2">
           <div className="flex flex-col gap-2 sm:flex-row"><input readOnly value={previewUrl} className="h-9 min-w-0 flex-1 rounded-md border bg-background px-2 text-xs" /><Button type="button" size="sm" variant="outline" onClick={() => void navigator.clipboard.writeText(previewUrl)}><Copy className="mr-1 h-3 w-3" />{t.copy}</Button><a href={previewUrl} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-1 text-xs text-primary underline"><ExternalLink className="h-3 w-3" />{ar ? 'فتح' : 'Ouvrir'}</a></div>
