@@ -29,7 +29,8 @@ interface MerchantProspect {
   owner_email?: string | null;
   account_status?: string | null;
   linked_store_id?: string | null;
-
+  invited_user_id?: string | null;
+  invited_at?: string | null;
 }
 
 interface Props { language?: 'ar' | 'fr' }
