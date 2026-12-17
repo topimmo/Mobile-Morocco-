@@ -175,6 +175,16 @@ export function ProductPage() {
         const partLabels: Record<string, string> = { screen: 'Écran', battery: 'Batterie', camera_rear: 'Caméra arrière', camera_front: 'Caméra avant', motherboard: 'Carte mère', charging_port: 'Connecteur de charge', speaker: 'Haut-parleur', back_cover: 'Coque arrière', buttons: 'Boutons', sim_tray: 'Tiroir SIM', charger: 'Chargeur', other: 'Autre' };
         const partStates: Record<string, string> = { working: 'Fonctionnelle', partial: 'Partiellement endommagée', unknown: 'État inconnu' };
         (item.item_parts || []).forEach(part => addSpec(partLabels[part.part] || part.part, partStates[part.status] || part.status));
+      } else if (item.item_type === 'computer_part') {
+        const storedPartDetails = item.computer_details && Object.keys(item.computer_details).length
+          ? item.computer_details
+          : (item.details?.computer_part as Record<string, unknown> | undefined) || {};
+        addSpec('Catégorie de pièce', storedPartDetails.part_category);
+        addSpec('Type / norme', storedPartDetails.part_type);
+        addSpec('Capacité', storedPartDetails.capacity);
+        addSpec('Vitesse', storedPartDetails.speed);
+        addSpec('Modèles compatibles', storedPartDetails.compatible_models);
+        addSpec('Quantité en stock', storedPartDetails.stock_quantity);
       } else if (item.item_type === 'computer') {
         addSpec('Processeur', storedComputerDetails.processor);
         addSpec('RAM', storedComputerDetails.ram_gb, 'GB');
