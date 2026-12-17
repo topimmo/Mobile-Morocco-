@@ -28,35 +28,43 @@ export function StoresPage() {
       setLoading(true);
       setLoadError(false);
       try {
-        const cacheKey = 'homepage:stores:v3:' + [selectedCityId || 'all', selectedNeighborhoodId || 'all'].join(':');
-        const { stores: storeRows, itemCounts } = await apiCache.getOrLoad(cacheKey, async () => {
-          let storeQuery = (supabase.from('stores') as any).select('id,name_ar,name_fr,store_type,address_fr,status,directory_verification_status,rating_avg,rating_count,city_id,neighborhood_id,neighborhood_custom,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order,is_cover)').eq('status', 'approved');
+        const cacheKey = 'homepage:stores:v4:' + [selectedCityId || 'all', selectedNeighborhoodId || 'all'].join(':');
+        const { stores: storeRows, productsByStore } = await apiCache.getOrLoad(cacheKey, async () => {
+          let storeQuery = supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,status,directory_verification_status,rating_avg,rating_count,city_id,neighborhood_id,neighborhood_custom,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order,is_cover)').eq('status', 'approved');
           if (selectedCityId) storeQuery = storeQuery.eq('city_id', selectedCityId);
           if (selectedNeighborhoodId) storeQuery = storeQuery.eq('neighborhood_id', selectedNeighborhoodId);
           const storeResult = await storeQuery.order('created_at', { ascending: false }).limit(500);
           if (storeResult.error) throw storeResult.error;
           const storeIds = (storeResult.data || []).map(store => store.id);
-          const countsResult = storeIds.length
-            ? await supabase.rpc('get_store_item_counts', { p_store_ids: storeIds })
-            : { data: {} as Record<string, number>, error: null };
-          if (countsResult.error) throw countsResult.error;
-          return { stores: storeResult.data || [], itemCounts: (countsResult.data || {}) as Record<string, number> };
+          const productResult = storeIds.length
+            ? await supabase.from('items').select('id,store_id,title_ar,title_fr,price,images:item_images(image_url),store:stores!inner(directory_verification_status)').eq('status', 'approved').in('store_id', storeIds).eq('store.directory_verification_status', 'owner_confirmed').order('created_at', { ascending: false }).limit(500)
+            : { data: [], error: null };
+          if (productResult.error) throw productResult.error;
+          const productsByStore = new Map<string, { id: string; title: string; price: number | null; image: string }[]>();
+          (productResult.data || []).forEach(item => {
+            const image = item.images?.find(entry => entry.image_url?.includes('/storage/v1/object/public/item-images/'))?.image_url;
+            if (!image) return;
+            const product = { id: item.id, title: item.title_fr || item.title_ar, price: item.price == null ? null : Number(item.price), image };
+            productsByStore.set(item.store_id, [...(productsByStore.get(item.store_id) || []), product]);
+          });
+          return { stores: storeResult.data || [], productsByStore: Array.from(productsByStore.entries()) };
         }, 30_000);
         if (!active) return;
-        const counts = new Map<string, number>(Object.entries(itemCounts));
+        const productsByStoreMap = new Map<string, { id: string; title: string; price: number | null; image: string }[]>(productsByStore || []);
         const mapped: StoreCardData[] = (storeRows || []).map(store => {
-        const images = [...(store.images || [])].filter(image => image.image_url && !/mobile[-_ ]?morocco|\/logo(?:[._/?-]|$)|brand-mark\.svg/i.test(image.image_url) && !/(?:صورة منتج|صورة الملف الشخصي|photo produit|photo de profil|product photo|seller profile)/i.test([image.alt_text_ar, image.alt_text_fr].filter(Boolean).join(' '))).sort((a, b) => Number(Boolean(b.is_cover)) - Number(Boolean(a.is_cover)) || (a.sort_order ?? 0) - (b.sort_order ?? 0));
+        const images = [...(store.images || [])].filter(image => image.image_url?.includes('/storage/v1/object/public/store-images/') && image.alt_text_ar !== 'صورة الملف الشخصي').sort((a, b) => Number(Boolean(b.is_cover)) - Number(Boolean(a.is_cover)) || (a.sort_order ?? 0) - (b.sort_order ?? 0));
         return {
           id: store.id,
           name: store.name_fr || store.name_ar,
-          directoryUnconfirmed: store.directory_verification_status === 'public_source_unconfirmed',
           logo: images[0]?.image_url || '',
           type: store.store_type === 'individual' ? 'Particulier' : 'Magasin professionnel',
           location: [store.city?.name_fr, store.neighborhood?.name || store.neighborhood_custom].filter(Boolean).join(' · ') || store.address_fr || 'Maroc',
           rating: store.rating_avg || 0,
           reviews: store.rating_count || 0,
-          listings: counts.get(store.id) || 0,
-          verified: false,
+          listings: productsByStoreMap.get(store.id)?.length || 0,
+          products: productsByStoreMap.get(store.id) || [],
+          verificationStatus: store.directory_verification_status,
+          verified: store.directory_verification_status === 'owner_confirmed',
         };
       });
         setStores(mapped);
@@ -85,7 +93,7 @@ export function StoresPage() {
       </div>
       <section className="container mx-auto px-4 py-8">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-          <div><h1 className="text-2xl md:text-3xl font-grotesk font-bold text-[#17212B]">Toutes les boutiques</h1><p className="text-sm text-[#687482] mt-1">{loading ? 'Chargement...' : `${stores.length} boutiques approuvées`}</p></div>
+          <div><h1 className="text-2xl md:text-3xl font-grotesk font-bold text-[#17212B]">Toutes les boutiques</h1><p className="text-sm text-[#687482] mt-1">{loading ? 'Chargement...' : `${stores.length} fiches de boutiques · ${stores.filter(store => store.verificationStatus === 'owner_confirmed').length} confirmées par les commerçants`}</p></div>
           <div className="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
             <div className="relative flex-1 md:w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#687482]" /><Input value={searchTerm} onChange={event => setSearchTerm(event.target.value)} placeholder="Rechercher une boutique..." className="pl-10 h-10 bg-white border-[#E7E2D9] text-sm" /></div>
             <div className="w-full md:w-56"><CitySelector value={selectedCityId || undefined} onChange={(value) => { setSelectedCityId(value); setSelectedNeighborhoodId(''); }} language="fr" /></div>
