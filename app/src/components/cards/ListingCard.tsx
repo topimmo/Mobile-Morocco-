@@ -90,7 +90,7 @@ export function ListingCard({ listing, variant = 'default', compareEnabled = fal
       <Link to={`/listing/${listing.id}`} className="block" onClick={handleSelectForComparison}>
         <div className="flex rounded-xl border border-[#E7E2D9] bg-white overflow-hidden group hover:border-[#E67E22]/40 hover:bg-[#F5F2EC] transition-all duration-200">
           <div className="relative w-36 sm:w-48 flex-shrink-0 overflow-hidden bg-[#F7F7F5]">
-            {listing.image && !/mobile[-_ ]?morocco|\/logo(?:[._/?-]|$)|brand-mark\.svg/i.test(listing.image) ? <img src={listing.image} alt={listing.title} onError={event => { event.currentTarget.onerror = null; event.currentTarget.src = '/catalog-placeholder.svg'; }} loading="lazy" decoding="async" className="w-full h-full object-contain p-2" /> : <div className="flex h-full min-h-28 items-center justify-center bg-[#F7F7F5]"><img src="/catalog-placeholder.svg" alt="Image non fournie" className="w-full h-full object-contain p-2" /></div>}
+            {listing.image && !/mobile[-_ ]?morocco|\/logo(?:[._/?-]|$)|brand-mark\.svg/i.test(listing.image) ? <img src={listing.image} alt={listing.title} onError={event => { event.currentTarget.onerror = null; event.currentTarget.src = '/catalog-placeholder.svg'; }} loading="lazy" decoding="async" className="w-full h-full object-contain p-1 sm:p-2" /> : <div className="flex h-full min-h-28 items-center justify-center bg-[#F7F7F5]"><img src="/catalog-placeholder.svg" alt="Image non fournie" className="w-full h-full object-contain p-2" /></div>}
             <Badge className="absolute top-2 left-2 bg-green-100 text-green-800 text-[10px] px-1.5 py-0.5">
               {listing.condition}
             </Badge>
@@ -155,28 +155,28 @@ export function ListingCard({ listing, variant = 'default', compareEnabled = fal
           </div>
         </div>
 
-        <div className="p-3.5">
-          <h3 className="font-semibold text-sm text-[#17212B] group-hover:text-[#D65B2A] transition-colors line-clamp-2 leading-snug min-h-[2.5rem]">
+        <div className="p-2.5 sm:p-3.5">
+          <h3 className="font-semibold text-xs sm:text-sm text-[#17212B] group-hover:text-[#D65B2A] transition-colors line-clamp-2 leading-snug min-h-[2.25rem] sm:min-h-[2.5rem]">
             {listing.title}
           </h3>
           {visibleSpecs.length > 0 && <div className="mt-2 flex flex-wrap gap-1">{visibleSpecs.map(([key, value]) => <span key={key} className="rounded-md bg-[#F5F2EC] px-1.5 py-1 text-[9px] leading-tight text-[#53606B]">{specLabels[key] || key}: {value}</span>)}</div>}
 
-          <div className="flex items-center gap-1.5 mt-2 text-xs text-[#687482]">
+          <div className="flex items-center gap-1.5 mt-2 text-[10px] sm:text-xs text-[#687482]">
             <MapPin className="h-3 w-3 flex-shrink-0" />
             <span className="truncate">{listing.location}</span>
           </div>
 
           <div className="flex items-center gap-2 mt-2">
-            <Badge variant="outline" className="text-[10px] border-[#E7E2D9] text-[#687482] px-1.5 py-0">
+            <Badge variant="outline" className="text-[9px] sm:text-[10px] border-[#E7E2D9] text-[#687482] px-1.5 py-0 max-w-full truncate">
               {listing.sellerType}
             </Badge>
             {listing.postedDate && (
-              <span className="text-[10px] text-[#687482]">• {listing.postedDate}</span>
+              <span className="hidden sm:inline text-[10px] text-[#687482]">• {listing.postedDate}</span>
             )}
           </div>
 
           <div className="flex items-center justify-between mt-3 pt-3 border-t border-[#E7E2D9]">
-            <span className="text-base font-mono-jet font-bold text-[#D65B2A]">
+            <span className="text-sm sm:text-base font-mono-jet font-bold text-[#D65B2A] leading-tight">
               {listing.priceText || `${listing.price.toLocaleString()} MAD`}
             </span>
             <Button
