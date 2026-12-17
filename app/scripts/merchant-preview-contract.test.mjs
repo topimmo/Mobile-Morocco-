@@ -66,3 +66,19 @@ test('private preview is noindex and suppresses referrer headers', () => {
   assert.match(page, /noindex/);
   assert.match(seo, /setMetaTag\('referrer', 'no-referrer'\)/);
 });
+
+
+test('merchant owner invitation requires explicit preview consent and safely claims only an unowned linked store', () => {
+  const invite = read('../supabase/functions/invite-merchant-owner/index.ts');
+  assert.match(invite, /prospect\.consent_status !== "granted"/);
+  assert.match(invite, /already has an owner|already has an account/i);
+  assert.match(invite, /\.is\("user_id", null\)/);
+  assert.match(invite, /user_id: userId/);
+});
+
+test('merchant outreach UI lets admins associate an existing unowned store', () => {
+  const manager = read('../src/components/admin/MerchantOutreachManager.tsx');
+  assert.match(manager, /\.is\('user_id', null\)/);
+  assert.match(manager, /linked_store_id: storeId/);
+  assert.match(manager, /unownedStores\.map/);
+});
