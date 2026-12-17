@@ -89,10 +89,10 @@ for (const store of stores) {
   if (!identifier || !/^[a-z0-9\u0600-\u06ff-]{1,120}$/i.test(identifier)) continue;
   const language = pageLanguage(store.name_fr || store.description_fr, store.name_ar || store.description_ar);
   const title = clean(store.name_fr || store.name_ar,language === 'ar' ? 'متجر على موبايل موروكو' : 'Boutique Mobile Morocco');
+  const ownerConfirmed = store.directory_verification_status === 'owner_confirmed';
   const description = ownerConfirmed
     ? clean(store.description_fr || store.description_ar,language === 'ar' ? title+' — متجر مؤكد من صاحبه على موبايل موروكو.' : title+' — boutique confirmée par son propriétaire sur Mobile Morocco.')
     : clean(store.description_fr || store.description_ar,language === 'ar' ? title+' — ملف عام مستند إلى مصادر منشورة، ولم يؤكده صاحب المتجر بعد.' : title+' — fiche publique issue de sources ouvertes, non encore confirmée par le commerçant.');
-  const ownerConfirmed = store.directory_verification_status === 'owner_confirmed';
   const imgs = Array.isArray(store.images) ? store.images.filter(x => x.image_url?.includes('/storage/v1/object/public/store-images/')).slice().sort((a,b)=>(a.sort_order||0)-(b.sort_order||0)) : [];
   const image = ownerConfirmed ? imageUrl(imgs[0] && imgs[0].image_url) : '';
   const path = '/seller/' + encodeURIComponent(identifier);
