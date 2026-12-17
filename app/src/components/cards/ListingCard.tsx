@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { MapPin, Eye, Phone, Heart, BarChart2, ImageOff } from 'lucide-react';
+import { MapPin, Eye, Phone, Heart, BarChart2 } from 'lucide-react';
 import { useComparison } from '@/contexts/ComparisonContext';
 import { useFavorites } from '@/contexts/FavoritesContext';
 import { useToast } from '@/components/ui/use-toast';
