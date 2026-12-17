@@ -724,10 +724,6 @@ export type Database = {
           title_ar: string
           title_fr: string
           updated_at: string | null
-          directory_source_url: string | null
-          directory_verification_status: string | null
-          directory_last_checked_at: string | null
-          directory_notice: string | null
           user_id: string | null
           view_count: number | null
           whatsapp: string | null
@@ -757,10 +753,6 @@ export type Database = {
           title_ar: string
           title_fr: string
           updated_at?: string | null
-          directory_source_url?: string | null
-          directory_verification_status?: string | null
-          directory_last_checked_at?: string | null
-          directory_notice?: string | null
           user_id?: string | null
           view_count?: number | null
           whatsapp?: string | null
@@ -790,10 +782,6 @@ export type Database = {
           title_ar?: string
           title_fr?: string
           updated_at?: string | null
-          directory_source_url?: string | null
-          directory_verification_status?: string | null
-          directory_last_checked_at?: string | null
-          directory_notice?: string | null
           user_id?: string | null
           view_count?: number | null
           whatsapp?: string | null
@@ -1401,6 +1389,10 @@ export type Database = {
           status: string | null
           store_type: string
           updated_at: string | null
+          directory_source_url: string | null
+          directory_verification_status: string | null
+          directory_last_checked_at: string | null
+          directory_notice: string | null
           user_id: string | null
           view_count: number | null
           website: string | null
@@ -1436,6 +1428,10 @@ export type Database = {
           status?: string | null
           store_type?: string
           updated_at?: string | null
+          directory_source_url?: string | null
+          directory_verification_status?: string | null
+          directory_last_checked_at?: string | null
+          directory_notice?: string | null
           user_id?: string | null
           view_count?: number | null
           website?: string | null
@@ -1471,6 +1467,10 @@ export type Database = {
           status?: string | null
           store_type?: string
           updated_at?: string | null
+          directory_source_url?: string | null
+          directory_verification_status?: string | null
+          directory_last_checked_at?: string | null
+          directory_notice?: string | null
           user_id?: string | null
           view_count?: number | null
           website?: string | null
