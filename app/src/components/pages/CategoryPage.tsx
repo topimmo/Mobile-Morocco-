@@ -118,7 +118,7 @@ export function CategoryPage() {
             price: item.price ?? 0,
             priceText: item.price_text || (item.price == null ? 'Prix sur demande' : null),
             condition: item.condition === 'new' ? 'Neuf' : item.condition === 'refurbished' ? 'Reconditionné' : 'Occasion',
-            image: item.images?.[0]?.image_url || '',
+            image: item.images?.find(image => image.image_url && !/mobile[-_ ]?morocco|\/logo(?:[._-]|$)/i.test(image.image_url))?.image_url || '',
             location: [item.city?.name_fr, item.neighborhood?.name || item.neighborhood_custom].filter(Boolean).join(' · ') || 'Maroc',
             seller: item.store?.name_fr || item.store?.name_ar || 'Vendeur',
             sellerType: item.store?.store_type === 'individual' ? 'Particulier' : 'Fournisseur',
@@ -312,7 +312,7 @@ export function CategoryPage() {
           </div>
 
           {/* Listings */}
-          <div className="lg:col-span-3">
+          <div className="lg:col-span-3 min-w-0 w-full">
             {/* Sort & View */}
             <div className="flex items-center justify-between gap-4 mb-5">
               <Select value={sortBy} onValueChange={setSortBy}>
@@ -336,9 +336,9 @@ export function CategoryPage() {
 
             {loading ? <p className="py-12 text-center text-sm text-[#687482]">Chargement des annonces...</p> : loadError ? <p className="py-12 text-center text-sm text-red-600">Impossible de charger les annonces. Veuillez réessayer.</p> : filteredListings.length > 0 ? (
               <>
-                <motion.div variants={stagger} initial="hidden" animate="visible" className={`grid gap-3 sm:gap-4 ${viewMode === 'grid' ? 'grid-cols-2 xl:grid-cols-3' : 'grid-cols-1'}`}>
+                <motion.div variants={stagger} initial="hidden" animate="visible" className={`grid min-w-0 w-full gap-3 sm:gap-4 ${viewMode === 'grid' ? 'grid-cols-[repeat(2,minmax(0,1fr))] xl:grid-cols-3' : 'grid-cols-1'}`}>
                   {paginatedListings.map((listing) => (
-                    <motion.div key={listing.id} variants={fadeUp}>
+                    <motion.div key={listing.id} variants={fadeUp} className="min-w-0 w-full">
                       <ListingCard listing={listing} variant={viewMode === 'list' ? 'list' : 'default'} compareEnabled={location.pathname === '/phones' || isComputerCategory} deviceType={isComputerCategory ? 'computer' : 'phone'} selectForComparison={compareSelectMode} />
                     </motion.div>
                   ))}
