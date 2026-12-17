@@ -1391,6 +1391,7 @@ export type Database = {
           address_fr: string | null
           city_id: string | null
           created_at: string | null
+          directory_verification_status: string | null
           description_ar: string | null
           description_fr: string | null
           email: string | null
@@ -1426,6 +1427,7 @@ export type Database = {
           address_fr?: string | null
           city_id?: string | null
           created_at?: string | null
+          directory_verification_status?: string | null
           description_ar?: string | null
           description_fr?: string | null
           email?: string | null
@@ -1461,6 +1463,7 @@ export type Database = {
           address_fr?: string | null
           city_id?: string | null
           created_at?: string | null
+          directory_verification_status?: string | null
           description_ar?: string | null
           description_fr?: string | null
           email?: string | null
