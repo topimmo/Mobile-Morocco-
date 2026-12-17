@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+
+test('production CSP does not allow unsafe-eval', () => {
+  const config = JSON.parse(read('../vercel.json'));
+  const csp = config.headers.flatMap(rule => rule.headers || []).find(header => header.key === 'Content-Security-Policy')?.value || '';
+  assert.doesNotMatch(csp, /unsafe-eval/);
+});
+
+test('dynamic sitemap paginates and includes only owner-confirmed product listings', () => {
+  const sitemap = read('../api/sitemap.ts');
+  assert.match(sitemap, /PAGE_SIZE = 1000/);
+  assert.match(sitemap, /MAX_URLS = 50000/);
+  assert.match(sitemap, /store\.directory_verification_status=eq\.owner_confirmed/);
+  assert.match(sitemap, /Range:/);
+  assert.match(sitemap, /while \(entries\.length < MAX_URLS/);
+});
+
+test('unused mock marketplace payment flow is removed', () => {
+  assert.equal(existsSync(new URL('../src/components/PaymentInstructions.tsx', import.meta.url)), false);
+});
+
+test('live-applied counter and seller-avatar migrations are tracked in source control', () => {
+  assert.equal(existsSync(new URL('../../supabase/migrations/20261212142435_harden_public_counter_rpc_permissions.sql', import.meta.url)), true);
+  assert.equal(existsSync(new URL('../../supabase/migrations/20261215195232_secure_public_seller_avatars_view.sql', import.meta.url)), true);
+});
