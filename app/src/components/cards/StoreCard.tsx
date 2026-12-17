@@ -3,6 +3,13 @@ import { Link } from 'react-router-dom';
 import { MapPin, Star, ChevronRight, Store } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 
+export interface StoreCardProduct {
+  id: string;
+  title: string;
+  price: number | null;
+  image: string;
+}
+
 export interface StoreCardData {
   id: number | string;
   name: string;
@@ -14,6 +21,8 @@ export interface StoreCardData {
   listings: number;
   verified?: boolean;
   directoryUnconfirmed?: boolean;
+  verificationStatus?: string | null;
+  products?: StoreCardProduct[];
 }
 
 interface StoreCardProps {
@@ -22,36 +31,44 @@ interface StoreCardProps {
 
 export function StoreCard({ store }: StoreCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
+  const ownerConfirmed = store.verificationStatus === 'owner_confirmed' || store.verified === true;
   return (
-    <Link to={`/vendor/${store.id}`} className="block">
-      <div className="rounded-xl border border-[#E7E2D9] bg-white p-5 group hover:border-[#D65B2A]/40 hover:bg-[#F5F2EC] transition-all duration-200">
+    <Link to={`/vendor/${store.id}`} className="block h-full">
+      <div className="h-full rounded-xl border border-[#E7E2D9] bg-white p-4 sm:p-5 group hover:border-[#D65B2A]/40 hover:bg-[#F5F2EC] transition-all duration-200">
         <div className="flex items-start gap-4">
           <div className="w-14 h-14 rounded-xl overflow-hidden bg-white flex-shrink-0 border border-[#E7E2D9]">
-            {store.logo && !imageFailed && !/mobile[-_ ]?morocco|\/logo(?:[._/?-]|$)|brand-mark\.svg/i.test(store.logo) ? <img src={store.logo} alt={`Photo de ${store.name}`} onError={() => setImageFailed(true)} className="w-full h-full object-cover" loading="lazy" /> : <div className="flex h-full w-full items-center justify-center bg-[#F1EEE8] text-[#8A918F]" role="img" aria-label="Photo de boutique non fournie"><Store className="h-7 w-7" /></div>}
+            {store.logo && !imageFailed && !/mobile[-_ ]?morocco|\\/logo(?:[._/?-]|$)|brand-mark\\.svg/i.test(store.logo)
+              ? <img src={store.logo} alt={`Photo réelle de ${store.name}`} onError={() => setImageFailed(true)} className="w-full h-full object-cover" loading="lazy" decoding="async" />
+              : <div className="flex h-full w-full items-center justify-center bg-[#F1EEE8] text-[#8A918F]" role="img" aria-label="Photo réelle non fournie"><Store className="h-7 w-7" /></div>}
           </div>
           <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2">
-              <h3 className="font-semibold text-sm text-[#17212B] group-hover:text-[#B95120] transition-colors truncate">
-                {store.name}
-              </h3>
-            </div>
-            <Badge variant="outline" className="text-[10px] border-[#E7E2D9] text-[#687482] mt-1">
-              {store.type}
-            </Badge>
-            {store.directoryUnconfirmed && <Badge variant="outline" className="mt-1 border-amber-500 text-amber-700 text-[9px]">À confirmer</Badge>}
+            <h3 className="font-semibold text-sm text-[#17212B] group-hover:text-[#B95120] transition-colors truncate">{store.name}</h3>
+            <Badge variant="outline" className="text-[10px] border-[#E7E2D9] text-[#687482] mt-1">{store.type}</Badge>
+            <div className="mt-1"><Badge variant={ownerConfirmed ? 'default' : 'secondary'} className="text-[10px]">{ownerConfirmed ? 'Informations confirmées' : 'Fiche publique à confirmer'}</Badge></div>
           </div>
         </div>
-
-        <div className="flex items-center gap-3 mt-4 text-xs text-[#687482]">
-          <span className="flex items-center gap-1">
-            <MapPin className="h-3 w-3" />
-            {store.location}
-          </span>
-          <span className="flex items-center gap-1">{store.reviews > 0 ? <><Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />{store.rating.toFixed(1)} <span className="text-[#687482]">({store.reviews})</span></> : <span>Pas encore d’avis</span>}</span>
+        <div className="flex flex-wrap items-center gap-3 mt-4 text-xs text-[#687482]">
+          <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{store.location}</span>
+          <span className="flex items-center gap-1">{store.reviews > 0 ? <><Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />{store.rating.toFixed(1)} <span>({store.reviews})</span></> : <span>Pas encore d’avis</span>}</span>
         </div>
-
+        {store.products && store.products.length > 0 ? (
+          <div className="mt-4 border-t border-[#E7E2D9] pt-3">
+            <p className="mb-2 text-xs font-semibold text-[#17212B]">Produits avec photos réelles</p>
+            <div className="grid grid-cols-2 gap-2">
+              {store.products.slice(0, 2).map(product => (
+                <div key={product.id} className="min-w-0 rounded-lg border border-[#E7E2D9] bg-white p-2">
+                  <img src={product.image} alt={product.title} loading="lazy" decoding="async" className="h-20 w-full rounded-md bg-[#F5F2EC] object-contain" />
+                  <p className="mt-1 line-clamp-2 text-[11px] font-medium text-[#17212B]">{product.title}</p>
+                  {product.price != null && <p className="mt-1 text-xs font-bold text-[#B95120]">{product.price.toLocaleString('fr-MA')} DH</p>}
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <p className="mt-3 text-[11px] leading-5 text-[#687482]">{ownerConfirmed ? 'Aucun produit avec photo réelle fourni pour le moment.' : 'Les produits ne seront affichés qu’après confirmation par le commerçant.'}</p>
+        )}
         <div className="flex items-center justify-between mt-4 pt-3 border-t border-[#E7E2D9]">
-          <span className="text-xs text-[#687482]">{store.listings} annonces</span>
+          <span className="text-xs text-[#687482]">{store.listings} produits avec photos réelles</span>
           <span className="inline-flex items-center gap-1 text-xs font-medium text-[#D65B2A]">Voir la boutique <ChevronRight className="h-3 w-3" /></span>
         </div>
       </div>
