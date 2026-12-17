@@ -33,3 +33,13 @@ test('store cards show product images and an honest no-photo state', () => {
   assert.match(card, /Photo réelle non fournie/);
   assert.match(card, /Fiche publique à confirmer/);
 });
+
+test('public category, search and product-detail routes exclude unconfirmed shop inventory', () => {
+  const category = readFileSync(new URL('../src/components/pages/CategoryPage.tsx', import.meta.url), 'utf8');
+  const searchPage = readFileSync(new URL('../src/components/pages/SearchResultsPage.tsx', import.meta.url), 'utf8');
+  const productPage = readFileSync(new URL('../src/components/pages/ProductPage.tsx', import.meta.url), 'utf8');
+  assert.match(category, /store\.directory_verification_status', 'owner_confirmed'/);
+  assert.match(searchPage, /store\.directory_verification_status', 'owner_confirmed'/);
+  assert.match(productPage, /store\.directory_verification_status', 'owner_confirmed'/);
+  assert.match(productPage, /\/storage\/v1\/object\/public\/item-images\//);
+});
