@@ -17,7 +17,7 @@ const json = (body: Record<string, unknown>, status = 200) =>
 
 const allowedRights = new Set(["licensed", "permission_granted", "public_domain"]);
 // Text rewritten into original catalog copy may be previewed; media still requires explicit image rights.
-const allowedContentRights = new Set([...allowedRights, "original_copy"]);
+const allowedContentRights = new Set([...allowedRights, "public_source_reference", "original_copy"]);
 const allowedCandidateStatuses = new Set(["ready_for_preview", "approved"]);
 const publicFields = [
   "title", "name", "brand", "model", "category", "description", "description_ar",
