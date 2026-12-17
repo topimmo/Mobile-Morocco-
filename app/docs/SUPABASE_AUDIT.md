@@ -165,11 +165,16 @@ Tables restricted to admin role:
 - `VITE_FROM_EMAIL` - From email for notifications
 - Email provider API keys are server-side secrets only; never prefix them with VITE_.
 
-### Security: **EXCELLENT** ✅
-- ✅ Service key never exposed to frontend
-- ✅ Proper VITE_ prefix for frontend vars
-- ✅ .env.example comprehensive
-- ✅ No secrets in .env.example
+### Security status: follow-up required
+
+- Frontend configuration should contain only the public Supabase URL and publishable/anon key; these are not secrets.
+- Never put service-role keys, database passwords, signing keys, or email-provider credentials in frontend variables or source control.
+- Live database check on 2026-12-17: no function in the `public` schema with SECURITY DEFINER is executable by `anon`.
+- Two private counter helpers (`private.bump_public_counter` and `private.bump_public_ad_counter`) retain SECURITY DEFINER and anon EXECUTE so the SECURITY INVOKER public counter wrappers can call them. Keep the `private` schema out of the exposed Data API schemas and preserve the helper allow-list.
+- Supabase Security Advisor still reports leaked-password protection as disabled. Enable it in Authentication password/security settings before treating authentication hardening as complete.
+- Advisor INFO findings for private-schema tables without policies should be reviewed against schema exposure; do not add broad policies or remove valid functions blindly.
+- This document is a historical audit record, not a security certification. Re-run live advisors and role tests after every schema change.
+
 
 ---
 
