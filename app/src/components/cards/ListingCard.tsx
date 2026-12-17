@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { MapPin, Eye, Phone, Heart, BarChart2, ImageOff } from 'lucide-react';
+import { MapPin, Eye, Phone, Heart, BarChart2 } from 'lucide-react';
 import { useComparison } from '@/contexts/ComparisonContext';
 import { useFavorites } from '@/contexts/FavoritesContext';
 import { useToast } from '@/components/ui/use-toast';
@@ -85,7 +85,7 @@ export function ListingCard({ listing, variant = 'default', compareEnabled = fal
       <Link to={`/listing/${listing.id}`} className="block" onClick={handleSelectForComparison}>
         <div className="flex rounded-xl border border-[#E7E2D9] bg-white overflow-hidden group hover:border-[#E67E22]/40 hover:bg-[#F5F2EC] transition-all duration-200">
           <div className="relative w-36 sm:w-48 flex-shrink-0 overflow-hidden bg-[#F7F7F5]">
-            {listing.image ? <img src={listing.image} alt={listing.title} loading="lazy" decoding="async" className="w-full h-full object-contain p-2" /> : <div className="flex h-full min-h-28 items-center justify-center text-gray-300"><ImageOff className="h-8 w-8" /></div>}
+            {listing.image && !/mobile[-_ ]?morocco|\/logo(?:[._/?-]|$)|brand-mark\.svg/i.test(listing.image) ? <img src={listing.image} alt={listing.title} onError={event => { event.currentTarget.onerror = null; event.currentTarget.src = '/catalog-placeholder.svg'; }} loading="lazy" decoding="async" className="w-full h-full object-contain p-2" /> : <div className="flex h-full min-h-28 items-center justify-center bg-[#F7F7F5]"><img src="/catalog-placeholder.svg" alt="Image non fournie" className="w-full h-full object-contain p-2" /></div>}
             <Badge className="absolute top-2 left-2 bg-green-100 text-green-800 text-[10px] px-1.5 py-0.5">
               {listing.condition}
             </Badge>
@@ -133,16 +133,16 @@ export function ListingCard({ listing, variant = 'default', compareEnabled = fal
     <Link to={`/listing/${listing.id}`} className="block" onClick={handleSelectForComparison}>
       <div className="rounded-xl border border-[#E7E2D9] bg-white overflow-hidden group hover:border-[#E67E22]/40 hover:bg-[#F5F2EC] transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:shadow-black/20">
         <div className="relative aspect-square sm:aspect-[4/3] overflow-hidden bg-[#F7F7F5]">
-          {listing.image ? <img src={listing.image} alt={listing.title} loading="lazy" decoding="async" className="w-full h-full object-contain p-2" /> : <div className="absolute inset-0 flex items-center justify-center text-gray-300"><ImageOff className="h-9 w-9" /></div>}
+          {listing.image && !/mobile[-_ ]?morocco|\/logo(?:[._/?-]|$)|brand-mark\.svg/i.test(listing.image) ? <img src={listing.image} alt={listing.title} onError={event => { event.currentTarget.onerror = null; event.currentTarget.src = '/catalog-placeholder.svg'; }} loading="lazy" decoding="async" className="w-full h-full object-contain p-2" /> : <div className="absolute inset-0 flex items-center justify-center bg-[#F7F7F5]"><img src="/catalog-placeholder.svg" alt="Image non fournie" className="w-full h-full object-contain p-2" /></div>}
           <Badge className="absolute top-2.5 left-2.5 bg-green-100 text-green-800 text-[10px] px-2 py-0.5">
             {listing.condition}
           </Badge>
-          <div className="absolute top-2.5 right-2.5 flex items-center gap-1 px-2 py-1 rounded-md bg-black/60 backdrop-blur-sm text-[10px] text-[#17212B]/80">
+          <div className="absolute top-2.5 right-2.5 flex items-center gap-1 px-2 py-1 rounded-md bg-black/60 backdrop-blur-sm text-[10px] text-white">
             <Eye className="h-3 w-3" />
             {listing.views}
           </div>
           <div className="absolute bottom-2.5 right-2.5 flex items-center gap-2">
-            {compareEnabled && <button type="button" aria-label="Comparer cet appareil" title="Ajouter à la comparaison" onClick={handleCompare} className="flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-[#17212B] hover:bg-sky-600 transition-colors"><BarChart2 className="h-4 w-4" /></button>}
+            {compareEnabled && <button type="button" aria-label="Comparer cet appareil" title="Ajouter à la comparaison" onClick={handleCompare} className="flex h-8 w-8 items-center justify-center rounded-full bg-black/65 text-white hover:bg-sky-600 transition-colors"><BarChart2 className="h-4 w-4" /></button>}
             <button type="button" aria-label={favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'} aria-pressed={favorite} onClick={handleFavorite} className="flex h-8 w-8 items-center justify-center rounded-full bg-black/65 backdrop-blur-sm text-white hover:text-red-300 transition-colors">
               <Heart className={`h-4 w-4 ${favorite ? 'fill-red-400 text-red-400' : ''}`} />
             </button>

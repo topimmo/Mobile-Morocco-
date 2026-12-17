@@ -61,7 +61,7 @@ function mapListing(item: any): ListingCardData {
     title: item.title_fr || item.title_ar || 'Produit',
     price: item.price ?? 0,
     condition: mapCondition(item.condition),
-    image: item.images?.[0]?.image_url || '',
+    image: item.images?.find(image => image.image_url && !/mobile[-_ ]?morocco|\/logo(?:[._/?-]|$)|brand-mark\.svg/i.test(image.image_url))?.image_url || '',
     location: [item.city?.name_fr, item.neighborhood?.name || item.neighborhood_custom].filter(Boolean).join(' · ') || 'Maroc',
     seller: item.store?.name_fr || item.store?.name_ar || 'Vendeur',
     sellerType: item.store?.store_type === 'individual' ? 'Particulier' : 'Fournisseur',
@@ -124,7 +124,7 @@ export function ProductPage() {
         item_parts?: { part: string; status: string }[];
       };
       const store = item.store;
-      const storeImages = [...(store?.images || [])].sort((a, b) => {
+      const storeImages = [...(store?.images || [])].filter(image => image.image_url && !/mobile[-_ ]?morocco|\/logo(?:[._/?-]|$)|brand-mark\.svg/i.test(image.image_url) && !/(?:صورة منتج|photo produit|product photo)/i.test([image.alt_text_ar, image.alt_text_fr].filter(Boolean).join(' '))).sort((a, b) => {
         const aAvatar = a.alt_text_ar === 'صورة الملف الشخصي' ? 0 : 1;
         const bAvatar = b.alt_text_ar === 'صورة الملف الشخصي' ? 0 : 1;
         return aAvatar - bAvatar || (a.sort_order ?? 0) - (b.sort_order ?? 0);
@@ -132,7 +132,7 @@ export function ProductPage() {
       const sellerAvatarUrl = storeImages[0]?.image_url || null;
       void supabase.rpc('increment_item_counter', { p_item_id: item.id, p_counter_type: 'view' });
       const location = [item.city?.name_fr, item.neighborhood?.name || item.neighborhood_custom].filter(Boolean).join(' · ') || store?.address_fr || 'Maroc';
-      const images = [...(item.images || [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)).map(image => image.image_url);
+      const images = [...(item.images || [])].filter(image => image.image_url && !/mobile[-_ ]?morocco|\/logo(?:[._/?-]|$)|brand-mark\.svg/i.test(image.image_url)).sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)).map(image => image.image_url);
       const specs = [
         ...(item.brand ? [{ label: 'Marque', value: item.brand }] : []),
         ...(item.model ? [{ label: 'Modèle', value: item.model }] : []),
@@ -201,7 +201,7 @@ export function ProductPage() {
         priceText: item.price_text || (item.price == null ? 'Prix sur demande' : null),
         currency: item.currency || 'MAD',
         condition: item.condition,
-        images,
+        images: images.length ? images : ['/catalog-placeholder.svg'],
         views: (item.view_count || 0) + 1,
         postedDate: item.created_at ? new Date(item.created_at).toLocaleDateString('fr-MA') : '—',
         description: item.description_fr || item.description_ar || 'Aucune description disponible.',
@@ -303,7 +303,7 @@ export function ProductPage() {
       price: listing.price ?? 0,
       currency: listing.currency,
       condition: listing.condition === 'new' ? 'new' : listing.condition === 'refurbished' ? 'refurbished' : 'used',
-      image: listing.images[0] || '',
+      image: listing.images[0] || '/catalog-placeholder.svg',
       images: listing.images,
       sellerName: listing.seller.name,
       sellerRating: listing.seller.rating,
@@ -403,7 +403,7 @@ export function ProductPage() {
                   aria-label={`تكبير الصورة ${index + 1} من ${listing.images.length} للمنتج ${listing.title}`}
                   className={`group relative rounded-xl overflow-hidden border border-[#E7E2D9] bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${index === 0 ? 'sm:row-span-2 aspect-square' : 'aspect-square'}`}
                 >
-                  <img src={image} alt={`${listing.title} - الصورة ${index + 1}`} loading={index === 0 ? 'eager' : 'lazy'} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
+                  <img src={image || "/catalog-placeholder.svg"} alt={`${listing.title} - الصورة ${index + 1}`} onError={event => { event.currentTarget.onerror = null; event.currentTarget.src = "/catalog-placeholder.svg"; }} loading={index === 0 ? 'eager' : 'lazy'} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
                   <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-black/65 px-3 py-1.5 text-xs font-medium text-white opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                     <ZoomIn className="h-4 w-4" /> تكبير الصورة
                   </span>
@@ -486,8 +486,9 @@ export function ProductPage() {
               </Button>
             )}
             <img
-              src={listing.images[imageViewerIndex]}
+              src={listing.images[imageViewerIndex] || "/catalog-placeholder.svg"}
               alt={`${listing.title} - الصورة ${imageViewerIndex + 1}`}
+              onError={event => { event.currentTarget.onerror = null; event.currentTarget.src = "/catalog-placeholder.svg"; }}
               onDoubleClick={() => setImageZoomed(value => !value)}
               className={`max-h-full max-w-full object-contain transition-transform duration-200 ${imageZoomed ? 'scale-150 cursor-zoom-out' : 'scale-100 cursor-zoom-in'}`}
               style={{ touchAction: 'pinch-zoom' }}
