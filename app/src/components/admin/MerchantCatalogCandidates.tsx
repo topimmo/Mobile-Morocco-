@@ -176,6 +176,7 @@ export function MerchantCatalogCandidates({ prospect, language }: Props) {
       toast({ title: t.blocked, variant: 'destructive' }); return;
     }
     if (!rows.some(row => row.review_status === 'ready_for_preview' && permittedContentRights.includes(row.source_rights_status))) {
+      if (whatsappWindow) whatsappWindow.close();
       toast({ title: ar ? 'أضف عنصراً واحداً على الأقل مع التحقق من حقوقه أولاً.' : 'Ajoutez au moins un élément dont les droits sont vérifiés.', variant: 'destructive' }); return;
     }
     const token = makeToken();
@@ -189,6 +190,7 @@ export function MerchantCatalogCandidates({ prospect, language }: Props) {
       consent_status: prospect.consent_status === 'unknown' ? 'requested' : prospect.consent_status,
     }).eq('id', prospect.id);
     if (error) {
+      if (whatsappWindow) whatsappWindow.close();
       toast({ title: ar ? 'تعذر إنشاء رابط المعاينة' : 'Impossible de créer le lien', description: error.message, variant: 'destructive' });
       return;
     }
