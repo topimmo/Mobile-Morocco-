@@ -10,6 +10,7 @@ type RightsStatus = 'unknown' | 'licensed' | 'permission_granted' | 'public_doma
 type CandidateType = 'item' | 'repair_service' | 'store' | 'repair_shop';
 interface Prospect {
   id: string;
+  public_contact?: string | null;
   business_name: string;
   consent_status: string;
   preview_status: string;
@@ -240,7 +241,10 @@ export function MerchantCatalogCandidates({ prospect, language }: Props) {
       <div className="space-y-2 border-t pt-3">
         <Button type="button" size="sm" disabled={['declined','withdrawn'].includes(prospect.consent_status)} onClick={() => void createPreview()}><Link2 className="mr-2 h-4 w-4" />{t.preview}</Button>
         <p className="text-xs text-muted-foreground">{t.expires}</p>
-        {previewUrl && <div className="flex flex-col gap-2 sm:flex-row"><input readOnly value={previewUrl} className="h-9 min-w-0 flex-1 rounded-md border bg-background px-2 text-xs" /><Button type="button" size="sm" variant="outline" onClick={() => void navigator.clipboard.writeText(previewUrl)}><Copy className="mr-1 h-3 w-3" />{t.copy}</Button><a href={previewUrl} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-1 text-xs text-primary underline"><ExternalLink className="h-3 w-3" />{ar ? 'فتح' : 'Ouvrir'}</a></div>}
+        {previewUrl && <div className="space-y-2">
+          <div className="flex flex-col gap-2 sm:flex-row"><input readOnly value={previewUrl} className="h-9 min-w-0 flex-1 rounded-md border bg-background px-2 text-xs" /><Button type="button" size="sm" variant="outline" onClick={() => void navigator.clipboard.writeText(previewUrl)}><Copy className="mr-1 h-3 w-3" />{t.copy}</Button><a href={previewUrl} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-1 text-xs text-primary underline"><ExternalLink className="h-3 w-3" />{ar ? 'فتح' : 'Ouvrir'}</a></div>
+          {prospect.public_contact && <a className="inline-flex h-9 items-center rounded-md bg-green-700 px-3 text-xs font-medium text-white" target="_blank" rel="noreferrer" href={`https://wa.me/${prospect.public_contact.replace(/\\D/g, '').replace(/^0/, '212')}?text=${encodeURIComponent(ar ? `السلام عليكم، هذه معاينة صفحة نشاطكم على Mobile Morocco. يرجى مراجعة المعلومات والصور وإخبارنا بالموافقة أو الرفض عبر الرابط: ${previewUrl}` : `Bonjour, voici l’aperçu de votre commerce sur Mobile Morocco. Merci de vérifier les informations et images puis de confirmer votre accord ou refus via ce lien : ${previewUrl}`)}`}>{ar ? 'إرسال رابط المعاينة عبر WhatsApp' : 'Envoyer l’aperçu par WhatsApp'}</a>}
+        </div>}
       </div>
     </div>
   );
