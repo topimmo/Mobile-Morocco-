@@ -33,6 +33,7 @@ export function CreateItemForm({ language, onCreated }: Props) {
     gaming_category: 'console', gaming_platform: '', gaming_storage: '', gaming_accessories: '', gaming_edition: '',
     phone_color: '', phone_storage: '', phone_ram: '', phone_battery_health: '', phone_battery_capacity_mah: '', phone_warranty: '', phone_accessories: '', phone_sim_type: '', phone_network: '',
     computer_processor: '', computer_ram_gb: '', computer_storage_type: 'SSD', computer_storage_gb: '', computer_gpu: '', computer_screen_size: '', computer_screen_resolution: '', computer_refresh_rate: '', computer_battery_capacity_wh: '', computer_battery_health: '', computer_ports: '', computer_weight_kg: '', computer_keyboard_layout: '', computer_os: '', computer_warranty: '', computer_warranty_months: '',
+    computer_part_category: '', computer_part_type: '', computer_part_capacity: '', computer_part_speed: '', computer_part_compatible_models: '', computer_part_stock_quantity: '',
   });
 
   const loadStore = useCallback(async () => {
@@ -61,7 +62,14 @@ export function CreateItemForm({ language, onCreated }: Props) {
     ...(form.phone_network.trim() && { network: form.phone_network.trim() }),
   } : {};
 
-  const buildComputerDetails = () => form.item_type === 'computer' ? {
+  const buildComputerDetails = () => form.item_type === 'computer_part' ? {
+    ...(form.computer_part_category.trim() && { part_category: form.computer_part_category.trim() }),
+    ...(form.computer_part_type.trim() && { part_type: form.computer_part_type.trim() }),
+    ...(form.computer_part_capacity.trim() && { capacity: form.computer_part_capacity.trim() }),
+    ...(form.computer_part_speed.trim() && { speed: form.computer_part_speed.trim() }),
+    ...(form.computer_part_compatible_models.trim() && { compatible_models: form.computer_part_compatible_models.split(',').map(value => value.trim()).filter(Boolean) }),
+    ...(form.computer_part_stock_quantity.trim() && { stock_quantity: Number(form.computer_part_stock_quantity) }),
+  } : form.item_type === 'computer' ? {
     ...(form.computer_processor.trim() && { processor: form.computer_processor.trim() }),
     ...(form.computer_ram_gb.trim() && { ram_gb: Number(form.computer_ram_gb) }),
     ...(form.computer_storage_type && { storage_type: form.computer_storage_type }),
@@ -127,9 +135,9 @@ export function CreateItemForm({ language, onCreated }: Props) {
         status: 'pending',
         is_demo: false,
         phone_details: buildPhoneDetails(),
-        computer_details: form.item_type === 'computer' ? buildComputerDetails() : null,
+        computer_details: ['computer', 'computer_part'].includes(form.item_type) ? buildComputerDetails() : null,
         gaming_details: form.item_type === 'gaming' ? { category: form.gaming_category, platform: form.gaming_platform.trim() || null, storage: form.gaming_storage.trim() || null, edition: form.gaming_edition.trim() || null, accessories: form.gaming_accessories.split(',').map(value => value.trim()).filter(Boolean) } : {},
-        details: { ...(form.item_type === 'phone' ? { phone: buildPhoneDetails() } : {}), ...(form.item_type === 'computer' ? { computer: buildComputerDetails() } : {}) },
+        details: { ...(form.item_type === 'phone' ? { phone: buildPhoneDetails() } : {}), ...(form.item_type === 'computer' ? { computer: buildComputerDetails() } : {}), ...(form.item_type === 'computer_part' ? { computer_part: buildComputerDetails() } : {}) },
       } as Parameters<typeof createItem>[0] & { phone_details: Record<string, unknown>; computer_details: Record<string, unknown> | null; details: Record<string, unknown> });
       if (!item) throw new Error('ITEM_CREATE_FAILED');
 
@@ -159,7 +167,7 @@ export function CreateItemForm({ language, onCreated }: Props) {
         title: ar ? 'تم إرسال المنتج للمراجعة' : 'Produit envoyé pour validation',
         description: imageWarning || (ar ? 'سيظهر للزوار بعد موافقة الإدارة.' : 'Il sera visible après validation par l’administration.'),
       });
-      setForm({ title_ar: '', title_fr: '', description_ar: '', description_fr: '', item_type: 'phone', condition: 'used', price: '', brand: '', model: '', phone: '', whatsapp: '', gaming_category: 'console', gaming_platform: '', gaming_storage: '', gaming_accessories: '', gaming_edition: '', phone_color: '', phone_storage: '', phone_ram: '', phone_battery_health: '', phone_battery_capacity_mah: '', phone_warranty: '', phone_accessories: '', phone_sim_type: '', phone_network: '', computer_processor: '', computer_ram_gb: '', computer_storage_type: 'SSD', computer_storage_gb: '', computer_gpu: '', computer_screen_size: '', computer_screen_resolution: '', computer_refresh_rate: '', computer_battery_capacity_wh: '', computer_battery_health: '', computer_ports: '', computer_weight_kg: '', computer_keyboard_layout: '', computer_os: '', computer_warranty: '', computer_warranty_months: '' });
+      setForm({ title_ar: '', title_fr: '', description_ar: '', description_fr: '', item_type: 'phone', condition: 'used', price: '', brand: '', model: '', phone: '', whatsapp: '', gaming_category: 'console', gaming_platform: '', gaming_storage: '', gaming_accessories: '', gaming_edition: '', phone_color: '', phone_storage: '', phone_ram: '', phone_battery_health: '', phone_battery_capacity_mah: '', phone_warranty: '', phone_accessories: '', phone_sim_type: '', phone_network: '', computer_processor: '', computer_ram_gb: '', computer_storage_type: 'SSD', computer_storage_gb: '', computer_gpu: '', computer_screen_size: '', computer_screen_resolution: '', computer_refresh_rate: '', computer_battery_capacity_wh: '', computer_battery_health: '', computer_ports: '', computer_weight_kg: '', computer_keyboard_layout: '', computer_os: '', computer_warranty: '', computer_warranty_months: '', computer_part_category: '', computer_part_type: '', computer_part_capacity: '', computer_part_speed: '', computer_part_compatible_models: '', computer_part_stock_quantity: '' });
       setImageFiles([]);
       setOpen(false);
       onCreated?.();
@@ -220,6 +228,14 @@ export function CreateItemForm({ language, onCreated }: Props) {
             <div className="space-y-1"><Label>{ar ? 'نظام التشغيل' : 'Système'}</Label><Input placeholder="Windows 11 / Linux" value={form.computer_os} onChange={e => update('computer_os', e.target.value)} /></div>
             <div className="space-y-1"><Label>{ar ? 'الضمان' : 'Garantie'}</Label><select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={form.computer_warranty} onChange={e => update('computer_warranty', e.target.value)}><option value="">{ar ? 'غير محدد' : 'Non précisé'}</option><option value="yes">{ar ? 'نعم' : 'Oui'}</option><option value="no">{ar ? 'لا' : 'Non'}</option></select></div>
             <div className="space-y-1"><Label>{ar ? 'مدة الضمان (شهر)' : 'Durée garantie (mois)'}</Label><Input type="number" min="0" max="120" value={form.computer_warranty_months} onChange={e => update('computer_warranty_months', e.target.value)} /></div>
+          </div></div>}
+          {form.item_type === 'computer_part' && <div className="md:col-span-2 rounded-xl border p-4 space-y-3"><h3 className="font-semibold">{ar ? 'مواصفات قطعة الحاسوب' : 'Caractéristiques de la pièce informatique'}</h3><div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="space-y-1"><Label>{ar ? 'فئة القطعة' : 'Catégorie de pièce'}</Label><Input placeholder="RAM, SSD, écran, GPU..." value={form.computer_part_category} onChange={e => update('computer_part_category', e.target.value)} /></div>
+            <div className="space-y-1"><Label>{ar ? 'النوع / المعيار' : 'Type / norme'}</Label><Input placeholder="DDR4, DDR5, M.2, SATA..." value={form.computer_part_type} onChange={e => update('computer_part_type', e.target.value)} /></div>
+            <div className="space-y-1"><Label>{ar ? 'السعة' : 'Capacité'}</Label><Input placeholder="16 GB, 1 TB..." value={form.computer_part_capacity} onChange={e => update('computer_part_capacity', e.target.value)} /></div>
+            <div className="space-y-1"><Label>{ar ? 'السرعة' : 'Vitesse'}</Label><Input placeholder="3200 MHz,  read/write..." value={form.computer_part_speed} onChange={e => update('computer_part_speed', e.target.value)} /></div>
+            <div className="space-y-1"><Label>{ar ? 'الأجهزة المتوافقة (افصل بينها بفاصلة)' : 'Modèles compatibles (séparés par des virgules)'}</Label><Input placeholder="Dell Latitude 5420, HP ProBook..." value={form.computer_part_compatible_models} onChange={e => update('computer_part_compatible_models', e.target.value)} /></div>
+            <div className="space-y-1"><Label>{ar ? 'الكمية في المخزون' : 'Quantité en stock'}</Label><Input type="number" min="0" max="100000" step="1" value={form.computer_part_stock_quantity} onChange={e => update('computer_part_stock_quantity', e.target.value)} /></div>
           </div></div>}
           {form.item_type === 'gaming' && <div className="md:col-span-2 rounded-xl border border-[#D8C8F2] bg-[#F8F5FC] p-4 space-y-3"><h3 className="font-semibold text-[#17212B]">{ar ? 'مواصفات منتج الألعاب' : 'Détails du produit gaming'}</h3><div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1"><Label>{ar ? 'القسم' : 'Sous-catégorie'}</Label><select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={form.gaming_category} onChange={e => update('gaming_category', e.target.value)}><option value="console">{ar ? 'أجهزة الألعاب' : 'Consoles'}</option><option value="pc">{ar ? 'حواسيب الألعاب' : 'PC Gaming'}</option><option value="game">{ar ? 'ألعاب الفيديو' : 'Jeux vidéo'}</option><option value="accessory">{ar ? 'ملحقات الألعاب' : 'Accessoires Gaming'}</option></select></div>
