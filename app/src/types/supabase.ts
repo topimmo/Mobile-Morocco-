@@ -531,6 +531,8 @@ export type Database = {
       items: {
         Row: {
           computer_details: Json | null
+          phone_details: Json | null
+          details: Json | null
           brand: string | null
           city_id: string | null
           condition: string
@@ -567,6 +569,8 @@ export type Database = {
         }
         Insert: {
           computer_details?: Json | null
+          phone_details?: Json | null
+          details?: Json | null
           brand?: string | null
           city_id?: string | null
           condition: string
@@ -603,6 +607,8 @@ export type Database = {
         }
         Update: {
           computer_details?: Json | null
+          phone_details?: Json | null
+          details?: Json | null
           brand?: string | null
           city_id?: string | null
           condition?: string

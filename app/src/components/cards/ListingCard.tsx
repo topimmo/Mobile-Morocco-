@@ -19,6 +19,7 @@ export interface ListingCardData {
   views: number;
   postedDate?: string;
   phone?: string | null;
+  specs?: Record<string, string>;
 }
 
 interface ListingCardProps {
@@ -61,6 +62,10 @@ export function ListingCard({ listing, variant = 'default', compareEnabled = fal
     navigate('/compare');
   };
   const favorite = isFavorite(compareProduct.id);
+  const visibleSpecs = Object.entries(listing.specs || {})
+    .filter(([key, value]) => value && !['brand', 'model', 'gamingCategory'].includes(key))
+    .slice(0, 3);
+  const specLabels: Record<string, string> = { processor: 'CPU', ram: 'RAM', storage: 'Stockage', gpu: 'GPU', screen: 'Écran', battery: 'Batterie', capacity: 'Capacité', compatibility: 'Compatibilité' };
   const handleFavorite = (event: React.MouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
@@ -96,6 +101,7 @@ export function ListingCard({ listing, variant = 'default', compareEnabled = fal
               <h3 className="font-semibold text-[#17212B] group-hover:text-[#D65B2A] transition-colors line-clamp-1 text-sm sm:text-base">
                 {listing.title}
               </h3>
+              {visibleSpecs.length > 0 && <div className="mt-2 flex flex-wrap gap-1.5">{visibleSpecs.map(([key, value]) => <span key={key} className="rounded-md bg-[#F5F2EC] px-2 py-1 text-[10px] text-[#53606B]">{specLabels[key] || key}: {value}</span>)}</div>}
               <div className="flex items-center gap-2 mt-1.5 text-xs text-[#687482]">
                 <MapPin className="h-3 w-3" />
                 {listing.location}
@@ -153,6 +159,7 @@ export function ListingCard({ listing, variant = 'default', compareEnabled = fal
           <h3 className="font-semibold text-sm text-[#17212B] group-hover:text-[#D65B2A] transition-colors line-clamp-2 leading-snug min-h-[2.5rem]">
             {listing.title}
           </h3>
+          {visibleSpecs.length > 0 && <div className="mt-2 flex flex-wrap gap-1">{visibleSpecs.map(([key, value]) => <span key={key} className="rounded-md bg-[#F5F2EC] px-1.5 py-1 text-[9px] leading-tight text-[#53606B]">{specLabels[key] || key}: {value}</span>)}</div>}
 
           <div className="flex items-center gap-1.5 mt-2 text-xs text-[#687482]">
             <MapPin className="h-3 w-3 flex-shrink-0" />
