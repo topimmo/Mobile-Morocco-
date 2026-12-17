@@ -91,10 +91,10 @@ export function CategoryPage() {
       setLoading(true);
       setLoadError(false);
       try {
-        const cacheKey = 'listings:catalog:v3:' + [includeDonorPhones ? 'phone-parts-and-donors' : itemType || 'all', selectedCityId || 'all', selectedNeighborhoodId || 'all'].join(':');
+        const cacheKey = 'listings:catalog:v4:' + [includeDonorPhones ? 'phone-parts-and-donors' : itemType || 'all', selectedCityId || 'all', selectedNeighborhoodId || 'all'].join(':');
         const { data, count } = await apiCache.getOrLoad(cacheKey, async () => {
           let query = supabase.from('items').select(
-            'id,item_type,title_ar,title_fr,description_ar,description_fr,price,price_text,currency,condition,brand,model,created_at,view_count,city_id,neighborhood_id,neighborhood_custom,phone,images:item_images!inner(image_url),store:stores!inner(name_ar,name_fr,store_type,phone,status),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)',
+            'id,item_type,title_ar,title_fr,description_ar,description_fr,price,price_text,currency,condition,brand,model,created_at,view_count,city_id,neighborhood_id,neighborhood_custom,phone,images:item_images(image_url),store:stores!inner(name_ar,name_fr,store_type,phone,status),city:cities(name_ar,name_fr),neighborhood:neighborhoods(name_ar,name)',
             { count: 'planned' }
           ).eq('status', 'approved').eq('store.status', 'approved');
           if (includeDonorPhones) query = query.in('item_type', ['spare_part', 'donor_phone']);

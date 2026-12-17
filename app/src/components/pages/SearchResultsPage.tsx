@@ -46,7 +46,7 @@ export function SearchResultsPage() {
       setLoading(true);
       setLoadError(false);
       const safeQuery = query.trim().replace(/[^a-zA-Z0-9\u0600-\u06FF\s-]/g, ' ').replace(/\s+/g, ' ').slice(0, 80);
-      let itemQuery = supabase.from('items').select('id,title_ar,title_fr,price,condition,created_at,view_count,city_id,neighborhood_id,neighborhood_custom,phone,images:item_images!inner(image_url),store:stores(name_ar,name_fr,store_type,phone),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('status', 'approved');
+      let itemQuery = supabase.from('items').select('id,title_ar,title_fr,price,condition,created_at,view_count,city_id,neighborhood_id,neighborhood_custom,phone,images:item_images(image_url),store:stores(name_ar,name_fr,store_type,phone),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('status', 'approved');
       let serviceQuery = supabase.from('repair_services').select('id,service_name_ar,service_name_fr,description_ar,description_fr,price,price_on_request,phone,whatsapp,city_id,neighborhood_id,neighborhood_custom,store:stores(name_ar,name_fr,phone,whatsapp),city:cities(name_fr),neighborhood:neighborhoods(name)').eq('status', 'approved');
       if (cityId) { itemQuery = itemQuery.eq('city_id', cityId); serviceQuery = serviceQuery.eq('city_id', cityId); }
       if (neighborhoodId) { itemQuery = itemQuery.eq('neighborhood_id', neighborhoodId); serviceQuery = serviceQuery.eq('neighborhood_id', neighborhoodId); }
