@@ -1363,121 +1363,109 @@ export type Database = {
       }
       stores: {
         Row: {
-          address_ar: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          address_fr: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          city_id: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          created_at: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          description_ar: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          description_fr: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          email: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          emergency_service: boolean |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
+          address_ar: string | null
+          address_fr: string | null
+          city_id: string | null
+          created_at: string | null
+          description_ar: string | null
+          description_fr: string | null
+          email: string | null
+          emergency_service: boolean | null
           id: string
-          is_demo: boolean |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          lat: number |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          lng: number |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          meta_description: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          meta_title: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
+          is_demo: boolean | null
+          lat: number | null
+          lng: number | null
+          meta_description: string | null
+          meta_title: string | null
           name_ar: string
           name_fr: string
-          neighborhood_custom: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          neighborhood_id: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          phone: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          phone_clicks: number |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          rating_avg: number |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          rating_count: number |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
+          neighborhood_custom: string | null
+          neighborhood_id: string | null
+          phone: string | null
+          phone_clicks: number | null
+          rating_avg: number | null
+          rating_count: number | null
           slug: string
-          status: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
+          status: string | null
           store_type: string
-          updated_at: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          directory_source_url: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          directory_verification_status: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          directory_last_checked_at: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          directory_notice: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          user_id: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          view_count: number |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          website: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          whatsapp: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          whatsapp_clicks: number |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          working_days: string[] |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          working_hours: Json |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
+          updated_at: string | null
+          user_id: string | null
+          view_count: number | null
+          website: string | null
+          whatsapp: string | null
+          whatsapp_clicks: number | null
+          working_days: string[] | null
+          working_hours: Json | null
         }
         Insert: {
-          address_ar?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          address_fr?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          city_id?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          created_at?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          description_ar?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          description_fr?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          email?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          emergency_service?: boolean |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
+          address_ar?: string | null
+          address_fr?: string | null
+          city_id?: string | null
+          created_at?: string | null
+          description_ar?: string | null
+          description_fr?: string | null
+          email?: string | null
+          emergency_service?: boolean | null
           id?: string
-          is_demo?: boolean |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          lat?: number |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          lng?: number |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          meta_description?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          meta_title?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
+          is_demo?: boolean | null
+          lat?: number | null
+          lng?: number | null
+          meta_description?: string | null
+          meta_title?: string | null
           name_ar: string
           name_fr: string
-          neighborhood_custom?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          neighborhood_id?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          phone?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          phone_clicks?: number |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          rating_avg?: number |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          rating_count?: number |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
+          neighborhood_custom?: string | null
+          neighborhood_id?: string | null
+          phone?: string | null
+          phone_clicks?: number | null
+          rating_avg?: number | null
+          rating_count?: number | null
           slug: string
-          status?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
+          status?: string | null
           store_type?: string
-          updated_at?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          directory_source_url?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          directory_verification_status?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          directory_last_checked_at?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          directory_notice?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          user_id?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          view_count?: number |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          website?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          whatsapp?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          whatsapp_clicks?: number |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          working_days?: string[] |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          working_hours?: Json |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+          view_count?: number | null
+          website?: string | null
+          whatsapp?: string | null
+          whatsapp_clicks?: number | null
+          working_days?: string[] | null
+          working_hours?: Json | null
         }
         Update: {
-          address_ar?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          address_fr?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          city_id?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          created_at?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          description_ar?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          description_fr?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          email?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          emergency_service?: boolean |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
+          address_ar?: string | null
+          address_fr?: string | null
+          city_id?: string | null
+          created_at?: string | null
+          description_ar?: string | null
+          description_fr?: string | null
+          email?: string | null
+          emergency_service?: boolean | null
           id?: string
-          is_demo?: boolean |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          lat?: number |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          lng?: number |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          meta_description?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          meta_title?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
+          is_demo?: boolean | null
+          lat?: number | null
+          lng?: number | null
+          meta_description?: string | null
+          meta_title?: string | null
           name_ar?: string
           name_fr?: string
-          neighborhood_custom?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          neighborhood_id?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          phone?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          phone_clicks?: number |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          rating_avg?: number |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          rating_count?: number |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
+          neighborhood_custom?: string | null
+          neighborhood_id?: string | null
+          phone?: string | null
+          phone_clicks?: number | null
+          rating_avg?: number | null
+          rating_count?: number | null
           slug?: string
-          status?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
+          status?: string | null
           store_type?: string
-          updated_at?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          directory_source_url?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          directory_verification_status?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          directory_last_checked_at?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          directory_notice?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          user_id?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          view_count?: number |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          website?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          whatsapp?: string |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          whatsapp_clicks?: number |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          working_days?: string[] |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
-          working_hours?: Json |directory_source_url?: string |directory_verification_status?: string |directory_last_checked_at?: string |directory_notice?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+          view_count?: number | null
+          website?: string | null
+          whatsapp?: string | null
+          whatsapp_clicks?: number | null
+          working_days?: string[] | null
+          working_hours?: Json | null
         }
         Relationships: [
           {
