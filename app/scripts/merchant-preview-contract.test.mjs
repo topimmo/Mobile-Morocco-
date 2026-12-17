@@ -33,6 +33,7 @@ test('contact data is gated until explicit merchant consent', () => {
 
 test('original copy text may be previewed while media still requires explicit image rights', () => {
   assert.match(edge, /allowedContentRights/);
+  assert.match(edge, /allowedContentRights = new Set\(\[\.\.\.allowedRights, \"public_source_reference\", \"original_copy\"\]\)/);
   assert.match(edge, /source_rights_status.*allowedContentRights/);
   assert.match(edge, /allowedRights\.has\(String\(media\.rights_status\)\)/);
 });
