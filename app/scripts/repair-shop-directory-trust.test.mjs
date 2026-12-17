@@ -21,3 +21,11 @@ test('unconfirmed repair shop entries display a provenance notice', () => {
   assert.match(source, /Fiche à confirmer/);
   assert.match(source, /Informations issues de sources publiques/);
 });
+
+test('repair shop generated database types include live directory provenance columns', () => {
+  const databaseTypes = readFileSync(new URL('../src/types/supabase.ts', import.meta.url), 'utf8');
+  const repairShops = databaseTypes.slice(databaseTypes.indexOf('      repair_shops: {'), databaseTypes.indexOf('      reviews: {'));
+  for (const column of ['directory_last_checked_at', 'directory_notice', 'directory_source_url', 'directory_verification_status']) {
+    assert.match(repairShops, new RegExp(column));
+  }
+});
