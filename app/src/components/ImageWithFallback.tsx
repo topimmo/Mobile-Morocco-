@@ -9,6 +9,7 @@ interface ImageWithFallbackProps extends React.ImgHTMLAttributes<HTMLImageElemen
   thumbnail?: boolean;
   width?: number;
   quality?: number;
+  fit?: 'contain' | 'cover';
 }
 
 /**
@@ -22,6 +23,7 @@ export function ImageWithFallback({
   thumbnail = false,
   width = 400,
   quality = 75,
+  fit = 'contain',
   className,
   ...props
 }: ImageWithFallbackProps) {
@@ -89,7 +91,8 @@ export function ImageWithFallback({
         className={cn(
           'transition-opacity duration-300',
           isLoaded ? 'opacity-100' : 'opacity-0',
-          'w-full h-full object-cover'
+          'w-full h-full',
+          fit === 'cover' ? 'object-cover' : 'object-contain'
         )}
         {...props}
       />
