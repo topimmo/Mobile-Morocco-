@@ -13,6 +13,7 @@ const sidebar = read('../src/components/ads/SidebarAd.tsx');
 const footer = read('../src/components/ads/FooterAd.tsx');
 const home = read('../src/components/pages/HomePage.tsx');
 const admin = read('../src/components/admin/CommercialAdsManager.tsx');
+const bookingMigration = read('../../supabase/migrations/20261218105708_fix_commercial_booking_allow_all_inventory_pages.sql');
 
 test('public top banners use the commercial database serving adapter, not local mock ads', () => {
   assert.match(top, /BannerSlot/);
@@ -34,4 +35,13 @@ test('footer placement uses the server-backed bottom inventory and homepage incl
   assert.match(footer, /BannerSlot page=\{pageForPath\(pathname\)\} slot="bottom"/);
   assert.match(home, /<FooterAd \/>/);
   assert.match(admin, /if \(enabling && !paymentConfigured\)/);
+});
+
+
+test('commercial booking accepts every configured page while checking active sale inventory', () => {
+  const sql = withoutComments(bookingMigration).toLowerCase().replace(/\\s+/g, ' ');
+  assert.ok(!sql.includes("p_page is distinct from 'home'"));
+  assert.ok(sql.includes('where page = p_page and slot = p_slot'));
+  assert.ok(sql.includes('sales_enabled = true'));
+  assert.ok(sql.includes('pg_advisory_xact_lock'));
 });
