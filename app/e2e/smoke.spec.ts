@@ -204,7 +204,9 @@ test.describe('Account type registration journey', () => {
   test('Registration exposes all five account types and only asks shop accounts for a shop name', async ({ page }) => {
     // The product defaults to Arabic; this contract asserts the French labels.
     // Set the language before the app initializes so CI is deterministic.
-    await page.addInitScript(() => {\n      try { window.localStorage.setItem('language', 'fr'); } catch { /* opaque origins have no localStorage */ }\n    });
+    await page.addInitScript(() => {
+      try { window.localStorage.setItem('language', 'fr'); } catch { /* opaque origins have no localStorage */ }
+    });
     await page.goto('/register');
     await expect(page.getByRole('button', { name: /Atelier de Réparation/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /Vendeur \/ Fournisseur/ })).toBeVisible();
