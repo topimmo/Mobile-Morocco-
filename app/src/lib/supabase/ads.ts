@@ -3,85 +3,50 @@ import { supabase } from './client';
 export type PageKey = 'home' | 'categories' | 'listings' | 'listing_details' | 'repair_shops' | 'repair_shop_details' | 'advertise' | 'services' | 'stores' | 'store_details' | 'phones' | 'spare_parts' | 'equipment' | 'item_details' | 'category' | 'city' | 'computers' | 'computer-parts' | 'computer-repair';
 export type SlotType = 'top' | 'middle' | 'bottom' | 'sidebar';
 
-export interface AdCampaign {
+export interface PublicAdCampaign {
   id: string;
-  advertiser_id: string;
   title: string;
   banner_desktop_url: string;
   banner_mobile_url: string;
   target_url: string;
-  status: 'pending' | 'active' | 'paused' | 'completed' | 'rejected';
-  payment_status: 'pending' | 'uploaded' | 'verified' | 'rejected';
+  status: 'active';
+  payment_status: 'verified';
 }
 
-export interface AdBooking {
-  id: string;
-  campaign_id: string;
-  page: PageKey;
-  slot: SlotType;
-  start_date: string;
-  end_date: string;
-  status: 'pending' | 'confirmed' | 'cancelled';
-}
-
-/** Return the calendar date in Morocco, matching the database publication guard. */
-function getMoroccoDate() {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Africa/Casablanca',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(new Date());
-  const part = (type: string) => parts.find((entry) => entry.type === type)?.value ?? '';
-  return `${part('year')}-${part('month')}-${part('day')}`;
-}
-
-export async function getActiveBanner(page: PageKey, slot: SlotType) {
-  // Keep browser-side eligibility checks aligned with the server's
-  // Africa/Casablanca business date, including Morocco's seasonal UTC offset.
-  const today = getMoroccoDate();
-
-  const { data: booking, error } = await supabase
-    .from('ad_bookings')
-    .select(`
-      *,
-      campaign:ad_campaigns(*)
-    `)
-    .eq('page', page)
-    .eq('slot', slot)
-    .eq('status', 'confirmed')
-    .lte('start_date', today)
-    .gte('end_date', today)
-    .maybeSingle();
-
-  if (error || !booking) {
-    return null;
-  }
-
-  // A confirmed booking is only served after the campaign itself is approved
-  // and published. Keep unapproved/paused campaigns out of public delivery.
-  const bookingWithCampaign = booking as typeof booking & { campaign?: AdCampaign };
-  const campaign = bookingWithCampaign.campaign;
-  if (!campaign || campaign.status !== 'active' || campaign.payment_status !== 'verified') {
-    return null;
-  }
-
-  return {
-    booking,
-    campaign,
+export interface ActiveBanner {
+  booking: {
+    id: string;
+    page: PageKey;
+    slot: SlotType;
+    start_date: string;
+    end_date: string;
   };
+  campaign: PublicAdCampaign;
 }
 
-export async function getAdsenseUnit(page: PageKey, slot: SlotType) {
-  const { data, error } = await supabase
-    .from('adsense_units')
-    .select('*')
-    .eq('page', page)
-    .eq('slot', slot)
-    .eq('is_active', true)
-    .maybeSingle();
+export async function getActiveBanner(page: PageKey, slot: SlotType): Promise<ActiveBanner | null> {
+  // Public reads go through a narrow server-side RPC. The database applies
+  // payment, publication and Africa/Casablanca date checks before returning
+  // only the banner fields needed by anonymous visitors.
+  const { data, error } = await supabase.rpc('get_active_ad_banner', {
+    p_page: page,
+    p_slot: slot,
+  });
 
-  return { data, error };
+  if (error || !data?.length) {
+    return null;
+  }
+
+  const result = data[0] as unknown as ActiveBanner;
+  if (
+    !result.campaign ||
+    result.campaign.status !== 'active' ||
+    result.campaign.payment_status !== 'verified'
+  ) {
+    return null;
+  }
+
+  return result;
 }
 
 export async function logAdImpression(
