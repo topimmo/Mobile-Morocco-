@@ -66,5 +66,5 @@ test('anonymous ad event writes use the validated rate-limited RPC', () => {
   assert.ok(sql.includes("p_event_type not in ('impression', 'click')"));
   assert.ok(sql.includes('insert into public.ad_events'));
   assert.ok(sql.includes('grant execute on function public.record_commercial_ad_event'));
-  assert.match(sql, /private\\.validate_commercial_ad_event/);
+  assert.ok(sql.includes('revoke all on function public.record_commercial_ad_event'));
 });
