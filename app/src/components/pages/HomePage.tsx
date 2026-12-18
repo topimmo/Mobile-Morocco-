@@ -13,7 +13,7 @@ import { PublicLayout } from '@/components/layout';
 import { ListingCard, FeaturedListingCard, StoreCard, type ListingCardData, type StoreCardData } from '@/components/cards';
 import { supabase } from '@/lib/supabase/client';
 import { apiCache } from '@/lib/cache';
-import { AdBanner, SidebarAd } from '@/components/ads';
+import { AdBanner, SidebarAd, FooterAd } from '@/components/ads';
 import { SEO, generateWebsiteSchema } from '@/components/SEO';
 import { FeedbackWidget } from '@/components/FeedbackWidget';
 
@@ -369,6 +369,7 @@ export function HomePage() {
         </div>
       </section>
 
+      <FooterAd />
       <FeedbackWidget />
     </PublicLayout>
   );
