@@ -129,3 +129,16 @@ test('merchant approval sends an owner activation invitation using the private p
   assert.match(invite, /preview_expires_at/);
   assert.match(invite, /isAdmin/);
 });
+
+
+test('email confirmation and merchant invitations resolve through a real callback route', () => {
+  const app = read('../src/App.tsx');
+  const registration = read('../src/lib/supabase/registration.ts');
+  const callback = read('../src/components/pages/AuthCallbackPage.tsx');
+  assert.ok(app.includes('path="/auth/callback"'));
+  assert.ok(app.includes('components/pages/AuthCallbackPage'));
+  assert.ok(registration.includes('emailRedirectTo: `${getSiteUrl()}/auth/callback?next=%2Fdashboard`,'));
+  assert.ok(callback.includes('exchangeCodeForSession'));
+  assert.ok(callback.includes('verifyOtp'));
+  assert.ok(callback.includes("startsWith('/')"));
+});

@@ -43,7 +43,7 @@ export async function registerAccount(details: RegistrationDetails) {
         whatsapp: details.whatsapp?.trim() || null,
         description: details.description?.trim() || null,
       },
-      emailRedirectTo: `${getSiteUrl()}/login`,
+      emailRedirectTo: `${getSiteUrl()}/auth/callback?next=%2Fdashboard`,
     },
   });
 

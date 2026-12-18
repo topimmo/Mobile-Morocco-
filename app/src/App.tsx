@@ -34,6 +34,7 @@ const ComparisonPage = lazy(() => import("./components/pages/ComparisonPage").th
 const ResetPasswordPage = lazy(() => import("./components/pages/ResetPasswordPage").then((m) => ({ default: m.ResetPasswordPage })));
 const DonorPhonesPage = lazy(() => import("./components/pages/DonorPhonesPage").then((m) => ({ default: m.DonorPhonesPage })));
 const MerchantPreviewPage = lazy(() => import("./components/pages/MerchantPreviewPage").then((m) => ({ default: m.MerchantPreviewPage })));
+const AuthCallbackPage = lazy(() => import("./components/pages/AuthCallbackPage").then((m) => ({ default: m.AuthCallbackPage })));
 const FavoritesPage = lazy(() => import("./components/pages/FavoritesPage").then((m) => ({ default: m.FavoritesPage })));
 
 function App() {
@@ -64,6 +65,7 @@ function App() {
                     <Route path="/login" element={<LoginPage />} />
                     {/* Backward-compatible auth URLs used by navigation and email links */}
                     <Route path="/auth/login" element={<LoginPage />} />
+                    <Route path="/auth/callback" element={<AuthCallbackPage />} />
                     <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                     <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
                     <Route path="/compare" element={<ComparisonPage />} />
