@@ -84,6 +84,92 @@ Deno.serve(async (req: Request) => {
     storeId = store.id;
   }
 
+  // Import the owner's reviewed catalog into their own store as pending drafts.
+  // Nothing is published automatically; the owner can confirm stock, price and photos in the dashboard.
+  const { data: catalogRows, error: catalogError } = await admin.from("catalog_import_candidates")
+    .select("id,candidate_type,candidate_data,source_url,source_rights_status,source_rights_notes,media_manifest,review_status")
+    .eq("prospect_id", prospectId)
+    .in("review_status", ["ready_for_preview", "approved"])
+    .in("source_rights_status", ["licensed", "permission_granted", "public_domain", "public_source_reference", "original_copy"])
+    .limit(100);
+  if (catalogError) return json(500, { error: "Store linked, but catalog could not be loaded", detail: catalogError.message, user_id: userId, store_id: storeId });
+
+  let importedItems = 0;
+  for (const candidate of catalogRows || []) {
+    if (candidate.candidate_type !== "item") continue;
+    const data = (candidate.candidate_data && typeof candidate.candidate_data === "object" ? candidate.candidate_data : {}) as Record<string, unknown>;
+    const title = String(data.title || data.name || "").trim();
+    if (title.length < 2) continue;
+    const { data: alreadyImported } = await admin.from("items").select("id")
+      .eq("store_id", storeId).contains("details", { merchant_candidate_id: candidate.id }).maybeSingle();
+    if (alreadyImported) continue;
+
+    const classification = [title, data.model, data.category, data.brand].map(value => String(value || "").toLowerCase()).join(" ");
+    const itemType = /iphone|smartphone|mobile phone|galaxy|redmi|xiaomi|oppo|vivo|pixel|honor/.test(classification)
+      ? "phone"
+      : /pc gamer|gaming pc|laptop|thinkpad|macbook|ordinateur|portable|ryzen|core ultra|dell pro|lenovo/.test(classification)
+        ? "computer"
+        : /playstation|xbox|console|gaming/.test(classification) ? "gaming" : "equipment";
+    const rawCondition = String(data.condition || "").toLowerCase();
+    const condition = /refurb|recondition/.test(rawCondition) ? "refurbished"
+      : /used|occasion|مستعمل/.test(rawCondition) ? "used" : "new";
+    const numericPrice = typeof data.price === "number" ? data.price
+      : typeof data.price === "string" && data.price.trim() ? Number(data.price) : null;
+    const safePrice = numericPrice !== null && Number.isFinite(numericPrice) && numericPrice >= 0 ? numericPrice : null;
+    const slugBase = title.toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "catalog-item";
+    const details = {
+      merchant_candidate_id: candidate.id,
+      source_url: candidate.source_url,
+      source_rights_notes: candidate.source_rights_notes,
+      specifications: data.specifications || {},
+      availability_source_note: data.availability || null,
+      owner_confirmation_required: true,
+      condition_needs_confirmation: !/new|neuf|جديد|used|occasion|مستعمل|refurb|recondition/.test(rawCondition),
+    };
+    const row = {
+      store_id: storeId,
+      item_type: itemType,
+      condition,
+      title_fr: title,
+      title_ar: title,
+      slug: `${slugBase}-${candidate.id.slice(0, 8)}`,
+      description_fr: typeof data.description_fr === "string" ? data.description_fr : null,
+      description_ar: typeof data.description_ar === "string" ? data.description_ar : null,
+      price: safePrice,
+      price_text: safePrice === null ? (typeof data.price === "string" ? data.price : null) : null,
+      currency: String(data.currency || "MAD").slice(0, 16),
+      brand: typeof data.brand === "string" ? data.brand : null,
+      model: typeof data.model === "string" ? data.model : null,
+      city_id: prospect.city ? (await admin.from("cities").select("id").ilike("name_fr", prospect.city).limit(1).maybeSingle()).data?.id ?? null : null,
+      status: "pending",
+      is_demo: false,
+      computer_details: itemType === "computer" ? {
+        processor: data.processor || null, ram: data.ram || null, storage: data.storage || null,
+        screen: data.screen || null, graphics: data.graphics || null,
+      } : {},
+      phone_details: itemType === "phone" ? {
+        storage: data.storage || null, battery: data.battery || null,
+      } : {},
+      details,
+    };
+    const { data: inserted, error: insertError } = await admin.from("items").insert(row).select("id").single();
+    if (insertError || !inserted) return json(500, { error: "Catalog import stopped; owner invitation exists but some products need repair", detail: insertError?.message, user_id: userId, store_id: storeId, imported_items: importedItems });
+    importedItems += 1;
+
+    const permittedImages = Array.isArray(candidate.media_manifest) ? candidate.media_manifest.filter((media: Record<string, unknown>) =>
+      typeof media.url === "string" && media.url.startsWith("https://") &&
+      ["licensed", "permission_granted", "public_domain"].includes(String(media.rights_status)) &&
+      typeof media.rights_evidence === "string" && media.rights_evidence.trim().length >= 8
+    ) : [];
+    if (permittedImages.length) {
+      await admin.from("item_images").insert(permittedImages.slice(0, 8).map((media: Record<string, unknown>, index: number) => ({
+        item_id: inserted.id, image_url: media.url, alt_text_fr: typeof media.alt === "string" ? media.alt : title,
+        alt_text_ar: typeof media.alt === "string" ? media.alt : title, sort_order: index,
+      })));
+    }
+  }
+
   const { error: profileError } = await admin.from("profiles").upsert({
     id: userId, email, full_name: prospect.business_name, display_name: prospect.business_name,
     shop_name: prospect.business_name, role: "merchant", user_type: "seller", store_id: storeId,
