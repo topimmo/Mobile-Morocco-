@@ -26,7 +26,7 @@ jobs:
   app-validation:
     name: Typecheck, production build and browser smoke tests
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: app
@@ -37,7 +37,7 @@ jobs:
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
         with:
-          version: 10
+          version: 10.0.0
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -47,7 +47,10 @@ jobs:
           cache-dependency-path: app/pnpm-lock.yaml
 
       - name: Install locked dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --reporter=append-only
+
+      - name: Print toolchain versions
+        run: node --version && pnpm --version && pnpm exec playwright --version
 
       - name: TypeScript validation
         run: pnpm run typecheck
