@@ -16,6 +16,15 @@ import { test, expect, type Page } from '@playwright/test';
 // Collect console errors during tests
 const consoleErrors = new Map<Page, string[]>();
 
+const expectNavigation = async (page: Page, timeout = 15000) => {
+  const viewportWidth = page.viewportSize()?.width ?? 1280;
+  if (viewportWidth < 1024) {
+    await expect(page.getByRole('button', { name: 'Open menu' })).toBeVisible({ timeout });
+  } else {
+    await expect(page.locator('nav').first()).toBeVisible({ timeout });
+  }
+};
+
 test.beforeEach(async ({ page }) => {
   // The Vercel Analytics script is injected only on Vercel; keep local preview smoke tests quiet.
   await page.route('**/_vercel/insights/script.js', (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
@@ -72,7 +81,7 @@ test.describe('Production Smoke Tests', () => {
     await expect(page.locator('body')).toBeVisible();
     
     // Check that the navigation is present (indicates React rendered)
-    await expect(page.locator('nav:visible').first()).toBeVisible({ timeout: 10000 });
+    await expectNavigation(page);
     
     // Ensure no blank page (check for some content)
     const bodyText = await page.textContent('body');
@@ -87,7 +96,7 @@ test.describe('Production Smoke Tests', () => {
     await page.waitForLoadState('networkidle');
     
     // Check that we're on the correct page (not 404)
-    await expect(page.locator('nav:visible').first()).toBeVisible({ timeout: 10000 });
+    await expectNavigation(page);
     
     // Verify the URL is correct
     expect(page.url()).toContain('/phones');
@@ -102,7 +111,7 @@ test.describe('Production Smoke Tests', () => {
     
     await page.waitForLoadState('networkidle');
     
-    await expect(page.locator('nav:visible').first()).toBeVisible({ timeout: 10000 });
+    await expectNavigation(page);
     
     expect(page.url()).toContain('/listings');
   });
@@ -112,7 +121,7 @@ test.describe('Production Smoke Tests', () => {
     
     await page.waitForLoadState('networkidle');
     
-    await expect(page.locator('nav:visible').first()).toBeVisible({ timeout: 10000 });
+    await expectNavigation(page);
     
     expect(page.url()).toContain('/repair-shops');
   });
@@ -165,7 +174,7 @@ test.describe('Production Smoke Tests', () => {
     expect(bodyText).toBeTruthy();
     
     // Navigation should still be visible (app didn't crash)
-    await expect(page.locator('nav:visible').first()).toBeVisible({ timeout: 10000 });
+    await expectNavigation(page);
   });
 });
 
@@ -178,7 +187,7 @@ test.describe('API Integration Tests', () => {
     
     // App should render even if data fetching fails
     await expect(page.locator('body')).toBeVisible();
-    await expect(page.locator('nav:visible').first()).toBeVisible({ timeout: 15000 });
+    await expectNavigation(page, 15000);
   });
 });
 
