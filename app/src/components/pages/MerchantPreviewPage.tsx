@@ -53,6 +53,8 @@ export function MerchantPreviewPage() {
   const [loading, setLoading] = useState(true);
   const [expired, setExpired] = useState(false);
   const [consentSaving, setConsentSaving] = useState(false);
+  const [ownerEmail, setOwnerEmail] = useState('');
+  const [invitationStatus, setInvitationStatus] = useState<'sent' | 'error' | null>(null);
   const [consentResult, setConsentResult] = useState<'granted' | 'declined' | null>(null);
 
   useEffect(() => {
@@ -74,6 +76,10 @@ export function MerchantPreviewPage() {
 
   const submitConsent = async (action: 'approve' | 'decline') => {
     if (!token || consentSaving || consentResult) return;
+    if (action === 'approve' && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(ownerEmail.trim())) {
+      window.alert(ar ? 'أدخل بريداً إلكترونياً صحيحاً لاستلام دعوة إدارة المتجر.' : 'Saisissez une adresse e-mail valide pour recevoir l’invitation à gérer le magasin.');
+      return;
+    }
     const confirmed = window.confirm(action === 'approve'
       ? (ar ? 'هل توافق على استخدام المعلومات والصور المعروضة بعد مراجعة الإدارة؟ لن يتم النشر تلقائياً.' : 'Autorisez-vous l’utilisation des informations et images affichées après vérification par l’administration ? Rien ne sera publié automatiquement.')
       : (ar ? 'هل تؤكد رفض استخدام هذه المعلومات والصور؟' : 'Confirmez-vous le refus d’utilisation de ces informations et images ?'));
@@ -87,6 +93,8 @@ export function MerchantPreviewPage() {
     }
     setConsentResult(action === 'approve' ? 'granted' : 'declined');
     if (action === 'approve') {
+      const invite = await supabase.functions.invoke('invite-merchant-owner', { body: { preview_token: token, email: ownerEmail.trim() } });
+      setInvitationStatus(!invite.error && invite.data?.success ? 'sent' : 'error');
       const refreshed = await supabase.functions.invoke('merchant-preview', { body: { token, action: 'view' } });
       if (!refreshed.error && refreshed.data?.merchant) setPayload(refreshed.data as PreviewPayload);
     }
@@ -161,13 +169,19 @@ export function MerchantPreviewPage() {
               <p className="mt-1">{ar ? 'راجع الاسم والصور والأسعار والمواصفات ووسائل التواصل. يمكنك الموافقة على استخدام ما يظهر هنا بعد مراجعة الإدارة النهائية، أو رفض المشاركة. الموافقة لا تعني النشر التلقائي.' : 'Vérifiez le nom, les photos, les prix, les caractéristiques et les coordonnées. Vous pouvez autoriser leur utilisation après vérification finale par l’administration, ou refuser. Votre accord ne déclenche aucune publication automatique.'}</p>
               <p className="mt-2 text-xs text-muted-foreground">{payload.notice}</p>
               {consentResult === 'granted' ? (
-                <p className="mt-4 rounded-lg bg-background p-3 font-medium text-green-700">{ar ? 'تم تسجيل موافقتك. سيبقى المحتوى قيد المراجعة الإدارية قبل أي نشر.' : 'Votre accord est enregistré. Le contenu reste soumis à la validation administrative avant toute publication.'}</p>
+                <div className="mt-4 space-y-2 rounded-lg bg-background p-3">
+                  <p className="font-medium text-green-700">{ar ? 'تم تسجيل موافقتك.' : 'Votre accord est enregistré.'}</p>
+                  {invitationStatus === 'sent' ? <p className="text-sm font-medium">{ar ? 'أرسلنا إلى بريدك رابط تفعيل الحساب وإدارة المتجر. افتح الرسالة وأكمل التسجيل؛ ستجد المنتجات المستوردة كمسودات تنتظر تأكيدك.' : 'Nous avons envoyé le lien d’activation et de gestion du magasin. Ouvrez l’e-mail pour terminer l’inscription ; vos produits importés seront disponibles comme brouillons à confirmer.'}</p> : <p className="text-sm text-amber-700">{ar ? 'سُجلت الموافقة لكن تعذر إرسال الدعوة تلقائياً. سيعيد فريقنا إرسالها بعد التحقق من البريد.' : 'Votre accord est enregistré, mais l’invitation automatique a échoué. Notre équipe la renverra après vérification de l’adresse.'}</p>}
+                </div>
               ) : consentResult === 'declined' ? (
                 <p className="mt-4 rounded-lg bg-background p-3 font-medium">{ar ? 'تم تسجيل رفضك وإلغاء رابط المعاينة.' : 'Votre refus est enregistré et le lien d’aperçu est révoqué.'}</p>
               ) : (
-                <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                <div className="mt-4 space-y-3">
+                  <label className="block space-y-1 text-sm"><span className="font-medium">{ar ? 'بريدك الإلكتروني لاستلام دعوة إدارة المتجر' : 'Votre e-mail pour recevoir l’invitation de gestion'}</span><input type="email" required value={ownerEmail} onChange={event => setOwnerEmail(event.target.value)} placeholder="name@example.com" className="h-11 w-full rounded-lg border bg-background px-3" /></label>
+                  <div className="flex flex-col gap-2 sm:flex-row">
                   <button type="button" disabled={consentSaving} onClick={() => void submitConsent('approve')} className="rounded-lg bg-primary px-4 py-3 font-semibold text-primary-foreground disabled:opacity-60">{consentSaving ? (ar ? 'جارٍ التسجيل...' : 'Enregistrement...') : (ar ? 'أوافق على الاستخدام بعد المراجعة' : 'J’autorise après vérification')}</button>
                   <button type="button" disabled={consentSaving} onClick={() => void submitConsent('decline')} className="rounded-lg border px-4 py-3 font-semibold disabled:opacity-60">{ar ? 'أرفض المشاركة' : 'Je refuse'}</button>
+                  </div>
                 </div>
               )}
             </div>
