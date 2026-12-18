@@ -13,7 +13,7 @@ const sidebar = read('../src/components/ads/SidebarAd.tsx');
 const footer = read('../src/components/ads/FooterAd.tsx');
 const home = read('../src/components/pages/HomePage.tsx');
 const admin = read('../src/components/admin/CommercialAdsManager.tsx');
-const bookingMigration = read('../../supabase/migrations/20261218105708_fix_commercial_booking_allow_all_inventory_pages.sql');
+const bookingMigration = read('../supabase/migrations/20261218105708_fix_commercial_booking_allow_all_inventory_pages.sql');
 
 test('public top banners use the commercial database serving adapter, not local mock ads', () => {
   assert.match(top, /BannerSlot/);
