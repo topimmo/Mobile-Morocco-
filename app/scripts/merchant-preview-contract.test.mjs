@@ -153,3 +153,11 @@ test('merchant preview includes the linked store profile, gallery, live catalog 
   assert.match(edge, /previewItems\.push/);
   assert.match(edge, /storedMedia\(item\.item_images/);
 });
+
+
+test('merchant preview displays Arabic or French store profile fields with language fallbacks', () => {
+  assert.match(page, /ar \? 'description_ar' : 'description_fr'/);
+  assert.match(page, /ar \? 'address_ar' : 'address_fr'/);
+  assert.match(page, /profile\[key\] \|\| \(fallback \? profile\[fallback\] : null\)/);
+  assert.match(page, /لا توجد منتجات أو صور مرتبطة بهذا المحل في قاعدة البيانات حتى الآن/);
+});
