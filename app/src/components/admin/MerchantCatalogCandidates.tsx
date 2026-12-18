@@ -24,6 +24,7 @@ interface Candidate {
   source_rights_status: RightsStatus;
   candidate_data: Record<string, unknown>;
   review_status: string;
+  media_manifest?: Array<{ url?: string; rights_status?: string; rights_evidence?: string }> | null;
   created_at: string;
 }
 interface Props { prospect: Prospect; language: 'ar' | 'fr' }
@@ -66,6 +67,7 @@ const labels = (ar: boolean) => ({
   blocked: ar ? 'لا يمكن إنشاء معاينة بعد رفض المشاركة أو سحب الموافقة.' : 'Aperçu bloqué après refus ou retrait du consentement.',
   rightsNotice: ar ? 'لا تُعرض الصور في المعاينة إلا إذا كانت مرخصة أو حصلنا على إذن صريح أو كانت ملكاً عاماً.' : 'Les images ne sont affichées que si elles sont sous licence, autorisées explicitement ou dans le domaine public.',
   ready: ar ? 'جاهز للمعاينة' : 'Prêt pour aperçu',
+  readinessBlocked: ar ? 'لا ترسل الدعوة بعد: أضف منتجاً أو خدمة حقيقية واحدة على الأقل مع صورة مصرح بها وإثبات حقوقها، ثم أنشئ المعاينة.' : 'N’envoyez pas encore l’invitation : ajoutez au moins un vrai produit ou service avec une image autorisée et une preuve de droits, puis créez l’aperçu.',
   review: ar ? 'يحتاج التحقق من الحقوق' : 'Droits à vérifier',
   remove: ar ? 'حذف' : 'Supprimer',
 });
@@ -107,7 +109,7 @@ export function MerchantCatalogCandidates({ prospect, language }: Props) {
   const load = useCallback(async () => {
     setLoading(true);
     const { data, error } = await supabase.from('catalog_import_candidates')
-      .select('id,candidate_type,source_url,source_name,source_rights_status,candidate_data,review_status,created_at')
+      .select('id,candidate_type,source_url,source_name,source_rights_status,candidate_data,media_manifest,review_status,created_at')
       .eq('prospect_id', prospect.id)
       .order('created_at', { ascending: false });
     if (error) {
@@ -168,9 +170,23 @@ export function MerchantCatalogCandidates({ prospect, language }: Props) {
     await load();
   };
 
+  const readyForOwnerPreview = rows.some(row =>
+    ['ready_for_preview', 'approved'].includes(row.review_status) &&
+    permittedContentRights.includes(row.source_rights_status) &&
+    Array.isArray(row.media_manifest) && row.media_manifest.some(media =>
+      typeof media.url === 'string' && media.url.startsWith('https://') &&
+      permittedMediaRights.includes(String(media.rights_status)) &&
+      typeof media.rights_evidence === 'string' && media.rights_evidence.trim().length >= 8
+    )
+  );
+
   const createPreview = async () => {
     const whatsappNumber = (prospect.public_contact || '').replace(/\\D/g, '').replace(/^0/, '212');
     const whatsappWindow = whatsappNumber ? window.open('about:blank', '_blank') : null;
+    if (!readyForOwnerPreview) {
+      if (whatsappWindow) whatsappWindow.close();
+      toast({ title: t.readinessBlocked, variant: 'destructive' }); return;
+    }
     if (['declined', 'withdrawn'].includes(prospect.consent_status)) {
       if (whatsappWindow) whatsappWindow.close();
       toast({ title: t.blocked, variant: 'destructive' }); return;
@@ -257,8 +273,9 @@ export function MerchantCatalogCandidates({ prospect, language }: Props) {
       )}
 
       <div className="space-y-2 border-t pt-3">
-        <Button type="button" size="sm" disabled={['declined','withdrawn'].includes(prospect.consent_status)} onClick={() => void createPreview()}><Link2 className="mr-2 h-4 w-4" />{prospect.public_contact ? (ar ? 'إنشاء الرابط وإرساله عبر WhatsApp' : 'Créer le lien et envoyer sur WhatsApp') : t.preview}</Button>
+        <Button type="button" size="sm" disabled={loading || !readyForOwnerPreview || ['declined','withdrawn'].includes(prospect.consent_status)} onClick={() => void createPreview()}><Link2 className="mr-2 h-4 w-4" />{prospect.public_contact ? (ar ? 'إنشاء الرابط وإرساله عبر WhatsApp' : 'Créer le lien et envoyer sur WhatsApp') : t.preview}</Button>
         {!prospect.public_contact && <p className="text-xs text-amber-700">{ar ? 'لا يوجد رقم واتساب لهذا المحل. أضف الرقم في خانة «وسيلة التواصل المنشورة» أعلى بيانات المحل، ثم أنشئ الرابط لإرساله مباشرة.' : 'Aucun numéro WhatsApp. Ajoutez-le dans « Contact public » pour envoyer directement le lien.'}</p>}
+        {!readyForOwnerPreview && <p role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs leading-6 text-amber-900">{t.readinessBlocked}</p>}
         <p className="text-xs text-muted-foreground">{t.expires}</p>
         {previewUrl && <div className="space-y-2">
           <div className="flex flex-col gap-2 sm:flex-row"><input readOnly value={previewUrl} className="h-9 min-w-0 flex-1 rounded-md border bg-background px-2 text-xs" /><Button type="button" size="sm" variant="outline" onClick={() => void navigator.clipboard.writeText(previewUrl)}><Copy className="mr-1 h-3 w-3" />{t.copy}</Button><a href={previewUrl} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-1 text-xs text-primary underline"><ExternalLink className="h-3 w-3" />{ar ? 'فتح' : 'Ouvrir'}</a></div>
