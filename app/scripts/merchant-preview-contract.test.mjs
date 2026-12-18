@@ -48,9 +48,8 @@ test('admin catalog UI allows text-only source references without treating them 
   assert.doesNotMatch(catalog, /أضف عنصراً واحداً على الأقل مع التحقق من حقوقه أولاً/);
   assert.match(catalog, /const token = makeToken\(\)/);
   assert.match(catalog, /preview_status: 'shared'/);
-  assert.match(page, /noItems/);
-  assert.doesNotMatch(catalog, /أضف عنصراً واحداً على الأقل مع التحقق من حقوقه أولاً/);
-  assert.match(page, /payload\.items\.length === 0/);
+  assert.match(page, /لا توجد عناصر جاهزة للمعاينة بعد/);
+  assert.match(page, /Aucun élément prêt pour l’aperçu/);
 });
 
 test('media requires an allowed rights status and evidence', () => {
