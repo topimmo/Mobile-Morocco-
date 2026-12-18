@@ -39,7 +39,7 @@ test('footer placement uses the server-backed bottom inventory and homepage incl
 
 
 test('commercial booking accepts every configured page while checking active sale inventory', () => {
-  const sql = withoutComments(bookingMigration).toLowerCase().replace(/\\s+/g, ' ');
+  const sql = withoutComments(bookingMigration).toLowerCase().replace(/\s+/g, ' ');
   assert.ok(!sql.includes("p_page is distinct from 'home'"));
   assert.ok(sql.includes('where page = p_page and slot = p_slot'));
   assert.ok(sql.includes('sales_enabled = true'));
