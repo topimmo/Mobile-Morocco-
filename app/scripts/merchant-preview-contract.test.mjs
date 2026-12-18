@@ -97,3 +97,14 @@ test('merchant outreach UI lets admins associate an existing unowned store', () 
   assert.match(manager, /linked_store_id: storeId/);
   assert.match(manager, /unownedStores\.map/);
 });
+
+
+test('merchant preview outreach is blocked until a real item has verified reusable media', () => {
+  const catalog = read('../src/components/admin/MerchantCatalogCandidates.tsx');
+  assert.match(catalog, /readyForOwnerPreview = rows\.some/);
+  assert.match(catalog, /row\.review_status/);
+  assert.match(catalog, /media_manifest/);
+  assert.match(catalog, /media\.rights_evidence\.trim\(\)\.length >= 8/);
+  assert.match(catalog, /!readyForOwnerPreview/);
+  assert.match(catalog, /readinessBlocked/);
+});
