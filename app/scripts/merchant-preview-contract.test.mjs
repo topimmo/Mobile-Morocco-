@@ -54,7 +54,7 @@ test('admin catalog UI allows text-only source references without treating them 
 });
 
 test('media requires an allowed rights status and evidence', () => {
-  assert.match(edge, /allowedRights\.has\(String\(media\.rights_status\)\)/);
+  assert.match(edge, /allowedRights\.has\(rightsStatus\)/);
   assert.match(edge, /media\.rights_evidence\.trim\(\)\.length < 8/);
   assert.match(edge, /candidate\.source_rights_notes\.trim\(\)\.length >= 8/);
 });
