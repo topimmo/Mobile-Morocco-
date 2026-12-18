@@ -97,3 +97,22 @@ test('merchant outreach UI lets admins associate an existing unowned store', () 
   assert.match(manager, /linked_store_id: storeId/);
   assert.match(manager, /unownedStores\.map/);
 });
+
+
+test('private merchant preview includes attributed reference-only media without granting publication rights', () => {
+  const preview = read('../supabase/functions/merchant-preview/index.ts');
+  const page = read('../src/components/pages/MerchantPreviewPage.tsx');
+  assert.match(preview, /referenceOnly/);
+  assert.match(preview, /public_source_reference/);
+  assert.match(preview, /sourceUrl: candidate\.source_url/);
+  assert.match(page, /Image de référence réservée à cet aperçu privé/);
+  assert.match(page, /فتح المصدر الأصلي للتحقق/);
+});
+
+test('owner invitation imports reviewed catalog items into the merchant store as pending drafts', () => {
+  const invite = read('../supabase/functions/invite-merchant-owner/index.ts');
+  assert.match(invite, /catalog_import_candidates/);
+  assert.match(invite, /merchant_candidate_id/);
+  assert.match(invite, /status: "pending"/);
+  assert.match(invite, /imported_items: importedItems/);
+});

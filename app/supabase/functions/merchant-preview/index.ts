@@ -47,17 +47,19 @@ function safeData(input: unknown, allowContact: boolean): Record<string, unknown
   return output;
 }
 
-function safeMedia(input: unknown): Array<{ url: string; alt: string }> {
+function safeMedia(input: unknown): Array<{ url: string; alt: string; referenceOnly: boolean }> {
   if (!Array.isArray(input)) return [];
   return input.slice(0, 8).flatMap((entry) => {
     if (!entry || typeof entry !== "object") return [];
     const media = entry as Record<string, unknown>;
-    if (typeof media.url !== "string" || !allowedRights.has(String(media.rights_status))) return [];
+    const rightsStatus = String(media.rights_status);
+    const referenceOnly = rightsStatus === "public_source_reference";
+    if (typeof media.url !== "string" || (!allowedRights.has(rightsStatus) && !referenceOnly)) return [];
     if (typeof media.rights_evidence !== "string" || media.rights_evidence.trim().length < 8) return [];
     try {
       const parsed = new URL(media.url);
       if (parsed.protocol !== "https:") return [];
-      return [{ url: parsed.toString(), alt: typeof media.alt === "string" ? media.alt.slice(0, 160) : "صورة المنتج" }];
+      return [{ url: parsed.toString(), alt: typeof media.alt === "string" ? media.alt.slice(0, 160) : "صورة المنتج", referenceOnly }];
     } catch {
       return [];
     }
@@ -133,6 +135,7 @@ Deno.serve(async (request: Request) => {
       items: (candidates || []).filter((candidate) => typeof candidate.source_rights_notes === "string" && candidate.source_rights_notes.trim().length >= 8).map((candidate) => ({
         id: candidate.id,
         type: candidate.candidate_type,
+        sourceUrl: candidate.source_url,
         data: safeData(candidate.candidate_data, prospect.consent_status === "granted" && candidate.consent_status === "granted"),
         media: safeMedia(candidate.media_manifest),
       })),
