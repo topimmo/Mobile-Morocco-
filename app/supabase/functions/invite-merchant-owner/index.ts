@@ -38,7 +38,7 @@ Deno.serve(async (req: Request) => {
 
   let prospectQuery = admin.from("merchant_prospects")
     .select("id,business_name,business_type,city,consent_status,linked_store_id,invited_user_id,account_status");
-  if (isAdmin) {
+  if (isAdmin && typeof body.prospect_id === "string") {
     const prospectId = typeof body.prospect_id === "string" ? body.prospect_id : "";
     if (!prospectId) return json(400, { error: "A merchant prospect is required" });
     prospectQuery = prospectQuery.eq("id", prospectId);
