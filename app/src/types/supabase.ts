@@ -1834,6 +1834,16 @@ export type Database = {
         Args: { p_page: string; p_slot: string }
         Returns: { booking: Json; campaign: Json }[]
       }
+      record_commercial_ad_event: {
+        Args: {
+          p_booking_id: string
+          p_campaign_id: string
+          p_event_type: string
+          p_page: string
+          p_slot: string
+        }
+        Returns: boolean
+      }
       add_or_get_neighborhood: {
         Args: { p_city_id: string; p_name: string; p_user_id?: string }
         Returns: string
