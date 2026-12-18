@@ -45,7 +45,9 @@ test('admin catalog UI allows text-only source references without treating them 
   assert.match(catalog, /public_source_reference/);
   assert.match(catalog, /original_copy/);
   assert.match(catalog, /permittedMediaRights\.includes\(rights\)/);
-  assert.match(catalog, /permittedContentRights\.includes\(row\.source_rights_status\)/);
+  assert.match(catalog, /Private merchant preview may show the verified business profile even when no catalog items are ready/);
+  assert.doesNotMatch(catalog, /أضف عنصراً واحداً على الأقل مع التحقق من حقوقه أولاً/);
+  assert.match(page, /payload\.items\.length === 0/);
 });
 
 test('media requires an allowed rights status and evidence', () => {
