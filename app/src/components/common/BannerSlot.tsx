@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getActiveBanner, logAdImpression, logAdClick } from '@/lib/supabase/ads';
-import type { AdCampaign, PageKey, SlotType } from '@/lib/supabase/ads';
+import type { ActiveBanner, PageKey, SlotType } from '@/lib/supabase/ads';
 import { cn } from '@/lib/utils';
 
 interface BannerSlotProps {
@@ -8,11 +8,6 @@ interface BannerSlotProps {
   slot: SlotType;
   className?: string;
 }
-
-type ActiveBanner = {
-  booking: { id: string };
-  campaign: AdCampaign;
-};
 
 /**
  * Public commercial inventory is server-authoritative: getActiveBanner only
@@ -29,7 +24,7 @@ export function BannerSlot({ page, slot, className }: BannerSlotProps) {
       try {
         const result = await getActiveBanner(page, slot);
         if (!active) return;
-        setBanner(result as ActiveBanner | null);
+        setBanner(result);
         if (result) {
           await logAdImpression(result.campaign.id, result.booking.id, page, slot);
         }

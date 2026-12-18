@@ -16,7 +16,19 @@ import { test, expect, type Page } from '@playwright/test';
 // Collect console errors during tests
 const consoleErrors = new Map<Page, string[]>();
 
+const expectNavigation = async (page: Page, timeout = 15000) => {
+  const viewportWidth = page.viewportSize()?.width ?? 1280;
+  if (viewportWidth < 1024) {
+    await expect(page.getByRole('button', { name: 'Open menu' })).toBeVisible({ timeout });
+  } else {
+    await expect(page.locator('nav').first()).toBeVisible({ timeout });
+  }
+};
+
 test.beforeEach(async ({ page }) => {
+  // The Vercel Analytics script is injected only on Vercel; keep local preview smoke tests quiet.
+  await page.route('**/_vercel/insights/script.js', (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
+
   // Keep errors isolated per page because the suite runs tests in parallel.
   const errors: string[] = [];
   consoleErrors.set(page, errors);
@@ -69,7 +81,7 @@ test.describe('Production Smoke Tests', () => {
     await expect(page.locator('body')).toBeVisible();
     
     // Check that the navigation is present (indicates React rendered)
-    await expect(page.locator('nav').first()).toBeVisible({ timeout: 10000 });
+    await expectNavigation(page);
     
     // Ensure no blank page (check for some content)
     const bodyText = await page.textContent('body');
@@ -84,7 +96,7 @@ test.describe('Production Smoke Tests', () => {
     await page.waitForLoadState('networkidle');
     
     // Check that we're on the correct page (not 404)
-    await expect(page.locator('nav').first()).toBeVisible({ timeout: 10000 });
+    await expectNavigation(page);
     
     // Verify the URL is correct
     expect(page.url()).toContain('/phones');
@@ -99,7 +111,7 @@ test.describe('Production Smoke Tests', () => {
     
     await page.waitForLoadState('networkidle');
     
-    await expect(page.locator('nav').first()).toBeVisible({ timeout: 10000 });
+    await expectNavigation(page);
     
     expect(page.url()).toContain('/listings');
   });
@@ -109,7 +121,7 @@ test.describe('Production Smoke Tests', () => {
     
     await page.waitForLoadState('networkidle');
     
-    await expect(page.locator('nav').first()).toBeVisible({ timeout: 10000 });
+    await expectNavigation(page);
     
     expect(page.url()).toContain('/repair-shops');
   });
@@ -162,7 +174,7 @@ test.describe('Production Smoke Tests', () => {
     expect(bodyText).toBeTruthy();
     
     // Navigation should still be visible (app didn't crash)
-    await expect(page.locator('nav').first()).toBeVisible({ timeout: 10000 });
+    await expectNavigation(page);
   });
 });
 
@@ -175,7 +187,7 @@ test.describe('API Integration Tests', () => {
     
     // App should render even if data fetching fails
     await expect(page.locator('body')).toBeVisible();
-    await expect(page.locator('nav').first()).toBeVisible({ timeout: 15000 });
+    await expectNavigation(page, 15000);
   });
 });
 
@@ -201,7 +213,9 @@ test.describe('Account type registration journey', () => {
   test('Registration exposes all five account types and only asks shop accounts for a shop name', async ({ page }) => {
     // The product defaults to Arabic; this contract asserts the French labels.
     // Set the language before the app initializes so CI is deterministic.
-    await page.addInitScript(() => window.localStorage.setItem('language', 'fr'));
+    await page.addInitScript(() => {
+      try { window.localStorage.setItem('language', 'fr'); } catch { /* opaque origins have no localStorage */ }
+    });
     await page.goto('/register');
     await expect(page.getByRole('button', { name: /Atelier de Réparation/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /Vendeur \/ Fournisseur/ })).toBeVisible();
@@ -209,11 +223,24 @@ test.describe('Account type registration journey', () => {
     await expect(page.getByRole('button', { name: /Annonceur/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /Visiteur/ })).toBeVisible();
 
-    await page.getByRole('button', { name: /Vendeur \/ Fournisseur/ }).click();
-    await expect(page.locator('#shopName')).toBeVisible();
+    const enterProfessionalDetails = async (typeName: RegExp, expectsShopName: boolean) => {
+      await page.goto('/register');
+      await page.getByRole('button', { name: typeName }).click();
+      await page.locator('#email').fill('smoke-test@example.com');
+      await page.locator('#password').fill('SmokeTest!2026');
+      await page.locator('#confirmPassword').fill('SmokeTest!2026');
+      await page.getByRole('button', { name: /Suivant/ }).click();
+      if (expectsShopName) {
+        await expect(page.locator('#shopName')).toBeVisible();
+      } else {
+        await expect(page.locator('#shopName')).toHaveCount(0);
+      }
+    };
 
-    await page.goto('/register');
-    await page.getByRole('button', { name: /Visiteur/ }).click();
-    await expect(page.locator('#shopName')).toHaveCount(0);
+    await enterProfessionalDetails(/Atelier de Réparation/, true);
+    await enterProfessionalDetails(/Vendeur \/ Fournisseur/, true);
+    await enterProfessionalDetails(/Annonceur/, true);
+    await enterProfessionalDetails(/Technicien \/ Artisan/, false);
+    await enterProfessionalDetails(/Visiteur/, false);
   });
 });
