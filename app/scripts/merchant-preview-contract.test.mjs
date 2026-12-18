@@ -142,3 +142,14 @@ test('email confirmation and merchant invitations resolve through a real callbac
   assert.ok(callback.includes('verifyOtp'));
   assert.ok(callback.includes("startsWith('/')"));
 });
+
+
+test('merchant preview includes the linked store profile, gallery, live catalog drafts and repair services', () => {
+  assert.match(edge, /from\("store_images"\)/);
+  assert.match(edge, /from\("items"\)/);
+  assert.match(edge, /from\("repair_services"\)/);
+  assert.match(edge, /candidate\.candidate_type === "store"/);
+  assert.match(edge, /storeProfile\[targetKey\] = sourceProfile\[sourceKey\]/);
+  assert.match(edge, /previewItems\.push/);
+  assert.match(edge, /storedMedia\(item\.item_images/);
+});
