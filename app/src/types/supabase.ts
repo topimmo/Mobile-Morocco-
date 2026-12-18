@@ -1830,6 +1830,10 @@ export type Database = {
         Args: { p_store_ids: string[] }
         Returns: Json
       }
+      get_active_ad_banner: {
+        Args: { p_page: string; p_slot: string }
+        Returns: { booking: Json; campaign: Json }[]
+      }
       add_or_get_neighborhood: {
         Args: { p_city_id: string; p_name: string; p_user_id?: string }
         Returns: string
