@@ -45,7 +45,11 @@ test('admin catalog UI allows text-only source references without treating them 
   assert.match(catalog, /public_source_reference/);
   assert.match(catalog, /original_copy/);
   assert.match(catalog, /permittedMediaRights\.includes\(rights\)/);
-  assert.match(catalog, /permittedContentRights\.includes\(row\.source_rights_status\)/);
+  assert.doesNotMatch(catalog, /أضف عنصراً واحداً على الأقل مع التحقق من حقوقه أولاً/);
+  assert.match(catalog, /const token = makeToken\(\)/);
+  assert.match(catalog, /preview_status: 'shared'/);
+  assert.match(page, /لا توجد عناصر جاهزة للمعاينة بعد/);
+  assert.match(page, /Aucun élément prêt pour l’aperçu/);
 });
 
 test('media requires an allowed rights status and evidence', () => {

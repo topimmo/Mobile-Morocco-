@@ -175,10 +175,9 @@ export function MerchantCatalogCandidates({ prospect, language }: Props) {
       if (whatsappWindow) whatsappWindow.close();
       toast({ title: t.blocked, variant: 'destructive' }); return;
     }
-    if (!rows.some(row => row.review_status === 'ready_for_preview' && permittedContentRights.includes(row.source_rights_status))) {
-      if (whatsappWindow) whatsappWindow.close();
-      toast({ title: ar ? 'أضف عنصراً واحداً على الأقل مع التحقق من حقوقه أولاً.' : 'Ajoutez au moins un élément dont les droits sont vérifiés.', variant: 'destructive' }); return;
-    }
+    // A private merchant preview may show the verified business profile even when no catalog items are ready.
+    // The preview Edge Function independently filters out every item without verified content rights,
+    // so removing this UI gate does not expose unapproved products or images.
     const token = makeToken();
     const tokenHash = await hashToken(token);
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
