@@ -23,7 +23,7 @@ Deno.serve(async (req: Request) => {
   let body: { prospect_id?: string; email?: string; preview_token?: string };
   try { body = await req.json(); } catch { return json(400, { error: "Invalid JSON" }); }
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return json(400, { error: "A valid owner email is required" });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json(400, { error: "A valid owner email is required" });
 
   const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
   let isAdmin = false;
