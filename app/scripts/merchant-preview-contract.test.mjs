@@ -129,3 +129,14 @@ test('merchant approval sends an owner activation invitation using the private p
   assert.match(invite, /preview_expires_at/);
   assert.match(invite, /isAdmin/);
 });
+
+
+test('merchant preview includes the linked store profile, gallery, live catalog drafts and repair services', () => {
+  assert.match(edge, /from\("store_images"\)/);
+  assert.match(edge, /from\("items"\)/);
+  assert.match(edge, /from\("repair_services"\)/);
+  assert.match(edge, /candidate\.candidate_type === "store"/);
+  assert.match(edge, /storeProfile\[targetKey\] = sourceProfile\[sourceKey\]/);
+  assert.match(edge, /previewItems\.push/);
+  assert.match(edge, /storedMedia\(item\.item_images/);
+});
