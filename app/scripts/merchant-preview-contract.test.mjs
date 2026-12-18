@@ -116,3 +116,15 @@ test('owner invitation imports reviewed catalog items into the merchant store as
   assert.match(invite, /status: "pending"/);
   assert.match(invite, /imported_items: importedItems/);
 });
+
+
+test('merchant approval sends an owner activation invitation using the private preview token', () => {
+  const page = read('../src/components/pages/MerchantPreviewPage.tsx');
+  const invite = read('../supabase/functions/invite-merchant-owner/index.ts');
+  assert.match(page, /ownerEmail/);
+  assert.match(page, /preview_token: token/);
+  assert.match(page, /إعادة إرسال دعوة الإدارة/);
+  assert.match(invite, /preview_token/);
+  assert.match(invite, /preview_expires_at/);
+  assert.match(invite, /isAdmin/);
+});

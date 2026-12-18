@@ -15,32 +15,52 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json(405, { error: "Method not allowed" });
 
   const authHeader = req.headers.get("Authorization");
-  if (!authHeader?.startsWith("Bearer ")) return json(401, { error: "Authentication required" });
   const url = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   if (!url || !serviceKey || !anonKey) return json(500, { error: "Server configuration missing" });
 
-  const token = authHeader.slice(7);
-  const caller = createClient(url, anonKey, { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false } });
-  const { data: callerData, error: callerError } = await caller.auth.getUser();
-  if (callerError || !callerData.user) return json(401, { error: "Invalid session" });
+  let body: { prospect_id?: string; email?: string; preview_token?: string };
+  try { body = await req.json(); } catch { return json(400, { error: "Invalid JSON" }); }
+  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return json(400, { error: "A valid owner email is required" });
 
   const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
-  const { data: actor } = await admin.from("profiles").select("role,is_admin").eq("id", callerData.user.id).maybeSingle();
-  if (!(actor?.role === "admin" || actor?.is_admin === true)) return json(403, { error: "Administrator access required" });
+  let isAdmin = false;
+  if (authHeader?.startsWith("Bearer ")) {
+    const caller = createClient(url, anonKey, { global: { headers: { Authorization: authHeader } }, auth: { persistSession: false } });
+    const { data: callerData } = await caller.auth.getUser();
+    if (callerData.user) {
+      const { data: actor } = await admin.from("profiles").select("role,is_admin").eq("id", callerData.user.id).maybeSingle();
+      isAdmin = actor?.role === "admin" || actor?.is_admin === true;
+    }
+  }
 
-  let body: { prospect_id?: string; email?: string };
-  try { body = await req.json(); } catch { return json(400, { error: "Invalid JSON" }); }
-  const prospectId = typeof body.prospect_id === "string" ? body.prospect_id : "";
-  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-  if (!prospectId || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json(400, { error: "A valid owner email and prospect are required" });
-
-  const { data: prospect, error: prospectError } = await admin.from("merchant_prospects")
-    .select("id,business_name,business_type,city,consent_status,linked_store_id,invited_user_id,account_status")
-    .eq("id", prospectId).maybeSingle();
+  let prospectQuery = admin.from("merchant_prospects")
+    .select("id,business_name,business_type,city,consent_status,linked_store_id,invited_user_id,account_status");
+  if (isAdmin && typeof body.prospect_id === "string") {
+    const prospectId = typeof body.prospect_id === "string" ? body.prospect_id : "";
+    if (!prospectId) return json(400, { error: "A merchant prospect is required" });
+    prospectQuery = prospectQuery.eq("id", prospectId);
+  } else {
+    const previewToken = typeof body.preview_token === "string" ? body.preview_token.trim() : "";
+    if (!/^[A-Za-z0-9_-]{40,100}$/.test(previewToken)) return json(401, { error: "A valid owner preview token is required" });
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(previewToken));
+    const tokenHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+    prospectQuery = prospectQuery.eq("preview_token_hash", tokenHash);
+  }
+  const { data: prospect, error: prospectError } = await prospectQuery.maybeSingle();
   if (prospectError || !prospect) return json(404, { error: "Merchant prospect not found" });
   if (prospect.consent_status !== "granted") return json(409, { error: "Merchant must approve the preview before receiving an account invitation" });
+  if (!isAdmin) {
+    const previewToken = String(body.preview_token || "").trim();
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(previewToken));
+    const tokenHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+    const { data: validPreview } = await admin.from("merchant_prospects")
+      .select("id").eq("id", prospect.id).eq("preview_token_hash", tokenHash)
+      .gt("preview_expires_at", new Date().toISOString()).maybeSingle();
+    if (!validPreview) return json(410, { error: "Preview link expired" });
+  }
   if (prospect.invited_user_id && ["invited", "active"].includes(prospect.account_status)) return json(409, { error: "This merchant already has an account invitation or active account" });
 
   // A linked store may be claimed only while it is unowned. Never transfer an existing owner's store.
