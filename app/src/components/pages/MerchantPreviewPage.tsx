@@ -14,7 +14,7 @@ type PreviewItem = {
   sourceUrl?: string;
 };
 type PreviewPayload = {
-  merchant: { name: string; type: string; city: string | null };
+  merchant: { name: string; type: string; city: string | null; contact?: string | null; sourceUrl?: string | null; profile?: Record<string, unknown> };
   items: PreviewItem[];
   notice: string;
 };
@@ -126,6 +126,25 @@ export function MerchantPreviewPage() {
               <p className="text-xs text-muted-foreground">{ar ? 'النشاط المعروض' : 'Commerce présenté'}</p>
               <h2 className="mt-1 text-xl font-bold">{payload.merchant.name}</h2>
               <p className="mt-1 text-sm text-muted-foreground">{typeLabel(payload.merchant.type, ar)}{payload.merchant.city ? ` · ${payload.merchant.city}` : ''}</p>
+              {payload.merchant.profile && Object.keys(payload.merchant.profile).length > 0 && (
+                <div className="mt-4 grid grid-cols-1 gap-3 border-t pt-4 sm:grid-cols-2">
+                  {([
+                    ['description_ar', ar ? 'نبذة عن المحل' : 'Présentation'],
+                    ['address_ar', ar ? 'العنوان' : 'Adresse'],
+                    ['phone', ar ? 'الهاتف' : 'Téléphone'],
+                    ['whatsapp', 'WhatsApp'],
+                    ['website', ar ? 'الموقع الإلكتروني' : 'Site web'],
+                    ['working_hours', ar ? 'ساعات العمل' : 'Horaires'],
+                    ['working_days', ar ? 'أيام العمل' : 'Jours ouvrables'],
+                  ] as const).map(([key, label]) => {
+                    const value = payload.merchant.profile?.[key];
+                    if (!value) return null;
+                    const display = valueText(value);
+                    return <div key={key} className="rounded-lg bg-muted/50 p-3"><p className="text-xs text-muted-foreground">{label}</p>{key === 'website' ? <a href={display} target="_blank" rel="noreferrer" className="mt-1 block break-all text-sm text-primary underline">{display}</a> : <p className="mt-1 whitespace-pre-wrap break-words text-sm font-medium">{display}</p>}</div>;
+                  })}
+                </div>
+              )}
+              {payload.merchant.sourceUrl && <a href={payload.merchant.sourceUrl} target="_blank" rel="noreferrer" className="mt-3 inline-block text-xs text-primary underline">{ar ? 'المصدر الرسمي للمحل' : 'Source officiel du commerce'}</a>}
             </section>
 
             <div className="mb-4 flex items-center justify-between gap-3">
