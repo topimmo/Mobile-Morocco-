@@ -52,6 +52,7 @@ Deno.serve(async (req: Request) => {
   const { data: prospect, error: prospectError } = await prospectQuery.maybeSingle();
   if (prospectError || !prospect) return json(404, { error: "Merchant prospect not found" });
   if (prospect.consent_status !== "granted") return json(409, { error: "Merchant must approve the preview before receiving an account invitation" });
+  const prospectId = prospect.id;
   if (!isAdmin) {
     const previewToken = String(body.preview_token || "").trim();
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(previewToken));
