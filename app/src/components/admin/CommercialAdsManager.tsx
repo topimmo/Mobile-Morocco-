@@ -157,6 +157,10 @@ export function CommercialAdsManager({ language }: Props) {
   const toggleInventorySales = async (slot: InventorySlot) => {
     if (!schemaReady) return;
     const enabling = !slot.sales_enabled;
+    if (enabling && !paymentConfigured) {
+      toast({ title: ar ? 'أدخل بيانات التحويل البنكي الصحيحة واحفظها قبل تفعيل البيع.' : 'Enregistrez les coordonnées bancaires valides avant d’activer la vente.', variant: 'destructive' });
+      return;
+    }
     if (enabling && (!slot.is_active || !slot.desktop_sizes?.length || !slot.mobile_sizes?.length)) {
       toast({ title: ar ? 'لا يمكن بيع الموضع قبل تفعيله وتحديد مقاساته.' : 'Activez cet emplacement et définissez ses formats avant de le commercialiser.', variant: 'destructive' });
       return;
