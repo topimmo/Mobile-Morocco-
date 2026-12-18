@@ -10,7 +10,8 @@ type PreviewItem = {
   id: string;
   type: string;
   data: Record<string, unknown>;
-  media: Array<{ url: string; alt: string }>;
+  media: Array<{ url: string; alt: string; referenceOnly?: boolean }>;
+  sourceUrl?: string;
 };
 type PreviewPayload = {
   merchant: { name: string; type: string; city: string | null };
@@ -137,7 +138,7 @@ export function MerchantPreviewPage() {
                   const specs = data.specifications && typeof data.specifications === 'object' ? data.specifications : null;
                   return (
                     <article key={item.id} className="overflow-hidden rounded-xl border bg-card">
-                      {item.media[0] ? <img src={item.media[0].url} alt={item.media[0].alt} loading="lazy" referrerPolicy="no-referrer" className="aspect-[4/3] w-full object-cover" /> : <div className="flex aspect-[4/3] items-center justify-center bg-muted text-sm text-muted-foreground">{ar ? 'الصورة غير متاحة للمعاينة' : 'Image non disponible'}</div>}
+                      {item.media[0] ? <div><img src={item.media[0].url} alt={item.media[0].alt} loading="lazy" referrerPolicy="no-referrer" className="aspect-[4/3] w-full object-cover" />{item.media[0].referenceOnly && <p className="bg-amber-50 px-3 py-2 text-xs text-amber-900">{ar ? 'صورة مرجعية من المصدر للمراجعة الخاصة فقط؛ لا تُنشر قبل إذن صاحب الحقوق.' : 'Image de référence réservée à cet aperçu privé ; publication interdite sans autorisation.'}</p>}</div> : <div className="flex aspect-[4/3] items-center justify-center bg-muted text-sm text-muted-foreground">{ar ? 'الصورة غير متاحة للمعاينة' : 'Image non disponible'}</div>}
                       <div className="space-y-2 p-4">
                         <span className="text-xs text-primary">{typeLabel(item.type, ar)}</span>
                         <h3 className="font-semibold">{title}</h3>
@@ -147,6 +148,7 @@ export function MerchantPreviewPage() {
                           {(['brand','model','condition','city','storage','ram','battery'] as const).map(key => data[key] ? <div key={key} className="rounded-md bg-muted/50 p-2"><dt className="text-muted-foreground">{key}</dt><dd className="mt-1 font-medium">{valueText(data[key])}</dd></div> : null)}
                         </dl>
                         {specs && <p className="text-xs leading-5 text-muted-foreground">{valueText(specs)}</p>}
+                        {item.sourceUrl && <a href={item.sourceUrl} target="_blank" rel="noreferrer" className="inline-block text-xs text-primary underline">{ar ? 'فتح المصدر الأصلي للتحقق' : 'Voir la source originale'}</a>}
                       </div>
                     </article>
                   );
