@@ -194,7 +194,7 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
       toast({ title: ar ? 'المعاينة موقوفة بعد رفض المشاركة أو سحب الموافقة' : 'Aperçu bloqué après refus ou retrait du consentement', variant: 'destructive' });
       return;
     }
-    const patch = { [field]: value };
+    const patch = field === 'outreach_status' ? { outreach_status: value } : { preview_status: value };
     const { error } = await supabase.from('merchant_prospects').update(patch).eq('id', id);
     if (error) {
       toast({ title: ar ? 'تعذر تحديث الحالة' : 'Impossible de mettre à jour', description: error.message, variant: 'destructive' });
