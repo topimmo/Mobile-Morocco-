@@ -19,7 +19,7 @@ const consoleErrors = new Map<Page, string[]>();
 const expectNavigation = async (page: Page, timeout = 15000) => {
   const viewportWidth = page.viewportSize()?.width ?? 1280;
   if (viewportWidth < 1024) {
-    await expect(page.getByRole('button', { name: 'Open menu' })).toBeVisible({ timeout });
+    await expect(page.getByRole('button', { name: /Ouvrir le menu/ })).toBeVisible({ timeout });
   } else {
     await expect(page.locator('nav').first()).toBeVisible({ timeout });
   }
