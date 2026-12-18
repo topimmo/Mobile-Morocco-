@@ -89,7 +89,7 @@ Deno.serve(async (request: Request) => {
     const tokenHash = await sha256Hex(token);
     const { data: prospect, error: prospectError } = await admin
       .from("merchant_prospects")
-      .select("id,business_name,business_type,city,consent_status,preview_status,preview_expires_at")
+      .select("id,business_name,business_type,city,consent_status,preview_status,preview_expires_at,linked_store_id,public_contact,source_url")
       .eq("preview_token_hash", tokenHash)
       .maybeSingle();
 
@@ -116,7 +116,7 @@ Deno.serve(async (request: Request) => {
 
     const { data: candidates, error: candidatesError } = await admin
       .from("catalog_import_candidates")
-      .select("id,candidate_type,candidate_data,media_manifest,source_rights_status,source_rights_notes,consent_status,review_status")
+      .select("id,candidate_type,candidate_data,media_manifest,source_rights_status,source_rights_notes,consent_status,review_status,source_url,source_name")
       .eq("prospect_id", prospect.id)
       .in("review_status", Array.from(allowedCandidateStatuses))
       .in("source_rights_status", Array.from(allowedContentRights))
@@ -126,11 +126,22 @@ Deno.serve(async (request: Request) => {
 
     if (candidatesError) return json({ error: "preview_unavailable" }, 503);
 
+    let storeProfile: Record<string, unknown> = {};
+    if (prospect.linked_store_id) {
+      const { data: store } = await admin.from("stores")
+        .select("name_ar,name_fr,description_ar,description_fr,store_type,address_ar,address_fr,phone,whatsapp,email,website,working_hours,working_days")
+        .eq("id", prospect.linked_store_id).maybeSingle();
+      if (store) storeProfile = Object.fromEntries(Object.entries(store).filter(([, value]) => value !== null && value !== ""));
+    }
+
     return json({
       merchant: {
         name: prospect.business_name,
         type: prospect.business_type,
         city: prospect.city,
+        contact: prospect.consent_status === "granted" ? prospect.public_contact : null,
+        sourceUrl: prospect.source_url,
+        profile: storeProfile,
       },
       items: (candidates || []).filter((candidate) => typeof candidate.source_rights_notes === "string" && candidate.source_rights_notes.trim().length >= 8).map((candidate) => ({
         id: candidate.id,
