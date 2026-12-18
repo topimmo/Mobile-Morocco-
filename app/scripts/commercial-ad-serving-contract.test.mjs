@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const withoutComments = (source) => source
+  .replace(/\/\*[\s\S]*?\*\//g, '')
+  .replace(/^\s*\/\/.*$/gm, '');
 const banner = read('../src/components/common/BannerSlot.tsx');
 const serving = read('../src/lib/supabase/ads.ts');
 const top = read('../src/components/ads/AdBanner.tsx');
@@ -21,7 +24,7 @@ test('public top banners use the commercial database serving adapter, not local 
 });
 
 test('commercial serving has no demo, local-state or AdSense fallback', () => {
-  assert.doesNotMatch(banner, /AdSense|getAdsenseUnit|PLACEHOLDER_BANNERS|AdPlaceholder/);
+  assert.doesNotMatch(withoutComments(banner), /AdSense|getAdsenseUnit|PLACEHOLDER_BANNERS|AdPlaceholder/);
   assert.match(banner, /if \(loading \|\| !banner\) return null/);
   assert.match(sidebar, /return null/);
   assert.doesNotMatch(sidebar, /AdPlaceholder/);
