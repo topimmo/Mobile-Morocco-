@@ -35,7 +35,8 @@ test('original copy text may be previewed while media still requires explicit im
   assert.match(edge, /allowedContentRights/);
   assert.match(edge, /allowedContentRights = new Set\(\[\.\.\.allowedRights, \"public_source_reference\", \"original_copy\"\]\)/);
   assert.match(edge, /source_rights_status.*allowedContentRights/);
-  assert.match(edge, /allowedRights\.has\(String\(media\.rights_status\)\)/);
+  assert.match(edge, /allowedRights\.has\(rightsStatus\)/);
+  assert.match(edge, /referenceOnly = rightsStatus === \"public_source_reference\"/);
 });
 
 test('admin catalog UI allows text-only source references without treating them as image rights', () => {
