@@ -95,6 +95,7 @@ Deno.serve(async (req: Request) => {
   if (catalogError) return json(500, { error: "Store linked, but catalog could not be loaded", detail: catalogError.message, user_id: userId, store_id: storeId });
 
   let importedItems = 0;
+  const catalogImportErrors: string[] = [];
   for (const candidate of catalogRows || []) {
     if (candidate.candidate_type !== "item") continue;
     const data = (candidate.candidate_data && typeof candidate.candidate_data === "object" ? candidate.candidate_data : {}) as Record<string, unknown>;
@@ -154,7 +155,7 @@ Deno.serve(async (req: Request) => {
       details,
     };
     const { data: inserted, error: insertError } = await admin.from("items").insert(row).select("id").single();
-    if (insertError || !inserted) return json(500, { error: "Catalog import stopped; owner invitation exists but some products need repair", detail: insertError?.message, user_id: userId, store_id: storeId, imported_items: importedItems });
+    if (insertError || !inserted) { catalogImportErrors.push(`${title}: ${insertError?.message || "insert failed"}`); continue; }
     importedItems += 1;
 
     const permittedImages = Array.isArray(candidate.media_manifest) ? candidate.media_manifest.filter((media: Record<string, unknown>) =>
@@ -182,5 +183,5 @@ Deno.serve(async (req: Request) => {
   }).eq("id", prospectId);
   if (prospectUpdateError) return json(500, { error: "Account created but CRM status update failed", detail: prospectUpdateError.message, user_id: userId, store_id: storeId });
 
-  return json(200, { success: true, invited: true, store_id: storeId, user_id: userId, email });
+  return json(200, { success: true, invited: true, store_id: storeId, user_id: userId, email, imported_items: importedItems, catalog_import_warnings: catalogImportErrors });
 });
