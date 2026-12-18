@@ -14,6 +14,7 @@ const footer = read('../src/components/ads/FooterAd.tsx');
 const home = read('../src/components/pages/HomePage.tsx');
 const admin = read('../src/components/admin/CommercialAdsManager.tsx');
 const bookingMigration = read('../../supabase/migrations/20261218105708_fix_commercial_booking_allow_all_inventory_pages.sql');
+const publicReadMigration = read('../../supabase/migrations/20261218110707_public_ad_banner_read_rpc.sql');
 
 test('public top banners use the commercial database serving adapter, not local mock ads', () => {
   assert.match(top, /BannerSlot/);
@@ -44,4 +45,15 @@ test('commercial booking accepts every configured page while checking active sal
   assert.ok(sql.includes('where page = p_page and slot = p_slot'));
   assert.ok(sql.includes('sales_enabled = true'));
   assert.ok(sql.includes('pg_advisory_xact_lock'));
+});
+
+
+test('public banner reads use a narrow server-side RPC with active and paid campaign guards', () => {
+  const sql = withoutComments(publicReadMigration).toLowerCase().replace(/\\s+/g, ' ');
+  assert.match(sql, /security definer/);
+  assert.ok(sql.includes("c.status = 'active'"));
+  assert.ok(sql.includes("c.payment_status = 'verified'"));
+  assert.ok(sql.includes("africa/casablanca"));
+  assert.ok(sql.includes('grant execute on function public.get_active_ad_banner(text, text) to anon, authenticated'));
+  assert.doesNotMatch(sql, /grant select on public\\.ad_bookings/);
 });
