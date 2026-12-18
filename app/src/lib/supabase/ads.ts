@@ -55,12 +55,12 @@ export async function logAdImpression(
   page: PageKey,
   slot: SlotType
 ) {
-  const { error } = await supabase.from('ad_events').insert({
-    campaign_id: campaignId,
-    booking_id: bookingId,
-    event_type: 'impression',
-    page,
-    slot,
+  const { error } = await supabase.rpc('record_commercial_ad_event', {
+    p_campaign_id: campaignId,
+    p_booking_id: bookingId,
+    p_event_type: 'impression',
+    p_page: page,
+    p_slot: slot,
   });
 
   return { error };
@@ -72,12 +72,12 @@ export async function logAdClick(
   page: PageKey,
   slot: SlotType
 ) {
-  const { error } = await supabase.from('ad_events').insert({
-    campaign_id: campaignId,
-    booking_id: bookingId,
-    event_type: 'click',
-    page,
-    slot,
+  const { error } = await supabase.rpc('record_commercial_ad_event', {
+    p_campaign_id: campaignId,
+    p_booking_id: bookingId,
+    p_event_type: 'click',
+    p_page: page,
+    p_slot: slot,
   });
 
   return { error };
