@@ -74,6 +74,17 @@ export function MerchantPreviewPage() {
     return () => { active = false; };
   }, [token]);
 
+  const profile = payload?.merchant.profile || {};
+  const profileFields = [
+    { key: ar ? 'description_ar' : 'description_fr', fallback: ar ? 'description_fr' : 'description_ar', label: ar ? 'نبذة عن المحل' : 'Présentation' },
+    { key: ar ? 'address_ar' : 'address_fr', fallback: ar ? 'address_fr' : 'address_ar', label: ar ? 'العنوان' : 'Adresse' },
+    { key: 'phone', fallback: '', label: ar ? 'الهاتف' : 'Téléphone' },
+    { key: 'whatsapp', fallback: '', label: 'WhatsApp' },
+    { key: 'website', fallback: '', label: ar ? 'الموقع الإلكتروني' : 'Site web' },
+    { key: 'working_hours', fallback: '', label: ar ? 'ساعات العمل' : 'Horaires' },
+    { key: 'working_days', fallback: '', label: ar ? 'أيام العمل' : 'Jours ouvrables' },
+  ];
+
   const submitConsent = async (action: 'approve' | 'decline') => {
     if (!token || consentSaving || consentResult) return;
     if (action === 'approve' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ownerEmail.trim())) {
@@ -128,16 +139,8 @@ export function MerchantPreviewPage() {
               <p className="mt-1 text-sm text-muted-foreground">{typeLabel(payload.merchant.type, ar)}{payload.merchant.city ? ` · ${payload.merchant.city}` : ''}</p>
               {payload.merchant.profile && Object.keys(payload.merchant.profile).length > 0 && (
                 <div className="mt-4 grid grid-cols-1 gap-3 border-t pt-4 sm:grid-cols-2">
-                  {([
-                    ['description_ar', ar ? 'نبذة عن المحل' : 'Présentation'],
-                    ['address_ar', ar ? 'العنوان' : 'Adresse'],
-                    ['phone', ar ? 'الهاتف' : 'Téléphone'],
-                    ['whatsapp', 'WhatsApp'],
-                    ['website', ar ? 'الموقع الإلكتروني' : 'Site web'],
-                    ['working_hours', ar ? 'ساعات العمل' : 'Horaires'],
-                    ['working_days', ar ? 'أيام العمل' : 'Jours ouvrables'],
-                  ] as const).map(([key, label]) => {
-                    const value = payload.merchant.profile?.[key];
+                  {profileFields.map(({ key, fallback, label }) => {
+                    const value = profile[key] || (fallback ? profile[fallback] : null);
                     if (!value) return null;
                     const display = valueText(value);
                     return <div key={key} className="rounded-lg bg-muted/50 p-3"><p className="text-xs text-muted-foreground">{label}</p>{key === 'website' ? <a href={display} target="_blank" rel="noreferrer" className="mt-1 block break-all text-sm text-primary underline">{display}</a> : <p className="mt-1 whitespace-pre-wrap break-words text-sm font-medium">{display}</p>}</div>;
@@ -153,7 +156,7 @@ export function MerchantPreviewPage() {
             </div>
 
             {payload.items.length === 0 ? (
-              <div className="rounded-xl border border-dashed p-10 text-center text-muted-foreground"><PackageSearch className="mx-auto mb-3 h-7 w-7" />{ar ? 'لم نُضف منتجات إلى هذه المعاينة بعد. لا مشكلة: يمكنك الموافقة على إنشاء متجرك الآن، ثم إضافة منتجاتك وصورك وأسعارك بنفسك من لوحة الإدارة بعد تفعيل حسابك. سيظل المتجر غير منشور حتى تراجعه وتؤكد جاهزيته.' : 'Aucun produit n’a encore été ajouté à cet aperçu. Ce n’est pas un obstacle : vous pouvez faire créer votre boutique maintenant, puis ajouter vous-même vos produits, photos et prix depuis le tableau de bord après activation du compte. La boutique restera non publiée jusqu’à votre validation.'}</div>
+              <div className="rounded-xl border border-dashed p-10 text-center text-muted-foreground"><PackageSearch className="mx-auto mb-3 h-7 w-7" />{ar ? 'لا توجد منتجات أو صور مرتبطة بهذا المحل في قاعدة البيانات حتى الآن. بيانات المحل أعلاه مأخوذة من سجل الدليل المتاح. يمكنك الموافقة على إنشاء حساب الإدارة، ثم إضافة منتجاتك وصورك وأسعارك بنفسك. سيظل المتجر غير منشور حتى تراجعه وتؤكد جاهزيته.' : 'Aucun produit ni photo n’est encore associé à ce commerce dans notre base. Les informations ci-dessus proviennent de la fiche annuaire disponible. Vous pouvez autoriser la création de votre espace de gestion, puis ajouter vos produits, photos et prix. La boutique restera non publiée jusqu’à votre validation.'}</div>
             ) : (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {payload.items.map(item => {
@@ -171,8 +174,11 @@ export function MerchantPreviewPage() {
                         <h3 className="font-semibold">{title}</h3>
                         {price && <p className="text-lg font-bold">{price} {currency}</p>}
                         {description && <p className="line-clamp-3 text-sm leading-6 text-muted-foreground">{description}</p>}
+                        {data.availability && <p className="text-xs text-muted-foreground">{valueText(data.availability)}</p>}
+                        {data.price_on_request === true && <p className="text-sm font-medium">{ar ? 'السعر عند الطلب' : 'Prix sur demande'}</p>}
+                        {data.estimated_duration && <p className="text-xs text-muted-foreground">{ar ? 'المدة التقديرية: ' : 'Durée estimée : '}{valueText(data.estimated_duration)}</p>}
                         <dl className="grid grid-cols-2 gap-2 text-xs">
-                          {(['brand','model','condition','city','storage','ram','battery'] as const).map(key => data[key] ? <div key={key} className="rounded-md bg-muted/50 p-2"><dt className="text-muted-foreground">{key}</dt><dd className="mt-1 font-medium">{valueText(data[key])}</dd></div> : null)}
+                          {(['brand','model','condition','city','storage','ram','battery','processor','screen','graphics','device_types'] as const).map(key => data[key] ? <div key={key} className="rounded-md bg-muted/50 p-2"><dt className="text-muted-foreground">{key}</dt><dd className="mt-1 font-medium">{valueText(data[key])}</dd></div> : null)}
                         </dl>
                         {specs && <p className="text-xs leading-5 text-muted-foreground">{valueText(specs)}</p>}
                         {item.sourceUrl && <a href={item.sourceUrl} target="_blank" rel="noreferrer" className="inline-block text-xs text-primary underline">{ar ? 'فتح المصدر الأصلي للتحقق' : 'Voir la source originale'}</a>}
