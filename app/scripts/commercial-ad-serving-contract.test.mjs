@@ -9,6 +9,7 @@ const top = read('../src/components/ads/AdBanner.tsx');
 const sidebar = read('../src/components/ads/SidebarAd.tsx');
 const footer = read('../src/components/ads/FooterAd.tsx');
 const home = read('../src/components/pages/HomePage.tsx');
+const admin = read('../src/components/admin/CommercialAdsManager.tsx');
 
 test('public top banners use the commercial database serving adapter, not local mock ads', () => {
   assert.match(top, /BannerSlot/);
@@ -29,4 +30,5 @@ test('commercial serving has no demo, local-state or AdSense fallback', () => {
 test('footer placement uses the server-backed bottom inventory and homepage includes its existing bottom slot', () => {
   assert.match(footer, /BannerSlot page=\{pageForPath\(pathname\)\} slot="bottom"/);
   assert.match(home, /<FooterAd \/>/);
+  assert.match(admin, /if \(enabling && !paymentConfigured\)/);
 });
