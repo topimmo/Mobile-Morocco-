@@ -81,6 +81,13 @@ test('private staging tables use RLS and admin-only policies', () => {
   assert.match(tokenMigration, /preview_token_hash ~ '\^\[0-9a-f\]\{64\}\$'/);
 });
 
+test('private preview reuses recorded merchant consent and offers account invitation', () => {
+  assert.match(edge, /consentStatus: prospect\.consent_status/);
+  assert.match(page, /data\.merchant\?\.consentStatus === 'granted'/);
+  assert.match(page, /الموافقة مسجلة بالفعل/);
+  assert.match(page, /إرسال دعوة الإدارة/);
+});
+
 test('private preview is noindex and suppresses referrer headers', () => {
   assert.match(page, /noindex/);
   assert.match(seo, /setMetaTag\('referrer', 'no-referrer'\)/);
