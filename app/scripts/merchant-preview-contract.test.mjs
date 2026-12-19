@@ -24,11 +24,14 @@ test('preview API validates token shape and supported actions', () => {
 
 test('contact data is gated until explicit merchant consent', () => {
   const allowList = edge.match(/const publicFields = \[([\s\S]*?)\] as const/)?.[1] || '';
-  for (const key of ['phone', 'whatsapp', 'website', 'address']) {
+  assert.match(edge, /const allowContact = prospect\.consent_status === "granted"/);
+  for (const key of ['phone', 'whatsapp', 'website', 'address', 'address_ar', 'address_fr', 'email']) {
     assert.match(allowList, new RegExp('"' + key + '"'));
     assert.match(edge, new RegExp('!allowContact && \\[.*' + key));
   }
-  assert.match(edge, /prospect\.consent_status === "granted" && candidate\.consent_status === "granted"/);
+  assert.match(edge, /safeData\(store, allowContact\)/);
+  assert.match(edge, /safeData\(storeCandidate\.candidate_data, allowContact && storeCandidate\.consent_status === "granted"\)/);
+  assert.match(edge, /allowContact && candidate\.consent_status === "granted"/);
 });
 
 test('original copy text may be previewed while media still requires explicit image rights', () => {
@@ -49,8 +52,8 @@ test('admin catalog UI allows text-only source references without treating them 
   assert.doesNotMatch(catalog, /أضف عنصراً واحداً على الأقل مع التحقق من حقوقه أولاً/);
   assert.match(catalog, /const token = makeToken\(\)/);
   assert.match(catalog, /preview_status: 'shared'/);
-  assert.match(page, /لم نُضف منتجات إلى هذه المعاينة بعد/);
-  assert.match(page, /Aucun produit n’a encore été ajouté à cet aperçu/);
+  assert.match(page, /لا توجد منتجات أو صور مرتبطة بهذا المحل في قاعدة البيانات حتى الآن/);
+  assert.match(page, /Aucun produit ni photo n’est encore associé à ce commerce dans notre base/);
 });
 
 test('media requires an allowed rights status and evidence', () => {
