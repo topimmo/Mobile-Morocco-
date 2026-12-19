@@ -1,4 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
 import { MapPin, Eye, Phone, Heart, BarChart2, ImageOff } from 'lucide-react';
 import { useComparison } from '@/contexts/ComparisonContext';
 import { useFavorites } from '@/contexts/FavoritesContext';
@@ -28,6 +29,23 @@ interface ListingCardProps {
   compareEnabled?: boolean;
   deviceType?: 'phone' | 'computer';
   selectForComparison?: boolean;
+}
+
+const isUsableListingImage = (src?: string | null) => Boolean(src && !src.toLowerCase().includes('mobile-morocco') && !src.toLowerCase().includes('/logo') && !src.toLowerCase().includes('brand-mark.svg'));
+
+function ListingImage({ src, alt }: { src?: string | null; alt: string }) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [src]);
+  return (
+    <div className="absolute inset-0 flex items-center justify-center bg-[#F7F7F5]">
+      {src && !failed ? (
+        <img src={src} alt={alt} loading="lazy" decoding="async"
+          onError={() => setFailed(true)} className="h-full w-full object-contain p-2 sm:p-3" />
+      ) : (
+        <ImageOff className="h-10 w-10 text-gray-300" aria-label="Image indisponible" />
+      )}
+    </div>
+  );
 }
 
 export function ListingCard({ listing, variant = 'default', compareEnabled = false, deviceType = 'phone', selectForComparison = false }: ListingCardProps) {
@@ -89,8 +107,8 @@ export function ListingCard({ listing, variant = 'default', compareEnabled = fal
     return (
       <Link to={`/listing/${listing.id}`} className="block" onClick={handleSelectForComparison}>
         <div className="flex rounded-xl border border-[#E7E2D9] bg-white overflow-hidden group hover:border-[#E67E22]/40 hover:bg-[#F5F2EC] transition-all duration-200">
-          <div className="relative w-36 sm:w-48 flex-shrink-0 overflow-hidden bg-[#F7F7F5]">
-            {listing.image && !/mobile[-_ ]?morocco|\/logo(?:[._/?-]|$)|brand-mark\.svg/i.test(listing.image) ? <img src={listing.image} alt={listing.title} onError={event => { event.currentTarget.onerror = null; event.currentTarget.style.display = 'none'; }} loading="lazy" decoding="async" className="w-full h-full object-contain p-1 sm:p-2" /> : <div className="flex h-full min-h-28 flex-col items-center justify-center gap-2 bg-[#F7F7F5] text-[#87919B]"><ImageOff className="h-7 w-7" aria-hidden="true" /><span className="text-xs">Photo non fournie</span></div>}
+          <div className="relative w-36 sm:w-48 min-h-[9rem] sm:min-h-[12rem] flex-shrink-0 overflow-hidden bg-[#F7F7F5]">
+            <ListingImage src={isUsableListingImage(listing.image) ? listing.image : null} alt={listing.title} />
             <Badge className="absolute top-2 left-2 bg-green-100 text-green-800 text-[10px] px-1.5 py-0.5">
               {listing.condition}
             </Badge>
@@ -139,7 +157,7 @@ export function ListingCard({ listing, variant = 'default', compareEnabled = fal
     <Link to={`/listing/${listing.id}`} className="block" onClick={handleSelectForComparison}>
       <div className="rounded-xl border border-[#E7E2D9] bg-white overflow-hidden group hover:border-[#E67E22]/40 hover:bg-[#F5F2EC] transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:shadow-black/20">
         <div className="relative aspect-square sm:aspect-[4/3] overflow-hidden bg-[#F7F7F5]">
-          {listing.image && !/mobile[-_ ]?morocco|\/logo(?:[._/?-]|$)|brand-mark\.svg/i.test(listing.image) ? <img src={listing.image} alt={listing.title} onError={event => { event.currentTarget.onerror = null; event.currentTarget.style.display = 'none'; }} loading="lazy" decoding="async" className="w-full h-full object-contain p-2" /> : <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#F7F7F5] text-[#87919B]"><ImageOff className="h-8 w-8" aria-hidden="true" /><span className="text-xs">Photo non fournie</span></div>}
+            <ListingImage src={isUsableListingImage(listing.image) ? listing.image : null} alt={listing.title} />
           <Badge className="absolute top-2.5 left-2.5 bg-green-100 text-green-800 text-[10px] px-2 py-0.5">
             {listing.condition}
           </Badge>
