@@ -31,6 +31,8 @@ interface ListingCardProps {
   selectForComparison?: boolean;
 }
 
+const isUsableListingImage = (src?: string | null) => Boolean(src && !src.toLowerCase().includes('mobile-morocco') && !src.toLowerCase().includes('/logo') && !src.toLowerCase().includes('brand-mark.svg'));
+
 function ListingImage({ src, alt }: { src?: string | null; alt: string }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [src]);
@@ -106,7 +108,7 @@ export function ListingCard({ listing, variant = 'default', compareEnabled = fal
       <Link to={`/listing/${listing.id}`} className="block" onClick={handleSelectForComparison}>
         <div className="flex rounded-xl border border-[#E7E2D9] bg-white overflow-hidden group hover:border-[#E67E22]/40 hover:bg-[#F5F2EC] transition-all duration-200">
           <div className="relative w-36 sm:w-48 min-h-[9rem] sm:min-h-[12rem] flex-shrink-0 overflow-hidden bg-[#F7F7F5]">
-            <ListingImage src={listing.image && !/mobile[-_ ]?morocco|\/logo(?:[._/?-]|$)|brand-mark\.svg/i.test(listing.image) ? listing.image : null} alt={listing.title} />
+            <ListingImage src={isUsableListingImage(listing.image) ? listing.image : null} alt={listing.title} />
             <Badge className="absolute top-2 left-2 bg-green-100 text-green-800 text-[10px] px-1.5 py-0.5">
               {listing.condition}
             </Badge>
