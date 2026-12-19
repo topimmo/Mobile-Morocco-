@@ -1,0 +1,56 @@
+name: Five account type database policy tests
+
+on:
+  pull_request:
+    paths:
+      - "supabase/migrations/20261207160000_harden_five_account_role_insert_guard.sql"
+      - "supabase/migrations/20261207161000_enforce_five_account_content_policies.sql"
+      - "supabase/tests/five-account-types/**"
+      - ".github/workflows/five-account-types-tests.yml"
+  push:
+    branches: [main, "fix/five-account-types-verified"]
+    paths:
+      - "supabase/migrations/20261207160000_harden_five_account_role_insert_guard.sql"
+      - "supabase/migrations/20261207161000_enforce_five_account_content_policies.sql"
+      - "supabase/tests/five-account-types/**"
+      - ".github/workflows/five-account-types-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-policy-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Create minimal Supabase-compatible test schema
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d postgres -f supabase/tests/five-account-types/fixture.sql
+      - name: Apply account-role migration
+        env:
+          PGPASSWORD: postgres
+        run: psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d postgres -f supabase/migrations/20261207160000_harden_five_account_role_insert_guard.sql
+      - name: Apply account-content policies
+        env:
+          PGPASSWORD: postgres
+        run: psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d postgres -f supabase/migrations/20261207161000_enforce_five_account_content_policies.sql
+      - name: Verify account mappings and RLS
+        env:
+          PGPASSWORD: postgres
+        run: psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d postgres -f supabase/tests/five-account-types/assertions.sql
