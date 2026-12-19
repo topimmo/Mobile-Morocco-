@@ -18,11 +18,11 @@ const allowedRights = new Set(["licensed", "permission_granted", "public_domain"
 const allowedContentRights = new Set([...allowedRights, "public_source_reference", "original_copy"]);
 const allowedCandidateStatuses = new Set(["ready_for_preview", "approved"]);
 const publicFields = [
-  "title", "name", "brand", "model", "category", "description", "description_ar",
+  "title", "name", "name_ar", "name_fr", "store_type", "brand", "model", "category", "description", "description_ar",
   "description_fr", "price", "currency", "condition", "city", "storage", "ram",
   "battery", "screen", "processor", "graphics", "specifications", "working_hours",
   "working_days", "services", "warranty", "availability", "phone", "whatsapp", "website", "address",
-  "estimated_duration", "device_types", "price_on_request",
+  "address_ar", "address_fr", "email", "estimated_duration", "device_types", "price_on_request",
 ] as const;
 
 async function sha256Hex(value: string): Promise<string> {
@@ -35,13 +35,13 @@ function safeData(input: unknown, allowContact: boolean): Record<string, unknown
   const source = input as Record<string, unknown>;
   const output: Record<string, unknown> = {};
   for (const key of publicFields) {
-    if (!allowContact && ["phone", "whatsapp", "website", "address"].includes(key)) continue;
+    if (!allowContact && ["phone", "whatsapp", "website", "address", "address_ar", "address_fr", "email"].includes(key)) continue;
     const value = source[key];
     if (value === null || value === undefined) continue;
     if (typeof value === "string") output[key] = value.slice(0, 2000);
     else if (typeof value === "number" || typeof value === "boolean") output[key] = value;
     else if (Array.isArray(value)) output[key] = value.slice(0, 30);
-    else if (typeof value === "object" && key === "specifications") output[key] = value;
+    else if (typeof value === "object" && ["specifications", "working_hours"].includes(key)) output[key] = value;
   }
   return output;
 }
@@ -148,7 +148,7 @@ Deno.serve(async (request: Request) => {
       const { data: store } = await admin.from("stores")
         .select("name_ar,name_fr,description_ar,description_fr,store_type,address_ar,address_fr,phone,whatsapp,email,website,working_hours,working_days")
         .eq("id", prospect.linked_store_id).maybeSingle();
-      if (store) storeProfile = Object.fromEntries(Object.entries(store).filter(([, value]) => value !== null && value !== ""));
+      if (store) storeProfile = safeData(store, allowContact);
 
       const { data: storeImages } = await admin.from("store_images")
         .select("image_url,alt_text_ar,alt_text_fr,sort_order")
@@ -234,7 +234,7 @@ Deno.serve(async (request: Request) => {
     // A store candidate is the source of the merchant profile, not a fake product card.
     const storeCandidate = eligibleCandidates.find((candidate) => candidate.candidate_type === "store");
     if (storeCandidate) {
-      const sourceProfile = safeData(storeCandidate.candidate_data, true);
+      const sourceProfile = safeData(storeCandidate.candidate_data, allowContact && storeCandidate.consent_status === "granted");
       const profileMap: Record<string, string> = {
         description_ar: "description_ar",
         description_fr: "description_fr",
@@ -260,7 +260,7 @@ Deno.serve(async (request: Request) => {
           id: storeCandidate.id,
           type: "store",
           sourceUrl: storeCandidate.source_url,
-          data: safeData(storeCandidate.candidate_data, true),
+          data: safeData(storeCandidate.candidate_data, allowContact && storeCandidate.consent_status === "granted"),
           media: storeMedia,
         });
       }
