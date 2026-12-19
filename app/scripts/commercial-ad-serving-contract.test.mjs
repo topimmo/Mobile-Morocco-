@@ -14,6 +14,8 @@ const footer = read('../src/components/ads/FooterAd.tsx');
 const home = read('../src/components/pages/HomePage.tsx');
 const admin = read('../src/components/admin/CommercialAdsManager.tsx');
 const bookingMigration = read('../supabase/migrations/20261218105708_fix_commercial_booking_allow_all_inventory_pages.sql');
+const publicReadMigration = read('../supabase/migrations/20261218110707_public_ad_banner_read_rpc.sql');
+const eventWriteMigration = read('../supabase/migrations/20261218110815_public_ad_event_record_rpc.sql');
 
 test('public top banners use the commercial database serving adapter, not local mock ads', () => {
   assert.match(top, /BannerSlot/);
@@ -44,4 +46,28 @@ test('commercial booking accepts every configured page while checking active sal
   assert.ok(sql.includes('where page = p_page and slot = p_slot'));
   assert.ok(sql.includes('sales_enabled = true'));
   assert.ok(sql.includes('pg_advisory_xact_lock'));
+});
+
+
+test('public banner reads use a narrow server-side RPC with active and paid campaign guards', () => {
+  const sql = withoutComments(publicReadMigration).toLowerCase().replace(/\\s+/g, ' ');
+  assert.match(sql, /security definer/);
+  assert.ok(sql.includes("c.status = 'active'"));
+  assert.ok(sql.includes("c.payment_status = 'verified'"));
+  assert.ok(sql.includes("africa/casablanca"));
+  assert.ok(sql.includes('grant execute on function public.get_active_ad_banner(text, text) to anon, authenticated'));
+  assert.doesNotMatch(sql, /grant select on public\\.ad_bookings/);
+  assert.match(serving, /supabase\\.rpc\\('get_active_ad_banner'/);
+  assert.doesNotMatch(serving, /from\\('ad_bookings'\\)/);
+});
+
+test('anonymous ad event writes use the validated rate-limited RPC', () => {
+  const sql = withoutComments(eventWriteMigration).toLowerCase().replace(/\\s+/g, ' ');
+  assert.match(sql, /security definer/);
+  assert.ok(sql.includes("p_event_type not in ('impression', 'click')"));
+  assert.ok(sql.includes('insert into public.ad_events'));
+  assert.ok(sql.includes('grant execute on function public.record_commercial_ad_event'));
+  assert.ok(sql.includes('revoke all on function public.record_commercial_ad_event'));
+  assert.match(serving, /supabase\\.rpc\\('record_commercial_ad_event'/);
+  assert.doesNotMatch(serving, /from\\('ad_events'\\)\\.insert/);
 });
