@@ -23,7 +23,8 @@ test('public top banners use the commercial database serving adapter, not local 
   assert.match(banner, /getActiveBanner/);
   assert.match(banner, /logAdImpression/);
   assert.match(banner, /logAdClick/);
-  assert.match(serving, /campaign\.status !== 'active' \|\| campaign\.payment_status !== 'verified'/);
+  assert.match(serving, /result\.campaign\.status !== 'active'/);
+  assert.match(serving, /result\.campaign\.payment_status !== 'verified'/);
 });
 
 test('commercial serving has no demo, local-state or AdSense fallback', () => {
