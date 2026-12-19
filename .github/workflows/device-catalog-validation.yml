@@ -23,8 +23,8 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - name: Run importer tests
-        run: node --test scripts/device-catalog-import.test.mjs
+        run: node --test --test-reporter=spec scripts/device-catalog-import.test.mjs
       - name: Verify safe dry-run with synthetic fixture
-        run: node scripts/device-catalog-import.mjs --input scripts/device-catalog-validation.sample.json
+        run: node --trace-uncaught scripts/device-catalog-import.mjs --input scripts/device-catalog-validation.sample.json

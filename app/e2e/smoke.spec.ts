@@ -63,7 +63,7 @@ test.describe('Production Smoke Tests', () => {
     await page.goto('/');
     
     // Wait for page to fully load
-    await page.waitForLoadState('networkidle');
+    await page.waitForLoadState('domcontentloaded');
     
     // Check that main content is visible
     await expect(page.locator('body')).toBeVisible();
@@ -81,7 +81,7 @@ test.describe('Production Smoke Tests', () => {
     // Navigate directly to a route (simulating deep link / bookmark)
     await page.goto('/phones');
     
-    await page.waitForLoadState('networkidle');
+    await page.waitForLoadState('domcontentloaded');
     
     // Check that we're on the correct page (not 404)
     await expect(page.locator('nav').first()).toBeVisible({ timeout: 10000 });
@@ -97,7 +97,7 @@ test.describe('Production Smoke Tests', () => {
   test('3. SPA routing works - direct navigation to /listings', async ({ page }) => {
     await page.goto('/listings');
     
-    await page.waitForLoadState('networkidle');
+    await page.waitForLoadState('domcontentloaded');
     
     await expect(page.locator('nav').first()).toBeVisible({ timeout: 10000 });
     
@@ -107,7 +107,7 @@ test.describe('Production Smoke Tests', () => {
   test('4. SPA routing works - direct navigation to /repair-shops', async ({ page }) => {
     await page.goto('/repair-shops');
     
-    await page.waitForLoadState('networkidle');
+    await page.waitForLoadState('domcontentloaded');
     
     await expect(page.locator('nav').first()).toBeVisible({ timeout: 10000 });
     
@@ -118,7 +118,7 @@ test.describe('Production Smoke Tests', () => {
     // Try to access dashboard without being logged in
     await page.goto('/dashboard');
     
-    await page.waitForLoadState('networkidle');
+    await page.waitForLoadState('domcontentloaded');
     
     // Should either redirect to login or show login prompt
     // Wait for either login page URL or login form to appear
@@ -136,7 +136,7 @@ test.describe('Production Smoke Tests', () => {
   test('6. Navigation links work (client-side routing)', async ({ page }) => {
     await page.goto('/');
     
-    await page.waitForLoadState('networkidle');
+    await page.waitForLoadState('domcontentloaded');
     
     // Find and click a navigation link
     const phonesLink = page.locator('a[href="/phones"]').first();
@@ -155,7 +155,7 @@ test.describe('Production Smoke Tests', () => {
   test('7. 404 page works for unknown routes', async ({ page }) => {
     await page.goto('/this-route-does-not-exist-12345');
     
-    await page.waitForLoadState('networkidle');
+    await page.waitForLoadState('domcontentloaded');
     
     // Should show 404 content or redirect to home
     const bodyText = await page.textContent('body');

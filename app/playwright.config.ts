@@ -57,7 +57,7 @@ export default defineConfig({
 
   // Start the preview server before running tests
   webServer: {
-    command: 'npm run preview',
+    command: 'pnpm run preview',
     url: 'http://localhost:4173',
     reuseExistingServer: !process.env.CI,
     timeout: 120000,
