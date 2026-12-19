@@ -282,6 +282,7 @@ Deno.serve(async (request: Request) => {
         name: prospect.business_name,
         type: prospect.business_type,
         city: prospect.city,
+        consentStatus: prospect.consent_status,
         contact: allowContact ? prospect.public_contact : null,
         sourceUrl: prospect.source_url,
         profile: storeProfile,
