@@ -50,24 +50,24 @@ test('commercial booking accepts every configured page while checking active sal
 
 
 test('public banner reads use a narrow server-side RPC with active and paid campaign guards', () => {
-  const sql = withoutComments(publicReadMigration).toLowerCase().replace(/\\s+/g, ' ');
+  const sql = withoutComments(publicReadMigration).toLowerCase().replace(/\s+/g, ' ');
   assert.match(sql, /security definer/);
   assert.ok(sql.includes("c.status = 'active'"));
   assert.ok(sql.includes("c.payment_status = 'verified'"));
   assert.ok(sql.includes("africa/casablanca"));
   assert.ok(sql.includes('grant execute on function public.get_active_ad_banner(text, text) to anon, authenticated'));
-  assert.doesNotMatch(sql, /grant select on public\\.ad_bookings/);
-  assert.match(serving, /supabase\\.rpc\\('get_active_ad_banner'/);
-  assert.doesNotMatch(serving, /from\\('ad_bookings'\\)/);
+  assert.doesNotMatch(sql, /grant select on public\.ad_bookings/);
+  assert.match(serving, /supabase\.rpc\('get_active_ad_banner'/);
+  assert.doesNotMatch(serving, /from\('ad_bookings'\)/);
 });
 
 test('anonymous ad event writes use the validated rate-limited RPC', () => {
-  const sql = withoutComments(eventWriteMigration).toLowerCase().replace(/\\s+/g, ' ');
+  const sql = withoutComments(eventWriteMigration).toLowerCase().replace(/\s+/g, ' ');
   assert.match(sql, /security definer/);
   assert.ok(sql.includes("p_event_type not in ('impression', 'click')"));
   assert.ok(sql.includes('insert into public.ad_events'));
   assert.ok(sql.includes('grant execute on function public.record_commercial_ad_event'));
   assert.ok(sql.includes('revoke all on function public.record_commercial_ad_event'));
-  assert.match(serving, /supabase\\.rpc\\('record_commercial_ad_event'/);
-  assert.doesNotMatch(serving, /from\\('ad_events'\\)\\.insert/);
+  assert.match(serving, /supabase\.rpc\('record_commercial_ad_event'/);
+  assert.doesNotMatch(serving, /from\('ad_events'\)\.insert/);
 });
