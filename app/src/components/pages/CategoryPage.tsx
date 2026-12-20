@@ -338,7 +338,7 @@ export function CategoryPage() {
           </div>
 
           {/* Listings */}
-          <div className="lg:col-span-3 min-w-0 w-full">
+          <div className="col-span-full min-w-0 w-full lg:col-span-3">
             {/* Sort & View */}
             <div className="flex items-center justify-between gap-4 mb-5">
               <Select value={sortBy} onValueChange={setSortBy}>
