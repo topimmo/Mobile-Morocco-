@@ -12,6 +12,7 @@ import { AdBanner, SidebarAd, FooterAd } from '@/components/ads';
 import { supabase } from '@/lib/supabase/client';
 import { CitySelector, NeighborhoodAutocomplete } from '@/components/search';
 import { SEO } from '@/components/SEO';
+import { getPublicListingImageUrl } from "@/lib/publicListingImages";
 
 type ServiceResult = {
   id: string;
@@ -78,7 +79,7 @@ export function SearchResultsPage() {
         title: item.title_fr || item.title_ar,
         price: item.price ?? 0,
         condition: item.condition === 'new' ? 'Neuf' : item.condition === 'refurbished' ? 'Reconditionné' : 'Occasion',
-        image: item.images?.find(image => image.image_url?.includes('/storage/v1/object/public/item-images/'))?.image_url || '',
+        image: getPublicListingImageUrl(item.images),
         location: [item.city?.name_fr, item.neighborhood?.name || item.neighborhood_custom].filter(Boolean).join(' · ') || 'Maroc',
         seller: item.store?.name_fr || item.store?.name_ar || 'Vendeur',
         sellerType: item.store?.store_type === 'individual' ? 'Particulier' : 'Fournisseur',

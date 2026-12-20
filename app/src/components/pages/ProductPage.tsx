@@ -12,6 +12,7 @@ import { ListingCard, type ListingCardData } from '@/components/cards';
 import { AdBanner, SidebarAd } from '@/components/ads';
 import { supabase } from '@/lib/supabase/client';
 import { SEO, generateProductSchema } from '@/components/SEO';
+import { getPublicListingImageUrl } from "@/lib/publicListingImages";
 
 type ProductDetail = {
   id: string;
@@ -61,7 +62,7 @@ function mapListing(item: any): ListingCardData {
     title: item.title_fr || item.title_ar || 'Produit',
     price: item.price ?? 0,
     condition: mapCondition(item.condition),
-    image: item.images?.find(image => image.image_url?.includes('/storage/v1/object/public/item-images/') && !/mobile[-_ ]?morocco|\/logo(?:[._/?-]|$)|brand-mark\.svg/i.test(image.image_url))?.image_url || '',
+    image: getPublicListingImageUrl(item.images),
     location: [item.city?.name_fr, item.neighborhood?.name || item.neighborhood_custom].filter(Boolean).join(' · ') || 'Maroc',
     seller: item.store?.name_fr || item.store?.name_ar || 'Vendeur',
     sellerType: item.store?.store_type === 'individual' ? 'Particulier' : 'Fournisseur',
