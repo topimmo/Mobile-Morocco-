@@ -10,6 +10,9 @@ test('repair-shop owners can edit their profile and resubmit changes for moderat
   assert.ok(management.includes('updateRepairShop(shop.id'));
   assert.ok(management.includes("status: 'pending'"));
   assert.ok(management.includes('normalizePublicWebsiteUrl'));
+  assert.ok(management.includes("supabase.functions.invoke('media-review'"));
+  assert.ok(management.includes("formData.append('mediaType', 'repair_shop')"));
+  assert.ok(management.includes('image/jpeg'));
   assert.ok(management.includes('حفظ وإرسال للمراجعة'));
 });
 
