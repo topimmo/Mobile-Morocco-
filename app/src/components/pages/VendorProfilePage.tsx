@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { EmptyState } from '@/components/shared';
 import { supabase } from '@/lib/supabase/client';
 import { getSafeExternalWebsiteUrl } from '@/lib/publicWebsite';
+import { getPublicListingImageUrl } from "@/lib/publicListingImages";
 
 type StoreProfile = {
   id: string;
@@ -102,7 +103,7 @@ export function VendorProfilePage() {
       if (itemResult.error) console.error('Store products load failed:', itemResult.error);
       if (serviceResult.error) console.error('Store services load failed:', serviceResult.error);
       const authenticItems = data.directory_verification_status === 'owner_confirmed'
-        ? (itemResult.data || []).map(item => ({ ...item, realPhoto: item.images?.find(image => image.image_url?.includes('/storage/v1/object/public/item-images/'))?.image_url || '' })).filter(item => item.realPhoto)
+        ? (itemResult.data || []).map(item => ({ ...item, realPhoto: getPublicListingImageUrl(item.images) })).filter(item => item.realPhoto)
         : [];
       setProducts(authenticItems.map(item => ({
         id: item.id,
