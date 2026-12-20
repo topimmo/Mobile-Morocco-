@@ -37,7 +37,7 @@ Deno.serve(async (req: Request) => {
   }
 
   let prospectQuery = admin.from("merchant_prospects")
-    .select("id,business_name,business_type,city,consent_status,linked_store_id,invited_user_id,account_status");
+    .select("id,business_name,business_type,city,consent_status,linked_store_id,linked_repair_shop_id,invited_user_id,account_status");
   if (isAdmin && typeof body.prospect_id === "string") {
     const prospectId = typeof body.prospect_id === "string" ? body.prospect_id : "";
     if (!prospectId) return json(400, { error: "A merchant prospect is required" });
@@ -64,18 +64,25 @@ Deno.serve(async (req: Request) => {
   }
   if (prospect.invited_user_id && ["invited", "active"].includes(prospect.account_status)) return json(409, { error: "This merchant already has an account invitation or active account" });
 
-  // A linked store may be claimed only while it is unowned. Never transfer an existing owner's store.
-  if (prospect.linked_store_id) {
+  const isRepairShop = prospect.business_type === "repair_shop";
+  // A linked business record may be claimed only while it is unowned.
+  if (isRepairShop && prospect.linked_repair_shop_id) {
+    const { data: linkedShop, error: linkedShopError } = await admin.from("repair_shops")
+      .select("id,user_id").eq("id", prospect.linked_repair_shop_id).maybeSingle();
+    if (linkedShopError || !linkedShop) return json(404, { error: "Linked repair shop not found" });
+    if (linkedShop.user_id) return json(409, { error: "Linked repair shop already has an owner; ownership cannot be transferred by invitation" });
+  } else if (!isRepairShop && prospect.linked_store_id) {
     const { data: linkedStore, error: linkedStoreError } = await admin.from("stores")
       .select("id,user_id").eq("id", prospect.linked_store_id).maybeSingle();
     if (linkedStoreError || !linkedStore) return json(404, { error: "Linked store not found" });
     if (linkedStore.user_id) return json(409, { error: "Linked store already has an owner; ownership cannot be transferred by invitation" });
   }
 
+  const accountUserType = isRepairShop ? "repair_shop" : "seller";
   const redirectTo = "https://www.mobilemorocco.com/auth/callback?next=%2Fdashboard";
   const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
     redirectTo,
-    data: { role: "merchant", user_type: "seller", full_name: prospect.business_name, shop_name: prospect.business_name },
+    data: { role: "merchant", user_type: accountUserType, full_name: prospect.business_name, shop_name: prospect.business_name },
   });
   if (inviteError || !invited.user) {
     await admin.from("merchant_prospects").update({ owner_email: email, account_status: "failed" }).eq("id", prospectId);
@@ -84,25 +91,56 @@ Deno.serve(async (req: Request) => {
 
   const userId = invited.user.id;
   const slugBase = prospect.business_name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 42) || "merchant";
-  let storeId = prospect.linked_store_id as string | null;
-  if (!storeId) {
-    const { data: existing } = await admin.from("stores").select("id").eq("user_id", userId).maybeSingle();
-    storeId = existing?.id ?? null;
-  }
-  if (storeId) {
-    const storeUpdate = admin.from("stores").update({ user_id: userId, email, name_fr: prospect.business_name, name_ar: prospect.business_name, store_type: "shop" }).eq("id", storeId);
-    const { data: claimedStore, error } = prospect.linked_store_id
-      ? await storeUpdate.is("user_id", null).select("id").maybeSingle()
-      : await storeUpdate.eq("user_id", userId).select("id").maybeSingle();
-    if (error || !claimedStore) return json(409, { error: "Store could not be claimed; it may have been assigned to another owner", detail: error?.message, user_id: userId });
+  let storeId: string | null = null;
+  let repairShopId: string | null = null;
+
+  if (isRepairShop) {
+    const cityId = prospect.city
+      ? (await admin.from("cities").select("id").ilike("name_fr", prospect.city).limit(1).maybeSingle()).data?.id ?? null
+      : null;
+    if (prospect.linked_repair_shop_id) {
+      const { data: claimedShop, error } = await admin.from("repair_shops")
+        .update({ user_id: userId, status: "pending", directory_verification_status: "owner_confirmed" })
+        .eq("id", prospect.linked_repair_shop_id)
+        .is("user_id", null)
+        .select("id")
+        .maybeSingle();
+      if (error || !claimedShop) return json(409, { error: "Repair shop could not be claimed; it may have been assigned to another owner", detail: error?.message, user_id: userId });
+      repairShopId = claimedShop.id;
+    } else {
+      const { data: createdShop, error } = await admin.from("repair_shops").insert({
+        user_id: userId,
+        name_fr: prospect.business_name,
+        name_ar: prospect.business_name,
+        slug: `${slugBase}-${crypto.randomUUID().slice(0, 8)}`,
+        city_id: cityId,
+        status: "pending",
+        directory_verification_status: "owner_confirmed",
+      }).select("id").single();
+      if (error || !createdShop) return json(500, { error: "Account invited but repair-shop profile creation failed", detail: error?.message, user_id: userId });
+      repairShopId = createdShop.id;
+    }
   } else {
-    const { data: store, error } = await admin.from("stores").insert({
-      user_id: userId, name_fr: prospect.business_name, name_ar: prospect.business_name,
-      slug: `${slugBase}-${crypto.randomUUID().slice(0, 8)}`, store_type: "shop",
-      email, status: "pending",
-    }).select("id").single();
-    if (error || !store) return json(500, { error: "Account invited but store creation failed", detail: error?.message, user_id: userId });
-    storeId = store.id;
+    storeId = prospect.linked_store_id as string | null;
+    if (!storeId) {
+      const { data: existing } = await admin.from("stores").select("id").eq("user_id", userId).maybeSingle();
+      storeId = existing?.id ?? null;
+    }
+    if (storeId) {
+      const storeUpdate = admin.from("stores").update({ user_id: userId, email, name_fr: prospect.business_name, name_ar: prospect.business_name, store_type: "shop" }).eq("id", storeId);
+      const { data: claimedStore, error } = prospect.linked_store_id
+        ? await storeUpdate.is("user_id", null).select("id").maybeSingle()
+        : await storeUpdate.eq("user_id", userId).select("id").maybeSingle();
+      if (error || !claimedStore) return json(409, { error: "Store could not be claimed; it may have been assigned to another owner", detail: error?.message, user_id: userId });
+    } else {
+      const { data: store, error } = await admin.from("stores").insert({
+        user_id: userId, name_fr: prospect.business_name, name_ar: prospect.business_name,
+        slug: `${slugBase}-${crypto.randomUUID().slice(0, 8)}`, store_type: "shop",
+        email, status: "pending",
+      }).select("id").single();
+      if (error || !store) return json(500, { error: "Account invited but store creation failed", detail: error?.message, user_id: userId });
+      storeId = store.id;
+    }
   }
 
   // Import the owner's reviewed catalog into their own store as pending drafts.
@@ -118,7 +156,7 @@ Deno.serve(async (req: Request) => {
   let importedItems = 0;
   const catalogImportErrors: string[] = [];
   for (const candidate of catalogRows || []) {
-    if (candidate.candidate_type !== "item") continue;
+    if (!storeId || candidate.candidate_type !== "item") continue;
     const data = (candidate.candidate_data && typeof candidate.candidate_data === "object" ? candidate.candidate_data : {}) as Record<string, unknown>;
     const title = String(data.title || data.name || "").trim();
     if (title.length < 2) continue;
@@ -194,15 +232,15 @@ Deno.serve(async (req: Request) => {
 
   const { error: profileError } = await admin.from("profiles").upsert({
     id: userId, email, full_name: prospect.business_name, display_name: prospect.business_name,
-    shop_name: prospect.business_name, role: "merchant", user_type: "seller", store_id: storeId,
+    shop_name: prospect.business_name, role: "merchant", user_type: accountUserType, store_id: storeId,
   }, { onConflict: "id" });
   if (profileError) return json(500, { error: "Account invited and store created but profile linking failed", detail: profileError.message, user_id: userId, store_id: storeId });
 
   const { error: prospectUpdateError } = await admin.from("merchant_prospects").update({
-    owner_email: email, linked_store_id: storeId, invited_user_id: userId,
+    owner_email: email, linked_store_id: storeId, linked_repair_shop_id: repairShopId, invited_user_id: userId,
     invited_at: new Date().toISOString(), account_status: "invited", outreach_status: "sent",
   }).eq("id", prospectId);
   if (prospectUpdateError) return json(500, { error: "Account created but CRM status update failed", detail: prospectUpdateError.message, user_id: userId, store_id: storeId });
 
-  return json(200, { success: true, invited: true, store_id: storeId, user_id: userId, email, imported_items: importedItems, catalog_import_warnings: catalogImportErrors });
+  return json(200, { success: true, invited: true, store_id: storeId, repair_shop_id: repairShopId, user_id: userId, email, account_type: accountUserType, imported_items: importedItems, catalog_import_warnings: catalogImportErrors });
 });
