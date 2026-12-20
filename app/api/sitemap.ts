@@ -20,10 +20,10 @@ function urlEntry(path: string, date?: string | null): string {
 
 async function fetchPage(baseUrl: string, anonKey: string, resource: 'items' | 'stores', offset: number) {
   const isItems = resource === 'items';
-  const select = isItems
-    ? 'id,created_at,updated_at,store:stores!inner(directory_verification_status)'
-    : 'id,slug,created_at,updated_at';
-  const verificationFilter = isItems ? '&store.directory_verification_status=eq.owner_confirmed' : '';
+  // Keep every approved product listing indexable, including products whose store profile is not yet owner-confirmed.
+  // Store profile URLs remain limited to owner-confirmed stores.
+  const select = isItems ? 'id,created_at,updated_at' : 'id,slug,created_at,updated_at';
+  const verificationFilter = isItems ? '' : '&directory_verification_status=eq.owner_confirmed';
   const url = `${baseUrl}/rest/v1/${resource}?select=${encodeURIComponent(select)}&status=eq.approved${verificationFilter}&order=created_at.desc,id.asc&limit=${PAGE_SIZE}`;
   const response = await fetch(url, {
     headers: {

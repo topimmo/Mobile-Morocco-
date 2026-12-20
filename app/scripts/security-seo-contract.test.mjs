@@ -12,11 +12,14 @@ test('production CSP blocks unsafe-eval and inline JavaScript', () => {
   assert.doesNotMatch(scriptSrc, /unsafe-inline/);
 });
 
-test('dynamic sitemap paginates and includes only owner-confirmed product listings', () => {
+test('dynamic sitemap preserves every approved product listing and limits store profiles to owner-confirmed stores', () => {
   const sitemap = read('../api/sitemap.ts');
   assert.match(sitemap, /PAGE_SIZE = 1000/);
   assert.match(sitemap, /MAX_URLS = 50000/);
-  assert.match(sitemap, /store\.directory_verification_status=eq\.owner_confirmed/);
+  assert.match(sitemap, /status=eq\.approved/);
+  assert.match(sitemap, /const verificationFilter = isItems \? '' : '&directory_verification_status=eq\.owner_confirmed'/);
+  assert.match(sitemap, /Keep every approved product listing indexable/);
+  assert.doesNotMatch(sitemap, /store\.directory_verification_status=eq\.owner_confirmed/);
   assert.match(sitemap, /Range:/);
   assert.match(sitemap, /while \(entries\.length < MAX_URLS/);
 });
@@ -36,4 +39,16 @@ test('live-applied counter and seller-avatar migrations are tracked in source co
   }
   assert.equal(existsSync(new URL('../../supabase/migrations/20261212142435_harden_public_counter_rpc_permissions.sql', import.meta.url)), true);
   assert.equal(existsSync(new URL('../../supabase/migrations/20261215195232_secure_public_seller_avatars_view.sql', import.meta.url)), true);
+});
+
+test('internal search results are crawlable for their noindex directive, but excluded from indexing', () => {
+  const robots = read('../public/robots.txt');
+  const searchPage = read('../src/components/pages/SearchResultsPage.tsx');
+  const comparisonPage = read('../src/components/pages/ComparisonPage.tsx');
+  const favoritesPage = read('../src/components/pages/FavoritesPage.tsx');
+  assert.doesNotMatch(robots, /Disallow:\s*\/search\b/i);
+  assert.match(searchPage, /canonical="\/search" noindex/);
+  assert.match(comparisonPage, /canonical="\/compare"[\s\S]*noindex/);
+  assert.match(favoritesPage, /canonical="\/favorites" noindex/);
+  assert.doesNotMatch(robots, /Disallow:\s*\/(?:compare|favorites)\b/i);
 });

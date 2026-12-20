@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { PublicLayout } from '@/components/layout';
+import { SEO } from '@/components/SEO';
 import { ListingCard, type ListingCardData } from '@/components/cards';
 import { EmptyState } from '@/components/shared';
 import { AdBanner, SidebarAd, FooterAd } from '@/components/ads';
@@ -111,6 +112,7 @@ export function SearchResultsPage() {
 
   return (
     <PublicLayout>
+      <SEO title="Recherche d’annonces" description="Recherchez des téléphones, ordinateurs, pièces détachées et services au Maroc sur Mobile Morocco." canonical="/search" noindex />
       {location.pathname === '/gaming' && <SEO title="Gaming au Maroc — Consoles, PC, jeux et accessoires" description="Découvrez les consoles PlayStation, Xbox et Nintendo, les PC Gaming, jeux vidéo, composants, accessoires et services de réparation au Maroc." canonical="/gaming" />}
       <section className="border-b border-[#E7E2D9]"><div className="container mx-auto px-4 py-6">
         <form onSubmit={handleSearch} className="flex flex-col md:flex-row gap-3 items-center">
