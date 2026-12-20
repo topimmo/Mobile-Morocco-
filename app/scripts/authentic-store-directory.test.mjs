@@ -18,8 +18,8 @@ test('homepage category badges use exact verified inventory counts, not featured
   assert.match(home, /countableCategories/);
   assert.match(home, /categoryCountResults/);
   assert.match(home, /count: 'exact', head: true/);
-  assert.match(home, /servicesResult\\.count/);
-  assert.doesNotMatch(home, /counts\\[category\\.path\\] = realPhotoItems/);
+  assert.ok(home.includes('servicesResult.count'));
+  assert.ok(!home.includes('counts[category.path] = realPhotoItems'));
 });
 
 test('store directory separates shop photos from product photos and previews authentic products', () => {
