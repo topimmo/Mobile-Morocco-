@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -8,18 +8,24 @@ import { SEO } from '@/components/SEO';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Loader as Loader2 } from 'lucide-react';
-import RealTimeStats from '@/components/admin/RealTimeStats';
-import AdList from '@/components/admin/AdList';
-import NeighborhoodList from '@/components/admin/NeighborhoodList';
-import SubscriptionList from '@/components/admin/SubscriptionList';
-import { AdminModerationQueue } from '@/components/admin/AdminModerationQueue';
-import { AdminUsersManagement } from '@/components/admin/AdminUsersManagement';
-import { CommercialAdsManager } from '@/components/admin/CommercialAdsManager';
 import { getPendingNeighborhoods, type PendingNeighborhood } from '@/lib/supabase/admin';
-import { FeedbackInbox } from '@/components/admin/FeedbackInbox';
-import { MerchantOutreachManager } from '@/components/admin/MerchantOutreachManager';
 
 const commercialAdsEnabled = true; // Commercial ads workflow is now backed by the live Supabase review pipeline.
+
+ // Admin sections are code-split and loaded only when their tab is selected.
+const RealTimeStats = lazy(() => import('@/components/admin/RealTimeStats'));
+const AdList = lazy(() => import('@/components/admin/AdList'));
+const NeighborhoodList = lazy(() => import('@/components/admin/NeighborhoodList'));
+const SubscriptionList = lazy(() => import('@/components/admin/SubscriptionList'));
+const AdminModerationQueue = lazy(() => import('@/components/admin/AdminModerationQueue').then(m => ({ default: m.AdminModerationQueue })));
+const AdminUsersManagement = lazy(() => import('@/components/admin/AdminUsersManagement').then(m => ({ default: m.AdminUsersManagement })));
+const CommercialAdsManager = lazy(() => import('@/components/admin/CommercialAdsManager').then(m => ({ default: m.CommercialAdsManager })));
+const FeedbackInbox = lazy(() => import('@/components/admin/FeedbackInbox').then(m => ({ default: m.FeedbackInbox })));
+const MerchantOutreachManager = lazy(() => import('@/components/admin/MerchantOutreachManager').then(m => ({ default: m.MerchantOutreachManager })));
+
+function AdminTabFallback() {
+  return <div className="flex min-h-32 items-center justify-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Chargement...</div>;
+}
 
 export function AdminDashboardPage() {
   const { user, loading: authLoading } = useAuth();
@@ -46,10 +52,10 @@ export function AdminDashboardPage() {
   };
 
   useEffect(() => {
-    if (user?.profile?.role === 'admin' || user?.profile?.is_admin === true) {
-      fetchNeighborhoods();
+    if (activeTab === 'neighborhoods' && (user?.profile?.role === 'admin' || user?.profile?.is_admin === true)) {
+      void fetchNeighborhoods();
     }
-  }, [user]);
+  }, [user, activeTab]);
 
   if (authLoading) {
     return (
@@ -97,7 +103,7 @@ export function AdminDashboardPage() {
                   <CardTitle>{ar ? 'الإحصائيات الفعلية' : 'Statistiques réelles'}</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <RealTimeStats language={panelLanguage} />
+                  <Suspense fallback={<AdminTabFallback />}><RealTimeStats language={panelLanguage} /></Suspense>
                 </CardContent>
               </Card>
             </TabsContent>
@@ -108,7 +114,7 @@ export function AdminDashboardPage() {
                   <CardTitle>{ar ? 'إدارة الإعلانات' : 'Gestion des publicités'}</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <AdList isRTL={ar} />
+                  <Suspense fallback={<AdminTabFallback />}><AdList isRTL={ar} /></Suspense>
                 </CardContent>
               </Card>
             </TabsContent>
@@ -119,11 +125,11 @@ export function AdminDashboardPage() {
                   <CardTitle>{ar ? 'إدارة الأحياء' : 'Gestion des quartiers'}</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <NeighborhoodList 
+                  <Suspense fallback={<AdminTabFallback />}><NeighborhoodList 
                     neighborhoods={neighborhoods} 
                     onUpdate={fetchNeighborhoods}
                     language={language}
-                  />
+                  /></Suspense>
                 </CardContent>
               </Card>
             </TabsContent>
@@ -134,29 +140,29 @@ export function AdminDashboardPage() {
                   <CardTitle>{ar ? 'إدارة الاشتراكات' : 'Gestion des abonnements'}</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <SubscriptionList language={panelLanguage} />
+                  <Suspense fallback={<AdminTabFallback />}><SubscriptionList language={panelLanguage} /></Suspense>
                 </CardContent>
               </Card>
             </TabsContent>
 
             <TabsContent value="moderation">
-              <AdminModerationQueue language={panelLanguage} />
+              <Suspense fallback={<AdminTabFallback />}><AdminModerationQueue language={panelLanguage} /></Suspense>
             </TabsContent>
 
             <TabsContent value="users">
-              <AdminUsersManagement language={panelLanguage} />
+              <Suspense fallback={<AdminTabFallback />}><AdminUsersManagement language={panelLanguage} /></Suspense>
             </TabsContent>
 
             <TabsContent value="outreach">
-              <Card><CardContent className="pt-6"><MerchantOutreachManager language={panelLanguage} /></CardContent></Card>
+              <Card><CardContent className="pt-6"><Suspense fallback={<AdminTabFallback />}><MerchantOutreachManager language={panelLanguage} /></Suspense></CardContent></Card>
             </TabsContent>
 
             <TabsContent value="feedback">
-              <Card><CardHeader><CardTitle>{ar ? 'ملاحظات ومشاكل المستخدمين' : 'Retours et problèmes utilisateurs'}</CardTitle></CardHeader><CardContent><FeedbackInbox /></CardContent></Card>
+              <Card><CardHeader><CardTitle>{ar ? 'ملاحظات ومشاكل المستخدمين' : 'Retours et problèmes utilisateurs'}</CardTitle></CardHeader><CardContent><Suspense fallback={<AdminTabFallback />}><FeedbackInbox /></Suspense></CardContent></Card>
             </TabsContent>
 
             {commercialAdsEnabled && <TabsContent value="commercial">
-              <CommercialAdsManager language={panelLanguage} />
+              <Suspense fallback={<AdminTabFallback />}><CommercialAdsManager language={panelLanguage} /></Suspense>
             </TabsContent>}
           </Tabs>
         </div>
