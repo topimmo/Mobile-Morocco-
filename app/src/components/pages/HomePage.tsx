@@ -16,6 +16,7 @@ import { apiCache } from '@/lib/cache';
 import { AdBanner, SidebarAd, FooterAd } from '@/components/ads';
 import { SEO, generateWebsiteSchema } from '@/components/SEO';
 import { FeedbackWidget } from '@/components/FeedbackWidget';
+import { getPublicListingImageUrl } from "@/lib/publicListingImages";
 
 const categories = [
   { name: 'Smartphones', icon: Smartphone, path: '/phones', color: 'from-blue-500/20 to-blue-600/10', itemType: 'phone', featuredOnly: false, image: 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=900&q=82', imageAlt: 'Smartphone moderne' },
@@ -78,7 +79,7 @@ export function HomePage() {
       if (servicesResult.error) console.error('Homepage services load failed:', servicesResult.error);
       if (storesResult.error) console.error('Homepage stores load failed:', storesResult.error);
 
-      const realPhotoItems = (itemsResult.data || []).map(item => ({ ...item, realPhoto: item.images?.find(image => image.image_url?.includes('/storage/v1/object/public/item-images/'))?.image_url || '' })).filter(item => item.realPhoto).slice(0, 6);
+      const realPhotoItems = (itemsResult.data || []).map(item => ({ ...item, realPhoto: getPublicListingImageUrl(item.images) })).filter(item => item.realPhoto).slice(0, 6);
       setFeaturedListings(realPhotoItems.map(item => ({
         id: item.id,
         title: item.title_fr || item.title_ar,
