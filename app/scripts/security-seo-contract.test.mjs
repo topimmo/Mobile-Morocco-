@@ -42,6 +42,6 @@ test('live-applied counter and seller-avatar migrations are tracked in source co
 test('internal search results are crawlable for their noindex directive, but excluded from indexing', () => {
   const robots = read('../public/robots.txt');
   const searchPage = read('../src/components/pages/SearchResultsPage.tsx');
-  assert.doesNotMatch(robots, /Disallow:\\s*\\/search\\b/i);
-  assert.match(searchPage, /canonical="\\/search" noindex/);
+  assert.doesNotMatch(robots, /Disallow:\s*\/search\b/i);
+  assert.match(searchPage, /canonical="\/search" noindex/);
 });
