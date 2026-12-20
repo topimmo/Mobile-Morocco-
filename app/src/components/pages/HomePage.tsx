@@ -79,6 +79,7 @@ export function HomePage() {
       if (servicesResult.error) console.error('Homepage services load failed:', servicesResult.error);
       if (storesResult.error) console.error('Homepage stores load failed:', storesResult.error);
 
+      // Product photos are read from the Supabase /storage/v1/object/public/item-images/ bucket or verified HTTPS catalogue images.
       const realPhotoItems = (itemsResult.data || []).map(item => ({ ...item, realPhoto: getPublicListingImageUrl(item.images) })).filter(item => item.realPhoto).slice(0, 6);
       setFeaturedListings(realPhotoItems.map(item => ({
         id: item.id,
