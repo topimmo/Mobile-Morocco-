@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Plus, Store, MapPin, Phone, RefreshCw } from 'lucide-react';
+import { Plus, Store, MapPin, Phone, RefreshCw, Upload, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { getUserRepairShops, updateRepairShop, type RepairShopWithRelations } from '@/lib/supabase/repairShops';
 import { CreateRepairShopForm } from '@/components/CreateRepairShopForm';
@@ -25,6 +25,7 @@ export function RepairShopManagement({ language }: Props) {
   const [editingShopId, setEditingShopId] = useState<string | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
   const [editForm, setEditForm] = useState({ nameAr: '', nameFr: '', descriptionAr: '', descriptionFr: '', addressAr: '', addressFr: '', phone: '', whatsapp: '', website: '' });
+  const [imageFiles, setImageFiles] = useState<File[]>([]);
 
   const loadShops = useCallback(async () => {
     if (!user?.id) return;
@@ -33,6 +34,19 @@ export function RepairShopManagement({ language }: Props) {
     if (!error) setShops(data || []);
     setLoading(false);
   }, [user?.id]);
+
+  const handleImageSelection = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const selected = Array.from(event.target.files || []);
+    const accepted = selected.filter(file => ['image/jpeg', 'image/png', 'image/webp'].includes(file.type) && file.size <= 5 * 1024 * 1024);
+    if (accepted.length !== selected.length) {
+      toast({ title: isArabic ? 'يسمح فقط بصور JPG وPNG وWebP حتى 5 ميغابايت' : 'Images JPG, PNG ou WebP jusqu’à 5 Mo uniquement', variant: 'destructive' });
+    }
+    if (imageFiles.length + accepted.length > 6) {
+      toast({ title: isArabic ? 'الحد الأقصى 6 صور' : 'Maximum 6 images', variant: 'destructive' });
+    }
+    setImageFiles(current => [...current, ...accepted].slice(0, 6));
+    event.target.value = '';
+  };
 
   const startEdit = (shop: RepairShopWithRelations) => {
     setEditForm({
@@ -46,6 +60,7 @@ export function RepairShopManagement({ language }: Props) {
       whatsapp: shop.whatsapp || '',
       website: shop.website || '',
     });
+    setImageFiles([]);
     setEditingShopId(shop.id);
   };
 
@@ -68,14 +83,29 @@ export function RepairShopManagement({ language }: Props) {
       website: normalizePublicWebsiteUrl(editForm.website),
       status: 'pending',
     });
-    setSavingEdit(false);
     if (result.error || !result.data) {
+      setSavingEdit(false);
       console.error('Repair shop profile update failed:', result.error);
       toast({ title: isArabic ? 'تعذر حفظ بيانات المحل' : 'Impossible d’enregistrer l’atelier', variant: 'destructive' });
       return;
     }
+    for (const file of imageFiles) {
+      const formData = new FormData();
+      formData.append('action', 'submit');
+      formData.append('mediaType', 'repair_shop');
+      formData.append('entityId', shop.id);
+      formData.append('file', file, file.name);
+      const { data: submission, error: submissionError } = await supabase.functions.invoke('media-review', { body: formData });
+      if (submissionError || !submission?.success) {
+        setSavingEdit(false);
+        toast({ title: isArabic ? 'تم حفظ البيانات لكن تعذر إرسال بعض الصور للمراجعة' : 'Profil enregistré, mais certaines photos n’ont pas été envoyées', description: submission?.error || submissionError?.message, variant: 'destructive' });
+        return;
+      }
+    }
+    setSavingEdit(false);
+    setImageFiles([]);
     setEditingShopId(null);
-    toast({ title: isArabic ? 'تم حفظ التعديلات وإرسال المحل للمراجعة' : 'Modifications enregistrées et envoyées pour validation' });
+    toast({ title: isArabic ? 'تم حفظ التعديلات وإرسال المحل والصور للمراجعة' : 'Profil et photos envoyés pour validation' });
     await loadShops();
   };
 
@@ -158,6 +188,16 @@ export function RepairShopManagement({ language }: Props) {
                     <div className="space-y-1 sm:col-span-2"><Label>{isArabic ? 'الموقع الإلكتروني' : 'Site web'}</Label><Input type="url" value={editForm.website} onChange={event => setEditForm(value => ({ ...value, website: event.target.value }))} placeholder="https://" /></div>
                     <div className="space-y-1"><Label>{isArabic ? 'الوصف بالعربية' : 'Description en arabe'}</Label><Textarea value={editForm.descriptionAr} onChange={event => setEditForm(value => ({ ...value, descriptionAr: event.target.value }))} dir="rtl" rows={3} /></div>
                     <div className="space-y-1"><Label>{isArabic ? 'الوصف بالفرنسية' : 'Description en français'}</Label><Textarea value={editForm.descriptionFr} onChange={event => setEditForm(value => ({ ...value, descriptionFr: event.target.value }))} rows={3} /></div>
+                  </div>
+                  <div className="space-y-2 sm:col-span-2">
+                    <Label>{isArabic ? 'صور المحل (اختياري، حتى 6 صور)' : 'Photos de l’atelier (facultatif, 6 maximum)'}</Label>
+                    <label className="flex cursor-pointer items-center gap-2 rounded-md border border-dashed p-3 text-sm text-muted-foreground">
+                      <Upload className="h-4 w-4" />
+                      <span>{isArabic ? 'إضافة صور حقيقية للمحل' : 'Ajouter des photos réelles de l’atelier'}</span>
+                      <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" onChange={handleImageSelection} />
+                    </label>
+                    {imageFiles.map((file, index) => <div key={file.name + index} className="flex items-center justify-between gap-2 text-xs"><span className="truncate">{file.name}</span><Button type="button" size="icon" variant="ghost" onClick={() => setImageFiles(current => current.filter((_, i) => i !== index))}><X className="h-3 w-3" /></Button></div>)}
+                    <p className="text-[11px] text-muted-foreground">{isArabic ? 'تُرسل الصور إلى المراجعة الخاصة ولا تظهر للزوار قبل الموافقة.' : 'Les photos sont envoyées en modération privée et restent invisibles avant approbation.'}</p>
                   </div>
                   <div className="flex flex-wrap gap-2"><Button type="submit" disabled={savingEdit}>{savingEdit ? (isArabic ? 'جارٍ الحفظ...' : 'Enregistrement...') : (isArabic ? 'حفظ وإرسال للمراجعة' : 'Enregistrer et envoyer pour validation')}</Button><Button type="button" variant="outline" onClick={() => setEditingShopId(null)}>{isArabic ? 'إلغاء' : 'Annuler'}</Button></div>
                   <p className="text-xs text-muted-foreground">{isArabic ? 'سيعود المحل إلى حالة قيد المراجعة بعد تعديل البيانات.' : 'Après modification, l’atelier repasse en attente de validation.'}</p>
