@@ -28,12 +28,14 @@ interface MerchantProspect {
   owner_email?: string | null;
   account_status?: string | null;
   linked_store_id?: string | null;
+  linked_repair_shop_id?: string | null;
   invited_user_id?: string | null;
   invited_at?: string | null;
 }
 
 interface Props { language?: 'ar' | 'fr' }
 interface UnownedStore { id: string; name_ar: string | null; name_fr: string | null; status: string | null }
+interface UnownedRepairShop { id: string; name_ar: string | null; name_fr: string | null; status: string | null }
 
 const businessTypes: BusinessType[] = ['phone_store', 'computer_store', 'parts_supplier', 'repair_shop', 'multi_category'];
 const outreachStatuses: OutreachStatus[] = ['not_contacted', 'prepared', 'sent', 'replied', 'follow_up', 'closed'];
@@ -77,6 +79,7 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
   const [searchTerm, setSearchTerm] = useState('');
   const [stageFilter, setStageFilter] = useState<'all' | 'action' | 'waiting' | 'uncontacted' | 'joined'>('all');
   const [unownedStores, setUnownedStores] = useState<UnownedStore[]>([]);
+  const [unownedRepairShops, setUnownedRepairShops] = useState<UnownedRepairShop[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -101,7 +104,14 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
       .is('user_id', null)
       .order('name_fr', { ascending: true })
       .limit(500);
+    const { data: repairShops, error: repairShopsError } = await supabase
+      .from('repair_shops')
+      .select('id,name_ar,name_fr,status')
+      .is('user_id', null)
+      .order('name_fr', { ascending: true })
+      .limit(500);
     if (!storesError) setUnownedStores((stores || []) as UnownedStore[]);
+    if (!repairShopsError) setUnownedRepairShops((repairShops || []) as UnownedRepairShop[]);
     if (error) {
       console.error('Merchant outreach load failed:', error);
       toast({ title: ar ? 'تعذر تحميل قائمة المتاجر' : 'Impossible de charger les prospects', variant: 'destructive' });
@@ -175,13 +185,33 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
       toast({ title: ar ? 'الصفحة غير متاحة أو لها مالك بالفعل' : 'Boutique indisponible ou déjà attribuée', variant: 'destructive' });
       return;
     }
-    const { error } = await supabase.from('merchant_prospects').update({ linked_store_id: storeId || null }).eq('id', prospect.id);
+    const { error } = await supabase.from('merchant_prospects').update({ linked_store_id: storeId || null, linked_repair_shop_id: null }).eq('id', prospect.id);
     if (error) {
       toast({ title: ar ? 'تعذر ربط صفحة المتجر' : 'Impossible de lier la boutique', description: error.message, variant: 'destructive' });
       return;
     }
-    setRows(current => current.map(row => row.id === prospect.id ? { ...row, linked_store_id: storeId || null } : row));
+    setRows(current => current.map(row => row.id === prospect.id ? { ...row, linked_store_id: storeId || null, linked_repair_shop_id: null } : row));
     toast({ title: ar ? 'تم حفظ ربط الصفحة داخلياً' : 'Association enregistrée' });
+  };
+
+  const linkRepairShop = async (prospect: MerchantProspect, repairShopId: string) => {
+    if (prospect.business_type !== 'repair_shop') return;
+    if (prospect.invited_user_id || ['invited', 'active'].includes(prospect.account_status || '')) {
+      toast({ title: ar ? 'لا يمكن تغيير المحل بعد إرسال الدعوة' : 'Impossible de changer l’atelier après invitation', variant: 'destructive' });
+      return;
+    }
+    const selected = unownedRepairShops.find(shop => shop.id === repairShopId);
+    if (repairShopId && !selected) {
+      toast({ title: ar ? 'محل الإصلاح غير متاح أو له مالك بالفعل' : 'Atelier indisponible ou déjà attribué', variant: 'destructive' });
+      return;
+    }
+    const { error } = await supabase.from('merchant_prospects').update({ linked_repair_shop_id: repairShopId || null, linked_store_id: null }).eq('id', prospect.id);
+    if (error) {
+      toast({ title: ar ? 'تعذر ربط محل الإصلاح' : 'Impossible de lier l’atelier', description: error.message, variant: 'destructive' });
+      return;
+    }
+    setRows(current => current.map(row => row.id === prospect.id ? { ...row, linked_repair_shop_id: repairShopId || null, linked_store_id: null } : row));
+    toast({ title: ar ? 'تم حفظ ربط محل الإصلاح داخلياً' : 'Association de l’atelier enregistrée' });
   };
 
   const updateField = async (id: string, field: 'outreach_status' | 'preview_status', value: string) => {
@@ -291,17 +321,32 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
               </div>
               {row.notes && <p className="whitespace-pre-wrap rounded-md bg-muted/40 p-3 text-sm text-muted-foreground">{row.notes}</p>}
               <div className="rounded-lg border p-3 space-y-2">
-                <label className="block space-y-1 text-xs">
-                  <span>{ar ? 'صفحة المتجر الموجودة التي ستُربط بصاحب النشاط' : 'Boutique existante à associer au propriétaire'}</span>
-                  <select value={row.linked_store_id || ''} onChange={e => void linkStore(row, e.target.value)} disabled={!!row.invited_user_id || ['invited','active'].includes(row.account_status || '')} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
-                    <option value="">{ar ? 'إنشاء صفحة جديدة عند الدعوة' : 'Créer une nouvelle boutique lors de l’invitation'}</option>
-                    {unownedStores.map(store => <option key={store.id} value={store.id}>{store.name_ar || store.name_fr || store.id} · {store.status || '—'}</option>)}
-                  </select>
-                </label>
-                <p className="text-[11px] text-muted-foreground">{ar ? 'تظهر هنا الصفحات التي لا مالك لها فقط. لا يتم نقل ملكية صفحة مرتبطة بحساب آخر.' : 'Seules les boutiques sans propriétaire sont proposées. Une boutique déjà attribuée ne peut pas être transférée.'}</p>
+                {row.business_type === 'repair_shop' ? (
+                  <>
+                    <label className="block space-y-1 text-xs">
+                      <span>{ar ? 'محل الإصلاح الموجود الذي سيرتبط بصاحبه' : 'Atelier existant à associer au propriétaire'}</span>
+                      <select value={row.linked_repair_shop_id || ''} onChange={e => void linkRepairShop(row, e.target.value)} disabled={!!row.invited_user_id || ['invited','active'].includes(row.account_status || '')} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+                        <option value="">{ar ? 'إنشاء ملف محل إصلاح جديد عند الدعوة' : 'Créer un nouvel atelier lors de l’invitation'}</option>
+                        {unownedRepairShops.map(shop => <option key={shop.id} value={shop.id}>{shop.name_ar || shop.name_fr || shop.id} · {shop.status || '—'}</option>)}
+                      </select>
+                    </label>
+                    <p className="text-[11px] text-muted-foreground">{ar ? 'لا تظهر إلا محلات الإصلاح التي لا مالك لها.' : 'Seuls les ateliers sans propriétaire sont proposés.'}</p>
+                  </>
+                ) : (
+                  <>
+                    <label className="block space-y-1 text-xs">
+                      <span>{ar ? 'صفحة المتجر الموجودة التي ستُربط بصاحب النشاط' : 'Boutique existante à associer au propriétaire'}</span>
+                      <select value={row.linked_store_id || ''} onChange={e => void linkStore(row, e.target.value)} disabled={!!row.invited_user_id || ['invited','active'].includes(row.account_status || '')} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+                        <option value="">{ar ? 'إنشاء صفحة جديدة عند الدعوة' : 'Créer une nouvelle boutique lors de l’invitation'}</option>
+                        {unownedStores.map(store => <option key={store.id} value={store.id}>{store.name_ar || store.name_fr || store.id} · {store.status || '—'}</option>)}
+                      </select>
+                    </label>
+                    <p className="text-[11px] text-muted-foreground">{ar ? 'تظهر هنا الصفحات التي لا مالك لها فقط. لا يتم نقل ملكية صفحة مرتبطة بحساب آخر.' : 'Seules les boutiques sans propriétaire sont proposées. Une boutique déjà attribuée ne peut pas être transférée.'}</p>
+                  </>
+                )}
               </div>
               <MerchantCatalogCandidates prospect={row} language={language} />
-              <MerchantOwnerInvite prospectId={row.id} businessName={row.business_name} ownerEmail={row.owner_email} accountStatus={row.account_status} consentStatus={row.consent_status} language={language} />
+              <MerchantOwnerInvite prospectId={row.id} businessName={row.business_name} businessType={row.business_type} ownerEmail={row.owner_email} accountStatus={row.account_status} consentStatus={row.consent_status} language={language} />
               <div className="flex flex-wrap items-center gap-2 text-xs"><Badge variant="secondary">{label(row.outreach_status, ar)}</Badge><Badge variant={row.consent_status === 'granted' ? 'default' : 'outline'}>{label(row.consent_status, ar)}</Badge><Badge variant="outline">{label(row.preview_status, ar)}</Badge><Badge variant={row.account_status === 'active' ? 'default' : 'outline'}>{ar ? 'الحساب: ' : 'Compte : '}{row.account_status || 'not_invited'}</Badge><span className="text-muted-foreground">{new Date(row.created_at).toLocaleDateString(ar ? 'ar-MA' : 'fr-MA')}</span></div>
             </article>
           ))}
