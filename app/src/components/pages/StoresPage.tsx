@@ -10,6 +10,7 @@ import { StoreCard, type StoreCardData } from '@/components/cards';
 import { EmptyState } from '@/components/shared';
 import { supabase } from '@/lib/supabase/client';
 import { apiCache } from '@/lib/cache';
+import { getPublicListingImageUrl } from "@/lib/publicListingImages";
 
 const stagger = { hidden: { opacity: 0 }, visible: { opacity: 1, transition: { staggerChildren: 0.05 } } };
 const fadeUp = { hidden: { opacity: 0, y: 15 }, visible: { opacity: 1, y: 0, transition: { duration: 0.3 } } };
@@ -42,7 +43,7 @@ export function StoresPage() {
           if (productResult.error) throw productResult.error;
           const productsByStore = new Map<string, { id: string; title: string; price: number | null; image: string }[]>();
           (productResult.data || []).forEach(item => {
-            const image = item.images?.find(entry => entry.image_url?.includes('/storage/v1/object/public/item-images/'))?.image_url;
+            const image = getPublicListingImageUrl(item.images);
             if (!image) return;
             const product = { id: item.id, title: item.title_fr || item.title_ar, price: item.price == null ? null : Number(item.price), image };
             productsByStore.set(item.store_id, [...(productsByStore.get(item.store_id) || []), product]);
