@@ -12,7 +12,6 @@ import { EmptyState } from '@/components/shared';
 import { AdBanner, SidebarAd, FooterAd } from '@/components/ads';
 import { supabase } from '@/lib/supabase/client';
 import { CitySelector, NeighborhoodAutocomplete } from '@/components/search';
-import { SEO } from '@/components/SEO';
 import { getPublicListingImageUrl } from "@/lib/publicListingImages";
 
 type ServiceResult = {
