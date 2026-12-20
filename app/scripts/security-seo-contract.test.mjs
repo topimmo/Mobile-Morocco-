@@ -12,12 +12,14 @@ test('production CSP blocks unsafe-eval and inline JavaScript', () => {
   assert.doesNotMatch(scriptSrc, /unsafe-inline/);
 });
 
-test('dynamic sitemap paginates and includes only owner-confirmed product listings', () => {
+test('dynamic sitemap preserves every approved product listing and limits store profiles to owner-confirmed stores', () => {
   const sitemap = read('../api/sitemap.ts');
   assert.match(sitemap, /PAGE_SIZE = 1000/);
   assert.match(sitemap, /MAX_URLS = 50000/);
-  assert.match(sitemap, /store\.directory_verification_status=eq\.owner_confirmed/);
-  assert.match(sitemap, /directory_verification_status=eq\.owner_confirmed/);
+  assert.match(sitemap, /status=eq\.approved/);
+  assert.match(sitemap, /const verificationFilter = isItems \? '' : '&directory_verification_status=eq\.owner_confirmed'/);
+  assert.match(sitemap, /Keep every approved product listing indexable/);
+  assert.doesNotMatch(sitemap, /store\.directory_verification_status=eq\.owner_confirmed/);
   assert.match(sitemap, /Range:/);
   assert.match(sitemap, /while \(entries\.length < MAX_URLS/);
 });
