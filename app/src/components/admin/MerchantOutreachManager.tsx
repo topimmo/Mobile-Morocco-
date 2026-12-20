@@ -77,6 +77,8 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
   const ar = language === 'ar';
   const [rows, setRows] = useState<MerchantProspect[]>([]);
   const [expandedProspectId, setExpandedProspectId] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const pageSize = 20;
   const [searchTerm, setSearchTerm] = useState('');
   const [stageFilter, setStageFilter] = useState<'all' | 'action' | 'waiting' | 'uncontacted' | 'joined'>('all');
   const [unownedStores, setUnownedStores] = useState<UnownedStore[]>([]);
@@ -149,6 +151,10 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
       priority(a) - priority(b) || new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     );
   }, [rows, searchTerm, stageFilter]);
+  const pageCount = Math.max(1, Math.ceil(visibleRows.length / pageSize));
+  const pageRows = visibleRows.slice((page - 1) * pageSize, page * pageSize);
+  useEffect(() => { setPage(1); setExpandedProspectId(null); }, [searchTerm, stageFilter]);
+  useEffect(() => { if (page > pageCount) setPage(pageCount); }, [page, pageCount]);
 
 
   const addProspect = async (event: FormEvent<HTMLFormElement>) => {
@@ -306,7 +312,7 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
       </div>
       {loading ? <p className="py-8 text-center text-sm text-muted-foreground">{ar ? 'جارٍ التحميل...' : 'Chargement...'}</p> : rows.length === 0 ? <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{ar ? 'لم تتم إضافة متاجر بعد. ابدأ بإضافة أول متجر.' : 'Aucun prospect. Ajoutez le premier commerce.'}</div> : visibleRows.length === 0 ? <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{ar ? 'لا توجد نتائج مطابقة. جرّب تغيير البحث أو التصفية.' : 'Aucun résultat. Modifiez la recherche ou le filtre.'}</div> : (
         <div className="space-y-3">
-          {visibleRows.map(row => (
+          {pageRows.map(row => (
             <article key={row.id} className="space-y-3 rounded-xl border bg-card p-4">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
@@ -362,6 +368,15 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
               <div className="flex flex-wrap items-center gap-2 text-xs"><Badge variant="secondary">{label(row.outreach_status, ar)}</Badge><Badge variant={row.consent_status === 'granted' ? 'default' : 'outline'}>{label(row.consent_status, ar)}</Badge><Badge variant="outline">{label(row.preview_status, ar)}</Badge><Badge variant={row.account_status === 'active' ? 'default' : 'outline'}>{ar ? 'الحساب: ' : 'Compte : '}{row.account_status || 'not_invited'}</Badge><span className="text-muted-foreground">{new Date(row.created_at).toLocaleDateString(ar ? 'ar-MA' : 'fr-MA')}</span></div>
             </article>
           ))}
+        </div>
+      )}
+      {visibleRows.length > pageSize && (
+        <div className="flex items-center justify-between gap-3 pt-2 text-sm">
+          <span className="text-muted-foreground">{ar ? `صفحة ${page} من ${pageCount} · ${visibleRows.length} محل` : `Page ${page} sur ${pageCount} · ${visibleRows.length} commerces`}</span>
+          <div className="flex gap-2">
+            <Button type="button" size="sm" variant="outline" disabled={page <= 1} onClick={() => { setPage(value => Math.max(1, value - 1)); setExpandedProspectId(null); }}>{ar ? 'السابق' : 'Précédent'}</Button>
+            <Button type="button" size="sm" variant="outline" disabled={page >= pageCount} onClick={() => { setPage(value => Math.min(pageCount, value + 1)); setExpandedProspectId(null); }}>{ar ? 'التالي' : 'Suivant'}</Button>
+          </div>
         </div>
       )}
       <p className="rounded-lg bg-muted/40 p-3 text-xs leading-6 text-muted-foreground">
