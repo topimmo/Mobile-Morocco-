@@ -14,6 +14,14 @@ test('homepage product previews use merchant-confirmed stores and uploaded item 
   assert.match(home, /productsByStore/);
 });
 
+test('homepage category badges use exact verified inventory counts, not featured photo samples', () => {
+  assert.match(home, /countableCategories/);
+  assert.match(home, /categoryCountResults/);
+  assert.match(home, /count: 'exact', head: true/);
+  assert.ok(home.includes('servicesResult.count'));
+  assert.ok(!home.includes('counts[category.path] = realPhotoItems'));
+});
+
 test('store directory separates shop photos from product photos and previews authentic products', () => {
   assert.match(stores, /\/storage\/v1\/object\/public\/store-images\//);
   assert.match(stores, /getPublicListingImageUrl/);
