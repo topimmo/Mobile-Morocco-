@@ -3,6 +3,15 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../src/components/pages/RepairShopsPage.tsx', import.meta.url), 'utf8');
+const management = readFileSync(new URL('../src/components/dashboards/RepairShopManagement.tsx', import.meta.url), 'utf8');
+
+test('repair-shop owners can edit their profile and resubmit changes for moderation', () => {
+  assert.ok(management.includes('editingShopId'));
+  assert.ok(management.includes('updateRepairShop(shop.id'));
+  assert.ok(management.includes("status: 'pending'"));
+  assert.ok(management.includes('normalizePublicWebsiteUrl'));
+  assert.ok(management.includes('حفظ وإرسال للمراجعة'));
+});
 
 test('repair shop directory does not require a photo row to show an approved shop', () => {
   assert.match(source, /images:shop_images\(image_url,alt_text_fr,alt_text_ar,is_cover,sort_order\)/);
