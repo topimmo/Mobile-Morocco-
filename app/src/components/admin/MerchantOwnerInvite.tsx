@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Mail, Store } from 'lucide-react';
+import { Mail, Store, Wrench } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/use-toast';
@@ -7,14 +7,17 @@ import { toast } from '@/components/ui/use-toast';
 interface Props {
   prospectId: string;
   businessName: string;
+  businessType?: string;
   ownerEmail?: string | null;
   accountStatus?: string | null;
   consentStatus?: string | null;
   language?: 'ar' | 'fr';
 }
 
-export function MerchantOwnerInvite({ prospectId, businessName, ownerEmail, accountStatus, consentStatus, language = 'ar' }: Props) {
+export function MerchantOwnerInvite({ prospectId, businessName, businessType, ownerEmail, accountStatus, consentStatus, language = 'ar' }: Props) {
   const ar = language === 'ar';
+  const isRepairShop = businessType === 'repair_shop';
+  const AccountIcon = isRepairShop ? Wrench : Store;
   const [email, setEmail] = useState(ownerEmail || '');
   const [saving, setSaving] = useState(false);
   const [sent, setSent] = useState(accountStatus === 'invited' || accountStatus === 'active');
@@ -42,13 +45,13 @@ export function MerchantOwnerInvite({ prospectId, businessName, ownerEmail, acco
   return (
     <form onSubmit={invite} className="rounded-lg border border-primary/20 bg-primary/5 p-3 space-y-3">
       <div className="flex items-center gap-2 text-sm font-semibold">
-        <Store className="h-4 w-4" />
-        {ar ? 'تفعيل حساب صاحب المتجر وإدارة المحل' : 'Activer le compte propriétaire et gérer la boutique'}
+        <AccountIcon className="h-4 w-4" />
+        {ar ? (isRepairShop ? 'تفعيل حساب صاحب ورشة الإصلاح' : 'تفعيل حساب صاحب المتجر وإدارة المحل') : (isRepairShop ? 'Activer le compte du propriétaire de l’atelier' : 'Activer le compte propriétaire et gérer la boutique')}
       </div>
       <p className="text-xs leading-5 text-muted-foreground">
         {ar
-          ? 'الخطوة الأولى: أرسل رابط المعاينة من قسم «عناصر المعاينة» عبر WhatsApp ليطّلع صاحب المحل على اسمه ومنتجاته ويوافق بنفسه. بعد تسجيل موافقته، أرسل له دعوة الحساب من هنا. لن نرسل رابط التسجيل العام قبل موافقته.'
-          : 'Étape 1 : envoyez le lien d’aperçu depuis « Éléments de l’aperçu » par WhatsApp afin que le propriétaire vérifie sa boutique et ses produits et donne son accord. Après son consentement, envoyez l’invitation au compte depuis ce formulaire.'}
+          ? 'الخطوة الأولى: أرسل رابط المعاينة من قسم «عناصر المعاينة» عبر WhatsApp ليطّلع صاحب النشاط على بياناته ومحتواه ويوافق بنفسه. بعد تسجيل موافقته، أرسل له دعوة الحساب من هنا. لن نرسل رابط التسجيل العام قبل موافقته.'
+          : 'Étape 1 : envoyez le lien d’aperçu depuis « Éléments de l’aperçu » par WhatsApp afin que le propriétaire vérifie sa fiche et son contenu et donne son accord. Après son consentement, envoyez l’invitation au compte depuis ce formulaire.'}
       </p>
       <label className="block space-y-1 text-xs">
         <span>{ar ? 'البريد الإلكتروني لصاحب المتجر' : 'E-mail du propriétaire'}</span>
