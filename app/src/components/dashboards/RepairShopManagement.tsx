@@ -4,6 +4,10 @@ import { useAuth } from '@/contexts/AuthContext';
 import { getUserRepairShops, updateRepairShop, type RepairShopWithRelations } from '@/lib/supabase/repairShops';
 import { CreateRepairShopForm } from '@/components/CreateRepairShopForm';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { normalizePublicWebsiteUrl } from '@/lib/publicWebsite';
 import { Badge } from '@/components/ui/badge';
 import { toast } from '@/components/ui/use-toast';
 
@@ -18,6 +22,9 @@ export function RepairShopManagement({ language }: Props) {
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [editingShopId, setEditingShopId] = useState<string | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [editForm, setEditForm] = useState({ nameAr: '', nameFr: '', descriptionAr: '', descriptionFr: '', addressAr: '', addressFr: '', phone: '', whatsapp: '', website: '' });
 
   const loadShops = useCallback(async () => {
     if (!user?.id) return;
@@ -26,6 +33,51 @@ export function RepairShopManagement({ language }: Props) {
     if (!error) setShops(data || []);
     setLoading(false);
   }, [user?.id]);
+
+  const startEdit = (shop: RepairShopWithRelations) => {
+    setEditForm({
+      nameAr: shop.name_ar || '',
+      nameFr: shop.name_fr || '',
+      descriptionAr: shop.description_ar || '',
+      descriptionFr: shop.description_fr || '',
+      addressAr: shop.address_ar || '',
+      addressFr: shop.address_fr || '',
+      phone: shop.phone || '',
+      whatsapp: shop.whatsapp || '',
+      website: shop.website || '',
+    });
+    setEditingShopId(shop.id);
+  };
+
+  const saveEdit = async (event: React.FormEvent<HTMLFormElement>, shop: RepairShopWithRelations) => {
+    event.preventDefault();
+    if (!editForm.nameAr.trim() || !editForm.nameFr.trim() || !editForm.phone.trim()) {
+      toast({ title: isArabic ? 'يرجى إدخال الاسم ورقم الهاتف' : 'Le nom et le téléphone sont obligatoires', variant: 'destructive' });
+      return;
+    }
+    setSavingEdit(true);
+    const result = await updateRepairShop(shop.id, {
+      name_ar: editForm.nameAr.trim(),
+      name_fr: editForm.nameFr.trim(),
+      description_ar: editForm.descriptionAr.trim() || null,
+      description_fr: editForm.descriptionFr.trim() || null,
+      address_ar: editForm.addressAr.trim() || null,
+      address_fr: editForm.addressFr.trim() || null,
+      phone: editForm.phone.trim(),
+      whatsapp: editForm.whatsapp.trim() || null,
+      website: normalizePublicWebsiteUrl(editForm.website),
+      status: 'pending',
+    });
+    setSavingEdit(false);
+    if (result.error || !result.data) {
+      console.error('Repair shop profile update failed:', result.error);
+      toast({ title: isArabic ? 'تعذر حفظ بيانات المحل' : 'Impossible d’enregistrer l’atelier', variant: 'destructive' });
+      return;
+    }
+    setEditingShopId(null);
+    toast({ title: isArabic ? 'تم حفظ التعديلات وإرسال المحل للمراجعة' : 'Modifications enregistrées et envoyées pour validation' });
+    await loadShops();
+  };
 
   useEffect(() => {
     void loadShops();
@@ -94,10 +146,30 @@ export function RepairShopManagement({ language }: Props) {
                 <h3 className={`font-semibold ${isArabic ? 'font-tajawal' : ''}`}>{isArabic ? shop.name_ar : shop.name_fr}</h3>
                 <Badge variant={shop.status === 'approved' ? 'default' : 'secondary'}>{statusLabel(shop.status)}</Badge>
               </div>
+              {editingShopId === shop.id && (
+                <form onSubmit={event => void saveEdit(event, shop)} className="space-y-3 rounded-lg border bg-muted/20 p-4">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="space-y-1"><Label>{isArabic ? 'الاسم بالعربية *' : 'Nom en arabe *'}</Label><Input required value={editForm.nameAr} onChange={event => setEditForm(value => ({ ...value, nameAr: event.target.value }))} dir="rtl" /></div>
+                    <div className="space-y-1"><Label>{isArabic ? 'الاسم بالفرنسية *' : 'Nom en français *'}</Label><Input required value={editForm.nameFr} onChange={event => setEditForm(value => ({ ...value, nameFr: event.target.value }))} /></div>
+                    <div className="space-y-1"><Label>{isArabic ? 'الهاتف *' : 'Téléphone *'}</Label><Input required value={editForm.phone} onChange={event => setEditForm(value => ({ ...value, phone: event.target.value }))} /></div>
+                    <div className="space-y-1"><Label>WhatsApp</Label><Input value={editForm.whatsapp} onChange={event => setEditForm(value => ({ ...value, whatsapp: event.target.value }))} /></div>
+                    <div className="space-y-1"><Label>{isArabic ? 'العنوان بالعربية' : 'Adresse en arabe'}</Label><Input value={editForm.addressAr} onChange={event => setEditForm(value => ({ ...value, addressAr: event.target.value }))} dir="rtl" /></div>
+                    <div className="space-y-1"><Label>{isArabic ? 'العنوان بالفرنسية' : 'Adresse en français'}</Label><Input value={editForm.addressFr} onChange={event => setEditForm(value => ({ ...value, addressFr: event.target.value }))} /></div>
+                    <div className="space-y-1 sm:col-span-2"><Label>{isArabic ? 'الموقع الإلكتروني' : 'Site web'}</Label><Input type="url" value={editForm.website} onChange={event => setEditForm(value => ({ ...value, website: event.target.value }))} placeholder="https://" /></div>
+                    <div className="space-y-1"><Label>{isArabic ? 'الوصف بالعربية' : 'Description en arabe'}</Label><Textarea value={editForm.descriptionAr} onChange={event => setEditForm(value => ({ ...value, descriptionAr: event.target.value }))} dir="rtl" rows={3} /></div>
+                    <div className="space-y-1"><Label>{isArabic ? 'الوصف بالفرنسية' : 'Description en français'}</Label><Textarea value={editForm.descriptionFr} onChange={event => setEditForm(value => ({ ...value, descriptionFr: event.target.value }))} rows={3} /></div>
+                  </div>
+                  <div className="flex flex-wrap gap-2"><Button type="submit" disabled={savingEdit}>{savingEdit ? (isArabic ? 'جارٍ الحفظ...' : 'Enregistrement...') : (isArabic ? 'حفظ وإرسال للمراجعة' : 'Enregistrer et envoyer pour validation')}</Button><Button type="button" variant="outline" onClick={() => setEditingShopId(null)}>{isArabic ? 'إلغاء' : 'Annuler'}</Button></div>
+                  <p className="text-xs text-muted-foreground">{isArabic ? 'سيعود المحل إلى حالة قيد المراجعة بعد تعديل البيانات.' : 'Après modification, l’atelier repasse en attente de validation.'}</p>
+                </form>
+              )}
               {(shop.address_ar || shop.address_fr) && <p className="text-sm text-muted-foreground flex items-center gap-2"><MapPin className="h-4 w-4" />{isArabic ? shop.address_ar : shop.address_fr}</p>}
               {shop.phone && <p className="text-sm text-muted-foreground flex items-center gap-2"><Phone className="h-4 w-4" />{shop.phone}</p>}
               {shop.specialties?.length ? <p className="text-xs text-muted-foreground">{shop.specialties.join(' · ')}</p> : null}
-              <Button size="sm" variant="outline" disabled={updatingId === shop.id} onClick={() => void toggleVisibility(shop)}>{updatingId === shop.id ? (isArabic ? 'جارٍ التحديث...' : 'Mise à jour...') : shop.status === 'hidden' ? (isArabic ? 'إعادة للمراجعة' : 'Remettre en ligne') : (isArabic ? 'إخفاء المحل' : 'Masquer l’atelier')}</Button>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" onClick={() => editingShopId === shop.id ? setEditingShopId(null) : startEdit(shop)}>{editingShopId === shop.id ? (isArabic ? 'إغلاق التعديل' : 'Fermer') : (isArabic ? 'تعديل البيانات' : 'Modifier les informations')}</Button>
+                <Button size="sm" variant="outline" disabled={updatingId === shop.id} onClick={() => void toggleVisibility(shop)}>{updatingId === shop.id ? (isArabic ? 'جارٍ التحديث...' : 'Mise à jour...') : shop.status === 'hidden' ? (isArabic ? 'إعادة للمراجعة' : 'Remettre en ligne') : (isArabic ? 'إخفاء المحل' : 'Masquer l’atelier')}</Button>
+              </div>
             </article>
           ))}
         </div>
