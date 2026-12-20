@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { MapPin, Star, ChevronRight, Store } from 'lucide-react';
+import { MapPin, Star, ChevronRight, Store, Wrench, Smartphone, Monitor } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 
 export interface StoreCardProduct {
@@ -29,6 +29,26 @@ interface StoreCardProps {
   store: StoreCardData;
 }
 
+function getStoreIllustration(type: string): string {
+  const value = type.toLowerCase();
+  if (/repair|réparation|reparateur|réparateur|maintenance|صيانة|إصلاح/.test(value)) return 'repair';
+  if (/computer|informatique|ordinateur|pc|حاسوب|كمبيوتر/.test(value)) return 'computer';
+  if (/phone|mobile|téléphone|هاتف|هواتف/.test(value)) return 'phone';
+  return 'store';
+}
+
+function StoreImageFallback({ type }: { type: string }) {
+  const kind = getStoreIllustration(type);
+  const Icon = kind === 'repair' ? Wrench : kind === 'computer' ? Monitor : kind === 'phone' ? Smartphone : Store;
+  const label = kind === 'repair' ? 'Photo réelle non fournie — illustration atelier de réparation' : kind === 'computer' ? 'Photo réelle non fournie — illustration magasin informatique' : kind === 'phone' ? 'Photo réelle non fournie — illustration magasin de téléphones' : 'Photo réelle non fournie — illustration magasin';
+  return (
+    <div className="relative flex h-full w-full flex-col items-center justify-center gap-1 bg-gradient-to-br from-[#E8F0F2] to-[#F5F2EC] text-[#526C78]" role="img" aria-label={label}>
+      <Icon className="h-8 w-8" strokeWidth={1.5} />
+      <span className="text-[8px] font-medium uppercase tracking-wide">Illustration</span>
+    </div>
+  );
+}
+
 export function StoreCard({ store }: StoreCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
   const ownerConfirmed = store.verificationStatus === 'owner_confirmed' || store.verified === true;
@@ -38,8 +58,8 @@ export function StoreCard({ store }: StoreCardProps) {
         <div className="flex items-start gap-4">
           <div className="w-14 h-14 rounded-xl overflow-hidden bg-white flex-shrink-0 border border-[#E7E2D9]">
             {store.logo && !imageFailed && !/mobile[-_ ]?morocco|\/logo(?:[._/?-]|$)|brand-mark\.svg/i.test(store.logo)
-              ? <img src={store.logo} alt={`Photo réelle de ${store.name}`} onError={() => setImageFailed(true)} className="w-full h-full object-cover" loading="lazy" decoding="async" />
-              : <div className="flex h-full w-full items-center justify-center bg-[#F1EEE8] text-[#8A918F]" role="img" aria-label="Photo réelle non fournie"><Store className="h-7 w-7" /></div>}
+              ? <img src={store.logo} alt={`Photo de ${store.name}`} onError={() => setImageFailed(true)} className="w-full h-full object-cover" loading="lazy" decoding="async" />
+              : <StoreImageFallback type={store.type} />}
           </div>
           <div className="flex-1 min-w-0">
             <h3 className="font-semibold text-sm text-[#17212B] group-hover:text-[#B95120] transition-colors truncate">{store.name}</h3>
