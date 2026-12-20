@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Heart, Trash2, MapPin, ArrowRight, ImageOff } from 'lucide-react';
 import { PublicLayout } from '@/components/layout';
+import { SEO } from '@/components/SEO';
 import { Button } from '@/components/ui/button';
 import { useFavorites } from '@/contexts/FavoritesContext';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -17,6 +18,7 @@ export function FavoritesPage() {
 
   return (
     <PublicLayout>
+      <SEO title={ar ? 'المفضلة' : 'Mes favoris'} description={ar ? 'قائمة الإعلانات المحفوظة الخاصة بك.' : 'Votre liste personnelle d’annonces enregistrées.'} canonical="/favorites" noindex />
       <section className="container mx-auto px-4 py-8 md:py-12" dir={isRTL ? 'rtl' : 'ltr'}>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-8">
           <div>
