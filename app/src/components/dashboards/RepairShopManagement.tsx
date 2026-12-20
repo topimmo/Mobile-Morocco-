@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Plus, Store, MapPin, Phone, RefreshCw, Upload, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/lib/supabase/client';
 import { getUserRepairShops, updateRepairShop, type RepairShopWithRelations } from '@/lib/supabase/repairShops';
 import { CreateRepairShopForm } from '@/components/CreateRepairShopForm';
 import { Button } from '@/components/ui/button';
