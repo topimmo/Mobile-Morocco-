@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
 import { MapPin, Eye, Phone, Zap, ImageOff } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -6,6 +7,19 @@ import type { ListingCardData } from './ListingCard';
 
 interface FeaturedListingCardProps {
   listing: ListingCardData;
+}
+
+function FeaturedListingImage({ src, alt }: { src?: string | null; alt: string }) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [src]);
+  return src && !failed ? (
+    <img src={src} alt={alt} loading="lazy" decoding="async"
+      onError={() => setFailed(true)} className="h-full w-full object-contain p-2 sm:p-3" />
+  ) : (
+    <div className="absolute inset-0 flex items-center justify-center">
+      <ImageOff className="h-10 w-10 text-gray-300" aria-label="Image indisponible" />
+    </div>
+  );
 }
 
 export function FeaturedListingCard({ listing }: FeaturedListingCardProps) {
@@ -19,7 +33,7 @@ export function FeaturedListingCard({ listing }: FeaturedListingCardProps) {
         </div>
 
         <div className="relative aspect-square sm:aspect-[4/3] overflow-hidden mt-0 bg-[#F1EEE8]">
-          {listing.image ? <img src={listing.image} alt={listing.title} loading="lazy" decoding="async" className="w-full h-full object-contain p-2" /> : <div className="absolute inset-0 flex items-center justify-center text-gray-300"><ImageOff className="h-10 w-10" /></div>}
+          <FeaturedListingImage src={listing.image} alt={listing.title} />
           <Badge className="absolute top-9 left-2.5 bg-green-500/80 text-white text-[10px] px-2 py-0.5">
             {listing.condition}
           </Badge>

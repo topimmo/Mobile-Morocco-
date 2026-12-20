@@ -22,3 +22,14 @@ test('listing cards use compact mobile typography and square imagery', () => {
   assert.match(card, /text-xs sm:text-sm/);
   assert.match(card, /text-sm sm:text-base/);
 });
+
+
+test('listing cards recover from failed image URLs and render a clear fallback', () => {
+  const listingCard = read('../src/components/cards/ListingCard.tsx');
+  const featuredCard = read('../src/components/cards/FeaturedListingCard.tsx');
+  assert.match(listingCard, /function ListingImage/);
+  assert.match(listingCard, /useEffect\(\(\) => setFailed\(false\), \[src\]\)/);
+  assert.match(listingCard, /onError=\{\(\) => setFailed\(true\)\}/);
+  assert.match(featuredCard, /function FeaturedListingImage/);
+  assert.match(featuredCard, /Image indisponible/);
+});
