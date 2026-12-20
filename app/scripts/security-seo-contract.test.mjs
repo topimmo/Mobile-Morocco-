@@ -17,6 +17,7 @@ test('dynamic sitemap paginates and includes only owner-confirmed product listin
   assert.match(sitemap, /PAGE_SIZE = 1000/);
   assert.match(sitemap, /MAX_URLS = 50000/);
   assert.match(sitemap, /store\.directory_verification_status=eq\.owner_confirmed/);
+  assert.match(sitemap, /directory_verification_status=eq\.owner_confirmed/);
   assert.match(sitemap, /Range:/);
   assert.match(sitemap, /while \(entries\.length < MAX_URLS/);
 });
@@ -36,4 +37,11 @@ test('live-applied counter and seller-avatar migrations are tracked in source co
   }
   assert.equal(existsSync(new URL('../../supabase/migrations/20261212142435_harden_public_counter_rpc_permissions.sql', import.meta.url)), true);
   assert.equal(existsSync(new URL('../../supabase/migrations/20261215195232_secure_public_seller_avatars_view.sql', import.meta.url)), true);
+});
+
+test('internal search results are crawlable for their noindex directive, but excluded from indexing', () => {
+  const robots = read('../public/robots.txt');
+  const searchPage = read('../src/components/pages/SearchResultsPage.tsx');
+  assert.doesNotMatch(robots, /Disallow:\\s*\\/search\\b/i);
+  assert.match(searchPage, /canonical="\\/search" noindex/);
 });
