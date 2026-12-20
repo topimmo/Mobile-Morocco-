@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { RefreshCw, Plus, Trash2, ExternalLink } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { toast } from '@/components/ui/use-toast';
-import { MerchantCatalogCandidates } from '@/components/admin/MerchantCatalogCandidates';
-import { MerchantOwnerInvite } from '@/components/admin/MerchantOwnerInvite';
+const MerchantCatalogCandidates = lazy(() => import('@/components/admin/MerchantCatalogCandidates').then(m => ({ default: m.MerchantCatalogCandidates })));
+const MerchantOwnerInvite = lazy(() => import('@/components/admin/MerchantOwnerInvite').then(m => ({ default: m.MerchantOwnerInvite })));
 
 type BusinessType = 'phone_store' | 'computer_store' | 'parts_supplier' | 'repair_shop' | 'multi_category';
 type OutreachStatus = 'not_contacted' | 'prepared' | 'sent' | 'replied' | 'follow_up' | 'closed';
@@ -76,6 +76,7 @@ const label = (value: string, ar: boolean) => labels[value]?.[ar ? 'ar' : 'fr'] 
 export function MerchantOutreachManager({ language = 'ar' }: Props) {
   const ar = language === 'ar';
   const [rows, setRows] = useState<MerchantProspect[]>([]);
+  const [expandedProspectId, setExpandedProspectId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [stageFilter, setStageFilter] = useState<'all' | 'action' | 'waiting' | 'uncontacted' | 'joined'>('all');
   const [unownedStores, setUnownedStores] = useState<UnownedStore[]>([]);
@@ -93,23 +94,25 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from('merchant_prospects')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(200);
-    const { data: stores, error: storesError } = await supabase
-      .from('stores')
-      .select('id,name_ar,name_fr,status')
-      .is('user_id', null)
-      .order('name_fr', { ascending: true })
-      .limit(500);
-    const { data: repairShops, error: repairShopsError } = await supabase
-      .from('repair_shops')
-      .select('id,name_ar,name_fr,status')
-      .is('user_id', null)
-      .order('name_fr', { ascending: true })
-      .limit(500);
+    const [prospectsResult, storesResult, repairShopsResult] = await Promise.all([
+      supabase.from('merchant_prospects')
+        .select('id,business_name,business_type,city,source_url,public_contact,contact_channel,outreach_status,consent_status,preview_status,notes,created_at,owner_email,account_status,linked_store_id,linked_repair_shop_id,invited_user_id,invited_at')
+        .order('created_at', { ascending: false })
+        .limit(200),
+      supabase.from('stores')
+        .select('id,name_ar,name_fr,status')
+        .is('user_id', null)
+        .order('name_fr', { ascending: true })
+        .limit(500),
+      supabase.from('repair_shops')
+        .select('id,name_ar,name_fr,status')
+        .is('user_id', null)
+        .order('name_fr', { ascending: true })
+        .limit(500),
+    ]);
+    const { data, error } = prospectsResult;
+    const { data: stores, error: storesError } = storesResult;
+    const { data: repairShops, error: repairShopsError } = repairShopsResult;
     if (!storesError) setUnownedStores((stores || []) as UnownedStore[]);
     if (!repairShopsError) setUnownedRepairShops((repairShops || []) as UnownedRepairShop[]);
     if (error) {
@@ -312,7 +315,12 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
                   {row.source_url && <a href={row.source_url} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-xs text-primary underline"><ExternalLink className="h-3 w-3" />{ar ? 'فتح المصدر' : 'Ouvrir la source'}</a>}
                   {row.public_contact && <p className="mt-1 text-xs text-muted-foreground">{label(row.contact_channel, ar)}: {row.public_contact}</p>}
                 </div>
-                <Button type="button" size="icon" variant="ghost" aria-label={ar ? 'حذف المتجر' : 'Supprimer'} onClick={() => void removeProspect(row)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                <div className="flex items-center gap-1">
+                  <Button type="button" size="sm" variant="outline" onClick={() => setExpandedProspectId(current => current === row.id ? null : row.id)}>
+                    {expandedProspectId === row.id ? (ar ? 'إخفاء التفاصيل' : 'Masquer les détails') : (ar ? 'إدارة المنتجات والدعوة' : 'Gérer produits et invitation')}
+                  </Button>
+                  <Button type="button" size="icon" variant="ghost" aria-label={ar ? 'حذف المتجر' : 'Supprimer'} onClick={() => void removeProspect(row)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                </div>
               </div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 <label className="space-y-1 text-xs"><span>{ar ? 'التواصل' : 'Prospection'}</span><select value={row.outreach_status} onChange={e => void updateField(row.id, 'outreach_status', e.target.value)} className="h-9 w-full rounded-md border bg-background px-2">{outreachStatuses.map(value => <option key={value} value={value}>{label(value, ar)}</option>)}</select></label>
@@ -345,8 +353,12 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
                   </>
                 )}
               </div>
-              <MerchantCatalogCandidates prospect={row} language={language} />
-              <MerchantOwnerInvite prospectId={row.id} businessName={row.business_name} businessType={row.business_type} ownerEmail={row.owner_email} accountStatus={row.account_status} consentStatus={row.consent_status} language={language} />
+              {expandedProspectId === row.id && (
+                <Suspense fallback={<p className="py-4 text-sm text-muted-foreground">{ar ? 'جارٍ تحميل أدوات إدارة المتجر...' : 'Chargement des outils du commerce...'}</p>}>
+                  <MerchantCatalogCandidates prospect={row} language={language} />
+                  <MerchantOwnerInvite prospectId={row.id} businessName={row.business_name} businessType={row.business_type} ownerEmail={row.owner_email} accountStatus={row.account_status} consentStatus={row.consent_status} language={language} />
+                </Suspense>
+              )}
               <div className="flex flex-wrap items-center gap-2 text-xs"><Badge variant="secondary">{label(row.outreach_status, ar)}</Badge><Badge variant={row.consent_status === 'granted' ? 'default' : 'outline'}>{label(row.consent_status, ar)}</Badge><Badge variant="outline">{label(row.preview_status, ar)}</Badge><Badge variant={row.account_status === 'active' ? 'default' : 'outline'}>{ar ? 'الحساب: ' : 'Compte : '}{row.account_status || 'not_invited'}</Badge><span className="text-muted-foreground">{new Date(row.created_at).toLocaleDateString(ar ? 'ar-MA' : 'fr-MA')}</span></div>
             </article>
           ))}
