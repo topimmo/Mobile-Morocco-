@@ -10,8 +10,6 @@ Disallow: /login
 Disallow: /register
 Disallow: /auth/
 Disallow: /forgot-password
-Disallow: /compare
-Disallow: /favorites
 
 # OpenAI search indexing (ChatGPT Search), not model training.
 User-agent: OAI-SearchBot
@@ -23,8 +21,6 @@ Disallow: /login
 Disallow: /register
 Disallow: /auth/
 Disallow: /forgot-password
-Disallow: /compare
-Disallow: /favorites
 
 # User-requested page retrieval in ChatGPT.
 User-agent: ChatGPT-User
@@ -36,8 +32,6 @@ Disallow: /login
 Disallow: /register
 Disallow: /auth/
 Disallow: /forgot-password
-Disallow: /compare
-Disallow: /favorites
 
 # Perplexity search indexing.
 User-agent: PerplexityBot
@@ -49,8 +43,6 @@ Disallow: /login
 Disallow: /register
 Disallow: /auth/
 Disallow: /forgot-password
-Disallow: /compare
-Disallow: /favorites
 
 # Anthropic search indexing and user-initiated retrieval.
 User-agent: Claude-SearchBot
@@ -62,8 +54,6 @@ Disallow: /login
 Disallow: /register
 Disallow: /auth/
 Disallow: /forgot-password
-Disallow: /compare
-Disallow: /favorites
 
 User-agent: Claude-User
 Allow: /
@@ -74,8 +64,6 @@ Disallow: /login
 Disallow: /register
 Disallow: /auth/
 Disallow: /forgot-password
-Disallow: /compare
-Disallow: /favorites
 
 # Microsoft Bing / Copilot discovery.
 User-agent: Bingbot
@@ -87,8 +75,6 @@ Disallow: /login
 Disallow: /register
 Disallow: /auth/
 Disallow: /forgot-password
-Disallow: /compare
-Disallow: /favorites
 
 # Keep search and user-retrieval crawlers separate from model-training crawlers.
 # Google-Extended controls Gemini model training; Googlebot remains allowed for Search and AI Overviews.
