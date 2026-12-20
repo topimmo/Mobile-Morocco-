@@ -23,7 +23,7 @@ async function fetchPage(baseUrl: string, anonKey: string, resource: 'items' | '
   const select = isItems
     ? 'id,created_at,updated_at,store:stores!inner(directory_verification_status)'
     : 'id,slug,created_at,updated_at';
-  const verificationFilter = isItems ? '&store.directory_verification_status=eq.owner_confirmed' : '';
+  const verificationFilter = isItems ? '&store.directory_verification_status=eq.owner_confirmed' : '&directory_verification_status=eq.owner_confirmed';
   const url = `${baseUrl}/rest/v1/${resource}?select=${encodeURIComponent(select)}&status=eq.approved${verificationFilter}&order=created_at.desc,id.asc&limit=${PAGE_SIZE}`;
   const response = await fetch(url, {
     headers: {
