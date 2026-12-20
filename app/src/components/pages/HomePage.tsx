@@ -287,7 +287,7 @@ export function HomePage() {
           <Link to="/search"><Button variant="ghost" className="text-[#E67E22] hover:bg-[#E67E22]/10 gap-1 text-sm">Tout voir <ChevronRight className="h-4 w-4" /></Button></Link>
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          <div className="lg:col-span-3">
+          <div className="col-span-full min-w-0 lg:col-span-3">
             {featuredListings.length > 0 ? <motion.div variants={stagger} initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-50px' }} className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
               <motion.div variants={fadeUp}><FeaturedListingCard listing={featuredListings[0]} /></motion.div>
               {featuredListings.slice(1).map((listing) => (
