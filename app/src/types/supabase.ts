@@ -38,7 +38,7 @@ export type Database = {
           source_url: string | null; public_contact: string | null; contact_channel: string;
           outreach_status: string; consent_status: string; preview_status: string; notes: string | null;
           created_by: string | null; preview_token_hash: string | null; preview_expires_at: string | null; preview_shared_at: string | null; consent_recorded_at: string | null; consent_text_version: string | null; consent_text: string | null;
-          owner_email: string | null; linked_store_id: string | null; invited_user_id: string | null; invited_at: string | null; account_status: string;
+          owner_email: string | null; linked_store_id: string | null; linked_repair_shop_id: string | null; invited_user_id: string | null; invited_at: string | null; account_status: string;
           created_at: string; updated_at: string;
         };
         Insert: {
@@ -46,7 +46,7 @@ export type Database = {
           source_url?: string | null; public_contact?: string | null; contact_channel?: string;
           outreach_status?: string; consent_status?: string; preview_status?: string; notes?: string | null;
           created_by?: string | null; preview_token_hash?: string | null; preview_expires_at?: string | null; preview_shared_at?: string | null; consent_recorded_at?: string | null; consent_text_version?: string | null; consent_text?: string | null;
-          owner_email?: string | null; linked_store_id?: string | null; invited_user_id?: string | null; invited_at?: string | null; account_status?: string;
+          owner_email?: string | null; linked_store_id?: string | null; linked_repair_shop_id?: string | null; invited_user_id?: string | null; invited_at?: string | null; account_status?: string;
           created_at?: string; updated_at?: string;
         };
         Update: {
@@ -54,7 +54,7 @@ export type Database = {
           source_url?: string | null; public_contact?: string | null; contact_channel?: string;
           outreach_status?: string; consent_status?: string; preview_status?: string; notes?: string | null;
           created_by?: string | null; preview_token_hash?: string | null; preview_expires_at?: string | null; preview_shared_at?: string | null; consent_recorded_at?: string | null; consent_text_version?: string | null; consent_text?: string | null;
-          owner_email?: string | null; linked_store_id?: string | null; invited_user_id?: string | null; invited_at?: string | null; account_status?: string;
+          owner_email?: string | null; linked_store_id?: string | null; linked_repair_shop_id?: string | null; invited_user_id?: string | null; invited_at?: string | null; account_status?: string;
           created_at?: string; updated_at?: string;
         };
         Relationships: [];
