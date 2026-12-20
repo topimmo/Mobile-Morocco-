@@ -21,6 +21,7 @@ import { EmptyState } from '@/components/shared';
 import { AdBanner, SidebarAd, FooterAd } from '@/components/ads';
 import { CitySelector, NeighborhoodAutocomplete } from '@/components/search';
 import { SEO } from '@/components/SEO';
+import { getPublicListingImageUrl } from "@/lib/publicListingImages";
 
 const CATEGORY_MAP: Record<string, { title: string }> = {
   '/phones': { title: 'Smartphones' },
@@ -136,9 +137,7 @@ export function CategoryPage() {
           const gamingCategory = item.description_fr?.match(/^Catégorie gaming\s*:\s*(.+)$/m)?.[1]?.trim();
           if (gamingCategory) specs.gamingCategory = gamingCategory;
           const sortedImages = [...(item.images || [])].sort((a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0));
-          const productImage = sortedImages
-            .map(image => image.image_url?.trim())
-            .find(url => url?.includes('/storage/v1/object/public/item-images/')) || '';
+          const productImage = getPublicListingImageUrl(sortedImages);
           return {
             id: item.id,
             title: item.title_fr || item.title_ar,
