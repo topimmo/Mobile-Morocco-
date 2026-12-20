@@ -4,10 +4,12 @@ import { readFileSync, existsSync } from 'node:fs';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
-test('production CSP does not allow unsafe-eval', () => {
+test('production CSP blocks unsafe-eval and inline JavaScript', () => {
   const config = JSON.parse(read('../vercel.json'));
   const csp = config.headers.flatMap(rule => rule.headers || []).find(header => header.key === 'Content-Security-Policy')?.value || '';
   assert.doesNotMatch(csp, /unsafe-eval/);
+  const scriptSrc = csp.split(';').find(directive => directive.trim().startsWith('script-src')) || '';
+  assert.doesNotMatch(scriptSrc, /unsafe-inline/);
 });
 
 test('dynamic sitemap paginates and includes only owner-confirmed product listings', () => {
