@@ -40,7 +40,7 @@ function getStoreIllustration(type: string): string {
 function StoreImageFallback({ type }: { type: string }) {
   const kind = getStoreIllustration(type);
   const Icon = kind === 'repair' ? Wrench : kind === 'computer' ? Monitor : kind === 'phone' ? Smartphone : Store;
-  const label = kind === 'repair' ? 'Illustration atelier de réparation' : kind === 'computer' ? 'Illustration magasin informatique' : kind === 'phone' ? 'Illustration magasin de téléphones' : 'Illustration magasin';
+  const label = kind === 'repair' ? 'Photo réelle non fournie — illustration atelier de réparation' : kind === 'computer' ? 'Photo réelle non fournie — illustration magasin informatique' : kind === 'phone' ? 'Photo réelle non fournie — illustration magasin de téléphones' : 'Photo réelle non fournie — illustration magasin';
   return (
     <div className="relative flex h-full w-full flex-col items-center justify-center gap-1 bg-gradient-to-br from-[#E8F0F2] to-[#F5F2EC] text-[#526C78]" role="img" aria-label={label}>
       <Icon className="h-8 w-8" strokeWidth={1.5} />
