@@ -15,7 +15,8 @@ test('merchant CRM supports searching, stage filters and actionable priority ord
   assert.match(manager, /row\.business_name, row\.city, row\.public_contact/);
   assert.match(manager, /stageFilter === 'action'/);
   assert.match(manager, /priority\(a\) - priority\(b\)/);
-  assert.match(manager, /visibleRows\.map\(row =>/);
+  assert.match(manager, /const pageRows = visibleRows\.slice\(\(page - 1\) \* pageSize, page \* pageSize\)/);
+  assert.match(manager, /pageRows\.map\(row =>/);
   assert.match(manager, /لا توجد نتائج مطابقة/);
 });
 
