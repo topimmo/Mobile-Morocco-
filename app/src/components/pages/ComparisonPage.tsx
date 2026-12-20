@@ -9,6 +9,8 @@ export function ComparisonPage() {
       <SEO
         title="Comparer les produits - Mobile Morocco"
         description="Comparez jusqu'à 3 produits côte à côte pour faire le meilleur choix"
+        canonical="/compare"
+        noindex
       />
       <div className="public-site min-h-screen w-full min-w-0 max-w-full overflow-x-hidden bg-[#F7F5F0]">
         <Navigation />
