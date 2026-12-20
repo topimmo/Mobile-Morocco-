@@ -159,15 +159,15 @@ test('repair-shop owner invitations claim the repair-shop record and preserve th
   const outreach = read('../src/components/admin/MerchantOutreachManager.tsx');
   const inviteForm = read('../src/components/admin/MerchantOwnerInvite.tsx');
   const repairShopMigration = read('../supabase/migrations/20261220145000_link_repair_shop_prospects.sql');
-  assert.match(invite, /const isRepairShop = prospect\\.business_type === "repair_shop"/);
+  assert.ok(invite.includes('const isRepairShop = prospect.business_type === "repair_shop"'));
   assert.match(invite, /user_type: accountUserType/);
   assert.match(invite, /linked_repair_shop_id/);
-  assert.match(invite, /from\\("repair_shops"\\)/);
+  assert.ok(invite.includes('from("repair_shops")'));
   assert.match(invite, /repair_shop_id: repairShopId/);
   assert.match(outreach, /linkRepairShop/);
   assert.match(outreach, /unownedRepairShops/);
   assert.match(inviteForm, /businessType === 'repair_shop'/);
-  assert.match(repairShopMigration, /references public\\.repair_shops\\(id\\)/i);
+  assert.ok(repairShopMigration.toLowerCase().includes("references public.repair_shops(id)"));
 });
 
 test('merchant preview includes the linked store profile, gallery, live catalog drafts and repair services', () => {
