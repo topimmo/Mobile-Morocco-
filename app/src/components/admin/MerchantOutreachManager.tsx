@@ -96,27 +96,10 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const [prospectsResult, storesResult, repairShopsResult] = await Promise.all([
-      supabase.from('merchant_prospects')
-        .select('id,business_name,business_type,city,source_url,public_contact,contact_channel,outreach_status,consent_status,preview_status,notes,created_at,owner_email,account_status,linked_store_id,linked_repair_shop_id,invited_user_id,invited_at')
-        .order('created_at', { ascending: false })
-        .limit(200),
-      supabase.from('stores')
-        .select('id,name_ar,name_fr,status')
-        .is('user_id', null)
-        .order('name_fr', { ascending: true })
-        .limit(500),
-      supabase.from('repair_shops')
-        .select('id,name_ar,name_fr,status')
-        .is('user_id', null)
-        .order('name_fr', { ascending: true })
-        .limit(500),
-    ]);
-    const { data, error } = prospectsResult;
-    const { data: stores, error: storesError } = storesResult;
-    const { data: repairShops, error: repairShopsError } = repairShopsResult;
-    if (!storesError) setUnownedStores((stores || []) as UnownedStore[]);
-    if (!repairShopsError) setUnownedRepairShops((repairShops || []) as UnownedRepairShop[]);
+    const { data, error } = await supabase.from('merchant_prospects')
+      .select('id,business_name,business_type,city,source_url,public_contact,contact_channel,outreach_status,consent_status,preview_status,notes,created_at,owner_email,account_status,linked_store_id,linked_repair_shop_id,invited_user_id,invited_at')
+      .order('created_at', { ascending: false })
+      .limit(200);
     if (error) {
       console.error('Merchant outreach load failed:', error);
       toast({ title: ar ? 'تعذر تحميل قائمة المتاجر' : 'Impossible de charger les prospects', variant: 'destructive' });
@@ -128,6 +111,45 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
   }, [ar]);
 
   useEffect(() => { void load(); }, [load]);
+  const [storesLoaded, setStoresLoaded] = useState(false);
+  const [repairShopsLoaded, setRepairShopsLoaded] = useState(false);
+  const [storesLoading, setStoresLoading] = useState(false);
+  const [repairShopsLoading, setRepairShopsLoading] = useState(false);
+
+  const loadUnownedStores = useCallback(async () => {
+    if (storesLoaded || storesLoading) return;
+    setStoresLoading(true);
+    const { data, error } = await supabase.from('stores')
+      .select('id,name_ar,name_fr,status')
+      .is('user_id', null)
+      .order('name_fr', { ascending: true })
+      .limit(500);
+    if (error) {
+      toast({ title: ar ? 'تعذر تحميل صفحات المتاجر' : 'Impossible de charger les boutiques', description: error.message, variant: 'destructive' });
+    } else {
+      setUnownedStores((data || []) as UnownedStore[]);
+      setStoresLoaded(true);
+    }
+    setStoresLoading(false);
+  }, [ar, storesLoaded, storesLoading]);
+
+  const loadUnownedRepairShops = useCallback(async () => {
+    if (repairShopsLoaded || repairShopsLoading) return;
+    setRepairShopsLoading(true);
+    const { data, error } = await supabase.from('repair_shops')
+      .select('id,name_ar,name_fr,status')
+      .is('user_id', null)
+      .order('name_fr', { ascending: true })
+      .limit(500);
+    if (error) {
+      toast({ title: ar ? 'تعذر تحميل محلات الإصلاح' : 'Impossible de charger les ateliers', description: error.message, variant: 'destructive' });
+    } else {
+      setUnownedRepairShops((data || []) as UnownedRepairShop[]);
+      setRepairShopsLoaded(true);
+    }
+    setRepairShopsLoading(false);
+  }, [ar, repairShopsLoaded, repairShopsLoading]);
+
   const visibleRows = useMemo(() => {
     const query = searchTerm.trim().toLocaleLowerCase();
     const matchesSearch = (row: MerchantProspect) => !query || [
@@ -339,8 +361,8 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
                   <>
                     <label className="block space-y-1 text-xs">
                       <span>{ar ? 'محل الإصلاح الموجود الذي سيرتبط بصاحبه' : 'Atelier existant à associer au propriétaire'}</span>
-                      <select value={row.linked_repair_shop_id || ''} onChange={e => void linkRepairShop(row, e.target.value)} disabled={!!row.invited_user_id || ['invited','active'].includes(row.account_status || '')} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
-                        <option value="">{ar ? 'إنشاء ملف محل إصلاح جديد عند الدعوة' : 'Créer un nouvel atelier lors de l’invitation'}</option>
+                      <select value={row.linked_repair_shop_id || ''} onFocus={() => void loadUnownedRepairShops()} onClick={() => void loadUnownedRepairShops()} onChange={e => void linkRepairShop(row, e.target.value)} disabled={!!row.invited_user_id || ['invited','active'].includes(row.account_status || '')} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+                        <option value="">{repairShopsLoading ? (ar ? 'جارٍ تحميل المحلات...' : 'Chargement...') : (ar ? 'إنشاء ملف محل إصلاح جديد عند الدعوة' : 'Créer un nouvel atelier lors de l’invitation')}</option>
                         {unownedRepairShops.map(shop => <option key={shop.id} value={shop.id}>{shop.name_ar || shop.name_fr || shop.id} · {shop.status || '—'}</option>)}
                       </select>
                     </label>
@@ -350,8 +372,8 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
                   <>
                     <label className="block space-y-1 text-xs">
                       <span>{ar ? 'صفحة المتجر الموجودة التي ستُربط بصاحب النشاط' : 'Boutique existante à associer au propriétaire'}</span>
-                      <select value={row.linked_store_id || ''} onChange={e => void linkStore(row, e.target.value)} disabled={!!row.invited_user_id || ['invited','active'].includes(row.account_status || '')} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
-                        <option value="">{ar ? 'إنشاء صفحة جديدة عند الدعوة' : 'Créer une nouvelle boutique lors de l’invitation'}</option>
+                      <select value={row.linked_store_id || ''} onFocus={() => void loadUnownedStores()} onClick={() => void loadUnownedStores()} onChange={e => void linkStore(row, e.target.value)} disabled={!!row.invited_user_id || ['invited','active'].includes(row.account_status || '')} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+                        <option value="">{storesLoading ? (ar ? 'جارٍ تحميل الصفحات...' : 'Chargement...') : (ar ? 'إنشاء صفحة جديدة عند الدعوة' : 'Créer une nouvelle boutique lors de l’invitation')}</option>
                         {unownedStores.map(store => <option key={store.id} value={store.id}>{store.name_ar || store.name_fr || store.id} · {store.status || '—'}</option>)}
                       </select>
                     </label>
