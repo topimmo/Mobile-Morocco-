@@ -25,3 +25,12 @@ test('merchant consent cannot be manually forged in the admin list', () => {
   assert.doesNotMatch(manager, /updateField\(row\.id, 'consent_status'/);
   assert.doesNotMatch(manager, /const consentStatuses/);
 });
+
+test('unowned store and repair-shop lists are fetched only when their selectors are used', () => {
+  const initialLoad = manager.slice(manager.indexOf('const load = useCallback'), manager.indexOf('useEffect(() => { void load(); }'));
+  assert.doesNotMatch(initialLoad, /from\('stores'\)|from\('repair_shops'\)/);
+  assert.match(manager, /const loadUnownedStores = useCallback/);
+  assert.match(manager, /const loadUnownedRepairShops = useCallback/);
+  assert.match(manager, /onFocus=\{\(\) => void loadUnownedStores\(\)\}/);
+  assert.match(manager, /onFocus=\{\(\) => void loadUnownedRepairShops\(\)\}/);
+});
