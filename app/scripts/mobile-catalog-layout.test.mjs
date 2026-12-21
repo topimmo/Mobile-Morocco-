@@ -57,3 +57,12 @@ test('PWA caches only the public app shell and never private routes or API data'
   assert.match(manifest, /"display": "standalone"/);
   assert.match(main, /serviceWorker\.register\('\/sw\.js'/);
 });
+
+
+test('admin dashboard starts base and item-specific counts in the same request batch', () => {
+  const admin = read('../src/lib/supabase/admin.ts');
+  const stats = admin.slice(admin.indexOf('export const getAdminStatsWithItems'));
+  assert.match(stats, /baseStats,\s*itemsResult,\s*pendingItemsResult/);
+  assert.match(stats, /getAdminStats\(\),\s*supabase\.from\('items'\)/);
+  assert.doesNotMatch(stats, /const baseStats = await getAdminStats\(\)/);
+});
