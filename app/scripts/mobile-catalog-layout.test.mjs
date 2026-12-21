@@ -36,7 +36,7 @@ test('listing cards recover from failed image URLs and render a clear fallback',
 
 
 test('catalog search normalizes Arabic and French text and tolerates one-character typos', () => {
-  const page = read('src/components/pages/CategoryPage.tsx');
+  const page = read('../src/components/pages/CategoryPage.tsx');
   assert.match(page, /normalizeCatalogSearchText/);
   assert.match(page, /catalogWordMatches/);
   assert.match(page, /catalogSearchMatches\(searchTerm/);
