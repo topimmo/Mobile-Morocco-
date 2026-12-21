@@ -60,6 +60,46 @@ const priceRanges = ['Moins de 3000 MAD', '3000 - 6000 MAD', '6000 - 10000 MAD',
 const stagger = { hidden: { opacity: 0 }, visible: { opacity: 1, transition: { staggerChildren: 0.05 } } };
 const fadeUp = { hidden: { opacity: 0, y: 15 }, visible: { opacity: 1, y: 0, transition: { duration: 0.3 } } };
 
+const normalizeCatalogSearchText = (value: string) => value
+  .normalize('NFD')
+  .replace(/[\u0300-\u036f\u064B-\u065F\u0670]/g, '')
+  .replace(/\u0640/g, '')
+  .replace(/[أإآٱ]/g, 'ا')
+  .replace(/[ىي]/g, 'ي')
+  .replace(/[ةه]/g, 'ه')
+  .toLowerCase()
+  .replace(/[^\p{L}\p{N}]+/gu, ' ')
+  .trim();
+
+const catalogWordMatches = (queryWord: string, candidateWord: string) => {
+  if (candidateWord.includes(queryWord) || queryWord.includes(candidateWord)) return true;
+  if (queryWord.length < 5 || candidateWord.length < 5 || Math.abs(queryWord.length - candidateWord.length) > 1) return false;
+  let previousRow = Array.from({ length: candidateWord.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= queryWord.length; i += 1) {
+    const currentRow = [i];
+    let rowMinimum = i;
+    for (let j = 1; j <= candidateWord.length; j += 1) {
+      const cost = queryWord[i - 1] === candidateWord[j - 1] ? 0 : 1;
+      const value = Math.min(currentRow[j - 1] + 1, previousRow[j] + 1, previousRow[j - 1] + cost);
+      currentRow.push(value);
+      rowMinimum = Math.min(rowMinimum, value);
+    }
+    if (rowMinimum > 1) return false;
+    previousRow = currentRow;
+  }
+  return previousRow[candidateWord.length] <= 1;
+};
+
+const catalogSearchMatches = (query: string, values: string[]) => {
+  const normalizedQuery = normalizeCatalogSearchText(query);
+  if (!normalizedQuery) return true;
+  const candidates = normalizeCatalogSearchText(values.join(' ')).split(' ').filter(Boolean);
+  return normalizedQuery.split(' ').every(queryWord =>
+    candidates.some(candidateWord => catalogWordMatches(queryWord, candidateWord))
+  );
+};
+
+
 export function CategoryPage() {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [currentPage, setCurrentPage] = useState(1);
@@ -169,10 +209,10 @@ export function CategoryPage() {
     return () => { active = false; };
   }, [itemType, includeDonorPhones, selectedCityId, selectedNeighborhoodId]);
 
-  const normalizeCompatibilityKey = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const normalizeCompatibilityKey = (value: string) => normalizeCatalogSearchText(value);
   const isPhonePartsCategory = itemType === 'spare_part';
   const filteredListings = items
-    .filter(item => !searchTerm.trim() || [item.title, item.specs?.brand || '', item.specs?.model || ''].some(value => value.toLowerCase().includes(searchTerm.trim().toLowerCase())))
+    .filter(item => catalogSearchMatches(searchTerm, [item.title, item.specs?.brand || '', item.specs?.model || '']))
     .filter(item => !isPhonePartsCategory || !compatibleBrand.trim() || normalizeCompatibilityKey(item.specs?.brand || '') === normalizeCompatibilityKey(compatibleBrand))
     .filter(item => !isPhonePartsCategory || !compatibleModel.trim() || normalizeCompatibilityKey(item.specs?.model || '') === normalizeCompatibilityKey(compatibleModel))
     .filter(item => itemType !== 'gaming' || selectedGamingCategory === 'all' || item.specs?.gamingCategory === selectedGamingCategory)
