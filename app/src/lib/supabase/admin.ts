@@ -800,15 +800,17 @@ export const getAdminStatsWithItems = async (): Promise<AdminStats & {
   pendingComputerParts: number;
 }> => {
   try {
-    const baseStats = await getAdminStats();
-    
+    // Run the base dashboard counts and item-specific counts together so the
+    // admin landing view pays for one network round-trip instead of two.
     const [
+      baseStats,
       itemsResult,
       pendingItemsResult,
       approvedItemsResult,
       pendingComputersResult,
       pendingComputerPartsResult,
     ] = await Promise.all([
+      getAdminStats(),
       supabase.from('items').select('id', { count: 'exact', head: true }),
       supabase.from('items').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
       supabase.from('items').select('id', { count: 'exact', head: true }).eq('status', 'approved'),
