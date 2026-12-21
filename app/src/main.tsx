@@ -23,3 +23,13 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     )}
   </React.StrictMode>,
 );
+
+// Install the lightweight public-shell PWA worker only in production.
+// The worker never caches authenticated pages, API calls, or user data.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch((error) => {
+      console.warn('Mobile Morocco offline support could not be enabled:', error);
+    });
+  }, { once: true });
+}
