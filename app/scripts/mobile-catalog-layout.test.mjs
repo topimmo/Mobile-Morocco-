@@ -43,3 +43,17 @@ test('catalog search normalizes Arabic and French text and tolerates one-charact
   assert.match(page, /edits <= 1|previousRow\[candidateWord\.length\] <= 1/);
   assert.match(page, /replace\(\/\[أإآٱ\]\/g, 'ا'\)/);
 });
+
+
+test('PWA caches only the public app shell and never private routes or API data', () => {
+  const worker = read('../public/sw.js');
+  const manifest = read('../public/manifest.webmanifest');
+  const main = read('../src/main.tsx');
+  assert.match(worker, /request\.mode === 'navigate'/);
+  assert.match(worker, /caches\.match\('\/'\)/);
+  assert.match(worker, /\/assets\//);
+  assert.match(worker, /request\.method !== 'GET'/);
+  assert.match(worker, /\/api\//);
+  assert.match(manifest, /"display": "standalone"/);
+  assert.match(main, /serviceWorker\.register\('\/sw\.js'/);
+});
