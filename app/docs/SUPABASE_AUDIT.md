@@ -1,3 +1,7 @@
+> **تنبيه تحديث:** هذا المستند لقطة تاريخية بتاريخ 2026-02-07. لا تعتمد على أرقام الحالة أو عبارة «جاهز للإنتاج» الواردة فيه؛ راجع التقرير الأحدث: [DIAGNOSTIC_REPORT_2026-12-21.md](docs/DIAGNOSTIC_REPORT_2026-12-21.md).
+
+---
+
 # Supabase Audit Report - Mobile Morocco
 
 **Audit Date**: February 7, 2026  
