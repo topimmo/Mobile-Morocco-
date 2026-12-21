@@ -1,0 +1,26 @@
+{
+  "name": "Mobile Morocco",
+  "short_name": "Mobile Morocco",
+  "description": "Téléphones, ordinateurs, pièces détachées et réparation au Maroc",
+  "lang": "fr-MA",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F7F5F0",
+  "theme_color": "#172B3A",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/brand-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
