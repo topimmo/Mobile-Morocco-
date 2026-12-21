@@ -361,7 +361,7 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
                   <>
                     <label className="block space-y-1 text-xs">
                       <span>{ar ? 'محل الإصلاح الموجود الذي سيرتبط بصاحبه' : 'Atelier existant à associer au propriétaire'}</span>
-                      <select value={row.linked_repair_shop_id || ''} onFocus={() => void loadUnownedRepairShops()} onClick={() => void loadUnownedRepairShops()} onChange={e => void linkRepairShop(row, e.target.value)} disabled={!!row.invited_user_id || ['invited','active'].includes(row.account_status || '')} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+                      <select value={row.linked_repair_shop_id || ''} onFocus={() => void loadUnownedRepairShops()} onChange={e => void linkRepairShop(row, e.target.value)} disabled={!!row.invited_user_id || ['invited','active'].includes(row.account_status || '')} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
                         <option value="">{repairShopsLoading ? (ar ? 'جارٍ تحميل المحلات...' : 'Chargement...') : (ar ? 'إنشاء ملف محل إصلاح جديد عند الدعوة' : 'Créer un nouvel atelier lors de l’invitation')}</option>
                         {unownedRepairShops.map(shop => <option key={shop.id} value={shop.id}>{shop.name_ar || shop.name_fr || shop.id} · {shop.status || '—'}</option>)}
                       </select>
@@ -372,7 +372,7 @@ export function MerchantOutreachManager({ language = 'ar' }: Props) {
                   <>
                     <label className="block space-y-1 text-xs">
                       <span>{ar ? 'صفحة المتجر الموجودة التي ستُربط بصاحب النشاط' : 'Boutique existante à associer au propriétaire'}</span>
-                      <select value={row.linked_store_id || ''} onFocus={() => void loadUnownedStores()} onClick={() => void loadUnownedStores()} onChange={e => void linkStore(row, e.target.value)} disabled={!!row.invited_user_id || ['invited','active'].includes(row.account_status || '')} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+                      <select value={row.linked_store_id || ''} onFocus={() => void loadUnownedStores()} onChange={e => void linkStore(row, e.target.value)} disabled={!!row.invited_user_id || ['invited','active'].includes(row.account_status || '')} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
                         <option value="">{storesLoading ? (ar ? 'جارٍ تحميل الصفحات...' : 'Chargement...') : (ar ? 'إنشاء صفحة جديدة عند الدعوة' : 'Créer une nouvelle boutique lors de l’invitation')}</option>
                         {unownedStores.map(store => <option key={store.id} value={store.id}>{store.name_ar || store.name_fr || store.id} · {store.status || '—'}</option>)}
                       </select>
