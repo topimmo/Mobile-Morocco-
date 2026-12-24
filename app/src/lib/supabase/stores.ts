@@ -133,53 +133,14 @@ export async function getStores(
 
     if (error) {
       console.error('Error fetching stores:', error);
-      return { data: getMockStores(), count: getMockStores().length };
+      return { data: [], count: 0 };
     }
 
     return { data: (data as StoreWithRelations[]) || [], count: count || 0 };
   } catch (err) {
     console.error('Error fetching stores:', err);
-    return { data: getMockStores(), count: getMockStores().length };
+    return { data: [], count: 0 };
   }
-}
-
-// Mock stores for fallback
-function getMockStores(): StoreWithRelations[] {
-  return [
-    {
-      id: '1', user_id: '1', name_fr: 'TechMobile Casablanca', name_ar: 'تك موبايل الدار البيضاء', slug: 'techmobile-casa', 
-      description_fr: 'Boutique spécialisée en téléphones et réparation', description_ar: 'متجر متخصص في الهواتف والإصلاح',
-      store_type: 'shop' as const, address_fr: 'Bd Mohammed V, Casablanca', address_ar: 'شارع محمد الخامس، الدار البيضاء',
-      city_id: null, neighborhood_id: null, neighborhood_custom: 'Maarif', lat: null, lng: null,
-      phone: '+212 661 234 567', whatsapp: '212661234567', email: 'contact@techmobile.ma', website: null,
-      working_hours: {}, working_days: ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam'], emergency_service: false,
-      directory_verification_status: null,
-      status: 'approved' as const, whatsapp_clicks: 0, phone_clicks: 0, view_count: 0, rating_avg: 4.5, rating_count: 23,
-      meta_title: null, meta_description: null, is_demo: false, created_at: new Date().toISOString(), updated_at: new Date().toISOString()
-    },
-    {
-      id: '2', user_id: '2', name_fr: 'Mobile Expert Rabat', name_ar: 'خبير الموبايل الرباط', slug: 'mobile-expert-rabat',
-      description_fr: 'Vente et réparation de smartphones', description_ar: 'بيع وإصلاح الهواتف الذكية',
-      store_type: 'shop' as const, address_fr: 'Av Hassan II, Rabat', address_ar: 'شارع الحسن الثاني، الرباط',
-      city_id: null, neighborhood_id: null, neighborhood_custom: 'Agdal', lat: null, lng: null,
-      phone: '+212 662 345 678', whatsapp: '212662345678', email: 'info@mobileexpert.ma', website: null,
-      working_hours: {}, working_days: ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam'], emergency_service: true,
-      directory_verification_status: null,
-      status: 'approved' as const, whatsapp_clicks: 0, phone_clicks: 0, view_count: 0, rating_avg: 4.8, rating_count: 45,
-      meta_title: null, meta_description: null, is_demo: false, created_at: new Date().toISOString(), updated_at: new Date().toISOString()
-    },
-    {
-      id: '3', user_id: '3', name_fr: 'Vendeur Particulier', name_ar: 'بائع فردي', slug: 'vendeur-particulier',
-      description_fr: 'Vente de téléphones d\'occasion', description_ar: 'بيع الهواتف المستعملة',
-      store_type: 'individual' as const, address_fr: 'Marrakech', address_ar: 'مراكش',
-      city_id: null, neighborhood_id: null, neighborhood_custom: 'Guéliz', lat: null, lng: null,
-      phone: '+212 663 456 789', whatsapp: '212663456789', email: null, website: null,
-      working_hours: {}, working_days: [], emergency_service: false,
-      directory_verification_status: null,
-      status: 'approved' as const, whatsapp_clicks: 0, phone_clicks: 0, view_count: 0, rating_avg: 4.2, rating_count: 8,
-      meta_title: null, meta_description: null, is_demo: false, created_at: new Date().toISOString(), updated_at: new Date().toISOString()
-    }
-  ];
 }
 
 export async function getStoreBySlug(slug: string): Promise<StoreWithRelations | null> {
@@ -395,111 +356,14 @@ export async function getItems(
 
     if (error) {
       console.error('Error fetching items:', error);
-      const mockItems = getMockItems(filters.itemType);
-      return { data: mockItems, count: mockItems.length };
+      return { data: [], count: 0 };
     }
 
     return { data: (data as ItemWithRelations[]) || [], count: count || 0 };
   } catch (err) {
     console.error('Error fetching items:', err);
-    const mockItems = getMockItems(filters.itemType);
-    return { data: mockItems, count: mockItems.length };
+    return { data: [], count: 0 };
   }
-}
-
-// Mock items for fallback
-function getMockItems(itemType?: ItemType): ItemWithRelations[] {
-  const mockPhones: ItemWithRelations[] = [
-    {
-      id: '1', store_id: '1', item_type: 'phone' as const, condition: 'new' as const,
-      computer_details: null,
-      title_fr: 'iPhone 15 Pro Max 256GB', title_ar: 'آيفون 15 برو ماكس 256 جيجا', slug: 'iphone-15-pro-max-256',
-      description_fr: 'iPhone 15 Pro Max neuf, garantie 1 an', description_ar: 'آيفون 15 برو ماكس جديد، ضمان سنة',
-      price: 14999, price_text: null, currency: 'MAD', brand: 'Apple', model: 'iPhone 15 Pro Max',
-      city_id: null, neighborhood_id: null, neighborhood_custom: 'Maarif, Casablanca',
-      phone: '+212 661 234 567', whatsapp: '212661234567',
-      status: 'approved' as const, whatsapp_clicks: 0, phone_clicks: 0, view_count: 0, is_demo: false,
-      meta_title: null, meta_description: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString()
-    },
-    {
-      id: '2', store_id: '2', item_type: 'phone' as const, condition: 'used' as const,
-      computer_details: null,
-      title_fr: 'Samsung Galaxy S24 Ultra', title_ar: 'سامسونج جالاكسي S24 الترا', slug: 'samsung-s24-ultra',
-      description_fr: 'Samsung S24 Ultra en excellent état', description_ar: 'سامسونج S24 الترا في حالة ممتازة',
-      price: 11500, price_text: null, currency: 'MAD', brand: 'Samsung', model: 'Galaxy S24 Ultra',
-      city_id: null, neighborhood_id: null, neighborhood_custom: 'Agdal, Rabat',
-      phone: '+212 662 345 678', whatsapp: '212662345678',
-      status: 'approved' as const, whatsapp_clicks: 0, phone_clicks: 0, view_count: 0, is_demo: false,
-      meta_title: null, meta_description: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString()
-    },
-    {
-      id: '3', store_id: '3', item_type: 'phone' as const, condition: 'used' as const,
-      computer_details: null,
-      title_fr: 'Xiaomi 14 Pro', title_ar: 'شاومي 14 برو', slug: 'xiaomi-14-pro',
-      description_fr: 'Xiaomi 14 Pro occasion, très bon état', description_ar: 'شاومي 14 برو مستعمل، حالة جيدة جداً',
-      price: 6500, price_text: null, currency: 'MAD', brand: 'Xiaomi', model: '14 Pro',
-      city_id: null, neighborhood_id: null, neighborhood_custom: 'Guéliz, Marrakech',
-      phone: '+212 663 456 789', whatsapp: '212663456789',
-      status: 'approved' as const, whatsapp_clicks: 0, phone_clicks: 0, view_count: 0, is_demo: false,
-      meta_title: null, meta_description: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString()
-    }
-  ];
-
-  const mockSpareParts: ItemWithRelations[] = [
-    {
-      id: '4', store_id: '1', item_type: 'spare_part' as const, condition: 'new' as const,
-      computer_details: null,
-      title_fr: 'Écran iPhone 14 Pro Original', title_ar: 'شاشة آيفون 14 برو أصلية', slug: 'ecran-iphone-14-pro',
-      description_fr: 'Écran OLED original Apple pour iPhone 14 Pro', description_ar: 'شاشة OLED أصلية أبل لآيفون 14 برو',
-      price: 2800, price_text: null, currency: 'MAD', brand: 'Apple', model: 'iPhone 14 Pro',
-      city_id: null, neighborhood_id: null, neighborhood_custom: 'Derb Omar, Casablanca',
-      phone: '+212 661 234 567', whatsapp: '212661234567',
-      status: 'approved' as const, whatsapp_clicks: 0, phone_clicks: 0, view_count: 0, is_demo: false,
-      meta_title: null, meta_description: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString()
-    },
-    {
-      id: '5', store_id: '1', item_type: 'spare_part' as const, condition: 'new' as const,
-      computer_details: null,
-      title_fr: 'Batterie Samsung S23', title_ar: 'بطارية سامسونج S23', slug: 'batterie-samsung-s23',
-      description_fr: 'Batterie de remplacement Samsung Galaxy S23', description_ar: 'بطارية بديلة لسامسونج جالاكسي S23',
-      price: 350, price_text: null, currency: 'MAD', brand: 'Samsung', model: 'Galaxy S23',
-      city_id: null, neighborhood_id: null, neighborhood_custom: 'Derb Omar, Casablanca',
-      phone: '+212 661 234 567', whatsapp: '212661234567',
-      status: 'approved' as const, whatsapp_clicks: 0, phone_clicks: 0, view_count: 0, is_demo: false,
-      meta_title: null, meta_description: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString()
-    }
-  ];
-
-  const mockEquipment: ItemWithRelations[] = [
-    {
-      id: '6', store_id: '1', item_type: 'equipment' as const, condition: 'new' as const,
-      computer_details: null,
-      title_fr: 'Station de Soudure JBC', title_ar: 'محطة لحام JBC', slug: 'station-soudure-jbc',
-      description_fr: 'Station de soudure professionnelle JBC', description_ar: 'محطة لحام احترافية JBC',
-      price: 4500, price_text: null, currency: 'MAD', brand: 'JBC', model: 'CD-2BE',
-      city_id: null, neighborhood_id: null, neighborhood_custom: 'Hay Mohammadi, Casablanca',
-      phone: '+212 661 234 567', whatsapp: '212661234567',
-      status: 'approved' as const, whatsapp_clicks: 0, phone_clicks: 0, view_count: 0, is_demo: false,
-      meta_title: null, meta_description: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString()
-    },
-    {
-      id: '7', store_id: '2', item_type: 'equipment' as const, condition: 'used' as const,
-      computer_details: null,
-      title_fr: 'Microscope Trinoculaire', title_ar: 'مجهر ثلاثي العينيات', slug: 'microscope-trinoculaire',
-      description_fr: 'Microscope trinoculaire pour réparation mobile', description_ar: 'مجهر ثلاثي لإصلاح الهواتف',
-      price: 2800, price_text: null, currency: 'MAD', brand: 'AmScope', model: 'SM-4TZ-144A',
-      city_id: null, neighborhood_id: null, neighborhood_custom: 'Agdal, Rabat',
-      phone: '+212 662 345 678', whatsapp: '212662345678',
-      status: 'approved' as const, whatsapp_clicks: 0, phone_clicks: 0, view_count: 0, is_demo: false,
-      meta_title: null, meta_description: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString()
-    }
-  ];
-
-  if (itemType === 'phone') return mockPhones;
-  if (itemType === 'spare_part') return mockSpareParts;
-  if (itemType === 'equipment') return mockEquipment;
-  
-  return [...mockPhones, ...mockSpareParts, ...mockEquipment];
 }
 
 export async function getItemBySlug(slug: string): Promise<ItemWithRelations | null> {
@@ -600,17 +464,13 @@ export async function getItemById(id: string): Promise<ItemWithRelations | null>
 
     if (error || !data) {
       console.error('Error fetching item:', error);
-      // Try to find in mock data as fallback
-      const mockItems = getMockItems();
-      return mockItems.find(item => item.id === id) || null;
+      return null;
     }
 
     return data as ItemWithRelations;
   } catch (err) {
     console.error('Error fetching item:', err);
-    // Fallback to mock data
-    const mockItems = getMockItems();
-    return mockItems.find(item => item.id === id) || null;
+    return null;
   }
 }
 
@@ -730,72 +590,14 @@ export async function getRepairServices(
 
     if (error) {
       console.error('Error fetching services:', error);
-      const mockServices = getMockServices();
-      return { data: mockServices, count: mockServices.length };
+      return { data: [], count: 0 };
     }
 
     return { data: (data as ServiceWithRelations[]) || [], count: count || 0 };
   } catch (err) {
     console.error('Error fetching services:', err);
-    const mockServices = getMockServices();
-    return { data: mockServices, count: mockServices.length };
+    return { data: [], count: 0 };
   }
-}
-
-// Mock services for fallback
-function getMockServices(): ServiceWithRelations[] {
-  return [
-    {
-      id: '1', store_id: '1', service_name_fr: 'Réparation Écran iPhone', service_name_ar: 'إصلاح شاشة آيفون',
-      slug: 'reparation-ecran-iphone', description_fr: 'Remplacement écran iPhone toutes générations',
-      description_ar: 'استبدال شاشة آيفون لجميع الأجيال', device_types: ['iPhone 15', 'iPhone 14', 'iPhone 13', 'iPhone 12'],
-      price: 800, price_on_request: false, estimated_duration: '30-60 min',
-      city_id: null, neighborhood_id: null, neighborhood_custom: 'Maarif, Casablanca',
-      phone: '+212 661 234 567', whatsapp: '212661234567',
-      status: 'approved' as const, whatsapp_clicks: 0, phone_clicks: 0, view_count: 0, is_demo: false,
-      created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
-      store: {
-        id: '1', user_id: '1', name_fr: 'TechMobile Casablanca', name_ar: 'تك موبايل الدار البيضاء', slug: 'techmobile-casa',
-        description_fr: null, description_ar: null, store_type: 'shop' as const, address_fr: null, address_ar: null,
-        city_id: null, neighborhood_id: null, neighborhood_custom: null, lat: null, lng: null,
-        phone: '+212 661 234 567', whatsapp: '212661234567', email: null, website: null,
-        working_hours: {}, working_days: [], emergency_service: true,
-        directory_verification_status: null,
-      status: 'approved' as const, whatsapp_clicks: 0, phone_clicks: 0, view_count: 0, rating_avg: 4.5, rating_count: 23,
-        meta_title: null, meta_description: null, is_demo: false, created_at: new Date().toISOString(), updated_at: new Date().toISOString()
-      }
-    },
-    {
-      id: '2', store_id: '2', service_name_fr: 'Réparation Samsung Galaxy', service_name_ar: 'إصلاح سامسونج جالاكسي',
-      slug: 'reparation-samsung-galaxy', description_fr: 'Réparation complète smartphones Samsung',
-      description_ar: 'إصلاح كامل لهواتف سامسونج الذكية', device_types: ['Galaxy S24', 'Galaxy S23', 'Galaxy A54'],
-      price: null, price_on_request: true, estimated_duration: '1-2 heures',
-      city_id: null, neighborhood_id: null, neighborhood_custom: 'Agdal, Rabat',
-      phone: '+212 662 345 678', whatsapp: '212662345678',
-      status: 'approved' as const, whatsapp_clicks: 0, phone_clicks: 0, view_count: 0, is_demo: false,
-      created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
-      store: {
-        id: '2', user_id: '2', name_fr: 'Mobile Expert Rabat', name_ar: 'خبير الموبايل الرباط', slug: 'mobile-expert-rabat',
-        description_fr: null, description_ar: null, store_type: 'shop' as const, address_fr: null, address_ar: null,
-        city_id: null, neighborhood_id: null, neighborhood_custom: null, lat: null, lng: null,
-        phone: '+212 662 345 678', whatsapp: '212662345678', email: null, website: null,
-        working_hours: {}, working_days: [], emergency_service: false,
-        directory_verification_status: null,
-      status: 'approved' as const, whatsapp_clicks: 0, phone_clicks: 0, view_count: 0, rating_avg: 4.8, rating_count: 45,
-        meta_title: null, meta_description: null, is_demo: false, created_at: new Date().toISOString(), updated_at: new Date().toISOString()
-      }
-    },
-    {
-      id: '3', store_id: '1', service_name_fr: 'Déblocage téléphone', service_name_ar: 'فك قفل الهاتف',
-      slug: 'deblocage-telephone', description_fr: 'Déblocage opérateur et iCloud',
-      description_ar: 'فك قفل المشغل وآي كلاود', device_types: ['iPhone', 'Samsung', 'Xiaomi', 'Huawei'],
-      price: 200, price_on_request: false, estimated_duration: '15-30 min',
-      city_id: null, neighborhood_id: null, neighborhood_custom: 'Maarif, Casablanca',
-      phone: '+212 661 234 567', whatsapp: '212661234567',
-      status: 'approved' as const, whatsapp_clicks: 0, phone_clicks: 0, view_count: 0, is_demo: false,
-      created_at: new Date().toISOString(), updated_at: new Date().toISOString()
-    }
-  ];
 }
 
 export async function getServiceBySlug(slug: string): Promise<ServiceWithRelations | null> {
