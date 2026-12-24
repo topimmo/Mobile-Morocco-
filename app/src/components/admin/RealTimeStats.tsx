@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/lib/supabase/client';
+import { apiCache } from '@/lib/cache';
 
 interface Stats {
   users: number;
@@ -32,7 +33,7 @@ const RealTimeStats: FC<Props> = ({ language = 'fr' }) => {
   const load = useCallback(async () => {
     setLoading(true);
     setError(false);
-    const results = await Promise.all([
+    const results = await apiCache.getOrLoad('admin:realtime-stats:v1', () => Promise.all([
       supabase.from('profiles').select('id', { count: 'exact', head: true }),
       supabase.from('items').select('id', { count: 'exact', head: true }),
       supabase.from('stores').select('id', { count: 'exact', head: true }),
@@ -43,7 +44,7 @@ const RealTimeStats: FC<Props> = ({ language = 'fr' }) => {
       supabase.from('stores').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
       supabase.from('repair_shops').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
       supabase.from('repair_services').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
-    ]);
+    ]), 15_000);
     if (results.some(result => result.error)) {
       console.error('Admin statistics load failed:', results.filter(result => result.error).map(result => result.error));
       setError(true);
@@ -84,7 +85,7 @@ const RealTimeStats: FC<Props> = ({ language = 'fr' }) => {
           <Badge variant={error ? 'destructive' : 'secondary'}>{error ? (ar ? 'البيانات غير متاحة' : 'Données indisponibles') : (ar ? 'بيانات فعلية' : 'Données réelles')}</Badge>
           {updatedAt && <span className="text-xs text-muted-foreground">{ar ? 'آخر تحديث' : 'Mis à jour à'} {updatedAt.toLocaleTimeString(ar ? 'ar-MA' : 'fr-MA')}</span>}
         </div>
-        <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}><RefreshCw className="h-4 w-4 mr-2" />{ar ? 'تحديث' : 'Actualiser'}</Button>
+        <Button variant="outline" size="sm" onClick={() => { apiCache.delete('admin:realtime-stats:v1'); void load(); }} disabled={loading}><RefreshCw className="h-4 w-4 mr-2" />{ar ? 'تحديث' : 'Actualiser'}</Button>
       </div>
       {error && <p role="alert" className="text-sm text-destructive">{ar ? 'تعذر تحميل بعض الإحصائيات. تحقق من صلاحيات قاعدة البيانات ثم أعد المحاولة.' : 'Certaines statistiques n’ont pas pu être chargées. Vérifiez les autorisations de la base de données puis réessayez.'}</p>}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
