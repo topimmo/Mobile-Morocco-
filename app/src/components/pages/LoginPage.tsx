@@ -223,7 +223,7 @@ export function LoginPage() {
                         </p>
                       )}
                     </div>
-                  )}}
+                  )}
                 </CardContent>
 
                 <CardFooter className="flex flex-col space-y-4">
