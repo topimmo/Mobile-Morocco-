@@ -157,51 +157,46 @@ export function LoginPage() {
                   </div>
 
                   {loginMethod === 'password' ? (
-                                      <div className="space-y-2">
-                                        <div className="flex items-center justify-between">
-                                          <Label htmlFor="password">Mot de passe</Label>
-                                          <Link
-                                            to="/forgot-password"
-                                            className="text-sm font-semibold text-[#C6532A] hover:underline"
-                                          >
-                                            Mot de passe oublié?
-                                          </Link>
-                                        </div>
-                                        <div className="relative">
-                                          <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                                          <Input
-                                            id="password"
-                                            name="password"
-                                            type={showPassword ? 'text' : 'password'}
-                                            placeholder="••••••••"
-                                            value={formData.password}
-                                            onChange={handleChange}
-                                            className="h-12 pl-10 pr-10 bg-white border-[#DCE5EF] text-[#172B3A] placeholder:text-[#91A0AF] focus-visible:ring-[#D65B2A]"
-                                            required
-                                            disabled={isLoading}
-                                          />
-                                          <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="sm"
-                                            className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
-                                            onClick={() => setShowPassword(!showPassword)}
-                                            disabled={isLoading}
-                                          >
-                                            {showPassword ? (
-                                              <EyeOff className="h-4 w-4" />
-                                            ) : (
-                                              <Eye className="h-4 w-4" />
-                                            )}
-                                          </Button>
-                                        </div>
-                                      </div>
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <Label htmlFor="password">Mot de passe</Label>
+                        <Link to="/forgot-password" className="text-sm font-semibold text-[#C6532A] hover:underline">
+                          Mot de passe oublié?
+                        </Link>
+                      </div>
+                      <div className="relative">
+                        <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          id="password"
+                          name="password"
+                          type={showPassword ? 'text' : 'password'}
+                          placeholder="••••••••"
+                          value={formData.password}
+                          onChange={handleChange}
+                          className="h-12 pl-10 pr-10 bg-white border-[#DCE5EF] text-[#172B3A] placeholder:text-[#91A0AF] focus-visible:ring-[#D65B2A]"
+                          required
+                          disabled={isLoading}
+                        />
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                          onClick={() => setShowPassword(!showPassword)}
+                          disabled={isLoading}
+                        >
+                          {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        </Button>
+                      </div>
+                    </div>
                   ) : (
                     <div className="space-y-3">
                       {otpSent ? (
                         <>
                           <Alert>
-                            <AlertDescription>Un code de connexion a été envoyé à {formData.email.trim().toLowerCase()}. Saisissez-le ci-dessous.</AlertDescription>
+                            <AlertDescription>
+                              Un code de connexion a été envoyé à {formData.email.trim().toLowerCase()}. Saisissez-le ci-dessous.
+                            </AlertDescription>
                           </Alert>
                           <div className="space-y-2">
                             <Label htmlFor="email-code">Code reçu par email</Label>
@@ -211,10 +206,11 @@ export function LoginPage() {
                               type="text"
                               inputMode="numeric"
                               autoComplete="one-time-code"
+                              minLength={6}
                               maxLength={8}
                               placeholder="123456"
                               value={otpCode}
-                              onChange={(event) => { setOtpCode(event.target.value.replace(/\\D/g, '').slice(0, 8)); setError(''); }}
+                              onChange={(event) => { setOtpCode(event.target.value.replace(/\D/g, '').slice(0, 8)); setError(''); }}
                               className="h-12 text-center text-xl tracking-[0.35em]"
                               required
                               disabled={isLoading}
@@ -222,10 +218,12 @@ export function LoginPage() {
                           </div>
                         </>
                       ) : (
-                        <p className="text-sm text-muted-foreground">Nous enverrons un code à usage unique à l’adresse email du compte existant. Cette méthode ne crée pas de nouveau compte.</p>
+                        <p className="text-sm text-muted-foreground">
+                          Nous enverrons un code à usage unique à l’adresse email du compte existant. Cette méthode ne crée pas de nouveau compte.
+                        </p>
                       )}
                     </div>
-                  )}
+                  )}}
                 </CardContent>
 
                 <CardFooter className="flex flex-col space-y-4">
