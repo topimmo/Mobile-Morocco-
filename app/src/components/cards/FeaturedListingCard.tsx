@@ -13,7 +13,7 @@ function FeaturedListingImage({ src, alt }: { src?: string | null; alt: string }
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [src]);
   return src && !failed ? (
-    <img src={src} alt={alt} loading="lazy" decoding="async"
+    <img src={src} alt={alt} width={640} height={640} sizes="(max-width: 640px) 100vw, 50vw" loading="lazy" decoding="async"
       onError={() => setFailed(true)} className="h-full w-full object-contain p-2 sm:p-3" />
   ) : (
     <div className="absolute inset-0 flex items-center justify-center">
