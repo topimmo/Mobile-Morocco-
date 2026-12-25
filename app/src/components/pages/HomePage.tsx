@@ -19,13 +19,13 @@ import { FeedbackWidget } from '@/components/FeedbackWidget';
 import { getPublicListingImageUrl } from "@/lib/publicListingImages";
 
 const categories = [
-  { name: 'Smartphones', icon: Smartphone, path: '/phones', color: 'from-blue-500/20 to-blue-600/10', itemType: 'phone', featuredOnly: false, image: 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=900&q=82', imageAlt: 'Smartphone moderne' },
-  { name: 'Pièces Téléphones', icon: Settings, path: '/phone-parts', color: 'from-purple-500/20 to-purple-600/10', itemType: 'spare_part', featuredOnly: false, image: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=900&q=82', imageAlt: 'Composants électroniques et pièces de téléphone' },
-  { name: 'Ordinateurs', icon: Monitor, path: '/computers', color: 'from-green-500/20 to-green-600/10', itemType: 'computer', featuredOnly: false, image: 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=900&q=82', imageAlt: 'Ordinateur portable' },
-  { name: 'Gaming & jeux vidéo', icon: Gamepad2, path: '/gaming', color: 'from-violet-500/20 to-violet-600/10', itemType: 'gaming', featuredOnly: false, image: 'https://images.unsplash.com/photo-1593305841991-05c297ba4575?auto=format&fit=crop&w=900&q=82', imageAlt: 'Équipement de jeu vidéo' },
-  { name: 'Pièces Ordinateurs', icon: Cpu, path: '/computer-parts', color: 'from-cyan-500/20 to-cyan-600/10', itemType: 'computer_part', featuredOnly: false, image: 'https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=900&q=82', imageAlt: 'Composants informatiques' },
-  { name: 'Accessoires et équipements', icon: HardDrive, path: '/equipment', color: 'from-orange-500/20 to-orange-600/10', itemType: 'equipment', featuredOnly: false, image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=900&q=82', imageAlt: 'Accessoires électroniques' },
-  { name: 'Réparation', icon: Wrench, path: '/repair/phones', color: 'from-red-500/20 to-red-600/10', itemType: 'service', featuredOnly: false, image: 'https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=900&q=82', imageAlt: 'Technicien en réparation électronique' },
+  { name: 'Smartphones', icon: Smartphone, path: '/phones', color: 'from-blue-500/20 to-blue-600/10', itemType: 'phone', featuredOnly: false, image: 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=640&q=68', imageAlt: 'Smartphone moderne' },
+  { name: 'Pièces Téléphones', icon: Settings, path: '/phone-parts', color: 'from-purple-500/20 to-purple-600/10', itemType: 'spare_part', featuredOnly: false, image: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=640&q=68', imageAlt: 'Composants électroniques et pièces de téléphone' },
+  { name: 'Ordinateurs', icon: Monitor, path: '/computers', color: 'from-green-500/20 to-green-600/10', itemType: 'computer', featuredOnly: false, image: 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=640&q=68', imageAlt: 'Ordinateur portable' },
+  { name: 'Gaming & jeux vidéo', icon: Gamepad2, path: '/gaming', color: 'from-violet-500/20 to-violet-600/10', itemType: 'gaming', featuredOnly: false, image: 'https://images.unsplash.com/photo-1593305841991-05c297ba4575?auto=format&fit=crop&w=640&q=68', imageAlt: 'Équipement de jeu vidéo' },
+  { name: 'Pièces Ordinateurs', icon: Cpu, path: '/computer-parts', color: 'from-cyan-500/20 to-cyan-600/10', itemType: 'computer_part', featuredOnly: false, image: 'https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=640&q=68', imageAlt: 'Composants informatiques' },
+  { name: 'Accessoires et équipements', icon: HardDrive, path: '/equipment', color: 'from-orange-500/20 to-orange-600/10', itemType: 'equipment', featuredOnly: false, image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=640&q=68', imageAlt: 'Accessoires électroniques' },
+  { name: 'Réparation', icon: Wrench, path: '/repair/phones', color: 'from-red-500/20 to-red-600/10', itemType: 'service', featuredOnly: false, image: 'https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=640&q=68', imageAlt: 'Technicien en réparation électronique' },
 ];
 
 const communityCards = [
@@ -238,7 +238,7 @@ export function HomePage() {
               <Link to={category.path} aria-label={`Explorer la catégorie ${category.name}`} className="block h-full">
                 <div className="h-full overflow-hidden rounded-2xl border border-[#E7E2D9] bg-white shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-[#E67E22]/50 hover:shadow-lg group">
                   <div className="relative h-28 sm:h-36 md:h-40 overflow-hidden bg-[#F1EEE8]">
-                    <img src={category.image} alt={category.imageAlt} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                    <img src={category.image} alt={category.imageAlt} width={640} height={360} sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#17212B]/55 via-transparent to-transparent" />
                     <div className="absolute bottom-3 left-3 flex h-9 w-9 items-center justify-center rounded-xl border border-white/40 bg-white/90 text-[#17212B] shadow-sm">
                       <category.icon className="h-5 w-5" aria-hidden="true" />

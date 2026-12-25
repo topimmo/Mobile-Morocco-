@@ -58,7 +58,7 @@ export function StoreCard({ store }: StoreCardProps) {
         <div className="flex items-start gap-4">
           <div className="w-14 h-14 rounded-xl overflow-hidden bg-white flex-shrink-0 border border-[#E7E2D9]">
             {store.logo && !imageFailed && !/mobile[-_ ]?morocco|\/logo(?:[._/?-]|$)|brand-mark\.svg/i.test(store.logo)
-              ? <img src={store.logo} alt={`Photo de ${store.name}`} onError={() => setImageFailed(true)} className="w-full h-full object-cover" loading="lazy" decoding="async" />
+              ? <img src={store.logo} alt={`Photo de ${store.name}`} onError={() => setImageFailed(true)} width={56} height={56} className="w-full h-full object-cover" loading="lazy" decoding="async" />
               : <StoreImageFallback type={store.type} />}
           </div>
           <div className="flex-1 min-w-0">
@@ -77,7 +77,7 @@ export function StoreCard({ store }: StoreCardProps) {
             <div className="grid grid-cols-2 gap-2">
               {store.products.slice(0, 2).map(product => (
                 <div key={product.id} className="min-w-0 rounded-lg border border-[#E7E2D9] bg-white p-2">
-                  <img src={product.image} alt={product.title} loading="lazy" decoding="async" className="h-20 w-full rounded-md bg-[#F5F2EC] object-contain" />
+                  <img src={product.image} alt={product.title} loading="lazy" decoding="async" width={320} height={160} sizes="(max-width: 640px) 40vw, 160px" className="h-20 w-full rounded-md bg-[#F5F2EC] object-contain" />
                   <p className="mt-1 line-clamp-2 text-[11px] font-medium text-[#17212B]">{product.title}</p>
                   {product.price != null && <p className="mt-1 text-xs font-bold text-[#B95120]">{product.price.toLocaleString('fr-MA')} DH</p>}
                 </div>
