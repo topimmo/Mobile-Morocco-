@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const manager = read('../src/components/dashboards/CommercialCampaignManager.tsx');
-const migration = read('../supabase/migrations/20261225100000_commercial_ad_creative_uploads.sql');
+const migration = read('../supabase/migrations/20261225090638_commercial_ad_creative_uploads.sql');
 const admin = read('../src/components/admin/CommercialAdsManager.tsx');
 
 test('commercial campaign manager supports desktop and mobile creative file uploads', () => {
