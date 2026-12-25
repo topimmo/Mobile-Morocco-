@@ -89,7 +89,7 @@ export function ListingCard({ listing, variant = 'default', compareEnabled = fal
     event.preventDefault();
     event.stopPropagation();
     if (favorite) removeFromFavorites(compareProduct.id);
-    else addToFavorites(compareProduct.id);
+    else addToFavorites(compareProduct);
     toast({ title: favorite ? 'تمت الإزالة من المفضلة' : 'تمت الإضافة إلى المفضلة' });
   };
 
