@@ -311,7 +311,10 @@ export function CommercialAdsManager({ language }: Props) {
         const canReject = !['active', 'rejected'].includes(campaign.status);
         return <article key={campaign.id} className="rounded-xl border bg-card p-4 sm:p-5 space-y-4">
           <div className="flex flex-col sm:flex-row gap-4">
-            {campaign.banner_desktop_url && <img src={campaign.banner_desktop_url} alt="" className="h-20 w-32 rounded-md object-cover border" />}
+            <div className="flex shrink-0 items-end gap-2">
+              {campaign.banner_desktop_url && <div className="space-y-1"><p className="text-[10px] text-muted-foreground">Desktop</p><img src={campaign.banner_desktop_url} alt={ar ? "معاينة بانر الحاسوب" : "Aperçu bannière ordinateur"} className="h-20 w-32 rounded-md object-contain bg-muted border" /></div>}
+              {campaign.banner_mobile_url && <div className="space-y-1"><p className="text-[10px] text-muted-foreground">Mobile</p><img src={campaign.banner_mobile_url} alt={ar ? "معاينة بانر الهاتف" : "Aperçu bannière mobile"} className="h-20 w-14 rounded-md object-contain bg-muted border" /></div>}
+            </div>
             <div className="min-w-0 flex-1 space-y-1">
               <h3 className="font-semibold">{campaign.title}</h3>
               <p className="text-xs text-muted-foreground">{booking?.page || '—'} / {campaign.slot} · {date(campaign.start_date)} – {date(campaign.end_date)}</p>
