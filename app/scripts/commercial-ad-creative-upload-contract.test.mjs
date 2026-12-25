@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const manager = read('../src/components/dashboards/CommercialCampaignManager.tsx');
 const migration = read('../supabase/migrations/20261225100000_commercial_ad_creative_uploads.sql');
+const admin = read('../src/components/admin/CommercialAdsManager.tsx');
 
 test('commercial campaign manager supports desktop and mobile creative file uploads', () => {
   assert.match(manager, /setDesktopCreativeFile/);
@@ -35,4 +36,11 @@ test('storage policies isolate writes and deletes to the authenticated advertise
 
 test('failed campaign creation cleans up newly uploaded creatives', () => {
   assert.match(manager, /remove\(uploadedCreativePaths\)/);
+});
+
+test('admin campaign review shows both desktop and mobile creative previews', () => {
+  assert.match(admin, /campaign\.banner_desktop_url && <img/);
+  assert.match(admin, /campaign\.banner_mobile_url && <img/);
+  assert.match(admin, /Aperçu bannière ordinateur/);
+  assert.match(admin, /Aperçu bannière mobile/);
 });
