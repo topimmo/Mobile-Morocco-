@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CitySelector, NeighborhoodAutocomplete } from '@/components/search';
 import { PublicLayout } from '@/components/layout';
+import { SEO } from '@/components/SEO';
 import { StoreCard, type StoreCardData } from '@/components/cards';
 import { EmptyState } from '@/components/shared';
 import { supabase } from '@/lib/supabase/client';
@@ -34,7 +35,7 @@ export function StoresPage() {
       try {
         const cacheKey = 'homepage:stores:v4:' + [selectedCityId || 'all', selectedNeighborhoodId || 'all'].join(':');
         const { stores: storeRows, productsByStore } = await apiCache.getOrLoad(cacheKey, async () => {
-          let storeQuery = supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,status,directory_verification_status,rating_avg,rating_count,city_id,neighborhood_id,neighborhood_custom,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order,is_cover)').eq('status', 'approved');
+          let storeQuery = supabase.from('stores').select('id,slug,name_ar,name_fr,store_type,address_fr,status,directory_verification_status,rating_avg,rating_count,city_id,neighborhood_id,neighborhood_custom,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order,is_cover)').eq('status', 'approved');
           if (selectedCityId) storeQuery = storeQuery.eq('city_id', selectedCityId);
           if (selectedNeighborhoodId) storeQuery = storeQuery.eq('neighborhood_id', selectedNeighborhoodId);
           const storeResult = await storeQuery.order('created_at', { ascending: false }).limit(500);
@@ -59,6 +60,7 @@ export function StoresPage() {
           const images = [...(store.images || [])].filter(image => image.image_url?.includes('/storage/v1/object/public/store-images/') && image.alt_text_ar !== 'صورة الملف الشخصي').sort((a, b) => Number(Boolean(b.is_cover)) - Number(Boolean(a.is_cover)) || (a.sort_order ?? 0) - (b.sort_order ?? 0));
           return {
             id: store.id,
+            slug: store.slug || store.id,
             name: store.name_fr || store.name_ar,
             logo: images[0]?.image_url || '',
             type: store.store_type === 'individual' ? 'Particulier' : 'Magasin professionnel',
@@ -91,6 +93,11 @@ export function StoresPage() {
 
   return (
     <PublicLayout>
+      <SEO
+        title="Boutiques de téléphonie et informatique au Maroc"
+        description="Découvrez les boutiques et vendeurs référencés au Maroc, consultez leurs profils et leurs annonces avec photos réelles."
+        canonical="/stores"
+      />
       <div className="border-b border-[#E7E2D9]">
         <div className="container mx-auto px-4 py-3 flex items-center gap-2 text-xs text-[#687482]">
           <Link to="/" className="hover:text-[#B95120] transition-colors">Accueil</Link><ChevronRight className="h-3 w-3" /><span className="text-[#17212B]">Boutiques</span>
