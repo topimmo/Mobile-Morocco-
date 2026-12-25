@@ -57,7 +57,7 @@ async function writePage(path, title, description, image, content, schema, type)
 const items = await rows('items', 'id,item_type,title_fr,title_ar,description_fr,description_ar,price,currency,condition,brand,model,created_at,images:item_images(image_url,sort_order),store:stores!inner(directory_verification_status)', 'store.directory_verification_status=eq.owner_confirmed');
 let itemCount = 0;
 const sitemapEntries = new Map();
-const staticPaths = ['/about','/contact','/faq','/terms','/privacy','/phones','/computers','/phone-parts','/spare-parts','/computer-parts','/equipment','/gaming','/repair/phones','/repair/computers','/repair-shops','/services','/stores','/spare-parts/banque','/computer-repair'];
+const staticPaths = ['/','/about','/contact','/faq','/terms','/privacy','/phones','/computers','/phone-parts','/spare-parts','/computer-parts','/equipment','/gaming','/repair/phones','/repair/computers','/repair-shops','/services','/stores','/spare-parts/banque','/computer-repair'];
 for (const path of staticPaths) sitemapEntries.set(path, null);
 for (const item of items) {
   if (!item.id || !/^[0-9a-f-]{36}$/i.test(item.id)) continue;
