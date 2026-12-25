@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Search, ChevronRight, MapPin, Star, Shield, Wrench, Phone, MessageCircle, RefreshCw } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { CitySelector, NeighborhoodAutocomplete } from '@/components/search';
 import { PublicLayout } from '@/components/layout';
+import { SEO } from '@/components/SEO';
 import { EmptyState } from '@/components/shared';
 import { supabase } from '@/lib/supabase/client';
 
@@ -28,6 +29,8 @@ const stagger = { hidden: { opacity: 0 }, visible: { opacity: 1, transition: { s
 const fadeUp = { hidden: { opacity: 0, y: 15 }, visible: { opacity: 1, y: 0, transition: { duration: 0.3 } } };
 
 export function ServicesPage() {
+  const location = useLocation();
+  const isComputerRepair = location.pathname === '/repair/computers' || location.pathname === '/computer-repair';
   const [services, setServices] = useState<ServiceCardData[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCityId, setSelectedCityId] = useState('');
@@ -79,6 +82,11 @@ export function ServicesPage() {
 
   return (
     <PublicLayout>
+      <SEO
+        title={isComputerRepair ? 'Réparation et dépannage informatique au Maroc' : 'Réparation de téléphones au Maroc'}
+        description={isComputerRepair ? 'Trouvez des professionnels proposant le diagnostic, le dépannage et la réparation d’ordinateurs au Maroc.' : 'Découvrez des services de réparation de téléphones au Maroc et contactez les prestataires pour un devis.'}
+        canonical={location.pathname}
+      />
       <div className="border-b border-[#E7E2D9]"><div className="container mx-auto px-4 py-3 flex items-center gap-2 text-xs text-[#687482]"><Link to="/" className="hover:text-[#B95120]">Accueil</Link><ChevronRight className="h-3 w-3" /><span className="text-[#17212B]">Services de réparation</span></div></div>
       <section className="container mx-auto px-4 py-8">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">

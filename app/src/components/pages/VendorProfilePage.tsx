@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ChevronRight, MapPin, Phone, MessageCircle, Globe, Star, Store, Wrench, Calendar, RefreshCw } from 'lucide-react';
 import { PublicLayout } from '@/components/layout';
+import { SEO } from '@/components/SEO';
 import { ListingCard, type ListingCardData } from '@/components/cards';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -13,6 +14,7 @@ import { getPublicListingImageUrl } from "@/lib/publicListingImages";
 
 type StoreProfile = {
   id: string;
+  slug: string;
   name: string;
   description: string;
   type: string;
@@ -56,7 +58,7 @@ export function VendorProfilePage() {
       setLoading(true);
       setLoadError(false);
       if (!id) { setStore(null); setLoading(false); return; }
-      const select = 'id,name_ar,name_fr,description_ar,description_fr,store_type,phone,whatsapp,email,website,address_fr,neighborhood_custom,status,directory_verification_status,rating_avg,rating_count,created_at,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order,is_cover)';
+      const select = 'id,slug,name_ar,name_fr,description_ar,description_fr,store_type,phone,whatsapp,email,website,address_fr,neighborhood_custom,status,directory_verification_status,rating_avg,rating_count,created_at,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order,is_cover)';
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
       const result = isUuid
         ? await (supabase.from('stores') as any).select(select).eq('id', id).eq('status', 'approved').maybeSingle()
@@ -79,6 +81,7 @@ export function VendorProfilePage() {
       setLogoFailed(false);
       setStore({
         id: data.id,
+        slug: data.slug || data.id,
         name: data.name_fr || data.name_ar,
         description: data.description_fr || data.description_ar || '',
         type: data.store_type === 'individual' ? 'Particulier' : 'Magasin professionnel',
@@ -138,6 +141,14 @@ export function VendorProfilePage() {
 
   return (
     <PublicLayout>
+      <SEO
+        title={`${store.name} — Boutique de téléphonie et informatique au Maroc`}
+        description={(store.description || `${store.name}, ${store.type.toLowerCase()} à ${store.location}. Consultez les informations publiques et contactez le commerçant.`).slice(0, 300)}
+        canonical={`/seller/${encodeURIComponent(store.slug)}`}
+        image={!store.directoryUnconfirmed && store.logo ? store.logo : undefined}
+        type="local_business"
+        noindex={store.directoryUnconfirmed}
+      />
       <div className="border-b border-[#E7E2D9]"><div className="container mx-auto px-4 py-3 flex items-center gap-2 text-xs text-[#687482]"><Link to="/" className="hover:text-[#B95120]">Accueil</Link><ChevronRight className="h-3 w-3" /><Link to="/stores" className="hover:text-[#B95120]">Boutiques</Link><ChevronRight className="h-3 w-3" /><span className="text-[#17212B] truncate">{store.name}</span></div></div>
       <section className="container mx-auto px-4 py-8">
         <div className="rounded-2xl border border-[#E7E2D9] bg-white p-5 md:p-7">

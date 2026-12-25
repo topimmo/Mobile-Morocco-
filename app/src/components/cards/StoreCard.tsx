@@ -12,6 +12,7 @@ export interface StoreCardProduct {
 
 export interface StoreCardData {
   id: number | string;
+  slug?: string | null;
   name: string;
   logo: string;
   type: string;
@@ -53,7 +54,7 @@ export function StoreCard({ store }: StoreCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
   const ownerConfirmed = store.verificationStatus === 'owner_confirmed' || store.verified === true;
   return (
-    <Link to={`/vendor/${store.id}`} className="block h-full">
+    <Link to={`/seller/${encodeURIComponent(store.slug || String(store.id))}`} className="block h-full">
       <div className="h-full rounded-xl border border-[#E7E2D9] bg-white p-4 sm:p-5 group hover:border-[#D65B2A]/40 hover:bg-[#F5F2EC] transition-all duration-200">
         <div className="flex items-start gap-4">
           <div className="w-14 h-14 rounded-xl overflow-hidden bg-white flex-shrink-0 border border-[#E7E2D9]">
