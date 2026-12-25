@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useMemo, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase/client';
-import type { AuthUser } from '@/lib/supabase/auth';
+import { signInWithEmailOtp, verifyEmailOtp, type AuthUser } from '@/lib/supabase/auth';
 import { getSiteUrl } from '@/config/env';
 import { registerAccount } from '@/lib/supabase/registration';
 
@@ -17,6 +17,8 @@ interface AuthContextType {
   user: AuthUser | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<AuthUser>;
+  requestEmailOtp: (email: string) => Promise<void>;
+  verifyEmailOtp: (email: string, token: string) => Promise<AuthUser>;
   signUp: (email: string, password: string, fullName?: string, metadata?: SignUpMetadata) => Promise<void>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
@@ -211,6 +213,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const requestEmailOtp = useCallback(async (email: string) => {
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail) throw new Error('Veuillez saisir votre adresse email.');
+    const { error } = await signInWithEmailOtp(normalizedEmail);
+    if (error) throw error;
+  }, []);
+
+  const verifyEmailOtpCode = useCallback(async (email: string, token: string): Promise<AuthUser> => {
+    const normalizedEmail = email.trim().toLowerCase();
+    const normalizedToken = token.trim();
+    if (!normalizedEmail || !normalizedToken) throw new Error('Saisissez votre email et le code reçu.');
+    const { data, error } = await verifyEmailOtp(normalizedEmail, normalizedToken);
+    if (error) throw error;
+    if (!data.user) throw new Error('La vérification du code n’a pas créé de session.');
+
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', data.user.id)
+      .maybeSingle();
+    if (profileError) throw profileError;
+    if (profile?.is_active === false) {
+      await supabase.auth.signOut();
+      setUser(null);
+      throw new Error('Ce compte a été suspendu. Contactez le support.');
+    }
+
+    const authenticatedUser: AuthUser = {
+      id: data.user.id,
+      email: data.user.email || null,
+      profile: profile ?? null,
+    };
+    setUser(authenticatedUser);
+    setLoading(false);
+    return authenticatedUser;
+  }, []);
+
   const signUp = useCallback(async (email: string, password: string, fullName?: string, metadata?: SignUpMetadata) => {
     await registerAccount({
       email,
@@ -254,8 +293,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [user?.id]);
 
   const value = useMemo(
-    () => ({ user, loading, signIn, signUp, signOut, resetPassword, refreshProfile }),
-    [user, loading, signIn, signUp, signOut, resetPassword, refreshProfile]
+    () => ({ user, loading, signIn, requestEmailOtp, verifyEmailOtp: verifyEmailOtpCode, signUp, signOut, resetPassword, refreshProfile }),
+    [user, loading, signIn, requestEmailOtp, verifyEmailOtpCode, signUp, signOut, resetPassword, refreshProfile]
   );
 
   return (
