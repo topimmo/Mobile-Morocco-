@@ -52,3 +52,17 @@ test('internal search results are crawlable for their noindex directive, but exc
   assert.match(favoritesPage, /canonical="\/favorites" noindex/);
   assert.doesNotMatch(robots, /Disallow:\s*\/(?:compare|favorites)\b/i);
 });
+
+
+test('dynamic store profiles use the sitemap slug as canonical and keep unconfirmed profiles out of search results', () => {
+  const vendorProfile = read('../src/components/pages/VendorProfilePage.tsx');
+  const storesPage = read('../src/components/pages/StoresPage.tsx');
+  const storeCard = read('../src/components/cards/StoreCard.tsx');
+  const prerender = read('../scripts/prerender-catalog-pages.mjs');
+  assert.match(vendorProfile, /canonical=.*encodeURIComponent\(store\.slug\)/);
+  assert.match(vendorProfile, /noindex=\{store\.directoryUnconfirmed\}/);
+  assert.match(storesPage, /slug: store\.slug \|\| store\.id/);
+  assert.match(storeCard, /seller\/\$\{encodeURIComponent\(store\.slug/);
+  assert.match(prerender, /noindex \? 'noindex, nofollow' : 'index, follow'/);
+  assert.match(prerender, /'website',!ownerConfirmed/);
+});
