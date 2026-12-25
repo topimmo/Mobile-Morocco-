@@ -109,7 +109,7 @@ for (const store of stores) {
   const imageHtml = image ? '<img src="'+esc(image)+'" alt="'+esc(title)+'" width="640" loading="eager" />' : '';
   const content = '<main lang="'+(language === 'ar' ? 'ar' : 'fr')+'" dir="'+(language === 'ar' ? 'rtl' : 'ltr')+'"><nav aria-label="'+(language === 'ar' ? 'مسار التنقل' : 'Fil d’Ariane')+'"><a href="/">'+(language === 'ar' ? 'الرئيسية' : 'Accueil')+'</a> / <a href="/stores">'+(language === 'ar' ? 'المتاجر' : 'Boutiques')+'</a> / <span>'+esc(title)+'</span></nav><h1>'+esc(title)+'</h1><p>'+esc(description)+'</p>'+notice+imageHtml+city+'<p><a href="/contact">'+(language === 'ar' ? 'تواصل معنا' : 'Contacter Mobile Morocco')+'</a></p></main>';
   await writePage(path,title,description,image,content,schema,'website',!ownerConfirmed);
-  sitemapEntries.set(path, store.created_at || null);
+  if (ownerConfirmed) sitemapEntries.set(path, store.created_at || null);
   storeCount++;
 }
 
