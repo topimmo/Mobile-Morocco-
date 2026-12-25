@@ -200,10 +200,8 @@ export function CommercialCampaignManager({ language }: Props) {
         if (!data.publicUrl) throw new Error('Uploaded banner URL is unavailable.');
         return data.publicUrl;
       };
-      const [desktopUrl, mobileUrl] = await Promise.all([
-        uploadCreative(desktopCreativeFile, form.desktopUrl, 'desktop'),
-        uploadCreative(mobileCreativeFile, form.mobileUrl, 'mobile'),
-      ]);
+      const desktopUrl = await uploadCreative(desktopCreativeFile, form.desktopUrl, 'desktop');
+      const mobileUrl = await uploadCreative(mobileCreativeFile, form.mobileUrl, 'mobile');
       const db = supabase as any;
       const { error: submitError } = await db.rpc('submit_commercial_ad_booking', {
         p_campaign_id: campaignId,
