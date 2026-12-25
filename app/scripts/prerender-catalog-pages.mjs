@@ -40,8 +40,8 @@ async function writePage(path, title, description, image, content, schema, type,
   let html = template
     .replace(/<title>[^<]*<\/title>/, '<title>' + esc(title) + ' | Mobile Morocco</title>')
     .replace(/<meta name="description" content="[^"]*"\s*\/>/, '<meta name="description" content="' + esc(description) + '" />')
-    .replace(/<meta name="robots" content="[^"]*"\s*\/>/, '<meta name="robots" content="' + (noindex ? 'noindex, nofollow' : 'index, follow') + '" />')
-    .replace(/<meta name="googlebot" content="[^"]*"\s*\/>/, '<meta name="googlebot" content="' + (noindex ? 'noindex, nofollow' : 'index, follow') + '" />')
+    .replace(/<meta name="robots" content="[^"]*"\s*\/>/, (match) => noindex ? '<meta name="robots" content="noindex, nofollow" />' : match)
+    .replace(/<meta name="googlebot" content="[^"]*"\s*\/>/, (match) => noindex ? '<meta name="googlebot" content="noindex, nofollow" />' : match)
     .replace(/<link rel="canonical" href="[^"]*"\s*\/>/, '<link rel="canonical" href="' + canonical + '" />')
     .replace(/<meta property="og:type" content="[^"]*"\s*\/>/, '<meta property="og:type" content="' + esc(type || 'website') + '" />')
     .replace(/<meta property="og:title" content="[^"]*"\s*\/>/, '<meta property="og:title" content="' + esc(title) + ' | Mobile Morocco" />')
