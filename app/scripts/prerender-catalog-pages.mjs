@@ -34,12 +34,14 @@ async function rows(table, fields, extraFilters = '') {
     return result;
   }
 }
-async function writePage(path, title, description, image, content, schema, type) {
+async function writePage(path, title, description, image, content, schema, type, noindex = false) {
   const canonical = site + path;
   const safeImage = esc(imageUrl(image));
   let html = template
     .replace(/<title>[^<]*<\/title>/, '<title>' + esc(title) + ' | Mobile Morocco</title>')
     .replace(/<meta name="description" content="[^"]*"\s*\/>/, '<meta name="description" content="' + esc(description) + '" />')
+    .replace(/<meta name="robots" content="[^"]*"\s*\/>/, '<meta name="robots" content="' + (noindex ? 'noindex, nofollow' : 'index, follow') + '" />')
+    .replace(/<meta name="googlebot" content="[^"]*"\s*\/>/, '<meta name="googlebot" content="' + (noindex ? 'noindex, nofollow' : 'index, follow') + '" />')
     .replace(/<link rel="canonical" href="[^"]*"\s*\/>/, '<link rel="canonical" href="' + canonical + '" />')
     .replace(/<meta property="og:type" content="[^"]*"\s*\/>/, '<meta property="og:type" content="' + esc(type || 'website') + '" />')
     .replace(/<meta property="og:title" content="[^"]*"\s*\/>/, '<meta property="og:title" content="' + esc(title) + ' | Mobile Morocco" />')
@@ -106,7 +108,7 @@ for (const store of stores) {
   const notice = ownerConfirmed ? '' : '<p><strong>'+ (language === 'ar' ? 'ملف عام — لم يؤكده صاحب المتجر بعد.' : 'Fiche publique — informations non encore confirmées par le commerçant.') +'</strong></p>';
   const imageHtml = image ? '<img src="'+esc(image)+'" alt="'+esc(title)+'" width="640" loading="eager" />' : '';
   const content = '<main lang="'+(language === 'ar' ? 'ar' : 'fr')+'" dir="'+(language === 'ar' ? 'rtl' : 'ltr')+'"><nav aria-label="'+(language === 'ar' ? 'مسار التنقل' : 'Fil d’Ariane')+'"><a href="/">'+(language === 'ar' ? 'الرئيسية' : 'Accueil')+'</a> / <a href="/stores">'+(language === 'ar' ? 'المتاجر' : 'Boutiques')+'</a> / <span>'+esc(title)+'</span></nav><h1>'+esc(title)+'</h1><p>'+esc(description)+'</p>'+notice+imageHtml+city+'<p><a href="/contact">'+(language === 'ar' ? 'تواصل معنا' : 'Contacter Mobile Morocco')+'</a></p></main>';
-  await writePage(path,title,description,image,content,schema,'website');
+  await writePage(path,title,description,image,content,schema,'website',!ownerConfirmed);
   sitemapEntries.set(path, store.created_at || null);
   storeCount++;
 }
