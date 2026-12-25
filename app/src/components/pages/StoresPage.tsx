@@ -12,6 +12,8 @@ import { supabase } from '@/lib/supabase/client';
 import { apiCache } from '@/lib/cache';
 import { getPublicListingImageUrl } from "@/lib/publicListingImages";
 
+const INITIAL_VISIBLE_STORES = 24;
+const STORES_PAGE_SIZE = 24;
 const stagger = { hidden: { opacity: 0 }, visible: { opacity: 1, transition: { staggerChildren: 0.05 } } };
 const fadeUp = { hidden: { opacity: 0, y: 15 }, visible: { opacity: 1, y: 0, transition: { duration: 0.3 } } };
 
@@ -20,6 +22,7 @@ export function StoresPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCityId, setSelectedCityId] = useState('');
   const [selectedNeighborhoodId, setSelectedNeighborhoodId] = useState('');
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_STORES);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
 
@@ -53,21 +56,21 @@ export function StoresPage() {
         if (!active) return;
         const productsByStoreMap = new Map<string, { id: string; title: string; price: number | null; image: string }[]>(productsByStore || []);
         const mapped: StoreCardData[] = (storeRows || []).map(store => {
-        const images = [...(store.images || [])].filter(image => image.image_url?.includes('/storage/v1/object/public/store-images/') && image.alt_text_ar !== 'صورة الملف الشخصي').sort((a, b) => Number(Boolean(b.is_cover)) - Number(Boolean(a.is_cover)) || (a.sort_order ?? 0) - (b.sort_order ?? 0));
-        return {
-          id: store.id,
-          name: store.name_fr || store.name_ar,
-          logo: images[0]?.image_url || '',
-          type: store.store_type === 'individual' ? 'Particulier' : 'Magasin professionnel',
-          location: [store.city?.name_fr, store.neighborhood?.name || store.neighborhood_custom].filter(Boolean).join(' · ') || store.address_fr || 'Maroc',
-          rating: store.rating_avg || 0,
-          reviews: store.rating_count || 0,
-          listings: productsByStoreMap.get(store.id)?.length || 0,
-          products: productsByStoreMap.get(store.id) || [],
-          verificationStatus: store.directory_verification_status,
-          verified: store.directory_verification_status === 'owner_confirmed',
-        };
-      });
+          const images = [...(store.images || [])].filter(image => image.image_url?.includes('/storage/v1/object/public/store-images/') && image.alt_text_ar !== 'صورة الملف الشخصي').sort((a, b) => Number(Boolean(b.is_cover)) - Number(Boolean(a.is_cover)) || (a.sort_order ?? 0) - (b.sort_order ?? 0));
+          return {
+            id: store.id,
+            name: store.name_fr || store.name_ar,
+            logo: images[0]?.image_url || '',
+            type: store.store_type === 'individual' ? 'Particulier' : 'Magasin professionnel',
+            location: [store.city?.name_fr, store.neighborhood?.name || store.neighborhood_custom].filter(Boolean).join(' · ') || store.address_fr || 'Maroc',
+            rating: store.rating_avg || 0,
+            reviews: store.rating_count || 0,
+            listings: productsByStoreMap.get(store.id)?.length || 0,
+            products: productsByStoreMap.get(store.id) || [],
+            verificationStatus: store.directory_verification_status,
+            verified: store.directory_verification_status === 'owner_confirmed',
+          };
+        });
         setStores(mapped);
       } catch (error) {
         if (!active) return;
@@ -84,6 +87,7 @@ export function StoresPage() {
   const filteredStores = useMemo(() => stores.filter(store =>
     (!searchTerm.trim() || store.name.toLowerCase().includes(searchTerm.trim().toLowerCase()))
   ), [stores, searchTerm]);
+  const visibleStores = filteredStores.slice(0, visibleCount);
 
   return (
     <PublicLayout>
@@ -96,16 +100,19 @@ export function StoresPage() {
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
           <div><h1 className="text-2xl md:text-3xl font-grotesk font-bold text-[#17212B]">Toutes les boutiques</h1><p className="text-sm text-[#687482] mt-1">{loading ? 'Chargement...' : `${stores.length} fiches de boutiques · ${stores.filter(store => store.verificationStatus === 'owner_confirmed').length} confirmées par les commerçants`}</p></div>
           <div className="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
-            <div className="relative flex-1 md:w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#687482]" /><Input value={searchTerm} onChange={event => setSearchTerm(event.target.value)} placeholder="Rechercher une boutique..." className="pl-10 h-10 bg-white border-[#E7E2D9] text-sm" /></div>
-            <div className="w-full md:w-56"><CitySelector value={selectedCityId || undefined} onChange={(value) => { setSelectedCityId(value); setSelectedNeighborhoodId(''); }} language="fr" /></div>
-            {selectedCityId && <div className="w-full md:w-56"><NeighborhoodAutocomplete cityId={selectedCityId} value={selectedNeighborhoodId || undefined} onChange={setSelectedNeighborhoodId} language="fr" /></div>}
+            <div className="relative flex-1 md:w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#687482]" /><Input value={searchTerm} onChange={event => { setSearchTerm(event.target.value); setVisibleCount(INITIAL_VISIBLE_STORES); }} placeholder="Rechercher une boutique..." className="pl-10 h-10 bg-white border-[#E7E2D9] text-sm" /></div>
+            <div className="w-full md:w-56"><CitySelector value={selectedCityId || undefined} onChange={(value) => { setSelectedCityId(value); setSelectedNeighborhoodId(''); setVisibleCount(INITIAL_VISIBLE_STORES); }} language="fr" /></div>
+            {selectedCityId && <div className="w-full md:w-56"><NeighborhoodAutocomplete cityId={selectedCityId} value={selectedNeighborhoodId || undefined} onChange={(value) => { setSelectedNeighborhoodId(value); setVisibleCount(INITIAL_VISIBLE_STORES); }} language="fr" /></div>}
           </div>
         </div>
       </section>
       <section className="container mx-auto px-4 pb-12">
         {loading ? <div className="py-12 flex items-center justify-center gap-2 text-sm text-muted-foreground"><RefreshCw className="h-4 w-4 animate-spin" />Chargement des boutiques...</div>
         : loadError ? <p className="py-12 text-center text-sm text-red-600">Impossible de charger les boutiques. Veuillez réessayer.</p>
-        : filteredStores.length > 0 ? <motion.div variants={stagger} initial="hidden" animate="visible" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">{filteredStores.map(store => <motion.div key={store.id} variants={fadeUp}><StoreCard store={store} /></motion.div>)}</motion.div>
+        : filteredStores.length > 0 ? <>
+          <motion.div variants={stagger} initial="hidden" animate="visible" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">{visibleStores.map(store => <motion.div key={store.id} variants={fadeUp}><StoreCard store={store} /></motion.div>)}</motion.div>
+          {visibleStores.length < filteredStores.length && <div className="mt-8 flex justify-center"><Button variant="outline" onClick={() => setVisibleCount(current => Math.min(current + STORES_PAGE_SIZE, filteredStores.length))}>Afficher {Math.min(STORES_PAGE_SIZE, filteredStores.length - visibleStores.length)} boutiques supplémentaires</Button></div>}
+        </>
         : <EmptyState type="stores" />}
       </section>
     </PublicLayout>
