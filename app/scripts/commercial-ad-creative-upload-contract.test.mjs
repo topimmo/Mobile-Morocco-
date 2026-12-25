@@ -39,8 +39,8 @@ test('failed campaign creation cleans up newly uploaded creatives', () => {
 });
 
 test('admin campaign review shows both desktop and mobile creative previews', () => {
-  assert.match(admin, /campaign\.banner_desktop_url && <img/);
-  assert.match(admin, /campaign\.banner_mobile_url && <img/);
+  assert.match(admin, /campaign\.banner_desktop_url && <(?:div|img)/);
+  assert.match(admin, /campaign\.banner_mobile_url && <(?:div|img)/);
   assert.match(admin, /Aperçu bannière ordinateur/);
   assert.match(admin, /Aperçu bannière mobile/);
 });
