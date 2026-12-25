@@ -16,8 +16,10 @@ test('homepage product previews use merchant-confirmed stores and uploaded item 
 
 test('homepage category badges use exact verified inventory counts, not featured photo samples', () => {
   assert.match(home, /countableCategories/);
-  assert.match(home, /categoryCountResults/);
-  assert.match(home, /count: 'exact', head: true/);
+  assert.match(home, /categoryCountsResult/);
+  assert.match(home, /rpc\('get_public_homepage_category_counts'\)/);
+  assert.match(home, /categoryCountsResult\.data/);
+  assert.doesNotMatch(home, /countableCategories\.map\(category =>/);
   assert.ok(home.includes('servicesResult.count'));
   assert.ok(!home.includes('counts[category.path] = realPhotoItems'));
 });
