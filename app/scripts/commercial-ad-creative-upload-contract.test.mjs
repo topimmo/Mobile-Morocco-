@@ -29,7 +29,8 @@ test('storage policies isolate writes and deletes to the authenticated advertise
   assert.match(migration, /commercial-ad-creatives/);
   assert.match(migration, /owner_id = \(select auth\.uid\(\)\)::text/);
   assert.match(migration, /storage\.foldername\(name\)\)\[1\] = \(select auth\.uid\(\)\)::text/);
-  assert.match(migration, /create policy "commercial ad creatives public read"/);
+  assert.doesNotMatch(migration, /create policy "commercial ad creatives public read"/);
+  assert.doesNotMatch(migration, /for select[\s\S]*commercial-ad-creatives/);
   assert.match(migration, /create policy "commercial ad creatives owner upload"/);
   assert.match(migration, /create policy "commercial ad creatives owner delete"/);
 });
