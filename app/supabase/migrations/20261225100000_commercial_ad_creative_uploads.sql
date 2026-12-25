@@ -1,7 +1,8 @@
 -- Dedicated public creative bucket for approved commercial banner campaigns.
--- Uploads are private to the authenticated advertiser until campaign approval;
--- public read access is harmless because campaign serving still gates the URLs
--- behind active booking + verified payment in get_active_ad_banner().
+-- Banner creatives are non-sensitive public assets. The random user/campaign path
+-- is not exposed through application data until a campaign is approved, but anyone
+-- who already knows a public object URL can fetch it. Campaign serving itself is
+-- still gated behind an active booking + verified payment in get_active_ad_banner().
 
 begin;
 
