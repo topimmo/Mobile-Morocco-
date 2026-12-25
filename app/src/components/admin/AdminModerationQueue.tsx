@@ -10,7 +10,6 @@ type PendingItem = {
   id: string; title_ar: string; title_fr: string; status: string; created_at: string;
   description_ar: string | null; description_fr: string | null; item_type: string;
   condition: string; price: number | null; price_text: string | null; brand: string | null; model: string | null;
-  images: { image_url: string; alt_text_ar: string | null; alt_text_fr: string | null; sort_order: number }[];
   store: { name_ar: string; name_fr: string; status: string } | null;
 };
 type PendingStore = { id: string; name_ar: string; name_fr: string; status: string; created_at: string };
@@ -29,11 +28,13 @@ export function AdminModerationQueue({ language = 'fr' }: Props) {
   const [loading, setLoading] = useState(true);
   const [actionId, setActionId] = useState<string | null>(null);
   const [previewLoadingId, setPreviewLoadingId] = useState<string | null>(null);
+  const [itemImagesById, setItemImagesById] = useState<Record<string, { image_url: string; alt_text_ar: string | null; alt_text_fr: string | null; sort_order: number }[]>>({});
+  const [itemPreviewLoadingId, setItemPreviewLoadingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     const [itemsResult, storesResult, servicesResult, repairShopResult, mediaResult] = await Promise.all([
-      supabase.from('items').select('id,title_ar,title_fr,description_ar,description_fr,item_type,condition,price,price_text,brand,model,status,created_at,images:item_images(image_url,alt_text_ar,alt_text_fr,sort_order),store:stores(name_ar,name_fr,status)').eq('status', 'pending').order('created_at', { ascending: false }).limit(100),
+      supabase.from('items').select('id,title_ar,title_fr,description_ar,description_fr,item_type,condition,price,price_text,brand,model,status,created_at,store:stores(name_ar,name_fr,status)').eq('status', 'pending').order('created_at', { ascending: false }).limit(100),
       supabase.from('stores').select('id,name_ar,name_fr,status,created_at').eq('status', 'pending').order('created_at', { ascending: false }).limit(100),
       supabase.from('repair_services').select('id,service_name_ar,service_name_fr,status,created_at').eq('status', 'pending').order('created_at', { ascending: false }).limit(100),
       getPendingRepairShops(100),
@@ -45,6 +46,7 @@ export function AdminModerationQueue({ language = 'fr' }: Props) {
       toast({ title: ar ? 'تعذر تحميل عناصر المراجعة' : 'Impossible de charger la file de modération', variant: 'destructive' });
     }
     setItems(itemsResult.data || []);
+    setItemImagesById({});
     setStores(storesResult.data || []);
     setServices(servicesResult.data || []);
     setRepairShops(repairShopResult || []);
@@ -58,9 +60,13 @@ export function AdminModerationQueue({ language = 'fr' }: Props) {
 
   const setStatus = async (table: 'items' | 'stores' | 'repair_services' | 'repair_shops', id: string, status: 'approved' | 'rejected') => {
     if (status === 'approved' && table === 'items') {
-      const imageCheck = await supabase.from('item_images').select('id', { count: 'exact', head: true }).eq('item_id', id);
-      if (imageCheck.error || !imageCheck.count) {
-        toast({ title: ar ? 'لا يمكن الموافقة دون صور' : 'Impossible d’approuver sans photos', description: ar ? 'يجب أن يحتوي الإعلان على صورة واحدة على الأقل، ويجب مراجعة الصور قبل الموافقة.' : 'Ajoutez au moins une photo et vérifiez toutes les images avant validation.', variant: 'destructive' });
+      const reviewedImages = itemImagesById[id];
+      if (!reviewedImages) {
+        toast({ title: ar ? 'راجع الصور أولاً' : 'Vérifiez les photos d’abord', description: ar ? 'حمّل صور الإعلان وراجعها قبل الموافقة.' : 'Chargez et vérifiez les photos de l’annonce avant validation.', variant: 'destructive' });
+        return;
+      }
+      if (!reviewedImages.length) {
+        toast({ title: ar ? 'لا يمكن الموافقة دون صور' : 'Impossible d’approuver sans photos', description: ar ? 'يجب أن يحتوي الإعلان على صورة واحدة على الأقل.' : 'Ajoutez au moins une photo.', variant: 'destructive' });
         return;
       }
     }
@@ -111,6 +117,18 @@ export function AdminModerationQueue({ language = 'fr' }: Props) {
     if (table === 'repair_shops') setRepairShops(current => current.filter(row => row.id !== id));
   };
 
+  const loadItemImages = async (id: string) => {
+    if (itemPreviewLoadingId === id || Object.prototype.hasOwnProperty.call(itemImagesById, id)) return;
+    setItemPreviewLoadingId(id);
+    const { data, error } = await supabase.from('item_images').select('image_url,alt_text_ar,alt_text_fr,sort_order').eq('item_id', id).order('sort_order', { ascending: true });
+    setItemPreviewLoadingId(null);
+    if (error) {
+      toast({ title: ar ? 'تعذر تحميل صور الإعلان' : 'Impossible de charger les photos', description: error.message, variant: 'destructive' });
+      return;
+    }
+    setItemImagesById(current => ({ ...current, [id]: data || [] }));
+  };
+
   const loadMediaPreview = async (id: string) => {
     if (previewLoadingId === id || media.find(entry => entry.id === id)?.previewUrl) return;
     setPreviewLoadingId(id);
@@ -149,7 +167,8 @@ export function AdminModerationQueue({ language = 'fr' }: Props) {
           <p className="mt-1 text-xs text-muted-foreground">{new Date(row.created_at).toLocaleDateString(ar ? 'ar-MA' : 'fr-MA')} · <Badge variant="secondary">{ar ? 'قيد المراجعة' : 'En attente'}</Badge></p>
           {table === 'items' && (() => {
             const item = row as unknown as PendingItem;
-            const images = [...(item.images || [])].sort((a, b) => a.sort_order - b.sort_order);
+            const imagesLoaded = Object.prototype.hasOwnProperty.call(itemImagesById, item.id);
+            const images = itemImagesById[item.id] || [];
             return <div className="mt-3 space-y-3 rounded-lg bg-muted/40 p-3">
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-sm">
                 <p><strong>{ar ? 'النوع:' : 'Type:'}</strong> {item.item_type || '—'}</p>
@@ -160,14 +179,14 @@ export function AdminModerationQueue({ language = 'fr' }: Props) {
                 <p><strong>{ar ? 'المتجر:' : 'Magasin:'}</strong> {(ar ? item.store?.name_ar : item.store?.name_fr) || '—'}</p>
               </div>
               <div><p className="mb-1 text-sm font-semibold">{ar ? 'وصف الإعلان' : 'Description'}</p><p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">{(ar ? item.description_ar : item.description_fr) || (ar ? item.description_fr : item.description_ar) || (ar ? 'لا يوجد وصف' : 'Aucune description')}</p></div>
-              <div><p className="mb-2 text-sm font-semibold">{ar ? 'صور الإعلان (' + images.length + ') — راجع كل صورة' : 'Photos de l’annonce (' + images.length + ') — vérifiez chaque image'}</p>
-                {images.length ? <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">{images.map((image, index) => <a key={image.image_url + index} href={image.image_url} target="_blank" rel="noreferrer" className="group block"><img src={image.image_url} alt={image.alt_text_fr || image.alt_text_ar || ('Photo ' + (index + 1))} loading="lazy" className="h-32 w-full rounded-md border object-contain bg-background" /><span className="text-xs text-muted-foreground">{ar ? 'الصورة ' + (index + 1) + ' · فتح بالحجم الكامل' : 'Photo ' + (index + 1) + ' · ouvrir en grand'}</span></a>)}</div> : <p className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{ar ? 'تحذير: لا توجد صور لهذا الإعلان. لا توافق عليه.' : 'Attention : aucune photo. Ne pas approuver.'}</p>}
+              <div><p className="mb-2 text-sm font-semibold">{ar ? 'صور الإعلان' : 'Photos de l’annonce'}{imagesLoaded ? ' (' + images.length + ')' : ''}</p>
+                {!imagesLoaded ? <Button type="button" size="sm" variant="outline" onClick={() => void loadItemImages(item.id)} disabled={itemPreviewLoadingId === item.id}>{itemPreviewLoadingId === item.id ? (ar ? 'جارٍ تحميل الصور...' : 'Chargement des photos...') : (ar ? 'تحميل صور الإعلان لمراجعتها' : 'Charger les photos pour vérification')}</Button> : images.length ? <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">{images.map((image, index) => <a key={image.image_url + index} href={image.image_url} target="_blank" rel="noreferrer" className="group block"><img src={image.image_url} alt={image.alt_text_fr || image.alt_text_ar || ('Photo ' + (index + 1))} loading="lazy" className="h-32 w-full rounded-md border object-contain bg-background" /><span className="text-xs text-muted-foreground">{ar ? 'الصورة ' + (index + 1) + ' · فتح بالحجم الكامل' : 'Photo ' + (index + 1) + ' · ouvrir en grand'}</span></a>)}</div> : <p className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{ar ? 'تحذير: لا توجد صور لهذا الإعلان. لا توافق عليه.' : 'Attention : aucune photo. Ne pas approuver.'}</p>}
               </div>
             </div>;
           })()}
         </div>
         <div className="flex shrink-0 gap-2">
-          <Button size="sm" onClick={() => void setStatus(table, row.id, 'approved')} disabled={actionId === row.id}><Check className="h-4 w-4 mr-1" />{ar ? 'موافقة' : 'Approuver'}</Button>
+          <Button size="sm" onClick={() => void setStatus(table, row.id, 'approved')} disabled={actionId === row.id || (table === 'items' && !Object.prototype.hasOwnProperty.call(itemImagesById, row.id))}><Check className="h-4 w-4 mr-1" />{ar ? 'موافقة' : 'Approuver'}</Button>
           <Button size="sm" variant="destructive" onClick={() => void setStatus(table, row.id, 'rejected')} disabled={actionId === row.id}><X className="h-4 w-4 mr-1" />{ar ? 'رفض' : 'Refuser'}</Button>
         </div>
       </article>

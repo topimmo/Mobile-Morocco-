@@ -4,20 +4,24 @@ import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../src/components/admin/AdminModerationQueue.tsx', import.meta.url), 'utf8');
 
-test('opening moderation queue does not invoke one preview function per pending media row', () => {
-  assert.match(source, /setMedia\(\(mediaResult\.data \|\| \[\]\) as PendingMedia\[\]\)/);
-  assert.doesNotMatch(source, /Promise\.all\(pendingMedia\.map/);
-  assert.doesNotMatch(source, /mediaWithPreviews/);
+test('opening moderation queue does not load product images for every pending item', () => {
+  assert.match(source, /setItems\(itemsResult\.data \|\| \[\]\)/);
+  assert.doesNotMatch(source, /images:item_images\(/);
+  assert.match(source, /const loadItemImages = async \(id: string\)/);
+  assert.match(source, /onClick=\{\(\) => void loadItemImages\(item\.id\)\}/);
 });
 
-test('secure media previews are generated only after an explicit administrator action', () => {
+test('product approval stays blocked until its images have been loaded and reviewed', () => {
+  assert.match(source, /const reviewedImages = itemImagesById\[id\]/);
+  assert.match(source, /Vérifiez les photos d’abord/);
+  assert.match(source, /table === 'items' && !Object\.prototype\.hasOwnProperty\.call\(itemImagesById, row\.id\)/);
+  assert.match(source, /if \(!reviewedImages\.length\)/);
+});
+
+test('secure profile and store media previews remain explicitly requested', () => {
   assert.match(source, /const loadMediaPreview = async \(id: string\)/);
   assert.match(source, /onClick=\{\(\) => void loadMediaPreview\(entry\.id\)\}/);
   assert.match(source, /action: 'preview', id/);
   assert.match(source, /previewLoadingId === entry\.id/);
-});
-
-test('media approval remains blocked until a secure preview has been loaded', () => {
   assert.match(source, /disabled=\{actionId===entry\.id \|\| !entry\.previewUrl\}/);
-  assert.match(source, /action: 'review', id, status/);
 });
