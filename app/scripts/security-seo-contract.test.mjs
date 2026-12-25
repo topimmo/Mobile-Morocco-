@@ -63,6 +63,6 @@ test('dynamic store profiles use the sitemap slug as canonical and keep unconfir
   assert.match(vendorProfile, /noindex=\{store\.directoryUnconfirmed\}/);
   assert.match(storesPage, /slug: store\.slug \|\| store\.id/);
   assert.match(storeCard, /seller\/\$\{encodeURIComponent\(store\.slug/);
-  assert.match(prerender, /noindex \? 'noindex, nofollow' : 'index, follow'/);
+  assert.match(prerender, /noindex \? '<meta name="robots" content="noindex, nofollow"/);
   assert.match(prerender, /'website',!ownerConfirmed/);
 });
