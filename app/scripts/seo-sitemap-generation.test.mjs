@@ -8,7 +8,7 @@ test('catalog prerender generates a crawlable XML sitemap', () => {
   assert.match(source, /join\(dist, 'sitemap\.xml'\)/);
   assert.match(source, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
   assert.match(source, /sitemapEntries\.set\(path, item\.created_at \|\| null\)/);
-  assert.match(source, /sitemapEntries\.set\(path, store\.created_at \|\| null\)/);
+  assert.match(source, /if \(ownerConfirmed\) sitemapEntries\.set\(path, store\.created_at \|\| null\)/);
 });
 
 test('sitemap includes the public landing pages and escapes XML values', () => {
