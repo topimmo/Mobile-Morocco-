@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const homepage = readFileSync(new URL('../src/components/pages/HomePage.tsx', import.meta.url), 'utf8');
-const migration = readFileSync(new URL('../supabase/migrations/20261225110000_public_homepage_category_counts.sql', import.meta.url), 'utf8');
+const migration = readFileSync(new URL('../supabase/migrations/20261225084539_public_homepage_category_counts.sql', import.meta.url), 'utf8');
 
 test('homepage fetches category totals with one RPC rather than six exact-count requests', () => {
   assert.match(homepage, /rpc\('get_public_homepage_category_counts'\)/);
