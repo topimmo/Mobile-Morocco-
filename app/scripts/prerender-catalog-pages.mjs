@@ -56,6 +56,9 @@ async function writePage(path, title, description, image, content, schema, type)
 
 const items = await rows('items', 'id,item_type,title_fr,title_ar,description_fr,description_ar,price,currency,condition,brand,model,created_at,images:item_images(image_url,sort_order),store:stores!inner(directory_verification_status)', 'store.directory_verification_status=eq.owner_confirmed');
 let itemCount = 0;
+const sitemapEntries = new Map();
+const staticPaths = ['/','/about','/contact','/faq','/terms','/privacy','/phones','/computers','/phone-parts','/spare-parts','/computer-parts','/equipment','/gaming','/repair/phones','/repair/computers','/repair-shops','/services','/stores','/spare-parts/banque','/computer-repair'];
+for (const path of staticPaths) sitemapEntries.set(path, null);
 for (const item of items) {
   if (!item.id || !/^[0-9a-f-]{36}$/i.test(item.id)) continue;
   const language = pageLanguage(item.title_fr || item.description_fr, item.title_ar || item.description_ar);
@@ -79,6 +82,7 @@ for (const item of items) {
   const imageHtml = image ? '<img src="' + esc(image) + '" alt="' + esc(title) + '" width="640" loading="eager" />' : '';
   const content = '<main lang="' + (language === 'ar' ? 'ar' : 'fr') + '" dir="' + (language === 'ar' ? 'rtl' : 'ltr') + '"><nav aria-label="' + (language === 'ar' ? 'مسار التنقل' : 'Fil d’Ariane') + '"><a href="/">' + (language === 'ar' ? 'الرئيسية' : 'Accueil') + '</a> / <a href="/' + (item.item_type==='computer'?'computers':item.item_type==='phone'?'phones':'spare-parts') + '">' + (language === 'ar' ? 'الإعلانات' : 'Annonces') + '</a> / <span>' + esc(title) + '</span></nav><h1>' + esc(title) + '</h1><p>' + esc(description) + '</p>' + imageHtml + priceHtml + '<ul>' + details.map(x=>'<li>'+esc(x)+'</li>').join('') + '</ul><p><a href="/contact">' + (language === 'ar' ? 'تواصل معنا' : 'Contacter Mobile Morocco') + '</a></p></main>';
   await writePage(path,title,description,image,content,schema,'product');
+  sitemapEntries.set(path, item.created_at || null);
   itemCount++;
 }
 
@@ -103,6 +107,16 @@ for (const store of stores) {
   const imageHtml = image ? '<img src="'+esc(image)+'" alt="'+esc(title)+'" width="640" loading="eager" />' : '';
   const content = '<main lang="'+(language === 'ar' ? 'ar' : 'fr')+'" dir="'+(language === 'ar' ? 'rtl' : 'ltr')+'"><nav aria-label="'+(language === 'ar' ? 'مسار التنقل' : 'Fil d’Ariane')+'"><a href="/">'+(language === 'ar' ? 'الرئيسية' : 'Accueil')+'</a> / <a href="/stores">'+(language === 'ar' ? 'المتاجر' : 'Boutiques')+'</a> / <span>'+esc(title)+'</span></nav><h1>'+esc(title)+'</h1><p>'+esc(description)+'</p>'+notice+imageHtml+city+'<p><a href="/contact">'+(language === 'ar' ? 'تواصل معنا' : 'Contacter Mobile Morocco')+'</a></p></main>';
   await writePage(path,title,description,image,content,schema,'website');
+  sitemapEntries.set(path, store.created_at || null);
   storeCount++;
 }
+
+const xmlEscape = (value) => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&apos;');
+const sitemapUrls = [...sitemapEntries.entries()].map(([path, lastmod]) => {
+  const lastmodTag = lastmod && Number.isFinite(Date.parse(lastmod)) ? '<lastmod>' + new Date(lastmod).toISOString().slice(0,10) + '</lastmod>' : '';
+  return '<url><loc>' + xmlEscape(site + path) + '</loc>' + lastmodTag + '</url>';
+}).join('');
+const sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + sitemapUrls + '</urlset>\n';
+await writeFile(join(dist, 'sitemap.xml'), sitemap, 'utf8');
+console.log('[SEO] Generated sitemap.xml with ' + sitemapEntries.size + ' public URLs.');
 console.log('[SEO] Prerendered '+itemCount+' approved listings and '+storeCount+' approved stores.');
