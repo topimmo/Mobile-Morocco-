@@ -23,6 +23,9 @@ type Campaign = {
 };
 
 const proofBucket = 'commercial-ad-payment-proofs';
+const creativeBucket = 'commercial-ad-creatives';
+const creativeMimeTypes = ['image/jpeg', 'image/png', 'image/webp'];
+const maxCreativeBytes = 5 * 1024 * 1024;
 const pages: { value: PageKey; ar: string; fr: string }[] = [
   { value: 'home', ar: 'الرئيسية', fr: 'Accueil' },
   { value: 'categories', ar: 'التصنيفات', fr: 'Catégories' },
@@ -55,6 +58,8 @@ export function CommercialCampaignManager({ language }: Props) {
   const [pricingPackages, setPricingPackages] = useState<{ slot: string; duration_days: number; price_mad: number; name_ar: string; name_fr: string }[]>([]);
   const [paymentInstructions, setPaymentInstructions] = useState<{ bank_name: string; beneficiary_name: string; rib: string; iban: string | null; instructions_ar: string | null; instructions_fr: string | null } | null>(null);
   const [proofFiles, setProofFiles] = useState<Record<string, File>>({});
+  const [desktopCreativeFile, setDesktopCreativeFile] = useState<File | null>(null);
+  const [mobileCreativeFile, setMobileCreativeFile] = useState<File | null>(null);
   const [paymentReferences, setPaymentReferences] = useState<Record<string, string>>({});
   const [proofSavingId, setProofSavingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -162,11 +167,15 @@ export function CommercialCampaignManager({ language }: Props) {
     };
     const durationDays = Math.round((Date.parse(form.endDate) - Date.parse(form.startDate)) / 86400000) + 1;
     const selectedPackage = pricingPackages.find((item) => item.slot === form.slot && item.duration_days === durationDays);
+    const validCreative = (file: File | null, url: string) => file
+      ? creativeMimeTypes.includes(file.type) && file.size > 0 && file.size <= maxCreativeBytes
+      : validHttps(url);
     if (
       !schemaReady || !form.title.trim() ||
-      !validHttps(form.targetUrl) || !validHttps(form.desktopUrl) ||
-      !validHttps(form.mobileUrl) || form.startDate < today ||
-      form.endDate < form.startDate || !selectedPackage
+      !validHttps(form.targetUrl) ||
+      !validCreative(desktopCreativeFile, form.desktopUrl) ||
+      !validCreative(mobileCreativeFile, form.mobileUrl) ||
+      form.startDate < today || form.endDate < form.startDate || !selectedPackage
     ) {
       toast({ title: ar ? 'أكمل البيانات واختر مدة متاحة ضمن باقات الأسعار.' : 'Complétez les champs et choisissez une durée correspondant à un forfait disponible.', variant: 'destructive' });
       return;
@@ -174,7 +183,25 @@ export function CommercialCampaignManager({ language }: Props) {
     setSaving(true);
     const campaignId = crypto.randomUUID();
     const bookingId = crypto.randomUUID();
+    const uploadedCreativePaths: string[] = [];
     try {
+      const uploadCreative = async (file: File | null, externalUrl: string, variant: 'desktop' | 'mobile') => {
+        if (!file) return externalUrl.trim();
+        const extension = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+        const path = `${userId}/${campaignId}/${variant}.${extension}`;
+        const { error } = await supabase.storage.from(creativeBucket).upload(path, file, {
+          contentType: file.type,
+          cacheControl: '31536000',
+          upsert: false,
+        });
+        if (error) throw error;
+        uploadedCreativePaths.push(path);
+        const { data } = supabase.storage.from(creativeBucket).getPublicUrl(path);
+        if (!data.publicUrl) throw new Error('Uploaded banner URL is unavailable.');
+        return data.publicUrl;
+      };
+      const desktopUrl = await uploadCreative(desktopCreativeFile, form.desktopUrl, 'desktop');
+      const mobileUrl = await uploadCreative(mobileCreativeFile, form.mobileUrl, 'mobile');
       const db = supabase as any;
       const { error: submitError } = await db.rpc('submit_commercial_ad_booking', {
         p_campaign_id: campaignId,
@@ -184,8 +211,8 @@ export function CommercialCampaignManager({ language }: Props) {
         p_page: form.page,
         p_slot: form.slot,
         p_target_url: form.targetUrl.trim(),
-        p_banner_desktop_url: form.desktopUrl.trim(),
-        p_banner_mobile_url: form.mobileUrl.trim(),
+        p_banner_desktop_url: desktopUrl,
+        p_banner_mobile_url: mobileUrl,
         p_start_date: form.startDate,
         p_end_date: form.endDate,
         p_fixed_total: Number(selectedPackage.price_mad),
@@ -196,8 +223,14 @@ export function CommercialCampaignManager({ language }: Props) {
       toast({ title: ar ? 'تم إرسال طلب الحملة والحجز للموافقة الأولية.' : 'Demande de campagne et réservation envoyées pour prévalidation.' });
       setShowForm(false);
       setForm({ title: '', description: '', page: 'home', slot: 'top', targetUrl: '', desktopUrl: '', mobileUrl: '', startDate: defaultStart, endDate: defaultEnd });
+      setDesktopCreativeFile(null);
+      setMobileCreativeFile(null);
       await load();
     } catch (error) {
+      if (uploadedCreativePaths.length) {
+        const { error: cleanupError } = await supabase.storage.from(creativeBucket).remove(uploadedCreativePaths);
+        if (cleanupError) console.error('Failed to clean up unlinked commercial creatives:', cleanupError);
+      }
       console.error('Commercial campaign submission failed:', error);
       toast({
         title: ar ? 'تعذر إرسال الحملة' : 'Envoi de la campagne impossible',
@@ -292,8 +325,8 @@ export function CommercialCampaignManager({ language }: Props) {
             <div className="sm:col-span-2 rounded-lg bg-muted/50 p-3 text-sm">{(() => { const days = Math.round((Date.parse(form.endDate) - Date.parse(form.startDate)) / 86400000) + 1; const pack = pricingPackages.find(item => item.slot === form.slot && item.duration_days === days); return pack ? <><strong>{ar ? pack.name_ar : pack.name_fr}</strong><span className="ms-2">{Number(pack.price_mad).toLocaleString(ar ? 'ar-MA' : 'fr-FR')} MAD</span></> : (ar ? 'لا توجد باقة سعرية لهذه المدة. اختر 7 أو 15 أو 30 أو 60 أو 90 يوماً.' : 'Aucun forfait pour cette durée. Choisissez 7, 15, 30, 60 ou 90 jours.'); })()}</div>
             <div className="space-y-2 sm:col-span-2"><Label>{ar ? 'وصف مختصر' : 'Description'}</Label><Input maxLength={500} value={form.description} onChange={e => setForm(v => ({ ...v, description: e.target.value }))} /></div>
             <div className="space-y-2 sm:col-span-2"><Label>{ar ? 'رابط الوجهة HTTPS *' : 'URL de destination HTTPS *'}</Label><Input required type="url" placeholder="https://" value={form.targetUrl} onChange={e => setForm(v => ({ ...v, targetUrl: e.target.value }))} /></div>
-            <div className="space-y-2"><Label>{ar ? 'صورة الحاسوب HTTPS *' : 'Création ordinateur HTTPS *'}</Label><Input required type="url" placeholder="https://" value={form.desktopUrl} onChange={e => setForm(v => ({ ...v, desktopUrl: e.target.value }))} /></div>
-            <div className="space-y-2"><Label>{ar ? 'صورة الهاتف HTTPS *' : 'Création mobile HTTPS *'}</Label><Input required type="url" placeholder="https://" value={form.mobileUrl} onChange={e => setForm(v => ({ ...v, mobileUrl: e.target.value }))} /></div>
+            <div className="space-y-2"><Label>{ar ? 'بانر الحاسوب *' : 'Bannière ordinateur *'}</Label><Input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setDesktopCreativeFile(e.target.files?.[0] || null)} /><p className="text-xs text-muted-foreground">{ar ? 'JPG أو PNG أو WebP، حتى 5 ميغابايت. أو أدخل رابط HTTPS.' : 'JPG, PNG ou WebP, 5 Mo maximum. Ou saisissez une URL HTTPS.'}</p><Input type="url" placeholder="https://" value={form.desktopUrl} onChange={e => setForm(v => ({ ...v, desktopUrl: e.target.value }))} required={!desktopCreativeFile} /></div>
+            <div className="space-y-2"><Label>{ar ? 'بانر الهاتف *' : 'Bannière mobile *'}</Label><Input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setMobileCreativeFile(e.target.files?.[0] || null)} /><p className="text-xs text-muted-foreground">{ar ? 'JPG أو PNG أو WebP، حتى 5 ميغابايت. أو أدخل رابط HTTPS.' : 'JPG, PNG ou WebP, 5 Mo maximum. Ou saisissez une URL HTTPS.'}</p><Input type="url" placeholder="https://" value={form.mobileUrl} onChange={e => setForm(v => ({ ...v, mobileUrl: e.target.value }))} required={!mobileCreativeFile} /></div>
           </div>
           <div className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground flex gap-2"><FileCheck2 className="h-4 w-4 shrink-0" />{ar ? 'هذه مرحلة الطلب والحجز فقط. بعد الموافقة الأولية ستتمكن من إرسال إثبات التحويل. لا ينشر الإعلان إلا بعد التحقق اليدوي والموافقة النهائية.' : 'Cette première étape crée la demande et la réservation. Après prévalidation, vous pourrez envoyer la preuve de virement. La campagne ne sera publiée qu’après vérification manuelle et approbation finale.'}</div>
           <div className="flex flex-wrap gap-2"><Button type="submit" disabled={saving}>{saving ? (ar ? 'جارٍ الإرسال...' : 'Envoi...') : (ar ? 'إرسال الطلب وإثبات التحويل' : 'Envoyer la demande et la preuve')}</Button><Button type="button" variant="outline" onClick={() => setShowForm(false)}>{ar ? 'إلغاء' : 'Annuler'}</Button></div>
