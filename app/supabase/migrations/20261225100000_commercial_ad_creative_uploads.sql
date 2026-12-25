@@ -19,10 +19,8 @@ on conflict (id) do update set
   file_size_limit = excluded.file_size_limit,
   allowed_mime_types = excluded.allowed_mime_types;
 
-drop policy if exists "commercial ad creatives public read" on storage.objects;
-create policy "commercial ad creatives public read"
-on storage.objects for select to public
-using (bucket_id = 'commercial-ad-creatives');
+-- Public bucket URLs are readable without SELECT policies; omitting SELECT
+-- prevents clients from listing every creative object in this bucket.
 
 drop policy if exists "commercial ad creatives owner upload" on storage.objects;
 create policy "commercial ad creatives owner upload"
