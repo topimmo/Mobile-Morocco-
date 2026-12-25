@@ -16,7 +16,7 @@ const admin = read('../src/components/admin/CommercialAdsManager.tsx');
 const bookingMigration = read('../supabase/migrations/20261218105708_fix_commercial_booking_allow_all_inventory_pages.sql');
 const publicReadMigration = read('../supabase/migrations/20261218110707_public_ad_banner_read_rpc.sql');
 const eventWriteMigration = read('../supabase/migrations/20261218110815_public_ad_event_record_rpc.sql');
-const eventHardeningMigration = read('../supabase/migrations/20261224193000_harden_public_commercial_ad_event_writes.sql');
+const eventHardeningMigration = read('../supabase/migrations/20261224194649_harden_public_commercial_ad_event_writes.sql');
 
 test('public top banners use the commercial database serving adapter, not local mock ads', () => {
   assert.match(top, /BannerSlot/);
