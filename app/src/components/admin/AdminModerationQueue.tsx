@@ -28,6 +28,7 @@ export function AdminModerationQueue({ language = 'fr' }: Props) {
   const [media, setMedia] = useState<PendingMedia[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionId, setActionId] = useState<string | null>(null);
+  const [previewLoadingId, setPreviewLoadingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -47,12 +48,9 @@ export function AdminModerationQueue({ language = 'fr' }: Props) {
     setStores(storesResult.data || []);
     setServices(servicesResult.data || []);
     setRepairShops(repairShopResult || []);
-    const pendingMedia = (mediaResult.data || []) as PendingMedia[];
-    const mediaWithPreviews = await Promise.all(pendingMedia.map(async entry => {
-      const { data, error } = await supabase.functions.invoke('media-review', { body: { action: 'preview', id: entry.id } });
-      return { ...entry, previewUrl: error ? undefined : data?.url };
-    }));
-    setMedia(mediaWithPreviews);
+    // Do not generate up to 100 signed previews while opening the moderation tab.
+    // Preview URLs are fetched only when an administrator explicitly requests one.
+    setMedia((mediaResult.data || []) as PendingMedia[]);
     setLoading(false);
   }, [ar]);
 
@@ -111,6 +109,18 @@ export function AdminModerationQueue({ language = 'fr' }: Props) {
     if (table === 'stores') setStores(current => current.filter(row => row.id !== id));
     if (table === 'repair_services') setServices(current => current.filter(row => row.id !== id));
     if (table === 'repair_shops') setRepairShops(current => current.filter(row => row.id !== id));
+  };
+
+  const loadMediaPreview = async (id: string) => {
+    if (previewLoadingId === id || media.find(entry => entry.id === id)?.previewUrl) return;
+    setPreviewLoadingId(id);
+    const { data, error } = await supabase.functions.invoke('media-review', { body: { action: 'preview', id } });
+    setPreviewLoadingId(null);
+    if (error || !data?.url) {
+      toast({ title: ar ? 'تعذر تحميل المعاينة الآمنة' : 'Aperçu sécurisé indisponible', description: error?.message, variant: 'destructive' });
+      return;
+    }
+    setMedia(current => current.map(entry => entry.id === id ? { ...entry, previewUrl: data.url } : entry));
   };
 
   const reviewMedia = async (id: string, status: 'approved' | 'rejected') => {
@@ -182,7 +192,7 @@ export function AdminModerationQueue({ language = 'fr' }: Props) {
             {media.length === 0 ? <p className="py-4 text-center text-sm text-muted-foreground">{ar ? 'لا توجد صور تنتظر المراجعة.' : 'Aucune photo en attente.'}</p> : <div className="grid grid-cols-1 md:grid-cols-2 gap-4">{media.map(entry => <article key={entry.id} className="rounded-lg border p-3 space-y-3">
               <div className="flex items-center justify-between gap-2 text-sm"><strong>{entry.media_type === 'avatar' ? (ar ? 'صورة حساب شخصي' : 'Photo de profil') : entry.media_type === 'store' ? (ar ? 'صورة متجر' : 'Photo de magasin') : (ar ? 'صورة محل إصلاح / تقني' : 'Photo d’atelier / technicien')}</strong><Badge variant="secondary">{ar ? 'قيد المراجعة' : 'En attente'}</Badge></div>
               <p className="text-xs text-muted-foreground break-all">{ar ? 'معرّف صاحب الصورة:' : 'Compte :'} {entry.user_id}</p>
-              {entry.previewUrl ? <a href={entry.previewUrl} target="_blank" rel="noreferrer"><img src={entry.previewUrl} alt="Media à modérer" className="w-full h-56 rounded-md border object-contain bg-muted" /></a> : <p className="text-sm text-destructive">{ar ? 'تعذر تحميل المعاينة الآمنة.' : 'Aperçu sécurisé indisponible.'}</p>}
+              {entry.previewUrl ? <a href={entry.previewUrl} target="_blank" rel="noreferrer"><img src={entry.previewUrl} alt="Media à modérer" loading="lazy" className="w-full h-56 rounded-md border object-contain bg-muted" /></a> : <div className="flex items-center gap-2"><p className="text-sm text-muted-foreground">{ar ? 'المعاينة الآمنة لم تُحمّل بعد.' : 'L’aperçu sécurisé n’a pas encore été chargé.'}</p><Button type="button" size="sm" variant="outline" onClick={() => void loadMediaPreview(entry.id)} disabled={previewLoadingId === entry.id}>{previewLoadingId === entry.id ? (ar ? 'جارٍ التحميل...' : 'Chargement...') : (ar ? 'تحميل المعاينة' : 'Charger l’aperçu')}</Button></div>}
               <div className="flex gap-2"><Button size="sm" onClick={() => void reviewMedia(entry.id,'approved')} disabled={actionId===entry.id || !entry.previewUrl}><Check className="h-4 w-4 mr-1"/>{ar ? 'قبول ونشر' : 'Approuver et publier'}</Button><Button size="sm" variant="destructive" onClick={() => void reviewMedia(entry.id,'rejected')} disabled={actionId===entry.id}><X className="h-4 w-4 mr-1"/>{ar ? 'رفض' : 'Refuser'}</Button></div>
             </article>)}</div>}
           </div>
