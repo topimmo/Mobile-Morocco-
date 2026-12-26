@@ -191,7 +191,7 @@ export const getPendingListings = async (
     if (error) throw error;
 
     const total = count || 0;
-    const mappedData = (data || []).map((listing: any) => ({
+    const mappedData = (data || []).map((listing) => ({
       id: listing.id,
       title: listing.title_fr || listing.title_ar,
       slug: listing.slug,
@@ -243,7 +243,7 @@ export const getPendingRepairShops = async (limit = 50): Promise<PendingRepairSh
 
     if (error) throw error;
 
-    return (data || []).map((shop: any) => ({
+    return (data || []).map((shop) => ({
       id: shop.id,
       name: shop.name_fr || shop.name_ar,
       slug: shop.slug,
@@ -252,7 +252,7 @@ export const getPendingRepairShops = async (limit = 50): Promise<PendingRepairSh
       created_at: shop.created_at,
       user_id: shop.user_id,
       phone: shop.phone,
-      cover_image: shop.images?.find((img: any) => img.is_cover)?.image_url || shop.images?.[0]?.image_url,
+      cover_image: shop.images?.find((img) => img.is_cover)?.image_url || shop.images?.[0]?.image_url,
       city_name: shop.cities?.name_fr || 'Non spécifié',
     }));
   } catch (error) {
@@ -287,7 +287,7 @@ export const getPendingCampaigns = async (limit = 50): Promise<PendingCampaign[]
 
     if (error) throw error;
 
-    return (data || []).map((campaign: any) => ({
+    return (data || []).map((campaign) => ({
       id: campaign.id,
       title: campaign.title,
       description: campaign.description,
@@ -513,14 +513,14 @@ export const getRecentActivity = async (limit = 10) => {
     ]);
 
     const activities = [
-      ...(recentListings.data || []).map((l: any) => ({
+      ...(recentListings.data || []).map((l) => ({
         type: 'listing' as const,
         id: l.id,
         title: l.title_fr || l.title_ar,
         status: l.status,
         created_at: l.created_at,
       })),
-      ...(recentShops.data || []).map((s: any) => ({
+      ...(recentShops.data || []).map((s) => ({
         type: 'repair_shop' as const,
         id: s.id,
         title: s.name_fr || s.name_ar,
@@ -567,7 +567,7 @@ export const getPendingNeighborhoods = async (): Promise<PendingNeighborhood[]> 
 
     if (error) throw error;
 
-    return (data || []).map((n: any) => ({
+    return (data || []).map((n) => ({
       id: n.id,
       name: n.name,
       slug: n.slug,
@@ -680,7 +680,7 @@ export const getPendingItems = async (
     if (error) throw error;
 
     const total = count || 0;
-    const mappedData = (data || []).map((item: any) => ({
+    const mappedData = (data || []).map((item) => ({
       id: item.id,
       title_fr: item.title_fr,
       title_ar: item.title_ar,
