@@ -1,5 +1,12 @@
 import { supabase } from './client';
 
+const getErrorMessage = (error: unknown): string => {
+  if (typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string') {
+    return error.message;
+  }
+  return 'An unexpected error occurred';
+};
+
 export type ListingStatus = 'pending' | 'approved' | 'rejected' | 'hidden';
 export type CampaignStatus = 'draft' | 'submitted' | 'pending_review' | 'approved' | 'active' | 'expired' | 'rejected' | 'paused' | 'completed';
 
@@ -311,9 +318,9 @@ export const approveListing = async (listingId: string): Promise<{ success: bool
 
     if (error) throw error;
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error approving listing:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: getErrorMessage(error) };
   }
 };
 
@@ -327,9 +334,9 @@ export const rejectListing = async (listingId: string): Promise<{ success: boole
 
     if (error) throw error;
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error rejecting listing:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: getErrorMessage(error) };
   }
 };
 
@@ -343,9 +350,9 @@ export const approveRepairShop = async (shopId: string): Promise<{ success: bool
 
     if (error) throw error;
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error approving repair shop:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: getErrorMessage(error) };
   }
 };
 
@@ -359,9 +366,9 @@ export const rejectRepairShop = async (shopId: string): Promise<{ success: boole
 
     if (error) throw error;
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error rejecting repair shop:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: getErrorMessage(error) };
   }
 };
 
@@ -375,9 +382,9 @@ export const approveCampaign = async (campaignId: string): Promise<{ success: bo
 
     if (error) throw error;
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error approving campaign:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: getErrorMessage(error) };
   }
 };
 
@@ -391,9 +398,9 @@ export const rejectCampaign = async (campaignId: string): Promise<{ success: boo
 
     if (error) throw error;
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error rejecting campaign:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: getErrorMessage(error) };
   }
 };
 
@@ -587,9 +594,9 @@ export const approveNeighborhood = async (neighborhoodId: string): Promise<{ suc
 
     if (error) throw error;
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error approving neighborhood:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: getErrorMessage(error) };
   }
 };
 
@@ -603,9 +610,9 @@ export const rejectNeighborhood = async (neighborhoodId: string): Promise<{ succ
 
     if (error) throw error;
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error rejecting neighborhood:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: getErrorMessage(error) };
   }
 };
 
@@ -714,9 +721,9 @@ export const approveItem = async (itemId: string): Promise<{ success: boolean; e
 
     if (error) throw error;
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error approving item:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: getErrorMessage(error) };
   }
 };
 
@@ -730,9 +737,9 @@ export const rejectItem = async (itemId: string): Promise<{ success: boolean; er
 
     if (error) throw error;
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error rejecting item:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: getErrorMessage(error) };
   }
 };
 
