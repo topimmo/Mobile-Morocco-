@@ -126,7 +126,7 @@ export function memoize<T extends (...args: never[]) => unknown>(
       return cache.get(key)!;
     }
 
-    const result = fn(...args);
+    const result = fn(...args) as ReturnType<T>;
 
     // Implement LRU cache
     if (cache.size >= maxCacheSize) {
