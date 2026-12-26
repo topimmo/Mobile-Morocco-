@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase/client';
+import type { Tables, TablesUpdate } from '@/types/supabase';
 
 // Check if Supabase is properly configured
 const isSupabaseConfigured = () => {
@@ -344,13 +345,13 @@ export const updateAd = async (
   }
 
   try {
-    const dbUpdates: any = { updated_at: new Date().toISOString() };
+    const dbUpdates: TablesUpdate<'ads'> = { updated_at: new Date().toISOString() };
     if (updates.title !== undefined) dbUpdates.title = updates.title;
     if (updates.imageUrl !== undefined) dbUpdates.image_url = updates.imageUrl;
     if (updates.linkUrl !== undefined) dbUpdates.link_url = updates.linkUrl;
     if (updates.position !== undefined) dbUpdates.placement = updates.position;
-    if (updates.startDate !== undefined) dbUpdates.start_date = updates.startDate;
-    if (updates.endDate !== undefined) dbUpdates.end_date = updates.endDate;
+    if (updates.startDate !== undefined) dbUpdates.start_date = updates.startDate.toISOString();
+    if (updates.endDate !== undefined) dbUpdates.end_date = updates.endDate.toISOString();
     if (updates.isActive !== undefined) dbUpdates.is_active = updates.isActive;
     // impressions/clicks are maintained only by rate-limited database RPCs.
 
@@ -509,20 +510,20 @@ export const recordClick = async (
   }
 };
 
-const mapDatabaseAdToModel = (dbAd: any): Advertisement => {
+const mapDatabaseAdToModel = (dbAd: Tables<'ads'>): Advertisement => {
   return {
     id: dbAd.id,
     title: dbAd.title,
     imageUrl: dbAd.image_url,
     linkUrl: dbAd.link_url,
-    position: dbAd.placement,
+    position: dbAd.placement as AdPosition,
     startDate: new Date(dbAd.start_date),
     endDate: new Date(dbAd.end_date),
-    isActive: dbAd.is_active,
-    userId: dbAd.advertiser_id,
+    isActive: dbAd.is_active ?? false,
+    userId: dbAd.advertiser_id ?? '',
     paymentStatus: 'confirmed',
-    impressions: dbAd.impressions || 0,
-    clicks: dbAd.clicks || 0,
+    impressions: dbAd.impressions ?? 0,
+    clicks: dbAd.clicks ?? 0,
     createdAt: new Date(dbAd.created_at),
     updatedAt: new Date(dbAd.updated_at),
   };
