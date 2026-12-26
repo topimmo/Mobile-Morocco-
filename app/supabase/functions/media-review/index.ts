@@ -23,7 +23,7 @@ Deno.serve(async (req: Request) => {
   if(!url||!key) return json(500,{error:"Server configuration missing"});
   const admin=createClient(url,key,{
     auth:{persistSession:false,autoRefreshToken:false},
-    global:{headers:{"cf-connecting-ip":req.headers.get("cf-connecting-ip")??""}}
+    global:{headers:{"x-mm-client-ip": req.headers.get("cf-connecting-ip") ?? ""}}
   });
   try {
     const rateLimit=await enforceEdgeRateLimit(admin,req,{
