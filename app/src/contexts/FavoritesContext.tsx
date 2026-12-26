@@ -1,26 +1,8 @@
+import type { CatalogActionProduct } from '@/types/catalog-action-product';
 import React, { createContext, useContext, useState, useEffect, ReactNode, useMemo, useCallback } from 'react';
 import { trackFavoriteAdded } from '@/services/analyticsService';
 
-interface Product {
-  id: string;
-  title: string;
-  price: number;
-  currency: string;
-  condition: "new" | "used" | "refurbished";
-  image: string;
-  images?: string[];
-  sellerName: string;
-  sellerRating: number;
-  location: string;
-  phoneNumber?: string;
-  showPhoneNumber?: boolean;
-  enableWhatsApp?: boolean;
-  isPremium?: boolean;
-  isFeatured?: boolean;
-  specs?: any;
-  dateAdded?: string;
-}
-
+type Product = CatalogActionProduct;
 interface FavoritesContextType {
   favorites: Product[];
   addToFavorites: (product: Product) => void;
