@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase/client';
+import type { Tables } from '@/types/supabase';
 
 export interface Message {
   id: string;
@@ -201,7 +202,9 @@ export const subscribeToMessages = (userId: string, callback: (message: Message)
   };
 };
 
-const mapDatabaseMessageToModel = (dbMessage: any): Message => ({
+type MessageRow = Tables<'messages'>;
+
+const mapDatabaseMessageToModel = (dbMessage: MessageRow): Message => ({
   id: dbMessage.id,
   senderId: dbMessage.sender_id,
   receiverId: dbMessage.receiver_id,
