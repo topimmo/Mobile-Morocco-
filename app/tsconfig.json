@@ -22,10 +22,6 @@
   "include": ["src"],
   "exclude": [
     "src/components/_marocmobile-reference",
-    "src/services/jobService.ts",
-    "src/services/reportService.ts",
-    "src/services/reviewService.ts",
-    "src/services/subscriptionService.ts",
     "src/services/adService.ts",
     "src/services/notificationService.ts"
   ],
