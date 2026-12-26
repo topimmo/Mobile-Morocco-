@@ -6,7 +6,7 @@
  * Debounce function for performance optimization
  * Use for search inputs, scroll handlers, etc.
  */
-export function debounce<T extends (...args: any[]) => any>(
+export function debounce<T extends (...args: never[]) => unknown>(
   func: T,
   wait: number
 ): (...args: Parameters<T>) => void {
@@ -29,7 +29,7 @@ export function debounce<T extends (...args: any[]) => any>(
  * Throttle function for performance optimization
  * Use for scroll handlers, resize handlers, etc.
  */
-export function throttle<T extends (...args: any[]) => any>(
+export function throttle<T extends (...args: never[]) => unknown>(
   func: T,
   limit: number
 ): (...args: Parameters<T>) => void {
@@ -112,7 +112,7 @@ export function lazyLoadImage(
 /**
  * Memoize expensive calculations
  */
-export function memoize<T extends (...args: any[]) => any>(
+export function memoize<T extends (...args: never[]) => unknown>(
   fn: T,
   maxCacheSize = 100
 ): T {
@@ -126,7 +126,7 @@ export function memoize<T extends (...args: any[]) => any>(
       return cache.get(key)!;
     }
 
-    const result = fn(...args);
+    const result = fn(...args) as ReturnType<T>;
 
     // Implement LRU cache
     if (cache.size >= maxCacheSize) {
@@ -161,7 +161,7 @@ export function calculateVisibleRange(
 /**
  * Optimize component re-renders by checking if props changed
  */
-export function shallowEqual(obj1: any, obj2: any): boolean {
+export function shallowEqual(obj1: object | null, obj2: object | null): boolean {
   if (obj1 === obj2) return true;
   
   if (
@@ -173,13 +173,15 @@ export function shallowEqual(obj1: any, obj2: any): boolean {
     return false;
   }
 
-  const keys1 = Object.keys(obj1);
-  const keys2 = Object.keys(obj2);
+  const record1 = obj1 as Record<string, unknown>;
+  const record2 = obj2 as Record<string, unknown>;
+  const keys1 = Object.keys(record1);
+  const keys2 = Object.keys(record2);
 
   if (keys1.length !== keys2.length) return false;
 
   for (const key of keys1) {
-    if (obj1[key] !== obj2[key]) return false;
+    if (record1[key] !== record2[key]) return false;
   }
 
   return true;
@@ -209,7 +211,7 @@ export function measureRenderTime(componentName: string) {
 export async function prefetchData<T>(
   fetcher: () => Promise<T>,
   cacheKey: string,
-  cache: Map<string, any>
+  cache: Map<string, { data: T; timestamp: number }>
 ): Promise<void> {
   runWhenIdle(async () => {
     try {
@@ -227,13 +229,13 @@ export async function prefetchData<T>(
 /**
  * Create a stable callback that doesn't change on every render
  */
-export function useStableCallback<T extends (...args: any[]) => any>(
+export function useStableCallback<T extends (...args: never[]) => unknown>(
   callback: T
 ): T {
   const callbackRef = { current: callback };
   callbackRef.current = callback;
 
-  const stableCallback = ((...args: any[]) => {
+  const stableCallback = ((...args: Parameters<T>) => {
     return callbackRef.current(...args);
   }) as T;
 

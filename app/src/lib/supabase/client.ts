@@ -40,7 +40,7 @@ export const supabase = createClient<Database>(
 // Log all Supabase operations in development
 if (env.IS_DEVELOPMENT) {
   const originalFrom = supabase.from.bind(supabase);
-  supabase.from = function(table: any) {
+  supabase.from = function(table: Parameters<typeof originalFrom>[0]) {
     const correlationId = generateCorrelationId();
     logger.debug(`📊 Supabase query: ${table}`, { correlationId });
     return originalFrom(table);
