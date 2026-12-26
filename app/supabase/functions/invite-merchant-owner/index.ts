@@ -6,6 +6,7 @@ const corsHeaders = {
   "Access-Control-Allow-Origin": Deno.env.get("SITE_URL") ?? "https://www.mobilemorocco.com",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Expose-Headers": "Retry-After",
   "Vary": "Origin",
 };
 const json = (status: number, body: Record<string, unknown>, extraHeaders: Record<string, string> = {}) =>
