@@ -21,7 +21,7 @@ test('merchant preview is limited before token lookup and returns Retry-After', 
   assert.match(preview, /windowSeconds: 600/);
   assert.match(preview, /rate_limit_exceeded/);
   assert.match(preview, /Retry-After/);
-  assert.ok(preview.indexOf('enforceEdgeRateLimit') < preview.indexOf('from("merchant_prospects")'));
+  assert.ok(preview.indexOf('const rateLimit = await enforceEdgeRateLimit') < preview.indexOf('from("merchant_prospects")'));
 });
 
 test('merchant invitations have IP and token-specific limits', () => {
