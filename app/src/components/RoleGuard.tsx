@@ -60,7 +60,7 @@ export function RoleGuard({
 
         if (profileError) {
           console.error('🔴 RoleGuard: Error fetching profile:', {
-            code: (profileError as any).code,
+            code: profileError.code,
             message: profileError.message,
           });
           if (isMounted) {
