@@ -201,7 +201,32 @@ export const subscribeToMessages = (userId: string, callback: (message: Message)
   };
 };
 
-const mapDatabaseMessageToModel = (dbMessage: any): Message => ({
+type MessageRow = {
+  id: string;
+  sender_id: string;
+  receiver_id: string;
+  content: string;
+  is_read: boolean;
+  related_to_type: string | null;
+  related_to_id: string | null;
+  created_at: string;
+};
+
+const isMessageRow = (value: unknown): value is MessageRow => {
+  if (!value || typeof value !== 'object') return false;
+  const row = value as Record<string, unknown>;
+  return typeof row.id === 'string' && typeof row.sender_id === 'string' &&
+    typeof row.receiver_id === 'string' && typeof row.content === 'string' &&
+    typeof row.is_read === 'boolean' &&
+    (row.related_to_type === null || typeof row.related_to_type === 'string') &&
+    (row.related_to_id === null || typeof row.related_to_id === 'string') &&
+    typeof row.created_at === 'string';
+};
+
+const mapDatabaseMessageToModel = (value: unknown): Message => {
+  if (!isMessageRow(value)) throw new Error('Invalid message row received from database');
+  const dbMessage = value;
+  return ({
   id: dbMessage.id,
   senderId: dbMessage.sender_id,
   receiverId: dbMessage.receiver_id,
@@ -210,4 +235,4 @@ const mapDatabaseMessageToModel = (dbMessage: any): Message => ({
   relatedToType: dbMessage.related_to_type,
   relatedToId: dbMessage.related_to_id,
   createdAt: dbMessage.created_at,
-});
+  });

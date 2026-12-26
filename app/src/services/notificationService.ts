@@ -276,7 +276,43 @@ export const deleteAllUserNotifications = async (userId: string): Promise<boolea
   return true;
 };
 
-const mapDatabaseNotificationToModel = (dbNotif: any): Notification => {
+type NotificationRow = {
+  id: string;
+  user_id: string;
+  title: string;
+  message: string;
+  type: NotificationType;
+  related_id: string | null;
+  is_read: boolean;
+  channel: NotificationChannel;
+  created_at: string;
+  scheduled_for: string | null;
+};
+
+const notificationTypes: readonly string[] = [
+  "subscription_expiry", "subscription_payment", "ad_expiry", "ad_performance",
+  "admin_message", "new_message", "job_request", "support_ticket", "product_update",
+  "listing_status", "account_update", "review_received", "campaign_update", "job_update",
+  "subscription_payment_required", "subscription_rejected", "subscription_payment_submitted",
+  "subscription_activated", "subscription_payment_rejected", "ad_payment_review",
+];
+
+const isNotificationRow = (value: unknown): value is NotificationRow => {
+  if (!value || typeof value !== "object") return false;
+  const row = value as Record<string, unknown>;
+  return typeof row.id === "string" && typeof row.user_id === "string" &&
+    typeof row.title === "string" && typeof row.message === "string" &&
+    typeof row.type === "string" && notificationTypes.includes(row.type) &&
+    (row.related_id === null || typeof row.related_id === "string") &&
+    typeof row.is_read === "boolean" &&
+    (row.channel === "in_app" || row.channel === "email" || row.channel === "whatsapp") &&
+    typeof row.created_at === "string" &&
+    (row.scheduled_for === null || typeof row.scheduled_for === "string");
+};
+
+const mapDatabaseNotificationToModel = (value: unknown): Notification => {
+  if (!isNotificationRow(value)) throw new Error('Invalid notification row received from database');
+  const dbNotif = value;
   return {
     id: dbNotif.id,
     userId: dbNotif.user_id,
