@@ -1,5 +1,12 @@
 import { supabase } from './client';
 
+const getErrorMessage = (error: unknown): string => {
+  if (typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string') {
+    return error.message;
+  }
+  return 'An unexpected error occurred';
+};
+
 export type ListingStatus = 'pending' | 'approved' | 'rejected' | 'hidden';
 export type CampaignStatus = 'draft' | 'submitted' | 'pending_review' | 'approved' | 'active' | 'expired' | 'rejected' | 'paused' | 'completed';
 
@@ -184,7 +191,7 @@ export const getPendingListings = async (
     if (error) throw error;
 
     const total = count || 0;
-    const mappedData = (data || []).map((listing: any) => ({
+    const mappedData = (data || []).map((listing) => ({
       id: listing.id,
       title: listing.title_fr || listing.title_ar,
       slug: listing.slug,
@@ -236,7 +243,7 @@ export const getPendingRepairShops = async (limit = 50): Promise<PendingRepairSh
 
     if (error) throw error;
 
-    return (data || []).map((shop: any) => ({
+    return (data || []).map((shop) => ({
       id: shop.id,
       name: shop.name_fr || shop.name_ar,
       slug: shop.slug,
@@ -245,7 +252,7 @@ export const getPendingRepairShops = async (limit = 50): Promise<PendingRepairSh
       created_at: shop.created_at,
       user_id: shop.user_id,
       phone: shop.phone,
-      cover_image: shop.images?.find((img: any) => img.is_cover)?.image_url || shop.images?.[0]?.image_url,
+      cover_image: shop.images?.find((img) => img.is_cover)?.image_url || shop.images?.[0]?.image_url,
       city_name: shop.cities?.name_fr || 'Non spécifié',
     }));
   } catch (error) {
@@ -280,7 +287,7 @@ export const getPendingCampaigns = async (limit = 50): Promise<PendingCampaign[]
 
     if (error) throw error;
 
-    return (data || []).map((campaign: any) => ({
+    return (data || []).map((campaign) => ({
       id: campaign.id,
       title: campaign.title,
       description: campaign.description,
@@ -311,9 +318,9 @@ export const approveListing = async (listingId: string): Promise<{ success: bool
 
     if (error) throw error;
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error approving listing:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: getErrorMessage(error) };
   }
 };
 
@@ -327,9 +334,9 @@ export const rejectListing = async (listingId: string): Promise<{ success: boole
 
     if (error) throw error;
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error rejecting listing:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: getErrorMessage(error) };
   }
 };
 
@@ -343,9 +350,9 @@ export const approveRepairShop = async (shopId: string): Promise<{ success: bool
 
     if (error) throw error;
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error approving repair shop:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: getErrorMessage(error) };
   }
 };
 
@@ -359,9 +366,9 @@ export const rejectRepairShop = async (shopId: string): Promise<{ success: boole
 
     if (error) throw error;
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error rejecting repair shop:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: getErrorMessage(error) };
   }
 };
 
@@ -375,9 +382,9 @@ export const approveCampaign = async (campaignId: string): Promise<{ success: bo
 
     if (error) throw error;
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error approving campaign:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: getErrorMessage(error) };
   }
 };
 
@@ -391,9 +398,9 @@ export const rejectCampaign = async (campaignId: string): Promise<{ success: boo
 
     if (error) throw error;
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error rejecting campaign:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: getErrorMessage(error) };
   }
 };
 
@@ -506,14 +513,14 @@ export const getRecentActivity = async (limit = 10) => {
     ]);
 
     const activities = [
-      ...(recentListings.data || []).map((l: any) => ({
+      ...(recentListings.data || []).map((l) => ({
         type: 'listing' as const,
         id: l.id,
         title: l.title_fr || l.title_ar,
         status: l.status,
         created_at: l.created_at,
       })),
-      ...(recentShops.data || []).map((s: any) => ({
+      ...(recentShops.data || []).map((s) => ({
         type: 'repair_shop' as const,
         id: s.id,
         title: s.name_fr || s.name_ar,
@@ -560,7 +567,7 @@ export const getPendingNeighborhoods = async (): Promise<PendingNeighborhood[]> 
 
     if (error) throw error;
 
-    return (data || []).map((n: any) => ({
+    return (data || []).map((n) => ({
       id: n.id,
       name: n.name,
       slug: n.slug,
@@ -587,9 +594,9 @@ export const approveNeighborhood = async (neighborhoodId: string): Promise<{ suc
 
     if (error) throw error;
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error approving neighborhood:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: getErrorMessage(error) };
   }
 };
 
@@ -603,9 +610,9 @@ export const rejectNeighborhood = async (neighborhoodId: string): Promise<{ succ
 
     if (error) throw error;
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error rejecting neighborhood:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: getErrorMessage(error) };
   }
 };
 
@@ -673,7 +680,7 @@ export const getPendingItems = async (
     if (error) throw error;
 
     const total = count || 0;
-    const mappedData = (data || []).map((item: any) => ({
+    const mappedData = (data || []).map((item) => ({
       id: item.id,
       title_fr: item.title_fr,
       title_ar: item.title_ar,
@@ -714,9 +721,9 @@ export const approveItem = async (itemId: string): Promise<{ success: boolean; e
 
     if (error) throw error;
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error approving item:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: getErrorMessage(error) };
   }
 };
 
@@ -730,9 +737,9 @@ export const rejectItem = async (itemId: string): Promise<{ success: boolean; er
 
     if (error) throw error;
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error rejecting item:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: getErrorMessage(error) };
   }
 };
 
@@ -744,7 +751,7 @@ export const getAllItems = async (
     limit?: number;
     offset?: number;
   }
-): Promise<{ data: any[]; count: number }> => {
+) => {
   try {
     let query = supabase
       .from('items')
