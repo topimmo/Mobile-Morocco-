@@ -44,6 +44,16 @@ export function useNetworkStatus(): NetworkStatus {
   };
 }
 
+interface NetworkInformation extends EventTarget {
+  effectiveType?: string;
+}
+
+type NavigatorWithNetworkInformation = Navigator & {
+  connection?: NetworkInformation;
+  mozConnection?: NetworkInformation;
+  webkitConnection?: NetworkInformation;
+};
+
 /**
  * Hook for detecting slow network connections
  */
@@ -51,9 +61,11 @@ export function useSlowConnection(): boolean {
   const [isSlowConnection, setIsSlowConnection] = useState(false);
 
   useEffect(() => {
-    const connection = (navigator as any).connection || 
-                       (navigator as any).mozConnection || 
-                       (navigator as any).webkitConnection;
+    const networkNavigator = navigator as NavigatorWithNetworkInformation;
+    const connection =
+      networkNavigator.connection ??
+      networkNavigator.mozConnection ??
+      networkNavigator.webkitConnection;
 
     if (!connection) return;
 
@@ -61,7 +73,7 @@ export function useSlowConnection(): boolean {
       // Check effective connection type
       const effectiveType = connection.effectiveType;
       const slowTypes = ['slow-2g', '2g'];
-      setIsSlowConnection(slowTypes.includes(effectiveType));
+      setIsSlowConnection(slowTypes.includes(effectiveType ?? ''));
     };
 
     checkConnection();
