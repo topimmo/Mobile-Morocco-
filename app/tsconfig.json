@@ -22,8 +22,6 @@
   "include": ["src"],
   "exclude": [
     "src/components/_marocmobile-reference",
-    "src/services/adService.ts",
-    "src/services/notificationService.ts"
   ],
   "references": [{ "path": "./tsconfig.node.json" }]
 }
