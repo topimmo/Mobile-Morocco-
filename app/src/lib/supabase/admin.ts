@@ -1,7 +1,7 @@
 import { supabase } from './client';
 
 export type ListingStatus = 'pending' | 'approved' | 'rejected' | 'hidden';
-export type CampaignStatus = 'draft' | 'submitted' | 'pending_review' | 'approved' | 'active' | 'expired' | 'rejected' | 'paused' | 'completed';
+export type CampaignStatus = 'draft' | 'submitted' | 'pending' | 'pending_review' | 'approved' | 'active' | 'expired' | 'rejected' | 'paused' | 'completed';
 
 // Statistics Types
 export interface AdminStats {
@@ -190,7 +190,7 @@ export const getPendingListings = async (
       slug: listing.slug,
       price: listing.price,
       condition: listing.condition,
-      status: 'pending',
+      status: 'pending' as const,
       created_at: listing.created_at,
       user_id: listing.user_id,
       image_url: listing.images?.[0]?.image_url,
