@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { getActiveAdsByPosition, recordImpression, recordClick, AdPosition } from "@/services/adService";
+import { getActiveAdsByPosition, recordImpression, recordClick, type AdPosition, type Advertisement } from "@/services/adService";
 import { Card } from "@/components/ui/card";
 import { X } from "lucide-react";
 
@@ -9,7 +9,7 @@ interface AdBannerProps {
 }
 
 const AdBanner: React.FC<AdBannerProps> = ({ position, className = "" }) => {
-  const [ad, setAd] = useState<any>(null);
+  const [ad, setAd] = useState<Advertisement | null>(null);
   const [isVisible, setIsVisible] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -24,9 +24,11 @@ const AdBanner: React.FC<AdBannerProps> = ({ position, className = "" }) => {
       if (ads && ads.length > 0) {
         // Select a random ad from available ads
         const randomAd = ads[Math.floor(Math.random() * ads.length)];
-        setAd(randomAd);
-        // Record impression
-        await recordImpression(randomAd.id);
+        if (randomAd) {
+          setAd(randomAd);
+          // Record impression
+          await recordImpression(randomAd.id);
+        }
       }
     } catch (error) {
       console.error("Error loading ad:", error);
