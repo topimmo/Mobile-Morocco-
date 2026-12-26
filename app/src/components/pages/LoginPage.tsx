@@ -14,10 +14,11 @@ import Footer from '@/components/Footer';
 export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const locationState = location.state as { registeredEmail?: string; from?: { pathname?: string } } | null;
   const { signIn } = useAuth();
   
   const [formData, setFormData] = useState({
-    email: (location.state as any)?.registeredEmail || '',
+    email: locationState?.registeredEmail || '',
     password: ''
   });
   const [showPassword, setShowPassword] = useState(false);
@@ -25,7 +26,7 @@ export function LoginPage() {
   const [error, setError] = useState('');
 
   // A protected route may request a redirect after successful authentication.
-  const requestedPath = (location.state as any)?.from?.pathname as string | undefined;
+  const requestedPath = locationState?.from?.pathname;
   const registeredEmail = (location.state as any)?.registeredEmail as string | undefined;
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -54,12 +55,12 @@ export function LoginPage() {
           : undefined;
 
       navigate(safeRequestedPath || defaultPath, { replace: true });
-    } catch (err: any) {
-      // Log error for debugging (in production, use proper error tracking like Sentry)
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Email ou mot de passe incorrect';
       if (import.meta.env.DEV) {
-        console.error('Login failed:', err.message);
+        console.error('Login failed:', message);
       }
-      setError(err.message || 'Email ou mot de passe incorrect');
+      setError(message);
     } finally {
       setIsLoading(false);
     }

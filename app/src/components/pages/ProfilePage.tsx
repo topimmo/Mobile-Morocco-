@@ -114,8 +114,8 @@ export function ProfilePage() {
       await refreshProfile();
 
       setMessage({ type: 'success', text: 'Profil mis à jour avec succès!' });
-    } catch (err: any) {
-      setMessage({ type: 'error', text: err.message || 'Erreur lors de la mise à jour du profil' });
+    } catch (err: unknown) {
+      setMessage({ type: 'error', text: err instanceof Error ? err.message : 'Erreur lors de la mise à jour du profil' });
     } finally {
       setIsLoading(false);
     }
