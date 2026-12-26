@@ -14,7 +14,7 @@ export interface CatalogActionProduct {
   enableWhatsApp?: boolean;
   isPremium?: boolean;
   isFeatured?: boolean;
-  specs?: Record<string, unknown>;
+  specs?: Record<string, string | number | boolean | null>;
   dateAdded?: string;
   deviceType?: 'phone' | 'computer';
 }
