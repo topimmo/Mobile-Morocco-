@@ -27,11 +27,7 @@
     "src"
   ],
   "exclude": [
-    "src/components/_marocmobile-reference",
-    "src/services/jobService.ts",
-    "src/services/reportService.ts",
-    "src/services/reviewService.ts",
-    "src/services/subscriptionService.ts"
+    "src/components/_marocmobile-reference"
   ],
   "references": [
     {
