@@ -174,7 +174,7 @@ const getSubscriptionType = (value: string | null): 'free' | 'standard' | 'profe
 // as empty defaults for old screens; they are not represented as persisted data.
 const mapDatabaseProfileToModel = (dbProfile: ProfileRow): LegacyProfile => {
   const fullName = (dbProfile.full_name ?? dbProfile.display_name ?? '').trim();
-  const [firstName = '', ...lastNameParts] = fullName.split(/\\s+/).filter(Boolean);
+  const [firstName = '', ...lastNameParts] = fullName.split(/\s+/).filter(Boolean);
   const userType = getLegacyUserType(dbProfile);
   const subscriptionType = getSubscriptionType(dbProfile.subscription_type);
   const baseProfile = {
@@ -244,7 +244,7 @@ const mapModelToDatabase = (
 
   if (profileData.firstName !== undefined || profileData.lastName !== undefined) {
     const currentName = (currentProfile.full_name ?? currentProfile.display_name ?? '').trim();
-    const [currentFirstName = '', ...currentLastNameParts] = currentName.split(/\\s+/).filter(Boolean);
+    const [currentFirstName = '', ...currentLastNameParts] = currentName.split(/\s+/).filter(Boolean);
     const firstName = profileData.firstName ?? currentFirstName;
     const lastName = profileData.lastName ?? currentLastNameParts.join(' ');
     data.full_name = [firstName, lastName].filter(Boolean).join(' ').trim();
