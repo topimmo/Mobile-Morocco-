@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { enforceEdgeRateLimit } from "../_shared/rate-limit.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": Deno.env.get("SITE_URL") ?? "https://www.mobilemorocco.com",
@@ -7,25 +8,61 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
 };
-const json = (status: number, body: Record<string, unknown>) =>
-  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+const json = (status: number, body: Record<string, unknown>, extraHeaders: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json", ...extraHeaders } });
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json(405, { error: "Method not allowed" });
 
-  const authHeader = req.headers.get("Authorization");
   const url = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   if (!url || !serviceKey || !anonKey) return json(500, { error: "Server configuration missing" });
 
+  const admin = createClient(url, serviceKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+    global: { headers: { "cf-connecting-ip": req.headers.get("cf-connecting-ip") ?? "" } },
+  });
+  try {
+    const rateLimit = await enforceEdgeRateLimit(admin, req, {
+      scope: "invite_merchant_owner",
+      targetId: "00000000-0000-4000-8000-000000000012",
+      maxRequests: 5,
+      windowSeconds: 600,
+    });
+    if (!rateLimit.allowed) {
+      return json(429, { error: "rate_limit_exceeded" }, { "Retry-After": String(rateLimit.retryAfterSeconds) });
+    }
+  } catch {
+    return json(503, { error: "rate_limit_unavailable" });
+  }
+
+  const authHeader = req.headers.get("Authorization");
+
   let body: { prospect_id?: string; email?: string; preview_token?: string };
   try { body = await req.json(); } catch { return json(400, { error: "Invalid JSON" }); }
+  const previewTokenForLimit = typeof body.preview_token === "string" ? body.preview_token.trim() : "";
+  if (previewTokenForLimit) {
+    const tokenDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(previewTokenForLimit));
+    const tokenHashForLimit = Array.from(new Uint8Array(tokenDigest), byte => byte.toString(16).padStart(2, "0")).join("");
+    try {
+      const tokenRateLimit = await enforceEdgeRateLimit(admin, req, {
+        scope: `invite_merchant_owner_token:${tokenHashForLimit}`,
+        targetId: "00000000-0000-4000-8000-000000000013",
+        maxRequests: 3,
+        windowSeconds: 3600,
+      });
+      if (!tokenRateLimit.allowed) {
+        return json(429, { error: "rate_limit_exceeded" }, { "Retry-After": String(tokenRateLimit.retryAfterSeconds) });
+      }
+    } catch {
+      return json(503, { error: "rate_limit_unavailable" });
+    }
+  }
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json(400, { error: "A valid owner email is required" });
 
-  const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
   let isAdmin = false;
   if (authHeader?.startsWith("Bearer ")) {
     const caller = createClient(url, anonKey, { global: { headers: { Authorization: authHeader } }, auth: { persistSession: false } });

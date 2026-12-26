@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { enforceEdgeRateLimit } from "../_shared/rate-limit.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -8,10 +9,10 @@ const corsHeaders = {
   "Cache-Control": "no-store, max-age=0",
   "Pragma": "no-cache",
 };
-const json = (body: Record<string, unknown>, status = 200) =>
+const json = (body: Record<string, unknown>, status = 200, extraHeaders: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8" },
+    headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8", ...extraHeaders },
   });
 
 const allowedRights = new Set(["licensed", "permission_granted", "public_domain"]);
@@ -83,6 +84,28 @@ Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!supabaseUrl || !serviceKey) return json({ error: "preview_service_unavailable" }, 503);
+
+  const admin = createClient(supabaseUrl, serviceKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+    global: { headers: { "cf-connecting-ip": request.headers.get("cf-connecting-ip") ?? "" } },
+  });
+  try {
+    const rateLimit = await enforceEdgeRateLimit(admin, request, {
+      scope: "merchant_preview",
+      targetId: "00000000-0000-4000-8000-000000000011",
+      maxRequests: 30,
+      windowSeconds: 600,
+    });
+    if (!rateLimit.allowed) {
+      return json({ error: "rate_limit_exceeded" }, 429, { "Retry-After": String(rateLimit.retryAfterSeconds) });
+    }
+  } catch {
+    return json({ error: "rate_limit_unavailable" }, 503);
+  }
+
   try {
     const payload = await request.json();
     const token = typeof payload?.token === "string" ? payload.token.trim() : "";
@@ -92,13 +115,6 @@ Deno.serve(async (request: Request) => {
     }
     if (!/^[A-Za-z0-9_-]{40,100}$/.test(token)) return json({ error: "invalid_or_expired_link" }, 404);
 
-    const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!supabaseUrl || !serviceKey) return json({ error: "preview_service_unavailable" }, 503);
-
-    const admin = createClient(supabaseUrl, serviceKey, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    });
     const tokenHash = await sha256Hex(token);
     const { data: prospect, error: prospectError } = await admin
       .from("merchant_prospects")
