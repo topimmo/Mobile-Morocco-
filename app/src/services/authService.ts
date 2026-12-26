@@ -7,6 +7,9 @@ import { registerAccount } from '@/lib/supabase/registration';
 // Role types matching the database constraint
 export type UserRole = 'user' | 'agent' | 'merchant' | 'admin';
 
+const isUserRole = (value: string): value is UserRole =>
+  value === 'user' || value === 'agent' || value === 'merchant' || value === 'admin';
+
 // Redirect paths constants
 export const REDIRECT_PATHS = {
   ADMIN: '/admin',
@@ -378,7 +381,7 @@ export const getUserRole = async (userId?: string): Promise<{ role: UserRole | n
 
     if (error) {
       // Database/network errors
-      const errorCode = (error as any).code;
+      const errorCode = error.code;
       
       if (errorCode?.includes('permission') || errorCode?.includes('RLS')) {
         // RLS policy issue
@@ -389,7 +392,7 @@ export const getUserRole = async (userId?: string): Promise<{ role: UserRole | n
         console.error('🔴 getUserRole: Database error:', {
           code: errorCode,
           message: error.message,
-          details: (error as any).details,
+          details: error.details,
         });
         return { role: null, error: 'DATABASE_ERROR' };
       }
@@ -428,12 +431,17 @@ export const getUserRole = async (userId?: string): Promise<{ role: UserRole | n
       role: profile.role,
     });
 
-    return { role: profile.role as UserRole, error: null };
-  } catch (error: any) {
+    if (!isUserRole(profile.role)) {
+      console.warn('⚠️ getUserRole: Unsupported profile role for user:', targetUserId);
+      return { role: null, error: 'ROLE_NOT_SET' };
+    }
+
+    return { role: profile.role, error: null };
+  } catch (error: unknown) {
     console.error('🔴 getUserRole: Unexpected error:', {
-      message: error?.message,
-      name: error?.name,
-      userId: userId,
+      message: error instanceof Error ? error.message : 'Unknown error',
+      name: error instanceof Error ? error.name : 'UnknownError',
+      userId,
     });
     return { role: null, error: 'UNEXPECTED_ERROR' };
   }
@@ -461,13 +469,12 @@ export const signInAndRedirect = async (
       console.error('🔴 Sign in error details:', {
         message: signInError.message,
         status: signInError.status,
-        code: (signInError as any).code,
-        details: (signInError as any).details,
+        code: signInError.code,
       });
       
       // Provide user-friendly error messages based on error code or message
       let userMessage = signInError.message;
-      const errorCode = (signInError as any).code;
+      const errorCode = signInError.code;
       
       // Check error code first (more reliable)
       if (errorCode === 'invalid_credentials') {
@@ -604,13 +611,13 @@ export const signInAndRedirect = async (
       role,
       error: null,
     };
-  } catch (error: any) {
-    // Comprehensive error logging for debugging mobile issues
+  } catch (error: unknown) {
+    // Keep the login response stable while safely handling unknown thrown values.
+    const errorMessage = error instanceof Error ? error.message : null;
     console.error('🔴 Sign in and redirect error (catch):', {
-      message: error?.message,
-      name: error?.name,
-      stack: error?.stack,
-      fullError: error, // Include full error object for additional debugging info
+      message: errorMessage,
+      name: error instanceof Error ? error.name : 'UnknownError',
+      stack: error instanceof Error ? error.stack : undefined,
     });
     
     // Ensure we always return a proper error response
@@ -618,7 +625,7 @@ export const signInAndRedirect = async (
       user: null,
       redirectPath: REDIRECT_PATHS.LOGIN,
       role: null,
-      error: error?.message || 'Login failed. Please check your connection and try again.',
+      error: errorMessage || 'Login failed. Please check your connection and try again.',
     };
   }
 };
@@ -656,8 +663,8 @@ export const resendConfirmationEmail = async (email: string): Promise<{ success:
 
     console.log('Confirmation email resent successfully to:', email);
     return { success: true, error: null };
-  } catch (error: any) {
-    console.error('Resend confirmation email error (catch):', error);
+  } catch (error: unknown) {
+    console.error('Resend confirmation email error (catch):', error instanceof Error ? error.message : 'Unknown error');
     return { 
       success: false, 
       error: 'Failed to resend confirmation email. Please try again.' 
@@ -698,8 +705,8 @@ export const ensureProfileExists = async (user: User): Promise<{ success: boolea
       success: false,
       error: 'Profile is missing. Please contact support so it can be repaired securely.',
     };
-  } catch (error: any) {
-    console.error('Error in ensureProfileExists:', error);
-    return { success: false, error: error.message || 'Failed to ensure profile exists' };
+  } catch (error: unknown) {
+    console.error('Error in ensureProfileExists:', error instanceof Error ? error.message : 'Unknown error');
+    return { success: false, error: error instanceof Error ? error.message : 'Failed to ensure profile exists' };
   }
 };
