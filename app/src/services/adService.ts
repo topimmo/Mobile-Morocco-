@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase/client';
-import type { Tables } from '@/types/supabase';
+import type { Tables, TablesUpdate } from '@/types/supabase';
 
 // Check if Supabase is properly configured
 const isSupabaseConfigured = () => {
@@ -345,7 +345,7 @@ export const updateAd = async (
   }
 
   try {
-    const dbUpdates: Tables<'ads'>['Update'] = { updated_at: new Date().toISOString() };
+    const dbUpdates: TablesUpdate<'ads'> = { updated_at: new Date().toISOString() };
     if (updates.title !== undefined) dbUpdates.title = updates.title;
     if (updates.imageUrl !== undefined) dbUpdates.image_url = updates.imageUrl;
     if (updates.linkUrl !== undefined) dbUpdates.link_url = updates.linkUrl;
@@ -510,7 +510,7 @@ export const recordClick = async (
   }
 };
 
-const mapDatabaseAdToModel = (dbAd: Tables<'ads'>['Row']): Advertisement => {
+const mapDatabaseAdToModel = (dbAd: Tables<'ads'>): Advertisement => {
   return {
     id: dbAd.id,
     title: dbAd.title,
