@@ -57,12 +57,13 @@ export const isSupabaseConfigured = (): boolean => {
 export const checkSupabaseConnection = async () => {
   try {
     // Simple query to check connection with a short timeout
+    const timeout = new Promise<never>((_, reject) => {
+      setTimeout(() => reject(new Error('Connection timeout')), 2000);
+    });
     const { data, error } = await Promise.race([
       supabase.from('profiles').select('count').limit(1),
-      new Promise((_, reject) => 
-        setTimeout(() => reject(new Error('Connection timeout')), 2000)
-      )
-    ]) as any;
+      timeout,
+    ]);
     
     return { connected: !error, error };
   } catch (err) {
