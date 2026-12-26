@@ -6,7 +6,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const helper = read('../supabase/functions/_shared/rate-limit.ts');
 const preview = read('../supabase/functions/merchant-preview/index.ts');
 const invite = read('../supabase/functions/invite-merchant-owner/index.ts');
-const migration = read('../supabase/migrations/20261226140000_edge_function_rate_limits.sql');
+const migration = read('../supabase/migrations/20261226135953_edge_function_rate_limit_rpc.sql');
 
 test('Edge rate limiter trusts only the Cloudflare client IP and uses the salted server RPC', () => {
   assert.match(helper, /cf-connecting-ip/);
