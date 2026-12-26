@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase/client";
+import type { Tables } from "@/types/supabase";
 
 // Types for notification management
 export interface Notification {
@@ -276,7 +277,9 @@ export const deleteAllUserNotifications = async (userId: string): Promise<boolea
   return true;
 };
 
-const mapDatabaseNotificationToModel = (dbNotif: any): Notification => {
+type NotificationRow = Tables<'notifications'>;
+
+const mapDatabaseNotificationToModel = (dbNotif: NotificationRow): Notification => {
   return {
     id: dbNotif.id,
     userId: dbNotif.user_id,
