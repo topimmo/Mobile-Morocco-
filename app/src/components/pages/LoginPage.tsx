@@ -27,7 +27,7 @@ export function LoginPage() {
 
   // A protected route may request a redirect after successful authentication.
   const requestedPath = locationState?.from?.pathname;
-  const registeredEmail = (location.state as any)?.registeredEmail as string | undefined;
+  const registeredEmail = locationState?.registeredEmail;
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({
