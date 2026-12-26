@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase/client';
-import { CustomerProfile, ImporterProfile, TechnicianProfile } from '@/models/User';
+import type { CustomerProfile, ImporterProfile, TechnicianProfile, UserType } from '@/models/User';
+import type { Tables, TablesUpdate } from '@/types/supabase';
 import type { User } from '@supabase/supabase-js';
 import { getSiteUrl } from '@/config/env';
 import { registerAccount } from '@/lib/supabase/registration';
@@ -149,66 +150,148 @@ export const getUserProfile = async () => {
   }
 };
 
-// Map database fields to our model
-const mapDatabaseProfileToModel = (dbProfile: any) => {
+// The generated profile row is the source of truth for the live database shape.
+type ProfileRow = Tables<'profiles'>;
+type ProfileUpdate = TablesUpdate<'profiles'>;
+type LegacyProfile = (CustomerProfile | ImporterProfile | TechnicianProfile) & {
+  userType: UserType;
+};
+
+const getLegacyUserType = (profile: ProfileRow): UserType => {
+  if (profile.role === 'agent' || profile.user_type === 'technician') return 'technician';
+  if (profile.role === 'merchant' || profile.user_type === 'seller' || profile.user_type === 'repair_shop') {
+    return 'importer';
+  }
+  return 'customer';
+};
+
+const getSubscriptionType = (value: string | null): 'free' | 'standard' | 'professional' => {
+  if (value === 'standard' || value === 'professional') return value;
+  return 'free';
+};
+
+// Map only columns that exist in public.profiles. Legacy-only values are exposed
+// as empty defaults for old screens; they are not represented as persisted data.
+const mapDatabaseProfileToModel = (dbProfile: ProfileRow): LegacyProfile => {
+  const fullName = (dbProfile.full_name ?? dbProfile.display_name ?? '').trim();
+  const [firstName = '', ...lastNameParts] = fullName.split(/\\s+/).filter(Boolean);
+  const userType = getLegacyUserType(dbProfile);
+  const subscriptionType = getSubscriptionType(dbProfile.subscription_type);
   const baseProfile = {
     id: dbProfile.id,
-    email: dbProfile.email,
-    userType: dbProfile.user_type,
-    firstName: dbProfile.first_name,
-    lastName: dbProfile.last_name,
-    phoneNumber: dbProfile.phone,
-    address: dbProfile.address,
-    city: dbProfile.city,
-    country: dbProfile.country,
-    avatarUrl: dbProfile.avatar_url,
-    subscriptionTier: dbProfile.subscription_type,
-    isVerified: dbProfile.is_verified,
-    favoriteProducts: dbProfile.favorite_products || [],
-    recentSearches: dbProfile.recent_searches || [],
-    purchaseHistory: dbProfile.purchase_history || [],
-    notificationPreferences: dbProfile.notification_preferences || {
-      email: true,
-      inApp: true,
-      whatsapp: false
-    },
-    createdAt: dbProfile.created_at,
-    updatedAt: dbProfile.updated_at
+    email: dbProfile.email ?? '',
+    user_type: userType,
+    userType,
+    firstName,
+    lastName: lastNameParts.join(' '),
+    phone: dbProfile.phone ?? undefined,
+    phoneNumber: dbProfile.phone ?? undefined,
+    city: dbProfile.city ?? undefined,
+    avatar_url: dbProfile.avatar_url ?? undefined,
+    subscription_type: subscriptionType,
+    is_verified: dbProfile.is_verified,
+    created_at: dbProfile.created_at,
+    updated_at: dbProfile.updated_at,
   };
 
-  // Add type-specific fields
-  switch (dbProfile.user_type) {
-    case 'technician':
-      return {
-        ...baseProfile,
-        servicesOffered: dbProfile.services_offered || [],
-        specialties: dbProfile.specialties || [],
-        availability: dbProfile.availability || {},
-        rating: dbProfile.rating || 0,
-        reviewCount: dbProfile.review_count || 0,
-      };
-    case 'importer':
-      return {
-        ...baseProfile,
-        storeIds: dbProfile.store_ids || [],
-        companyName: dbProfile.company_name,
-      };
-    default:
-      return baseProfile;
+  if (userType === 'technician') {
+    return {
+      ...baseProfile,
+      user_type: 'technician',
+      userType: 'technician',
+      servicesOffered: [],
+      specialties: [],
+      availability: {},
+      rating: 0,
+      reviewCount: 0,
+    };
   }
+
+  if (userType === 'importer') {
+    return {
+      ...baseProfile,
+      user_type: 'importer',
+      userType: 'importer',
+      store_name: dbProfile.shop_name ?? undefined,
+      store_id: dbProfile.store_id ?? undefined,
+      storeIds: dbProfile.store_id ? [dbProfile.store_id] : [],
+      subscriptionTier: subscriptionType,
+    };
+  }
+
+  return {
+    ...baseProfile,
+    user_type: 'customer',
+    userType: 'customer',
+    favoriteProducts: [],
+    recentSearches: [],
+    purchaseHistory: [],
+    notificationPreferences: { email: true, inApp: true, whatsapp: false },
+  };
+};
+
+// Update only profile fields backed by the live public.profiles schema.
+// Privileged fields (role, user_type, verification and subscription) remain server-controlled.
+const mapModelToDatabase = (
+  profileData: Partial<CustomerProfile | ImporterProfile | TechnicianProfile>,
+  currentProfile: ProfileRow
+): { data: ProfileUpdate; unsupportedFields: string[] } => {
+  const data: ProfileUpdate = {};
+  const supportedFields = new Set([
+    'firstName', 'lastName', 'phone', 'phoneNumber', 'city', 'avatar_url', 'store_name',
+  ]);
+  const unsupportedFields = Object.keys(profileData).filter((field) => !supportedFields.has(field));
+
+  if (profileData.firstName !== undefined || profileData.lastName !== undefined) {
+    const currentName = (currentProfile.full_name ?? currentProfile.display_name ?? '').trim();
+    const [currentFirstName = '', ...currentLastNameParts] = currentName.split(/\\s+/).filter(Boolean);
+    const firstName = profileData.firstName ?? currentFirstName;
+    const lastName = profileData.lastName ?? currentLastNameParts.join(' ');
+    data.full_name = [firstName, lastName].filter(Boolean).join(' ').trim();
+  }
+
+  if (profileData.phone !== undefined || profileData.phoneNumber !== undefined) {
+    data.phone = profileData.phoneNumber ?? profileData.phone ?? null;
+  }
+  if (profileData.city !== undefined) data.city = profileData.city ?? null;
+  if (profileData.avatar_url !== undefined) data.avatar_url = profileData.avatar_url ?? null;
+  if ('store_name' in profileData && profileData.store_name !== undefined) {
+    data.shop_name = profileData.store_name ?? null;
+  }
+
+  return { data, unsupportedFields };
 };
 
 // Update user profile
 export const updateUserProfile = async (profileData: Partial<CustomerProfile | ImporterProfile | TechnicianProfile>) => {
   try {
     const { user, error: userError } = await getCurrentUser();
-    
+
     if (userError || !user) {
       return { success: false, error: userError || 'User not found' };
     }
 
-    // Map our model fields to database fields
-    const dbProfileData = mapModelToDatabase(profileData);
+    const { data: currentProfile, error: profileError } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    if (profileError || !currentProfile) {
+      return { success: false, error: profileError?.message || 'Profile not found' };
+    }
+
+    const { data: dbProfileData, unsupportedFields } = mapModelToDatabase(profileData, currentProfile);
+    if (unsupportedFields.length > 0) {
+      return {
+        success: false,
+        error: `These profile fields are not supported by the current database schema: ${unsupportedFields.join(', ')}`,
+      };
+    }
+
+    if (Object.keys(dbProfileData).length === 0) {
+      return { success: true, error: null };
+    }
 
     const { error } = await supabase
       .from('profiles')
@@ -221,39 +304,10 @@ export const updateUserProfile = async (profileData: Partial<CustomerProfile | I
     }
 
     return { success: true, error: null };
-  } catch (error) {
-    console.error('Update profile error:', error);
-    return { success: false, error: 'Failed to update profile' };
+  } catch (error: unknown) {
+    console.error('Update profile error:', error instanceof Error ? error.message : 'Unknown error');
+    return { success: false, error: error instanceof Error ? error.message : 'Failed to update profile' };
   }
-};
-
-// Map our model fields to database fields
-const mapModelToDatabase = (profileData: any) => {
-  const baseData: any = {};
-  
-  // Map common fields
-  if (profileData.firstName !== undefined) baseData.first_name = profileData.firstName;
-  if (profileData.lastName !== undefined) baseData.last_name = profileData.lastName;
-  if (profileData.phoneNumber !== undefined) baseData.phone = profileData.phoneNumber;
-  if (profileData.address !== undefined) baseData.address = profileData.address;
-  if (profileData.city !== undefined) baseData.city = profileData.city;
-  if (profileData.country !== undefined) baseData.country = profileData.country;
-  if (profileData.avatarUrl !== undefined) baseData.avatar_url = profileData.avatarUrl;
-  if (profileData.favoriteProducts !== undefined) baseData.favorite_products = profileData.favoriteProducts;
-  if (profileData.recentSearches !== undefined) baseData.recent_searches = profileData.recentSearches;
-  if (profileData.notificationPreferences !== undefined) baseData.notification_preferences = profileData.notificationPreferences;
-  
-  // Map type-specific fields
-  if (profileData.userType === 'technician') {
-    if (profileData.servicesOffered !== undefined) baseData.services_offered = profileData.servicesOffered;
-    if (profileData.specialties !== undefined) baseData.specialties = profileData.specialties;
-    if (profileData.availability !== undefined) baseData.availability = profileData.availability;
-  } else if (profileData.userType === 'importer') {
-    if (profileData.storeIds !== undefined) baseData.store_ids = profileData.storeIds;
-    if (profileData.companyName !== undefined) baseData.company_name = profileData.companyName;
-  }
-  
-  return baseData;
 };
 
 // Sign out user
