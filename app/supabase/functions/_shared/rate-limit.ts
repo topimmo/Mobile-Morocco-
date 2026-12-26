@@ -29,8 +29,8 @@ export type EdgeRateLimitDecision = {
 
 /**
  * Uses the existing private salted-IP bucket through a service-role-only RPC.
- * Only the Cloudflare-provided client IP is trusted; caller-supplied
- * X-Forwarded-For values are deliberately ignored.
+ * The Cloudflare-verified client IP is forwarded to PostgREST in an internal
+ * x-mm-client-ip header; caller-supplied forwarded-for values are ignored.
  */
 export async function enforceEdgeRateLimit(
   admin: RateLimitRpcClient,

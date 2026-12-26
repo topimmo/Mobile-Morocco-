@@ -6,6 +6,7 @@ const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Expose-Headers": "Retry-After",
   "Cache-Control": "no-store, max-age=0",
   "Pragma": "no-cache",
 };
@@ -90,7 +91,7 @@ Deno.serve(async (request: Request) => {
 
   const admin = createClient(supabaseUrl, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false },
-    global: { headers: { "cf-connecting-ip": request.headers.get("cf-connecting-ip") ?? "" } },
+    global: { headers: { "x-mm-client-ip": request.headers.get("cf-connecting-ip") ?? "" } },
   });
   try {
     const rateLimit = await enforceEdgeRateLimit(admin, request, {

@@ -25,7 +25,7 @@ Deno.serve(async (req: Request) => {
 
   const adminClient = createClient(url, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
-    global: { headers: { "cf-connecting-ip": req.headers.get("cf-connecting-ip") ?? "" } },
+    global: { headers: { "x-mm-client-ip": req.headers.get("cf-connecting-ip") ?? "" } },
   });
   try {
     const rateLimit = await enforceEdgeRateLimit(adminClient, req, {
