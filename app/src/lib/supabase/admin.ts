@@ -744,7 +744,7 @@ export const getAllItems = async (
     limit?: number;
     offset?: number;
   }
-): Promise<{ data: any[]; count: number }> => {
+) => {
   try {
     let query = supabase
       .from('items')
