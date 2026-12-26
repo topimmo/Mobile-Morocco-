@@ -21,12 +21,18 @@ export interface Profile extends User {
 }
 
 // Role-specific profile types
+export interface PurchaseHistoryEntry {
+  productId: string;
+  date: string;
+  price: number;
+}
+
 export interface CustomerProfile extends Profile {
   user_type: 'customer';
   support_tickets?: number;
   orders_count?: number;
-  purchaseHistory?: any[];
-  favoriteProducts?: any[];
+  purchaseHistory?: PurchaseHistoryEntry[];
+  favoriteProducts?: string[];
   recentSearches?: string[];
   country?: string;
   notificationPreferences?: {
