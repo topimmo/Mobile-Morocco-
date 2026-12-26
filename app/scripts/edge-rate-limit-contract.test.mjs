@@ -7,6 +7,7 @@ const helper = read('../supabase/functions/_shared/rate-limit.ts');
 const preview = read('../supabase/functions/merchant-preview/index.ts');
 const invite = read('../supabase/functions/invite-merchant-owner/index.ts');
 const migration = read('../supabase/migrations/20261226135953_edge_function_rate_limit_rpc.sql');
+const ipMigration = read('../supabase/migrations/20261226140516_edge_rate_limit_trusted_ip_forwarding.sql');
 const media = read('../supabase/functions/media-review/index.ts');
 const deleteUser = read('../supabase/functions/admin-delete-user/index.ts');
 
@@ -15,6 +16,7 @@ test('Edge rate limiter trusts only the Cloudflare client IP and uses the salted
   assert.match(helper, /consume_edge_function_rate_limit/);
   assert.match(helper, /trusted_client_ip_unavailable/);
   assert.doesNotMatch(helper, /x-forwarded-for/);
+  for (const source of [preview, invite, media, deleteUser]) assert.match(source, /x-mm-client-ip/);
 });
 
 test('merchant preview is limited before token lookup and returns Retry-After', () => {
@@ -50,4 +52,11 @@ test('authenticated media review and admin deletion endpoints are rate limited',
   assert.match(deleteUser, /maxRequests: 5/);
   assert.match(deleteUser, /windowSeconds: 3600/);
   assert.match(deleteUser, /rate_limit_exceeded/);
+});
+
+test('rate-limit RPC restores the trusted forwarded client IP before consuming the salted bucket', () => {
+  assert.match(ipMigration, /x-mm-client-ip/);
+  assert.match(ipMigration, /set_config\(/);
+  assert.match(ipMigration, /private\.consume_public_write_limit/);
+  assert.match(ipMigration, /revoke all on function public\.consume_edge_function_rate_limit/i);
 });
