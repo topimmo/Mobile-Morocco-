@@ -30,17 +30,19 @@ export function AdminModerationQueue({ language = 'fr' }: Props) {
   const [previewLoadingId, setPreviewLoadingId] = useState<string | null>(null);
   const [itemImagesById, setItemImagesById] = useState<Record<string, { image_url: string; alt_text_ar: string | null; alt_text_fr: string | null; sort_order: number }[]>>({});
   const [itemPreviewLoadingId, setItemPreviewLoadingId] = useState<string | null>(null);
+  const [pendingCounts, setPendingCounts] = useState({ items: 0, stores: 0, repairShops: 0, services: 0, media: 0 });
 
   const load = useCallback(async () => {
     setLoading(true);
-    const [itemsResult, storesResult, servicesResult, repairShopResult, mediaResult] = await Promise.all([
-      supabase.from('items').select('id,title_ar,title_fr,description_ar,description_fr,item_type,condition,price,price_text,brand,model,status,created_at,store:stores(name_ar,name_fr,status)').eq('status', 'pending').order('created_at', { ascending: false }).limit(100),
-      supabase.from('stores').select('id,name_ar,name_fr,status,created_at').eq('status', 'pending').order('created_at', { ascending: false }).limit(100),
-      supabase.from('repair_services').select('id,service_name_ar,service_name_fr,status,created_at').eq('status', 'pending').order('created_at', { ascending: false }).limit(100),
+    const [itemsResult, storesResult, servicesResult, repairShopResult, mediaResult, repairShopCountResult] = await Promise.all([
+      supabase.from('items').select('id,title_ar,title_fr,description_ar,description_fr,item_type,condition,price,price_text,brand,model,status,created_at,store:stores(name_ar,name_fr,status)', { count: 'exact' }).eq('status', 'pending').order('created_at', { ascending: false }).limit(100),
+      supabase.from('stores').select('id,name_ar,name_fr,status,created_at', { count: 'exact' }).eq('status', 'pending').order('created_at', { ascending: false }).limit(100),
+      supabase.from('repair_services').select('id,service_name_ar,service_name_fr,status,created_at', { count: 'exact' }).eq('status', 'pending').order('created_at', { ascending: false }).limit(100),
       getPendingRepairShops(100),
-      supabase.from('media_review_submissions').select('id,user_id,media_type,entity_id,status,created_at').eq('status','pending').order('created_at',{ascending:false}).limit(100),
+      supabase.from('media_review_submissions').select('id,user_id,media_type,entity_id,status,created_at', { count: 'exact' }).eq('status','pending').order('created_at',{ascending:false}).limit(100),
+      supabase.from('repair_shops').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
     ]);
-    const firstError = itemsResult.error || storesResult.error || servicesResult.error || mediaResult.error;
+    const firstError = itemsResult.error || storesResult.error || servicesResult.error || mediaResult.error || repairShopCountResult.error;
     if (firstError) {
       console.error('Admin moderation queue load failed:', firstError);
       toast({ title: ar ? 'تعذر تحميل عناصر المراجعة' : 'Impossible de charger la file de modération', variant: 'destructive' });
@@ -50,6 +52,13 @@ export function AdminModerationQueue({ language = 'fr' }: Props) {
     setStores(storesResult.data || []);
     setServices(servicesResult.data || []);
     setRepairShops(repairShopResult || []);
+    setPendingCounts({
+      items: itemsResult.count ?? itemsResult.data?.length ?? 0,
+      stores: storesResult.count ?? storesResult.data?.length ?? 0,
+      repairShops: repairShopCountResult.count ?? repairShopResult.length,
+      services: servicesResult.count ?? servicesResult.data?.length ?? 0,
+      media: mediaResult.count ?? mediaResult.data?.length ?? 0,
+    });
     // Do not generate up to 100 signed previews while opening the moderation tab.
     // Preview URLs are fetched only when an administrator explicitly requests one.
     setMedia((mediaResult.data || []) as PendingMedia[]);
@@ -200,14 +209,14 @@ export function AdminModerationQueue({ language = 'fr' }: Props) {
       </div>
       {loading ? <p className="py-10 text-center text-muted-foreground">{ar ? 'جارٍ تحميل الطلبات...' : 'Chargement des demandes...'}</p> : <>
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-          <div className="glass-card rounded-xl p-4"><p className="text-sm text-muted-foreground">{ar ? 'المنتجات' : 'Produits'}</p><p className="text-2xl font-bold">{items.length}</p></div>
-          <div className="glass-card rounded-xl p-4"><p className="text-sm text-muted-foreground">{ar ? 'المتاجر' : 'Magasins'}</p><p className="text-2xl font-bold">{stores.length}</p></div>
-          <div className="glass-card rounded-xl p-4"><p className="text-sm text-muted-foreground">{ar ? 'خدمات الإصلاح' : 'Services'}</p><p className="text-2xl font-bold">{services.length}</p></div>
-          <div className="glass-card rounded-xl p-4"><p className="text-sm text-muted-foreground">{ar ? 'محلات الإصلاح' : 'Ateliers'}</p><p className="text-2xl font-bold">{repairShops.length}</p></div>
+          <div className="glass-card rounded-xl p-4"><p className="text-sm text-muted-foreground">{ar ? 'المنتجات' : 'Produits'}</p><p className="text-2xl font-bold">{pendingCounts.items.toLocaleString(ar ? 'ar-MA' : 'fr-MA')}</p></div>
+          <div className="glass-card rounded-xl p-4"><p className="text-sm text-muted-foreground">{ar ? 'المتاجر' : 'Magasins'}</p><p className="text-2xl font-bold">{pendingCounts.stores.toLocaleString(ar ? 'ar-MA' : 'fr-MA')}</p></div>
+          <div className="glass-card rounded-xl p-4"><p className="text-sm text-muted-foreground">{ar ? 'خدمات الإصلاح' : 'Services'}</p><p className="text-2xl font-bold">{pendingCounts.services.toLocaleString(ar ? 'ar-MA' : 'fr-MA')}</p></div>
+          <div className="glass-card rounded-xl p-4"><p className="text-sm text-muted-foreground">{ar ? 'محلات الإصلاح' : 'Ateliers'}</p><p className="text-2xl font-bold">{pendingCounts.repairShops.toLocaleString(ar ? 'ar-MA' : 'fr-MA')}</p></div>
         </div>
         <div className="space-y-4">
           <div className="glass-card rounded-xl p-5 space-y-3">
-            <h3 className="font-semibold flex items-center justify-between">{ar ? 'صور الحسابات والمتاجر ومحلات الإصلاح' : 'Photos des profils, magasins et ateliers'} <Badge variant="secondary">{media.length}</Badge></h3>
+            <h3 className="font-semibold flex items-center justify-between">{ar ? 'صور الحسابات والمتاجر ومحلات الإصلاح' : 'Photos des profils, magasins et ateliers'} <Badge variant="secondary">{pendingCounts.media.toLocaleString(ar ? 'ar-MA' : 'fr-MA')}</Badge></h3>
             {media.length === 0 ? <p className="py-4 text-center text-sm text-muted-foreground">{ar ? 'لا توجد صور تنتظر المراجعة.' : 'Aucune photo en attente.'}</p> : <div className="grid grid-cols-1 md:grid-cols-2 gap-4">{media.map(entry => <article key={entry.id} className="rounded-lg border p-3 space-y-3">
               <div className="flex items-center justify-between gap-2 text-sm"><strong>{entry.media_type === 'avatar' ? (ar ? 'صورة حساب شخصي' : 'Photo de profil') : entry.media_type === 'store' ? (ar ? 'صورة متجر' : 'Photo de magasin') : (ar ? 'صورة محل إصلاح / تقني' : 'Photo d’atelier / technicien')}</strong><Badge variant="secondary">{ar ? 'قيد المراجعة' : 'En attente'}</Badge></div>
               <p className="text-xs text-muted-foreground break-all">{ar ? 'معرّف صاحب الصورة:' : 'Compte :'} {entry.user_id}</p>
@@ -215,10 +224,10 @@ export function AdminModerationQueue({ language = 'fr' }: Props) {
               <div className="flex gap-2"><Button size="sm" onClick={() => void reviewMedia(entry.id,'approved')} disabled={actionId===entry.id || !entry.previewUrl}><Check className="h-4 w-4 mr-1"/>{ar ? 'قبول ونشر' : 'Approuver et publier'}</Button><Button size="sm" variant="destructive" onClick={() => void reviewMedia(entry.id,'rejected')} disabled={actionId===entry.id}><X className="h-4 w-4 mr-1"/>{ar ? 'رفض' : 'Refuser'}</Button></div>
             </article>)}</div>}
           </div>
-          <div className="glass-card rounded-xl p-5 space-y-3"><h3 className="font-semibold flex items-center gap-2"><ShieldCheck className="h-4 w-4" />{ar ? 'المنتجات' : 'Produits'}</h3>{renderRows(items, 'items', row => ar ? row.title_ar : row.title_fr)}</div>
-          <div className="glass-card rounded-xl p-5 space-y-3"><h3 className="font-semibold">{ar ? 'المتاجر' : 'Magasins'}</h3>{renderRows(stores, 'stores', row => ar ? row.name_ar : row.name_fr)}</div>
-          <div className="glass-card rounded-xl p-5 space-y-3"><h3 className="font-semibold">{ar ? 'خدمات الإصلاح' : 'Services de réparation'}</h3>{renderRows(services, 'repair_services', row => ar ? row.service_name_ar : row.service_name_fr)}</div>
-          <div className="glass-card rounded-xl p-5 space-y-3"><h3 className="font-semibold">{ar ? 'محلات الإصلاح' : 'Ateliers de réparation'}</h3>{renderRows(repairShops, 'repair_shops', row => row.name)}</div>
+          <div className="glass-card rounded-xl p-5 space-y-3"><h3 className="font-semibold flex items-center gap-2"><ShieldCheck className="h-4 w-4" />{ar ? 'المنتجات' : 'Produits'} <Badge variant="secondary">{pendingCounts.items.toLocaleString(ar ? 'ar-MA' : 'fr-MA')}</Badge></h3>{pendingCounts.items > items.length && <p className="text-xs text-muted-foreground">{ar ? `يُعرض ${items.length} من أصل ${pendingCounts.items} طلباً؛ القائمة محدودة حالياً بـ100 عنصر.` : `Affichage de ${items.length} sur ${pendingCounts.items} demandes ; la liste est limitée à 100 éléments.`}</p>}{renderRows(items, 'items', row => ar ? row.title_ar : row.title_fr)}</div>
+          <div className="glass-card rounded-xl p-5 space-y-3"><h3 className="font-semibold">{ar ? 'المتاجر' : 'Magasins'} <Badge variant="secondary">{pendingCounts.stores.toLocaleString(ar ? 'ar-MA' : 'fr-MA')}</Badge></h3>{pendingCounts.stores > stores.length && <p className="text-xs text-muted-foreground">{ar ? `يُعرض ${stores.length} من أصل ${pendingCounts.stores} طلباً؛ القائمة محدودة حالياً بـ100 عنصر.` : `Affichage de ${stores.length} sur ${pendingCounts.stores} demandes ; la liste est limitée à 100 éléments.`}</p>}{renderRows(stores, 'stores', row => ar ? row.name_ar : row.name_fr)}</div>
+          <div className="glass-card rounded-xl p-5 space-y-3"><h3 className="font-semibold">{ar ? 'خدمات الإصلاح' : 'Services de réparation'} <Badge variant="secondary">{pendingCounts.services.toLocaleString(ar ? 'ar-MA' : 'fr-MA')}</Badge></h3>{pendingCounts.services > services.length && <p className="text-xs text-muted-foreground">{ar ? `يُعرض ${services.length} من أصل ${pendingCounts.services} طلباً؛ القائمة محدودة حالياً بـ100 عنصر.` : `Affichage de ${services.length} sur ${pendingCounts.services} demandes ; la liste est limitée à 100 éléments.`}</p>}{renderRows(services, 'repair_services', row => ar ? row.service_name_ar : row.service_name_fr)}</div>
+          <div className="glass-card rounded-xl p-5 space-y-3"><h3 className="font-semibold">{ar ? 'محلات الإصلاح' : 'Ateliers de réparation'} <Badge variant="secondary">{pendingCounts.repairShops.toLocaleString(ar ? 'ar-MA' : 'fr-MA')}</Badge></h3>{pendingCounts.repairShops > repairShops.length && <p className="text-xs text-muted-foreground">{ar ? `يُعرض ${repairShops.length} من أصل ${pendingCounts.repairShops} طلباً؛ القائمة محدودة حالياً بـ100 عنصر.` : `Affichage de ${repairShops.length} sur ${pendingCounts.repairShops} demandes ; la liste est limitée à 100 éléments.`}</p>}{renderRows(repairShops, 'repair_shops', row => row.name)}</div>
         </div>
       </>}
     </section>
