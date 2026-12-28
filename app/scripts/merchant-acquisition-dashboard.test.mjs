@@ -64,4 +64,10 @@ test('admin ad management searches the full dataset and paginates server-side', 
   assert.match(ads, /setTimeout\(\(\) =>/);
   assert.match(ads, /إجمالي الإعلانات/);
   assert.match(ads, /loading="lazy"/);
+  assert.match(ads, /const bulkDeactivate = async/);
+  assert.match(ads, /\.update\(\{ is_active: false \}\)/);
+  assert.match(ads, /\.in\('id', ids\)/);
+  assert.match(ads, /\.eq\('is_active', true\)/);
+  assert.match(ads, /Sélectionner .* désactivation groupée|تحديد إعلان/);
+  assert.doesNotMatch(ads, /\.delete\(\).*\.in\('id', ids\)/);
 });
