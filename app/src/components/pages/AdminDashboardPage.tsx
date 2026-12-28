@@ -53,14 +53,14 @@ export function AdminDashboardPage() {
   const ar = language === 'ar';
   const panelLanguage: 'ar' | 'fr' = ar ? 'ar' : 'fr';
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<AdminSection>('stats');
+  const [activeTab, setActiveTab] = useState<AdminSection>('outreach');
   const [neighborhoods, setNeighborhoods] = useState<PendingNeighborhood[]>([]);
 
   const sections = [
+    { value: 'outreach' as const, label: ar ? 'استقطاب المتاجر' : 'Prospection', icon: UserPlus },
     { value: 'stats' as const, label: ar ? 'نظرة عامة' : 'Vue d’ensemble', icon: LayoutDashboard },
     { value: 'moderation' as const, label: ar ? 'مراجعة المحتوى' : 'Modération', icon: ShieldCheck },
     { value: 'users' as const, label: ar ? 'المستخدمون' : 'Utilisateurs', icon: Users },
-    { value: 'outreach' as const, label: ar ? 'استقطاب المتاجر' : 'Prospection', icon: UserPlus },
     { value: 'ads' as const, label: ar ? 'الإعلانات' : 'Publicités', icon: Megaphone },
     ...(commercialAdsEnabled ? [{ value: 'commercial' as const, label: ar ? 'الإعلانات الممولة' : 'Campagnes sponsorisées', icon: BarChart3 }] : []),
     { value: 'subscriptions' as const, label: ar ? 'الاشتراكات' : 'Abonnements', icon: CreditCard },
