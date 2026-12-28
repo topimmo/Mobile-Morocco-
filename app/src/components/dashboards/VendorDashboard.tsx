@@ -17,6 +17,7 @@ import { SellerStoreManagement } from './SellerStoreManagement';
 import { CreateItemForm } from './CreateItemForm';
 import { BusinessBranchesManager } from './BusinessBranchesManager';
 import { SellerAccountOverview } from './SellerAccountOverview';
+import { RoleAccountOverview } from './RoleAccountOverview';
 
 function resolveDashboardView(search: string): DashboardView {
   const candidate = new URLSearchParams(search).get('view');
@@ -67,6 +68,7 @@ function DashboardContent({ language, activeView, accountType }: { language: 'ar
   // Visitor accounts get a simple personal hub with safe browsing shortcuts.
   if (accountType === 'visitor' || accountType === 'user') {
     return (
+        <div className="space-y-6"><RoleAccountOverview language={language} accountType={accountType || 'visitor'} />
         <section className="glass-card rounded-xl p-6 space-y-5">
           <div>
             <h2 className={`text-xl font-semibold mb-2 ${isArabic ? 'font-tajawal text-right' : ''}`}>
@@ -94,18 +96,19 @@ function DashboardContent({ language, activeView, accountType }: { language: 'ar
               <p className="text-sm text-muted-foreground mt-1">{isArabic ? 'تحديث معلوماتك وأمانك' : 'Modifiez vos informations et votre sécurité'}</p>
             </Link>
           </div>
-        </section>
+        </section></div>
     );
   }
 
   // Main overview is shared only by professional accounts that manage products.
   if (accountType === 'technician') {
-    return <><TechnicianServicesManagement language={language} /><BusinessBranchesManager language={language} /></>;
+    return <><RoleAccountOverview language={language} accountType="technician" /><TechnicianServicesManagement language={language} /><BusinessBranchesManager language={language} /></>;
   }
 
   if (accountType === 'advertiser') {
     return (
       <>
+        <RoleAccountOverview language={language} accountType="advertiser" />
         <section className="glass-card rounded-xl p-6">
           <h2 className={`text-xl font-semibold mb-2 ${isArabic ? 'font-tajawal text-right' : ''}`}>
             {isArabic ? 'مساحة المعلن' : 'Espace annonceur'}
@@ -124,6 +127,7 @@ function DashboardContent({ language, activeView, accountType }: { language: 'ar
   if (accountType === 'repair_shop') {
     return (
       <>
+        <RoleAccountOverview language={language} accountType="repair_shop" />
         <RepairShopManagement language={language} />
         <BusinessBranchesManager language={language} />
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
