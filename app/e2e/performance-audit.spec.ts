@@ -63,8 +63,7 @@ test.describe('Preview performance measurements', () => {
         };
       });
 
-      const output = { ...report, apiResponses, imageResponses };
-p.imageResponseBytes = imageResponses.reduce((sum, image) => sum + (image.contentLength || 0), 0);
+      const output = { ...report, apiResponses, imageResponses, imageResponseBytes: imageResponses.reduce((sum, image) => sum + (image.contentLength || 0), 0) };
       await test.info().attach(`performance-${route.replaceAll('/', '_') || 'home'}.json`, {
         body: JSON.stringify(output, null, 2),
         contentType: 'application/json',
