@@ -25,3 +25,13 @@ test('secure profile and store media previews remain explicitly requested', () =
   assert.match(source, /previewLoadingId === entry\.id/);
   assert.match(source, /disabled=\{actionId===entry\.id \|\| !entry\.previewUrl\}/);
 });
+
+test('moderation summary cards use exact pending totals and disclose the 100-row display cap', () => {
+  assert.match(source, /select\\([^\\n]+, \\{ count: 'exact' \\}\\)/);
+  assert.match(source, /repairShopCountResult\\.count/);
+  assert.match(source, /setPendingCounts\\(/);
+  assert.match(source, /pendingCounts\\.items\\.toLocaleString/);
+  assert.match(source, /pendingCounts\\.media\\.toLocaleString/);
+  assert.match(source, /القائمة محدودة حالياً بـ100 عنصر/);
+  assert.match(source, /la liste est limitée à 100 éléments/);
+});
