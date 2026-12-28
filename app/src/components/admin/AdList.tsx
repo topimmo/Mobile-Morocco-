@@ -36,6 +36,8 @@ const AdList = ({ isRTL = false }: AdListProps) => {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [bulkUpdating, setBulkUpdating] = useState(false);
   const pageCount = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+  const activeIdsOnPage = ads.filter(ad => ad.is_active).map(ad => ad.id);
+  const allActiveOnPageSelected = activeIdsOnPage.length > 0 && activeIdsOnPage.every(id => selectedIds.includes(id));
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -99,21 +101,23 @@ const AdList = ({ isRTL = false }: AdListProps) => {
       return;
     }
     setBulkUpdating(true);
-    const { data, error } = await supabase.from('ads')
-      .update({ is_active: false })
-      .in('id', ids)
-      .eq('is_active', true)
-      .select('id');
-    setBulkUpdating(false);
-    if (error) {
+    try {
+      const { data, error } = await supabase.from('ads')
+        .update({ is_active: false })
+        .in('id', ids)
+        .eq('is_active', true)
+        .select('id');
+      if (error) throw error;
+      const updatedIds = new Set((data || []).map(row => row.id));
+      setAds(current => current.map(ad => updatedIds.has(ad.id) ? { ...ad, is_active: false } : ad));
+      setSelectedIds([]);
+      toast({ title: isRTL ? `تم إيقاف ${updatedIds.size} إعلان` : `${updatedIds.size} publicité(s) désactivée(s)` });
+    } catch (error) {
       console.error('Admin bulk ad deactivation failed:', error);
       toast({ title: isRTL ? 'تعذر إيقاف الإعلانات المحددة' : 'Impossible de désactiver les publicités sélectionnées', variant: 'destructive' });
-      return;
+    } finally {
+      setBulkUpdating(false);
     }
-    const updatedIds = new Set((data || []).map(row => row.id));
-    setAds(current => current.map(ad => updatedIds.has(ad.id) ? { ...ad, is_active: false } : ad));
-    setSelectedIds([]);
-    toast({ title: isRTL ? `تم إيقاف ${updatedIds.size} إعلان` : `${updatedIds.size} publicité(s) désactivée(s)` });
   };
 
   const deleteAd = async (ad: AdRow) => {
@@ -167,11 +171,16 @@ const AdList = ({ isRTL = false }: AdListProps) => {
           <Button variant="outline" size="icon" onClick={() => void load()} disabled={loading} aria-label={isRTL ? 'تحديث' : 'Actualiser'}><RefreshCw className="h-4 w-4" /></Button>
         </div>
       </div>
-            {selectedIds.length > 0 && <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg border p-3">
+            {!loading && activeIdsOnPage.length > 0 && <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg border p-3">
         <p className="text-sm text-muted-foreground">{isRTL ? `تم تحديد ${selectedIds.length} إعلان في هذه الصفحة` : `${selectedIds.length} publicité(s) sélectionnée(s) sur cette page`}</p>
-        <Button type="button" size="sm" variant="outline" onClick={() => void bulkDeactivate()} disabled={bulkUpdating || Boolean(savingId) || Boolean(deletingId)}>
-          <Power className="h-4 w-4 me-2" />{bulkUpdating ? (isRTL ? 'جارٍ الإيقاف...' : 'Désactivation...') : (isRTL ? 'إيقاف المحدد' : 'Désactiver la sélection')}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" size="sm" variant="outline" onClick={() => setSelectedIds(allActiveOnPageSelected ? [] : activeIdsOnPage)} disabled={bulkUpdating || Boolean(savingId) || Boolean(deletingId)}>
+            {allActiveOnPageSelected ? (isRTL ? 'إلغاء تحديد النشط' : 'Tout désélectionner') : (isRTL ? 'تحديد النشط في الصفحة' : 'Sélectionner les actifs de la page')}
+          </Button>
+          {selectedIds.length > 0 && <Button type="button" size="sm" variant="outline" onClick={() => void bulkDeactivate()} disabled={bulkUpdating || Boolean(savingId) || Boolean(deletingId)}>
+            <Power className="h-4 w-4 me-2" />{bulkUpdating ? (isRTL ? 'جارٍ الإيقاف...' : 'Désactivation...') : (isRTL ? 'إيقاف المحدد' : 'Désactiver la sélection')}
+          </Button>}
+        </div>
       </div>}
       {loading ? <p className="py-10 text-center text-muted-foreground">{isRTL ? 'جارٍ تحميل الإعلانات...' : 'Chargement des publicités...'}</p>
       : ads.length === 0 ? <div className="glass-card rounded-xl p-8 text-center"><Megaphone className="h-8 w-8 mx-auto mb-2 text-muted-foreground" /><p className="text-sm text-muted-foreground">{isRTL ? 'لا توجد إعلانات مطابقة.' : 'Aucune publicité correspondante.'}</p></div>
