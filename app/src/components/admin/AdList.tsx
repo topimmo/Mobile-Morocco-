@@ -33,6 +33,8 @@ const AdList = ({ isRTL = false }: AdListProps) => {
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkUpdating, setBulkUpdating] = useState(false);
   const pageCount = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
   useEffect(() => {
@@ -69,6 +71,8 @@ const AdList = ({ isRTL = false }: AdListProps) => {
 
   useEffect(() => { void load(); }, [load]);
 
+  useEffect(() => { setSelectedIds([]); }, [query, page]);
+
   const toggle = async (ad: AdRow) => {
     const next = !ad.is_active;
     const now = Date.now();
@@ -86,6 +90,30 @@ const AdList = ({ isRTL = false }: AdListProps) => {
     }
     setAds(current => current.map(row => row.id === ad.id ? { ...row, is_active: next } : row));
     toast({ title: next ? (isRTL ? 'تم تفعيل الإعلان' : 'Publicité activée') : (isRTL ? 'تم إيقاف الإعلان' : 'Publicité désactivée') });
+  };
+
+  const bulkDeactivate = async () => {
+    const ids = ads.filter(ad => selectedIds.includes(ad.id) && ad.is_active).map(ad => ad.id);
+    if (!ids.length) {
+      setSelectedIds([]);
+      return;
+    }
+    setBulkUpdating(true);
+    const { data, error } = await supabase.from('ads')
+      .update({ is_active: false })
+      .in('id', ids)
+      .eq('is_active', true)
+      .select('id');
+    setBulkUpdating(false);
+    if (error) {
+      console.error('Admin bulk ad deactivation failed:', error);
+      toast({ title: isRTL ? 'تعذر إيقاف الإعلانات المحددة' : 'Impossible de désactiver les publicités sélectionnées', variant: 'destructive' });
+      return;
+    }
+    const updatedIds = new Set((data || []).map(row => row.id));
+    setAds(current => current.map(ad => updatedIds.has(ad.id) ? { ...ad, is_active: false } : ad));
+    setSelectedIds([]);
+    toast({ title: isRTL ? `تم إيقاف ${updatedIds.size} إعلان` : `${updatedIds.size} publicité(s) désactivée(s)` });
   };
 
   const deleteAd = async (ad: AdRow) => {
@@ -139,13 +167,29 @@ const AdList = ({ isRTL = false }: AdListProps) => {
           <Button variant="outline" size="icon" onClick={() => void load()} disabled={loading} aria-label={isRTL ? 'تحديث' : 'Actualiser'}><RefreshCw className="h-4 w-4" /></Button>
         </div>
       </div>
+            {selectedIds.length > 0 && <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg border p-3">
+        <p className="text-sm text-muted-foreground">{isRTL ? `تم تحديد ${selectedIds.length} إعلان في هذه الصفحة` : `${selectedIds.length} publicité(s) sélectionnée(s) sur cette page`}</p>
+        <Button type="button" size="sm" variant="outline" onClick={() => void bulkDeactivate()} disabled={bulkUpdating || Boolean(savingId) || Boolean(deletingId)}>
+          <Power className="h-4 w-4 me-2" />{bulkUpdating ? (isRTL ? 'جارٍ الإيقاف...' : 'Désactivation...') : (isRTL ? 'إيقاف المحدد' : 'Désactiver la sélection')}
+        </Button>
+      </div>}
       {loading ? <p className="py-10 text-center text-muted-foreground">{isRTL ? 'جارٍ تحميل الإعلانات...' : 'Chargement des publicités...'}</p>
       : ads.length === 0 ? <div className="glass-card rounded-xl p-8 text-center"><Megaphone className="h-8 w-8 mx-auto mb-2 text-muted-foreground" /><p className="text-sm text-muted-foreground">{isRTL ? 'لا توجد إعلانات مطابقة.' : 'Aucune publicité correspondante.'}</p></div>
       : <div className="space-y-3">{ads.map(ad => {
         const expired = Date.parse(ad.end_date) < Date.now();
         const active = ad.is_active && !expired;
         return <article key={ad.id} className="glass-card rounded-xl p-4 flex flex-col sm:flex-row gap-4">
-          <img src={ad.image_url} alt="" loading="lazy" decoding="async" className="w-full sm:w-28 h-24 rounded-lg object-cover bg-muted" />
+          <div className="flex items-start gap-2">
+            <input
+              type="checkbox"
+              checked={selectedIds.includes(ad.id)}
+              disabled={!ad.is_active || bulkUpdating || savingId === ad.id || deletingId === ad.id}
+              onChange={event => setSelectedIds(current => event.target.checked ? [...current, ad.id] : current.filter(id => id !== ad.id))}
+              aria-label={isRTL ? `تحديد إعلان ${ad.title} للإيقاف الجماعي` : `Sélectionner ${ad.title} pour désactivation groupée`}
+              className="mt-1 h-4 w-4 accent-primary"
+            />
+            <img src={ad.image_url} alt="" loading="lazy" decoding="async" className="w-full sm:w-28 h-24 rounded-lg object-cover bg-muted" />
+          </div>
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold break-words">{ad.title}</h3><Badge variant={active ? 'default' : 'secondary'}>{active ? (isRTL ? 'نشط' : 'Actif') : expired ? (isRTL ? 'منتهي' : 'Expiré') : (isRTL ? 'غير نشط' : 'Inactif')}</Badge></div>
             <p className="text-xs text-muted-foreground">{placement(ad.placement)} · {new Date(ad.start_date).toLocaleDateString(isRTL ? 'ar-MA' : 'fr-MA')} – {new Date(ad.end_date).toLocaleDateString(isRTL ? 'ar-MA' : 'fr-MA')}</p>
