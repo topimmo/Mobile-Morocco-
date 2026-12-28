@@ -109,7 +109,7 @@ export function RegisterPage() {
     }
 
     // Step 3 validation: Professional Information
-    if (!formData.displayName) {
+    if (userType !== 'visitor' && !formData.displayName.trim()) {
       newErrors.displayName = 'Le nom complet est requis';
     }
 
@@ -117,13 +117,13 @@ export function RegisterPage() {
       newErrors.shopName = 'Le nom de l\'entreprise est requis';
     }
 
-    if (!formData.city) {
+    if (userType !== 'visitor' && !formData.city) {
       newErrors.city = 'La ville est requise';
     }
 
-    if (!formData.phone) {
+    if (userType !== 'visitor' && !formData.phone) {
       newErrors.phone = 'Le numéro de téléphone est requis';
-    } else if (!/^(?:\+212|00212|0)[5-7]\d{8}$/.test(formData.phone.replace(/[\s.\-()]/g, ''))) {
+    } else if (formData.phone.trim() && !/^(?:\+212|00212|0)[5-7]\d{8}$/.test(formData.phone.replace(/[\s.\-()]/g, ''))) {
       newErrors.phone = 'Numéro marocain invalide (ex: +212 6XX-XXXXXX ou 06XXXXXXXX)';
     }
 
@@ -145,10 +145,11 @@ export function RegisterPage() {
       if (!formData.email) missing.push('email');
       if (!formData.password || formData.password.length < 8) missing.push('mot de passe (8 caractères min.)');
       if (formData.password !== formData.confirmPassword) missing.push('confirmation du mot de passe');
-      if (!formData.displayName) missing.push('nom complet');
+      if (userType !== 'visitor' && !formData.displayName.trim()) missing.push('nom complet');
       if ((userType === 'repair_shop' || userType === 'seller' || userType === 'advertiser') && !formData.shopName) missing.push("nom de l'entreprise");
-      if (!formData.city) missing.push('ville');
-      if (!formData.phone || !/^(?:\+212|00212|0)[5-7]\d{8}$/.test(formData.phone.replace(/[\s.\-()]/g, ''))) missing.push('téléphone valide');
+      if (userType !== 'visitor' && !formData.city) missing.push('ville');
+      if (userType !== 'visitor' && !formData.phone) missing.push('téléphone');
+      else if (formData.phone.trim() && !/^(?:\+212|00212|0)[5-7]\d{8}$/.test(formData.phone.replace(/[\s.\-()]/g, ''))) missing.push('téléphone valide');
       toast({
         title: 'Erreur de validation',
         description: missing.length ? `À corriger : ${missing.join(', ')}` : 'Veuillez corriger les erreurs dans le formulaire',
@@ -394,13 +395,18 @@ export function RegisterPage() {
                   </div>
                 </div>
 
-                <div className="flex gap-3 pt-4">
-                  <Button variant="outline" onClick={() => setStep(1)} className="flex-1 border-white/10">
+                <div className="flex flex-col gap-3 pt-4 sm:flex-row">
+                  <Button variant="outline" onClick={() => setStep(1)} className="flex-1 border-[#DCE5EF]">
                     Retour
                   </Button>
                   <Button onClick={() => { if (validateAccountStep()) setStep(3); }} className="h-12 flex-1 bg-[#D65B2A] text-white hover:bg-[#B94A20]">
                     Suivant <ChevronRight className="ml-2 h-4 w-4" />
                   </Button>
+                  {userType === 'visitor' && (
+                    <Button onClick={handleSubmit} disabled={isLoading} className="h-12 flex-1 bg-[#315D4B] text-white hover:bg-[#244735]">
+                      {isLoading ? 'Création en cours...' : 'Créer un compte rapidement'}
+                    </Button>
+                  )}
                 </div>
               </motion.div>
             )}
@@ -421,7 +427,7 @@ export function RegisterPage() {
                 
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="displayName">Nom complet</Label>
+                    <Label htmlFor="displayName">{userType === 'visitor' ? 'Nom complet (facultatif)' : 'Nom complet'}</Label>
                     <div className="relative">
                       <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                       <Input
@@ -457,7 +463,7 @@ export function RegisterPage() {
                   )}
 
                   <div className="space-y-2">
-                    <Label>Ville</Label>
+                    <Label>{userType === 'visitor' ? 'Ville (facultatif)' : 'Ville'}</Label>
                     <Select value={formData.city} onValueChange={(v) => handleInputChange('city', v)}>
                       <SelectTrigger className={`h-12 bg-white border-[#DCE5EF] text-[#172B3A] focus:ring-[#D65B2A] ${errors.city ? 'border-red-500' : ''}`}>
                         <MapPin className="h-4 w-4 mr-2" />
@@ -476,7 +482,7 @@ export function RegisterPage() {
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
-                      <Label htmlFor="phone">Téléphone</Label>
+                      <Label htmlFor="phone">{userType === 'visitor' ? 'Téléphone (facultatif)' : 'Téléphone'}</Label>
                       <div className="relative">
                         <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                         <Input
