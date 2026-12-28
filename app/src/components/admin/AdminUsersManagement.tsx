@@ -33,7 +33,7 @@ export function AdminUsersManagement({ language = 'fr' }: Props) {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const term = search.trim().replace(/[,%_()\\\\]/g, ' ').replace(/\\s+/g, ' ');
+    const term = search.trim().replace(/[,%_()\\]/g, ' ').replace(/\s+/g, ' ');
     let query = supabase.from('profiles')
       .select('id,email,full_name,role,user_type,is_active,is_verified,is_admin,created_at', { count: 'exact' });
     if (term) {
