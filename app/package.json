@@ -9,7 +9,7 @@
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "quality:knip": "pnpm dlx knip",
     "security:semgrep": "semgrep scan --config auto --error",
-    "security:osv": "osv-scanner scan source -r ../pnpm-lock.yaml",
+    "security:osv": "osv-scanner scan source -L pnpm-lock.yaml",
     "security:gitleaks": "gitleaks git .. --redact --no-banner",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
