@@ -20,7 +20,7 @@ The security commands expect the corresponding CLI to be installed in the local 
 
 `quality:knip` uses `pnpm dlx` so Knip runs ephemerally; it is not added to runtime dependencies or the lockfile.
 
-The app is a standalone pnpm workspace under `app/`. Its `pnpm-workspace.yaml` enforces a 24-hour minimum release age, and its OSV command scans `app/pnpm-lock.yaml`, not the unrelated repository-root workspace lockfile. Run `pnpm audit --prod` from this directory for the registry advisory check.
+The app is a standalone pnpm workspace under `app/`. Its `pnpm-workspace.yaml` enforces a 7-day minimum release age, and its OSV command scans `app/pnpm-lock.yaml`, not the unrelated repository-root workspace lockfile. Run `pnpm audit --prod` from this directory for the registry advisory check.
 
 ## Review rules
 
@@ -35,4 +35,5 @@ The app is a standalone pnpm workspace under `app/`. Its `pnpm-workspace.yaml` e
 
 - ESLint, TypeScript, Playwright, and Node's built-in test runner already exist; do not install duplicates.
 - The current app TypeScript configuration has `strict: false`. Enabling strict mode globally is deferred until a measured, file-by-file migration is prepared.
+- The Semgrep npm `min-release-age` warning on `app/.npmrc` is not applicable: this app uses pnpm, whose seven-day setting belongs in `pnpm-workspace.yaml`. The canonical URL in `index.html` is not an externally fetched script or stylesheet, so the generic missing-integrity rule there is not applicable.
 - Keep security scanning separate from production build until the baseline is understood and false positives are triaged.
