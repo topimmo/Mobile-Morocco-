@@ -2,10 +2,10 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { buildCatalogFilters } from "./search-utils.mjs";
+import { buildCatalogFilters, normalizeSearchText } from "./search-utils.mjs";
 
 const root = dirname(fileURLToPath(import.meta.url));
-const baseUrl = (process.env.MEILI_URL || "http://127.0.0.1:7700").replace(/\/$/, "");
+const baseUrl = (process.env.MEILI_URL || "http://127.0.0.1:7700").replace(/\\/$/, "");
 const masterKey = process.env.MEILI_MASTER_KEY || "mm-search-lab-dev-only-change-this-key";
 const allowedSorts = new Set(["price:asc", "price:desc", "created_at:desc"]);
 const jsonHeaders = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
@@ -22,7 +22,7 @@ async function readJson(request) {
 async function handleSearch(request, response) {
   try {
     const input = await readJson(request);
-    const q = typeof input.q === "string" ? input.q.trim().slice(0, 100) : "";
+    const q = typeof input.q === "string" ? normalizeSearchText(input.q.slice(0, 100)) : "";
     const filter = buildCatalogFilters({
       cityId: input.cityId,
       category: input.category,
