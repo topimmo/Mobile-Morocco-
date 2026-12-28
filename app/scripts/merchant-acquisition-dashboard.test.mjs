@@ -6,7 +6,7 @@ const manager = readFileSync(new URL('../src/components/admin/MerchantOutreachMa
 const dashboard = readFileSync(new URL('../src/components/pages/AdminDashboardPage.tsx', import.meta.url), 'utf8');
 
 test('merchant acquisition is the default and first admin dashboard section', () => {
-  assert.match(dashboard, /useState\('outreach'\)/);
+  assert.match(dashboard, /useState<AdminSection>\('outreach'\)/);
   assert.ok(dashboard.indexOf("{ value: 'outreach' as const") < dashboard.indexOf("{ value: 'stats' as const"));
   assert.match(dashboard, /aria-label=.*أقسام الإدارة|aria-label=.*Sections d’administration/);
 });
