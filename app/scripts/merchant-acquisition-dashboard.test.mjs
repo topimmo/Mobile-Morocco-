@@ -7,7 +7,8 @@ const dashboard = readFileSync(new URL('../src/components/pages/AdminDashboardPa
 
 test('merchant acquisition is the default and first admin dashboard section', () => {
   assert.match(dashboard, /useState\('outreach'\)/);
-  assert.ok(dashboard.indexOf('TabsTrigger value="outreach"') < dashboard.indexOf('TabsTrigger value="stats"'));
+  assert.ok(dashboard.indexOf("{ value: 'outreach' as const") < dashboard.indexOf("{ value: 'stats' as const"));
+  assert.match(dashboard, /aria-label=.*أقسام الإدارة|aria-label=.*Sections d’administration/);
 });
 
 test('merchant CRM supports searching, stage filters and actionable priority ordering', () => {
