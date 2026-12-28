@@ -9,10 +9,10 @@ From this directory:
 ```sh
 docker compose up -d
 node seed.mjs
-pnpm run search:lab
+node server.mjs
 ```
 
-Open the bilingual demo at http://127.0.0.1:4174. It supports Arabic/French keyword queries, city/category filters, MAD price ranges, and relevance/price sorting. The Node server keeps the local Meilisearch master key out of browser code.
+Open the bilingual demo at http://127.0.0.1:4174. Alternatively, from the parent `app/` directory, launch it with `pnpm run search:lab`. It supports Arabic/French keyword queries, city/category filters, MAD price ranges, and relevance/price sorting. The Node server keeps the local Meilisearch master key out of browser code.
 
 Meilisearch is bound to `127.0.0.1:7700` only. The development master key in this compose file is for local testing; never reuse it outside this isolated lab.
 
