@@ -342,7 +342,7 @@ Result: 13/13 checks passed (100%)
 **Required** (application will not work without these):
 ```
 VITE_SUPABASE_URL=https://your-project.supabase.co
-VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+VITE_SUPABASE_ANON_KEY=${VITE_SUPABASE_ANON_KEY}
 ```
 
 **Location**: Vercel Dashboard → Settings → Environment Variables

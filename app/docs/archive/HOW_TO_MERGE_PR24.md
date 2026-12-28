@@ -94,13 +94,13 @@ If you have API access:
 
 ```bash
 # Get PR details
-curl -H "Authorization: token YOUR_TOKEN" \
+curl -H "Authorization: Bearer ${GITHUB_TOKEN:?Set GITHUB_TOKEN first}" \
   https://api.github.com/repos/topimmo/Mobile-Morocco-/pulls/24
 
 # Update branch (requires resolving conflicts first via Option 1)
 
 # Merge PR
-curl -X PUT -H "Authorization: token YOUR_TOKEN" \
+curl -X PUT -H "Authorization: Bearer ${GITHUB_TOKEN:?Set GITHUB_TOKEN first}" \
   -H "Content-Type: application/json" \
   -d '{"merge_method":"merge"}' \
   https://api.github.com/repos/topimmo/Mobile-Morocco-/pulls/24/merge
