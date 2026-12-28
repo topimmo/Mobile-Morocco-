@@ -32,6 +32,7 @@
       <label class="search"><span id="searchLabel">ابحث بالعربية أو الفرنسية</span><input id="q" name="q" type="search" placeholder="iPhone، هاتف، ordinateur..." autocomplete="off"></label>
       <label><span id="cityLabel">المدينة</span><select id="cityId"><option value="">الكل</option><option value="casablanca">الدار البيضاء</option><option value="rabat">الرباط</option><option value="marrakech">مراكش</option><option value="tanger">طنجة</option><option value="fes">فاس</option><option value="agadir">أكادير</option></select></label>
       <label><span id="categoryLabel">الفئة</span><select id="category"><option value="">الكل</option><option value="phone">هواتف</option><option value="computer">حواسيب</option><option value="computer_part">قطع حاسوب</option><option value="spare_part">قطع هاتف</option><option value="gaming">Gaming</option></select></label>
+      <label><span id="sortLabel">الترتيب</span><select id="sort"><option value="">الأكثر صلة</option><option value="price:asc">الأقل سعراً</option><option value="price:desc">الأعلى سعراً</option></select></label>
       <label><span id="minLabel">السعر من (MAD)</span><input id="minPrice" type="number" min="0" step="1" placeholder="0"></label>
       <label><span id="maxLabel">السعر إلى (MAD)</span><input id="maxPrice" type="number" min="0" step="1" placeholder="10000"></label>
       <div class="actions"><button type="submit" id="searchButton">بحث</button><button type="button" class="secondary" id="resetButton">إعادة ضبط</button></div>
@@ -43,15 +44,15 @@
   const $ = id => document.getElementById(id);
   let lang = 'ar';
   const labels = {
-    ar: {heading:'مختبر البحث — Mobile Morocco',subtitle:'بيانات تجريبية فقط · لا اتصال بقاعدة بيانات الإنتاج',searchLabel:'ابحث بالعربية أو الفرنسية',cityLabel:'المدينة',categoryLabel:'الفئة',minLabel:'السعر من (MAD)',maxLabel:'السعر إلى (MAD)',searchButton:'بحث',resetButton:'إعادة ضبط',all:'الكل',ready:'جاهز للبحث',results:'نتيجة',empty:'لا توجد نتائج مطابقة.',error:'تعذر الاتصال بمحرك البحث المحلي.',language:'Français'},
-    fr: {heading:'Laboratoire de recherche — Mobile Morocco',subtitle:'Données synthétiques uniquement · aucune connexion à la production',searchLabel:'Rechercher en français ou en arabe',cityLabel:'Ville',categoryLabel:'Catégorie',minLabel:'Prix min. (MAD)',maxLabel:'Prix max. (MAD)',searchButton:'Rechercher',resetButton:'Réinitialiser',all:'Toutes',ready:'Prêt à rechercher',results:'résultat(s)',empty:'Aucun résultat correspondant.',error:'Connexion au moteur local impossible.',language:'العربية'}
+    ar: {heading:'مختبر البحث — Mobile Morocco',subtitle:'بيانات تجريبية فقط · لا اتصال بقاعدة بيانات الإنتاج',searchLabel:'ابحث بالعربية أو الفرنسية',cityLabel:'المدينة',categoryLabel:'الفئة',sortLabel:'الترتيب',minLabel:'السعر من (MAD)',maxLabel:'السعر إلى (MAD)',searchButton:'بحث',resetButton:'إعادة ضبط',all:'الكل',ready:'جاهز للبحث',results:'نتيجة',empty:'لا توجد نتائج مطابقة.',error:'تعذر الاتصال بمحرك البحث المحلي.',language:'Français'},
+    fr: {heading:'Laboratoire de recherche — Mobile Morocco',subtitle:'Données synthétiques uniquement · aucune connexion à la production',searchLabel:'Rechercher en français ou en arabe',cityLabel:'Ville',categoryLabel:'Catégorie',sortLabel:'Trier par',minLabel:'Prix min. (MAD)',maxLabel:'Prix max. (MAD)',searchButton:'Rechercher',resetButton:'Réinitialiser',all:'Toutes',ready:'Prêt à rechercher',results:'résultat(s)',empty:'Aucun résultat correspondant.',error:'Connexion au moteur local impossible.',language:'العربية'}
   };
   const cities = {casablanca:['الدار البيضاء','Casablanca'],rabat:['الرباط','Rabat'],marrakech:['مراكش','Marrakech'],tanger:['طنجة','Tanger'],fes:['فاس','Fès'],agadir:['أكادير','Agadir']};
   const categories = {phone:['هواتف','Téléphones'],computer:['حواسيب','Ordinateurs'],computer_part:['قطع حاسوب','Pièces PC'],spare_part:['قطع هاتف','Pièces téléphone'],gaming:['Gaming','Gaming']};
   function setLanguage(next) {
     lang = next; document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
     const t = labels[lang];
-    for (const id of ['heading','subtitle','searchLabel','cityLabel','categoryLabel','minLabel','maxLabel','searchButton','resetButton']) $(id).textContent = t[id];
+    for (const id of ['heading','subtitle','searchLabel','cityLabel','categoryLabel','sortLabel','minLabel','maxLabel','searchButton','resetButton']) $(id).textContent = t[id];
     $('language').textContent = t.language;
     $('cityId').options[0].textContent = t.all; $('category').options[0].textContent = t.all;
     Array.from($('cityId').options).slice(1).forEach(option => option.textContent = cities[option.value][lang === 'ar' ? 0 : 1]);
@@ -86,7 +87,7 @@
     }
     $('count').textContent = lang === 'ar' ? 'جارٍ البحث...' : 'Recherche...';
     try {
-      const response = await fetch('/api/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q:$('q').value,cityId:$('cityId').value,category:$('category').value,minPrice:min,maxPrice:max,sort:'price:asc'})});
+      const response = await fetch('/api/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q:$('q').value,cityId:$('cityId').value,category:$('category').value,minPrice:min,maxPrice:max,sort:$('sort').value})});
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Search failed');
       render(data);
