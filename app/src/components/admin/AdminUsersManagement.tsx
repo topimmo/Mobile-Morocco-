@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCw, ShieldCheck, ShieldOff, UserRound, Trash2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -31,29 +31,41 @@ export function AdminUsersManagement({ language = 'fr' }: Props) {
   const pageSize = 50;
   const [savingId, setSavingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const loadRequestRef = useRef(0);
 
   const load = useCallback(async () => {
+    const requestId = ++loadRequestRef.current;
     setLoading(true);
-    const term = debouncedSearch.trim().replace(/[,%_()\\]/g, ' ').replace(/\s+/g, ' ');
-    let query = supabase.from('profiles')
-      .select('id,email,full_name,role,user_type,is_active,is_verified,is_admin,created_at', { count: 'exact' });
-    if (term) {
-      const pattern = `%${term}%`;
-      query = query.or(`email.ilike.${pattern},full_name.ilike.${pattern},user_type.ilike.${pattern},role.ilike.${pattern}`);
-    }
-    const { data, error, count } = await query
-      .order('created_at', { ascending: false })
-      .range(page * pageSize, page * pageSize + pageSize - 1);
-    if (error) {
+    try {
+      const term = debouncedSearch.trim().replace(/[,%_()\\\\]/g, ' ').replace(/\\s+/g, ' ');
+      let query = supabase.from('profiles')
+        .select('id,email,full_name,role,user_type,is_active,is_verified,is_admin,created_at', { count: 'exact' });
+      if (term) {
+        const pattern = `%${term}%`;
+        query = query.or(`email.ilike.${pattern},full_name.ilike.${pattern},user_type.ilike.${pattern},role.ilike.${pattern}`);
+      }
+      const { data, error, count } = await query
+        .order('created_at', { ascending: false })
+        .range(page * pageSize, page * pageSize + pageSize - 1);
+      if (requestId !== loadRequestRef.current) return;
+      if (error) {
+        console.error('Admin users load failed:', error);
+        toast({ title: ar ? 'تعذر تحميل الحسابات' : 'Impossible de charger les comptes', variant: 'destructive' });
+        setUsers([]);
+        setTotalUsers(0);
+      } else {
+        setUsers((data || []) as UserRow[]);
+        setTotalUsers(count ?? 0);
+      }
+    } catch (error) {
+      if (requestId !== loadRequestRef.current) return;
       console.error('Admin users load failed:', error);
       toast({ title: ar ? 'تعذر تحميل الحسابات' : 'Impossible de charger les comptes', variant: 'destructive' });
       setUsers([]);
       setTotalUsers(0);
-    } else {
-      setUsers((data || []) as UserRow[]);
-      setTotalUsers(count ?? 0);
+    } finally {
+      if (requestId === loadRequestRef.current) setLoading(false);
     }
-    setLoading(false);
   }, [ar, page, pageSize, debouncedSearch]);
 
   useEffect(() => {
@@ -62,6 +74,8 @@ export function AdminUsersManagement({ language = 'fr' }: Props) {
   }, [search]);
 
   useEffect(() => { void load(); }, [load]);
+
+  useEffect(() => () => { loadRequestRef.current += 1; }, []);
 
   const updateUser = async (id: string, patch: Partial<Pick<UserRow, 'is_active' | 'is_verified'>>) => {
     setSavingId(id);
@@ -92,6 +106,8 @@ export function AdminUsersManagement({ language = 'fr' }: Props) {
       return;
     }
     setUsers(current => current.filter(item => item.id !== user.id));
+    setTotalUsers(current => Math.max(0, current - 1));
+    if (users.length === 1 && page > 0) setPage(current => Math.max(0, current - 1));
     toast({ title: ar ? 'تم حذف الحساب نهائياً' : 'Compte supprimé définitivement' });
   };
 
