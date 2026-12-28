@@ -6,14 +6,22 @@ test.describe('Preview performance measurements', () => {
   for (const route of routes) {
     test(`records image and API transfer baseline for ${route}`, async ({ page }) => {
       const apiResponses: Array<{ url: string; status: number; durationMs: number }> = [];
+      const imageResponses: Array<{ url: string; status: number; contentLength: number | null }> = [];
       const requestStarts = new WeakMap<object, number>();
       page.on('request', request => {
-        if (/supabase\.(co|in)\/rest\/v1\//.test(request.url())) requestStarts.set(request, Date.now());
+        if (request.resourceType() === 'image' || /supabase\.(co|in)\/rest\/v1\//.test(request.url())) {
+          requestStarts.set(request, Date.now());
+        }
       });
       page.on('response', async response => {
         const url = response.url();
-        if (!/supabase\.(co|in)\/rest\/v1\//.test(url)) return;
         const request = response.request();
+        if (request.resourceType() === 'image') {
+          const headers = await response.allHeaders();
+          const length = Number(headers['content-length']);
+          imageResponses.push({ url: url.split('?')[0], status: response.status(), contentLength: Number.isFinite(length) && length > 0 ? length : null });
+        }
+        if (!/supabase\.(co|in)\/rest\/v1\//.test(url)) return;
         apiResponses.push({
           url: url.split('?')[0],
           status: response.status(),
@@ -55,7 +63,8 @@ test.describe('Preview performance measurements', () => {
         };
       });
 
-      const output = { ...report, apiResponses };
+      const output = { ...report, apiResponses, imageResponses };
+p.imageResponseBytes = imageResponses.reduce((sum, image) => sum + (image.contentLength || 0), 0);
       await test.info().attach(`performance-${route.replaceAll('/', '_') || 'home'}.json`, {
         body: JSON.stringify(output, null, 2),
         contentType: 'application/json',
