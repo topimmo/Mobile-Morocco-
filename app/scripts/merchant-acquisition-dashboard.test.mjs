@@ -45,3 +45,12 @@ test('admin users search across profiles and paginate results on the server', ()
   assert.match(users, /البحث يشمل جميع الحسابات/);
 });
 
+test('admin dashboard charts use live counts and avoid invented historical trends', () => {
+  const stats = readFileSync(new URL('../src/components/admin/RealTimeStats.tsx', import.meta.url), 'utf8');
+  assert.match(stats, /from 'recharts'/);
+  assert.match(stats, /const volumeData = \[/);
+  assert.match(stats, /total: stats\.users/);
+  assert.match(stats, /pending: stats\.pendingProducts/);
+  assert.match(stats, /apiCache\.getOrLoad\('admin:realtime-stats:v1'/);
+  assert.doesNotMatch(stats, /fake|mock|sampleTrend|historicalTrend/i);
+});
