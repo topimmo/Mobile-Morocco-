@@ -25,7 +25,7 @@ export default defineConfig({
 
   use: {
     // Base URL points to local preview server
-    baseURL: 'http://localhost:4173',
+    baseURL: process.env.E2E_BASE_URL || 'http://localhost:4173',
     
     // Capture trace on first retry for debugging
     trace: 'on-first-retry',
@@ -56,7 +56,7 @@ export default defineConfig({
   ],
 
   // Start the preview server before running tests
-  webServer: {
+  webServer: process.env.E2E_BASE_URL ? undefined : {
     command: 'npm run preview',
     url: 'http://localhost:4173',
     reuseExistingServer: !process.env.CI,
