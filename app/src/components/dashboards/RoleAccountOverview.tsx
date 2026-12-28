@@ -80,7 +80,7 @@ export function RoleAccountOverview({ language, accountType }: Props) {
         ]);
         const failed = [messages, unread].find(result => result.error);
         if (failed?.error) throw failed.error;
-        next = { favorites: favorites.length, messages: messages.count ?? 0, unread: unread.count ?? 0 };
+        next = { messages: messages.count ?? 0, unread: unread.count ?? 0 };
       }
       setCounts(next);
     } catch (loadError) {
@@ -89,7 +89,7 @@ export function RoleAccountOverview({ language, accountType }: Props) {
     } finally {
       setLoading(false);
     }
-  }, [user?.id, accountType, favorites.length]);
+  }, [user?.id, accountType]);
 
   useEffect(() => { void load(); }, [load]);
 
