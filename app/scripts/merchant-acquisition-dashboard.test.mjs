@@ -6,8 +6,9 @@ const manager = readFileSync(new URL('../src/components/admin/MerchantOutreachMa
 const dashboard = readFileSync(new URL('../src/components/pages/AdminDashboardPage.tsx', import.meta.url), 'utf8');
 
 test('merchant acquisition is the default and first admin dashboard section', () => {
-  assert.match(dashboard, /useState\('outreach'\)/);
-  assert.ok(dashboard.indexOf('TabsTrigger value="outreach"') < dashboard.indexOf('TabsTrigger value="stats"'));
+  assert.match(dashboard, /useState<AdminSection>\('outreach'\)/);
+  assert.ok(dashboard.indexOf("{ value: 'outreach' as const") < dashboard.indexOf("{ value: 'stats' as const"));
+  assert.match(dashboard, /aria-label=.*أقسام الإدارة|aria-label=.*Sections d’administration/);
 });
 
 test('merchant CRM supports searching, stage filters and actionable priority ordering', () => {
@@ -34,3 +35,13 @@ test('unowned store and repair-shop lists are fetched only when their selectors 
   assert.match(manager, /onFocus=\{\(\) => void loadUnownedStores\(\)\}/);
   assert.match(manager, /onFocus=\{\(\) => void loadUnownedRepairShops\(\)\}/);
 });
+
+test('admin users search across profiles and paginate results on the server', () => {
+  const users = readFileSync(new URL('../src/components/admin/AdminUsersManagement.tsx', import.meta.url), 'utf8');
+  assert.match(users, /const pageSize = 50/);
+  assert.match(users, /\.select\([^;]+,\s*\{\s*count:\s*'exact'\s*\}\)/);
+  assert.match(users, /query\.or\(/);
+  assert.match(users, /\.range\(page \* pageSize, page \* pageSize \+ pageSize - 1\)/);
+  assert.match(users, /البحث يشمل جميع الحسابات/);
+});
+

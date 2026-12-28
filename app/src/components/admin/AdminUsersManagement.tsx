@@ -24,23 +24,42 @@ export function AdminUsersManagement({ language = 'fr' }: Props) {
   const ar = language === 'ar';
   const [users, setUsers] = useState<UserRow[]>([]);
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [page, setPage] = useState(0);
+  const [totalUsers, setTotalUsers] = useState(0);
   const [loading, setLoading] = useState(true);
+  const pageSize = 50;
   const [savingId, setSavingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase.from('profiles')
-      .select('id,email,full_name,role,user_type,is_active,is_verified,is_admin,created_at')
+    const term = debouncedSearch.trim().replace(/[,%_()\\]/g, ' ').replace(/\s+/g, ' ');
+    let query = supabase.from('profiles')
+      .select('id,email,full_name,role,user_type,is_active,is_verified,is_admin,created_at', { count: 'exact' });
+    if (term) {
+      const pattern = `%${term}%`;
+      query = query.or(`email.ilike.${pattern},full_name.ilike.${pattern},user_type.ilike.${pattern},role.ilike.${pattern}`);
+    }
+    const { data, error, count } = await query
       .order('created_at', { ascending: false })
-      .limit(200);
+      .range(page * pageSize, page * pageSize + pageSize - 1);
     if (error) {
       console.error('Admin users load failed:', error);
       toast({ title: ar ? 'تعذر تحميل الحسابات' : 'Impossible de charger les comptes', variant: 'destructive' });
       setUsers([]);
-    } else setUsers((data || []) as UserRow[]);
+      setTotalUsers(0);
+    } else {
+      setUsers((data || []) as UserRow[]);
+      setTotalUsers(count ?? 0);
+    }
     setLoading(false);
-  }, [ar]);
+  }, [ar, page, pageSize, debouncedSearch]);
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => setDebouncedSearch(search), 300);
+    return () => window.clearTimeout(timeout);
+  }, [search]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -87,13 +106,13 @@ export function AdminUsersManagement({ language = 'fr' }: Props) {
     return type && labels[type] ? labels[type][ar ? 'ar' : 'fr'] : type || (ar ? 'غير محدد' : 'Non défini');
   };
 
-  const filtered = users.filter(user => [user.email, user.full_name, user.user_type, user.role].some(value => (value || '').toLowerCase().includes(search.toLowerCase())));
+  const filtered = users;
 
   return (
     <section className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div><h2 className="text-lg font-semibold">{ar ? 'إدارة الحسابات' : 'Gestion des comptes'}</h2><p className="text-sm text-muted-foreground">{ar ? 'راجع الحسابات وحالة التفعيل والتوثيق. لا يمكن تغيير صلاحيات الإدارة من هذه الشاشة.' : 'Consultez les comptes et gérez leur activation et vérification. Les privilèges administrateur ne sont pas modifiables ici.'}</p></div>
-        <div className="flex gap-2"><Input className="w-full sm:w-64" value={search} onChange={event => setSearch(event.target.value)} placeholder={ar ? 'بحث بالاسم أو البريد...' : 'Rechercher un nom ou email...'} /><Button variant="outline" size="icon" onClick={() => void load()} disabled={loading} aria-label={ar ? 'تحديث' : 'Actualiser'}><RefreshCw className="h-4 w-4" /></Button></div>
+        <div className="flex gap-2"><Input className="w-full sm:w-64" value={search} onChange={event => { setSearch(event.target.value); setPage(0); }} placeholder={ar ? 'بحث بالاسم أو البريد...' : 'Rechercher un nom ou email...'} /><Button variant="outline" size="icon" onClick={() => void load()} disabled={loading} aria-label={ar ? 'تحديث' : 'Actualiser'}><RefreshCw className="h-4 w-4" /></Button></div>
       </div>
       {loading ? <p className="py-10 text-center text-muted-foreground">{ar ? 'جارٍ تحميل الحسابات...' : 'Chargement des comptes...'}</p>
       : filtered.length === 0 ? <div className="glass-card rounded-xl p-8 text-center"><UserRound className="h-8 w-8 mx-auto mb-2 text-muted-foreground" /><p className="text-sm text-muted-foreground">{ar ? 'لا توجد حسابات مطابقة.' : 'Aucun compte correspondant.'}</p></div>
@@ -108,7 +127,22 @@ export function AdminUsersManagement({ language = 'fr' }: Props) {
           <Button type="button" size="sm" variant="destructive" disabled={deletingId === user.id || user.role === 'admin' || user.is_admin || user.email?.toLowerCase() === 'boukharsmohamed.3d@gmail.com'} onClick={() => void deleteUser(user)}><Trash2 className="h-4 w-4 mr-1" />{deletingId === user.id ? (ar ? 'جارٍ الحذف...' : 'Suppression...') : (ar ? 'حذف الحساب' : 'Supprimer le compte')}</Button>
         </div>
       </article>)}</div>}
-      <p className="text-xs text-muted-foreground">{ar ? 'يعرض آخر 200 حساب. البحث يعمل ضمن القائمة المحملة.' : 'Les 200 comptes les plus récents sont affichés. La recherche porte sur cette liste.'}</p>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+        <p className="text-xs text-muted-foreground">
+          {ar
+            ? `عرض ${totalUsers === 0 ? 0 : page * pageSize + 1}–${Math.min((page + 1) * pageSize, totalUsers)} من أصل ${totalUsers} حساب. البحث يشمل جميع الحسابات.`
+            : `Affichage de ${totalUsers === 0 ? 0 : page * pageSize + 1}–${Math.min((page + 1) * pageSize, totalUsers)} sur ${totalUsers} comptes. La recherche couvre tous les comptes.`}
+        </p>
+        <div className="flex items-center gap-2">
+          <Button type="button" size="sm" variant="outline" disabled={loading || page === 0} onClick={() => setPage(current => Math.max(0, current - 1))}>
+            {ar ? 'السابق' : 'Précédent'}
+          </Button>
+          <span className="min-w-16 text-center text-xs text-muted-foreground">{page + 1} / {Math.max(1, Math.ceil(totalUsers / pageSize))}</span>
+          <Button type="button" size="sm" variant="outline" disabled={loading || (page + 1) * pageSize >= totalUsers} onClick={() => setPage(current => current + 1)}>
+            {ar ? 'التالي' : 'Suivant'}
+          </Button>
+        </div>
+      </div>
     </section>
   );
 }
