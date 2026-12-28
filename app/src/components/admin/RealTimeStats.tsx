@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FC } from 'react';
 import { Activity, Megaphone, Package, RefreshCw, Store, Users, Wrench } from 'lucide-react';
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -25,6 +26,7 @@ interface Props { language?: 'ar' | 'fr' }
 
 const RealTimeStats: FC<Props> = ({ language = 'fr' }) => {
   const ar = language === 'ar';
+  const locale = ar ? 'ar-MA' : 'fr-MA';
   const [stats, setStats] = useState<Stats>(emptyStats);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -68,6 +70,7 @@ const RealTimeStats: FC<Props> = ({ language = 'fr' }) => {
 
   useEffect(() => { void load(); }, [load]);
 
+  const pendingTotal = stats.pendingProducts + stats.pendingStores + stats.pendingRepairShops + stats.pendingServices;
   const cards = [
     { title: ar ? 'المستخدمون' : 'Utilisateurs', value: stats.users, icon: Users },
     { title: ar ? 'المنتجات' : 'Produits', value: stats.products, icon: Package },
@@ -75,7 +78,21 @@ const RealTimeStats: FC<Props> = ({ language = 'fr' }) => {
     { title: ar ? 'محلات الإصلاح' : 'Ateliers de réparation', value: stats.repairShops, icon: Wrench },
     { title: ar ? 'خدمات الإصلاح' : 'Services de réparation', value: stats.services, icon: Wrench },
     { title: ar ? 'الإعلانات' : 'Publicités', value: stats.ads, icon: Megaphone },
-    { title: ar ? 'بانتظار المراجعة' : 'À modérer', value: stats.pendingProducts + stats.pendingStores + stats.pendingRepairShops + stats.pendingServices, icon: Activity },
+    { title: ar ? 'بانتظار المراجعة' : 'À modérer', value: pendingTotal, icon: Activity },
+  ];
+  const volumeData = [
+    { name: ar ? 'المستخدمون' : 'Utilisateurs', total: stats.users },
+    { name: ar ? 'المنتجات' : 'Produits', total: stats.products },
+    { name: ar ? 'المتاجر' : 'Magasins', total: stats.stores },
+    { name: ar ? 'محلات الإصلاح' : 'Ateliers', total: stats.repairShops },
+    { name: ar ? 'الخدمات' : 'Services', total: stats.services },
+    { name: ar ? 'الإعلانات' : 'Publicités', total: stats.ads },
+  ];
+  const pendingData = [
+    { name: ar ? 'المنتجات' : 'Produits', pending: stats.pendingProducts },
+    { name: ar ? 'المتاجر' : 'Magasins', pending: stats.pendingStores },
+    { name: ar ? 'محلات الإصلاح' : 'Ateliers', pending: stats.pendingRepairShops },
+    { name: ar ? 'الخدمات' : 'Services', pending: stats.pendingServices },
   ];
 
   return (
@@ -83,7 +100,7 @@ const RealTimeStats: FC<Props> = ({ language = 'fr' }) => {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Badge variant={error ? 'destructive' : 'secondary'}>{error ? (ar ? 'البيانات غير متاحة' : 'Données indisponibles') : (ar ? 'بيانات فعلية' : 'Données réelles')}</Badge>
-          {updatedAt && <span className="text-xs text-muted-foreground">{ar ? 'آخر تحديث' : 'Mis à jour à'} {updatedAt.toLocaleTimeString(ar ? 'ar-MA' : 'fr-MA')}</span>}
+          {updatedAt && <span className="text-xs text-muted-foreground">{ar ? 'آخر تحديث' : 'Mis à jour à'} {updatedAt.toLocaleTimeString(locale)}</span>}
         </div>
         <Button variant="outline" size="sm" onClick={() => { apiCache.delete('admin:realtime-stats:v1'); void load(); }} disabled={loading}><RefreshCw className="h-4 w-4 mr-2" />{ar ? 'تحديث' : 'Actualiser'}</Button>
       </div>
@@ -93,9 +110,48 @@ const RealTimeStats: FC<Props> = ({ language = 'fr' }) => {
           const Icon = card.icon;
           return <Card key={card.title}>
             <CardHeader className="pb-2"><div className="flex items-center justify-between gap-3"><CardTitle className="text-sm font-medium text-muted-foreground">{card.title}</CardTitle><Icon className="h-4 w-4 text-muted-foreground" /></div></CardHeader>
-            <CardContent><p className="text-2xl font-bold tabular-nums">{loading ? '—' : card.value.toLocaleString('fr-MA')}</p></CardContent>
+            <CardContent><p className="text-2xl font-bold tabular-nums">{loading ? '—' : card.value.toLocaleString(locale)}</p></CardContent>
           </Card>;
         })}
+      </div>
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <Card className="min-w-0">
+          <CardHeader><CardTitle className="text-base">{ar ? 'حجم المنصة حسب النوع' : 'Volume de la plateforme'}</CardTitle></CardHeader>
+          <CardContent>
+            <div role="img" aria-label={ar ? 'مخطط بأعداد المستخدمين والمنتجات والمتاجر والخدمات والإعلانات' : 'Graphique des volumes utilisateurs, produits, boutiques, services et publicités'} className="h-[280px] w-full">
+              {loading ? <div className="flex h-full items-center justify-center text-sm text-muted-foreground">—</div> : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={volumeData} margin={{ top: 8, right: 8, left: -16, bottom: 8 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                    <XAxis dataKey="name" tick={{ fontSize: 11 }} interval={0} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                    <Tooltip />
+                    <Bar dataKey="total" name={ar ? 'الإجمالي' : 'Total'} fill="#ea580c" radius={[5, 5, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="min-w-0">
+          <CardHeader><CardTitle className="text-base">{ar ? 'قائمة انتظار المراجعة' : 'File de modération'}</CardTitle></CardHeader>
+          <CardContent>
+            <div role="img" aria-label={ar ? 'عدد العناصر التي تنتظر مراجعة الإدارة حسب النوع' : 'Nombre d’éléments en attente de modération par catégorie'} className="h-[280px] w-full">
+              {loading ? <div className="flex h-full items-center justify-center text-sm text-muted-foreground">—</div> : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={pendingData} layout="vertical" margin={{ top: 8, right: 16, left: 8, bottom: 8 }}>
+                    <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                    <XAxis type="number" allowDecimals={false} />
+                    <YAxis type="category" dataKey="name" width={92} tick={{ fontSize: 11 }} />
+                    <Tooltip />
+                    <Bar dataKey="pending" name={ar ? 'قيد المراجعة' : 'En attente'} fill="#0f766e" radius={[0, 5, 5, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+            <p className="mt-2 text-sm text-muted-foreground">{ar ? 'الإجمالي في الانتظار:' : 'Total en attente :'} <strong className="text-foreground">{loading ? '—' : pendingTotal.toLocaleString(locale)}</strong></p>
+          </CardContent>
+        </Card>
       </div>
       <div className="glass-card rounded-xl p-4">
         <h3 className="font-semibold mb-2">{ar ? 'العناصر قيد المراجعة' : 'Éléments en attente'}</h3>
