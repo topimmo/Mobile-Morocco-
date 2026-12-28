@@ -128,7 +128,7 @@ if (nvmrcVersion) {
 
 // 4. Check for security vulnerabilities
 log('\n🔒 Checking for security vulnerabilities...', 'cyan');
-const auditResult = execCommand('pnpm', ['--ignore-workspace', 'audit', '--prod', '--json'], true);
+const auditResult = execCommand('pnpm', ['audit', '--prod', '--json'], true);
 if (auditResult.output) {
   try {
     const audit = JSON.parse(auditResult.output);
