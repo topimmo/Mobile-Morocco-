@@ -20,7 +20,7 @@ The security commands expect the corresponding CLI to be installed in the local 
 
 `quality:knip` uses `pnpm dlx` so Knip runs ephemerally; it is not added to runtime dependencies or the lockfile.
 
-The app is a standalone pnpm project under `app/`. Its OSV command scans `app/pnpm-lock.yaml`, not the unrelated repository-root workspace lockfile. For the registry advisory check, run `pnpm --ignore-workspace audit --prod` from this directory so pnpm does not audit the parent workspace.
+The app is a standalone pnpm workspace under `app/`. Its `pnpm-workspace.yaml` enforces a 24-hour minimum release age, and its OSV command scans `app/pnpm-lock.yaml`, not the unrelated repository-root workspace lockfile. Run `pnpm audit --prod` from this directory for the registry advisory check.
 
 ## Review rules
 
