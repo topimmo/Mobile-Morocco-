@@ -236,3 +236,4 @@ const mapDatabaseMessageToModel = (value: unknown): Message => {
   relatedToId: dbMessage.related_to_id,
   createdAt: dbMessage.created_at,
   });
+};
