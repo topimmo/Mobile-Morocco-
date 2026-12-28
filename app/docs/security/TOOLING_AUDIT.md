@@ -1,0 +1,36 @@
+# Code quality and security tooling
+
+This tooling is intentionally additive. It does not change application runtime behavior, Supabase configuration, RLS policies, authentication, or database schema.
+
+## Run from the app directory
+
+```sh
+pnpm run lint
+pnpm run typecheck
+pnpm run quality:knip
+pnpm run security:semgrep
+pnpm run security:osv
+pnpm run security:gitleaks
+```
+
+The security commands expect the corresponding CLI to be installed in the local environment or available on PATH:
+- Semgrep CLI: https://semgrep.dev/docs/getting-started/
+- OSV-Scanner: https://google.github.io/osv-scanner/installation/
+- Gitleaks: https://github.com/gitleaks/gitleaks#installing
+
+`quality:knip` uses `pnpm dlx` so Knip runs ephemerally; it is not added to runtime dependencies or the lockfile.
+
+## Review rules
+
+1. Treat Knip findings as candidates, not deletion instructions. Dynamic imports, route registration, scripts, Vite configuration, and Supabase Edge Function references can look unused to static analysis.
+2. Semgrep's `auto` config is fetched from the Semgrep registry at scan time. Review findings and rule IDs before changing code.
+3. OSV-Scanner reports known advisories against the lockfile. Do not upgrade dependencies in bulk; check direct/transitive ownership, breaking changes, and the package-manager lockfile first.
+4. Gitleaks scans Git history. If a real credential is found, revoke/rotate it first; merely deleting the string does not invalidate an exposed secret. Do not paste secret values into issues or logs.
+5. These commands are manual/local and do not use GitHub Actions. They are not wired into production build, so a scan finding cannot unexpectedly block or alter a deployment.
+6. A clean scan is not proof that the application is secure. Supabase RLS, Edge Function authorization, storage access, and role-specific workflows still require targeted tests.
+
+## Baseline notes
+
+- ESLint, TypeScript, Playwright, and Node's built-in test runner already exist; do not install duplicates.
+- The current app TypeScript configuration has `strict: false`. Enabling strict mode globally is deferred until a measured, file-by-file migration is prepared.
+- Keep security scanning separate from production build until the baseline is understood and false positives are triaged.
