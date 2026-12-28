@@ -13,7 +13,6 @@
  */
 
 const fs = require('fs');
-const path = require('path');
 const { execFileSync } = require('node:child_process');
 
 // ANSI colors for terminal output
@@ -61,7 +60,7 @@ const requiredFiles = [
 ];
 
 requiredFiles.forEach(file => {
-  const exists = fs.existsSync(path.join(process.cwd(), file));
+  const exists = fs.existsSync(file);
   if (exists) {
     log(`  ✓ ${file}`, 'green');
     checks.push({ name: `File: ${file}`, passed: true });
