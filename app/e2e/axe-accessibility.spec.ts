@@ -5,6 +5,9 @@ const require = createRequire(import.meta.url);
 const axeScriptPath = require.resolve('axe-core/axe.min.js');
 const routes = ['/', '/phones', '/computers', '/repair-shops', '/register', '/login'];
 
+// Inject the pinned local axe bundle in the test context only; production CSP remains enforced and is tested separately.
+test.use({ bypassCSP: true });
+
 test.describe('axe-core WCAG accessibility audit', () => {
   for (const route of routes) {
     test(`WCAG A/AA audit on ${route}`, async ({ page }) => {
