@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Bell, Bookmark, BriefcaseBusiness, CheckCircle2, Megaphone, MessageCircle, RefreshCw, Store, Wrench, Clock3 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
+import { useFavorites } from '@/contexts/FavoritesContext';
 import { supabase } from '@/lib/supabase/client';
 import { getStoreByUserId } from '@/lib/supabase/stores';
 
@@ -11,6 +13,7 @@ type Counts = Record<string, number>;
 
 export function RoleAccountOverview({ language, accountType }: Props) {
   const { user } = useAuth();
+  const { favorites } = useFavorites();
   const ar = language === 'ar';
   const [counts, setCounts] = useState<Counts>({});
   const [loading, setLoading] = useState(true);
@@ -71,14 +74,13 @@ export function RoleAccountOverview({ language, accountType }: Props) {
         if (failed?.error) throw failed.error;
         next = { ads: all.count ?? 0, active: active.count ?? 0, campaigns: campaigns.count ?? 0, unread: unread.count ?? 0 };
       } else {
-        const [favorites, messages, unread] = await Promise.all([
-          supabase.from('favorites').select('id', { count: 'exact', head: true }).eq('user_id', user.id),
+        const [messages, unread] = await Promise.all([
           supabase.from('messages').select('id', { count: 'exact', head: true }).eq('receiver_id', user.id).eq('is_read', false),
           unreadNotifications,
         ]);
-        const failed = [favorites, messages, unread].find(result => result.error);
+        const failed = [messages, unread].find(result => result.error);
         if (failed?.error) throw failed.error;
-        next = { favorites: favorites.count ?? 0, messages: messages.count ?? 0, unread: unread.count ?? 0 };
+        next = { favorites: favorites.length, messages: messages.count ?? 0, unread: unread.count ?? 0 };
       }
       setCounts(next);
     } catch (loadError) {
@@ -87,7 +89,7 @@ export function RoleAccountOverview({ language, accountType }: Props) {
     } finally {
       setLoading(false);
     }
-  }, [user?.id, accountType]);
+  }, [user?.id, accountType, favorites.length]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -108,7 +110,7 @@ export function RoleAccountOverview({ language, accountType }: Props) {
     ];
   } else {
     metrics = [
-      { key: 'favorites', label: ar ? 'العناصر المفضلة' : 'Favoris', value: counts.favorites ?? 0, icon: Bookmark },
+      { key: 'favorites', label: ar ? 'العناصر المفضلة' : 'Favoris', value: favorites.length, icon: Bookmark },
       { key: 'messages', label: ar ? 'رسائل غير مقروءة' : 'Messages non lus', value: counts.messages ?? 0, icon: MessageCircle },
       { key: 'unread', label: ar ? 'إشعارات غير مقروءة' : 'Notifications non lues', value: counts.unread ?? 0, icon: Bell },
     ];
@@ -154,6 +156,15 @@ export function RoleAccountOverview({ language, accountType }: Props) {
               </p>
             </div>
           ))}
+        </div>
+      )}
+      {(accountType === 'visitor' || accountType === 'user') && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 p-4">
+          <div>
+            <p className={`font-medium ${ar ? 'font-tajawal' : ''}`}>{ar ? 'إعلاناتك المحفوظة' : 'Vos annonces favorites'}</p>
+            <p className="text-sm text-muted-foreground">{ar ? 'افتح قائمتك لمراجعة الإعلانات التي حفظتها.' : 'Retrouvez les annonces que vous avez enregistrées.'}</p>
+          </div>
+          <Button asChild variant="outline"><Link to="/favorites">{ar ? 'عرض المفضلة' : 'Voir mes favoris'} <Bookmark className="ms-2 h-4 w-4" /></Link></Button>
         </div>
       )}
     </section>
