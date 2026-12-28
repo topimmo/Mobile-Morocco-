@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mobile Morocco — Search Lab</title>
+  <style>
+    :root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#17212b;background:#f5f4f0}
+    *{box-sizing:border-box}body{margin:0}.shell{max-width:1100px;margin:auto;padding:28px 18px}
+    header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:22px}
+    h1{font-size:clamp(22px,4vw,32px);margin:0}.sub{color:#687482;margin:6px 0 0}
+    button,select,input{font:inherit;border:1px solid #d7d9dc;border-radius:10px;padding:10px 12px;background:#fff}
+    button{cursor:pointer;background:#17212b;color:#fff;border-color:#17212b}button.secondary{background:#fff;color:#17212b}
+    form{background:#fff;border:1px solid #e4e1d9;border-radius:16px;padding:16px;display:grid;grid-template-columns:2fr repeat(4,minmax(110px,1fr));gap:10px}
+    label{display:grid;gap:6px;font-size:12px;color:#687482}.actions{display:flex;gap:8px;align-items:end}
+    .meta{display:flex;justify-content:space-between;gap:10px;margin:18px 2px;color:#687482;font-size:13px}
+    .results{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+    .item{background:#fff;border:1px solid #e4e1d9;border-radius:14px;padding:15px;min-height:150px}
+    .item h2{font-size:16px;margin:0 0 9px}.item p{margin:5px 0;color:#687482;font-size:13px}
+    .price{font-size:20px;font-weight:750;color:#b95120;margin-top:12px}.empty{grid-column:1/-1;padding:36px;text-align:center;color:#687482;background:#fff;border-radius:14px}
+    @media(max-width:760px){form{grid-template-columns:1fr 1fr}.search{grid-column:1/-1}.actions{grid-column:1/-1}.actions button{flex:1}}
+    @media(max-width:420px){form{grid-template-columns:1fr}.search,.actions{grid-column:auto}header{align-items:flex-start;flex-direction:column}}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div><h1 id="heading">مختبر البحث — Mobile Morocco</h1><p class="sub" id="subtitle">بيانات تجريبية فقط · لا اتصال بقاعدة بيانات الإنتاج</p></div>
+      <button class="secondary" id="language" type="button">Français</button>
+    </header>
+    <form id="filters">
+      <label class="search"><span id="searchLabel">ابحث بالعربية أو الفرنسية</span><input id="q" name="q" type="search" placeholder="iPhone، هاتف، ordinateur..." autocomplete="off"></label>
+      <label><span id="cityLabel">المدينة</span><select id="cityId"><option value="">الكل</option><option value="casablanca">الدار البيضاء</option><option value="rabat">الرباط</option><option value="marrakech">مراكش</option><option value="tanger">طنجة</option><option value="fes">فاس</option><option value="agadir">أكادير</option></select></label>
+      <label><span id="categoryLabel">الفئة</span><select id="category"><option value="">الكل</option><option value="phone">هواتف</option><option value="computer">حواسيب</option><option value="computer_part">قطع حاسوب</option><option value="spare_part">قطع هاتف</option><option value="gaming">Gaming</option></select></label>
+      <label><span id="minLabel">السعر من (MAD)</span><input id="minPrice" type="number" min="0" step="1" placeholder="0"></label>
+      <label><span id="maxLabel">السعر إلى (MAD)</span><input id="maxPrice" type="number" min="0" step="1" placeholder="10000"></label>
+      <div class="actions"><button type="submit" id="searchButton">بحث</button><button type="button" class="secondary" id="resetButton">إعادة ضبط</button></div>
+    </form>
+    <div class="meta"><span id="count">جاهز للبحث</span><span id="duration"></span></div>
+    <section class="results" id="results" aria-live="polite"><div class="empty">ابدأ بكتابة كلمة أو اختر مدينة وسعراً.</div></section>
+  </main>
+<script>
+  const $ = id => document.getElementById(id);
+  let lang = 'ar';
+  const labels = {
+    ar: {heading:'مختبر البحث — Mobile Morocco',subtitle:'بيانات تجريبية فقط · لا اتصال بقاعدة بيانات الإنتاج',searchLabel:'ابحث بالعربية أو الفرنسية',cityLabel:'المدينة',categoryLabel:'الفئة',minLabel:'السعر من (MAD)',maxLabel:'السعر إلى (MAD)',searchButton:'بحث',resetButton:'إعادة ضبط',all:'الكل',ready:'جاهز للبحث',results:'نتيجة',empty:'لا توجد نتائج مطابقة.',error:'تعذر الاتصال بمحرك البحث المحلي.',language:'Français'},
+    fr: {heading:'Laboratoire de recherche — Mobile Morocco',subtitle:'Données synthétiques uniquement · aucune connexion à la production',searchLabel:'Rechercher en français ou en arabe',cityLabel:'Ville',categoryLabel:'Catégorie',minLabel:'Prix min. (MAD)',maxLabel:'Prix max. (MAD)',searchButton:'Rechercher',resetButton:'Réinitialiser',all:'Toutes',ready:'Prêt à rechercher',results:'résultat(s)',empty:'Aucun résultat correspondant.',error:'Connexion au moteur local impossible.',language:'العربية'}
+  };
+  const cities = {casablanca:['الدار البيضاء','Casablanca'],rabat:['الرباط','Rabat'],marrakech:['مراكش','Marrakech'],tanger:['طنجة','Tanger'],fes:['فاس','Fès'],agadir:['أكادير','Agadir']};
+  const categories = {phone:['هواتف','Téléphones'],computer:['حواسيب','Ordinateurs'],computer_part:['قطع حاسوب','Pièces PC'],spare_part:['قطع هاتف','Pièces téléphone'],gaming:['Gaming','Gaming']};
+  function setLanguage(next) {
+    lang = next; document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    const t = labels[lang];
+    for (const id of ['heading','subtitle','searchLabel','cityLabel','categoryLabel','minLabel','maxLabel','searchButton','resetButton']) $(id).textContent = t[id];
+    $('language').textContent = t.language;
+    $('cityId').options[0].textContent = t.all; $('category').options[0].textContent = t.all;
+    Array.from($('cityId').options).slice(1).forEach(option => option.textContent = cities[option.value][lang === 'ar' ? 0 : 1]);
+    Array.from($('category').options).slice(1).forEach(option => option.textContent = categories[option.value][lang === 'ar' ? 0 : 1]);
+    $('count').textContent = t.ready;
+  }
+  function addText(parent, tag, value, className) {
+    const element = document.createElement(tag); element.textContent = value;
+    if (className) element.className = className; parent.appendChild(element); return element;
+  }
+  function render(data) {
+    const root = $('results'); root.replaceChildren();
+    if (!data.hits?.length) { addText(root,'div',labels[lang].empty,'empty'); }
+    for (const hit of data.hits || []) {
+      const card = document.createElement('article'); card.className = 'item';
+      addText(card,'h2',lang === 'ar' ? hit.title_ar : hit.title_fr);
+      addText(card,'p',`${hit.brand || ''} · ${hit.model || ''}`);
+      addText(card,'p',lang === 'ar' ? hit.city_ar : hit.city_fr);
+      addText(card,'p',hit.condition === 'new' ? (lang === 'ar' ? 'جديد' : 'Neuf') : (lang === 'ar' ? 'مستعمل' : 'Occasion'));
+      addText(card,'div',new Intl.NumberFormat(lang === 'ar' ? 'ar-MA' : 'fr-MA').format(hit.price) + ' MAD','price');
+      root.appendChild(card);
+    }
+    $('count').textContent = `${data.estimatedTotalHits ?? data.hits.length} ${labels[lang].results}`;
+    $('duration').textContent = `${data.processingTimeMs ?? 0} ms · Meilisearch`;
+  }
+  async function search(event) {
+    event?.preventDefault();
+    const min = $('minPrice').value === '' ? undefined : Number($('minPrice').value);
+    const max = $('maxPrice').value === '' ? undefined : Number($('maxPrice').value);
+    if (min !== undefined && min < 0 || max !== undefined && max < 0 || min !== undefined && max !== undefined && min > max) {
+      $('count').textContent = lang === 'ar' ? 'تحقق من نطاق السعر.' : 'Vérifiez la plage de prix.'; return;
+    }
+    $('count').textContent = lang === 'ar' ? 'جارٍ البحث...' : 'Recherche...';
+    try {
+      const response = await fetch('/api/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q:$('q').value,cityId:$('cityId').value,category:$('category').value,minPrice:min,maxPrice:max,sort:'price:asc'})});
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Search failed');
+      render(data);
+    } catch (error) {
+      $('count').textContent = labels[lang].error; $('duration').textContent = String(error.message || '');
+    }
+  }
+  $('filters').addEventListener('submit',search);
+  $('language').addEventListener('click',()=>setLanguage(lang === 'ar' ? 'fr' : 'ar'));
+  $('resetButton').addEventListener('click',()=>{$('filters').reset();search();});
+  setLanguage('ar');
+</script>
+</body>
+</html>
