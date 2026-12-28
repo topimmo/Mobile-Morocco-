@@ -24,6 +24,7 @@ export function AdminUsersManagement({ language = 'fr' }: Props) {
   const ar = language === 'ar';
   const [users, setUsers] = useState<UserRow[]>([]);
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [page, setPage] = useState(0);
   const [totalUsers, setTotalUsers] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -53,7 +54,12 @@ export function AdminUsersManagement({ language = 'fr' }: Props) {
       setTotalUsers(count ?? 0);
     }
     setLoading(false);
-  }, [ar, page, pageSize, search]);
+  }, [ar, page, pageSize, debouncedSearch]);
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => setDebouncedSearch(search), 300);
+    return () => window.clearTimeout(timeout);
+  }, [search]);
 
   useEffect(() => { void load(); }, [load]);
 
