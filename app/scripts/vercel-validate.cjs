@@ -14,7 +14,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { execSync } = require('child_process');
+const { execFileSync } = require('node:child_process');
 
 // ANSI colors for terminal output
 const colors = {
@@ -31,12 +31,19 @@ function log(message, color = 'reset') {
   console.log(`${colors[color]}${message}${colors.reset}`);
 }
 
-function execCommand(command, silent = false) {
+function execCommand(command, args = [], silent = false) {
   try {
-    const output = execSync(command, { encoding: 'utf-8', stdio: silent ? 'pipe' : 'inherit' });
+    const output = execFileSync(command, args, {
+      encoding: 'utf-8',
+      stdio: silent ? 'pipe' : 'inherit',
+    });
     return { success: true, output };
   } catch (error) {
-    return { success: false, error };
+    return {
+      success: false,
+      output: error.stdout ? error.stdout.toString() : '',
+      error,
+    };
   }
 }
 
@@ -121,35 +128,35 @@ if (nvmrcVersion) {
 
 // 4. Check for security vulnerabilities
 log('\n🔒 Checking for security vulnerabilities...', 'cyan');
-const auditResult = execCommand('npm audit --production --json', true);
-if (auditResult.success) {
+const auditResult = execCommand('pnpm', ['--ignore-workspace', 'audit', '--prod', '--json'], true);
+if (auditResult.output) {
   try {
     const audit = JSON.parse(auditResult.output);
     const vulnerabilities = audit.metadata?.vulnerabilities;
-    
+
     if (vulnerabilities) {
       const criticalCount = vulnerabilities.critical || 0;
       const highCount = vulnerabilities.high || 0;
-      
+
       if (criticalCount === 0 && highCount === 0) {
         log('  ✓ No critical or high vulnerabilities', 'green');
         checks.push({ name: 'Security: Vulnerabilities', passed: true });
       } else {
         log(`  ✗ Found ${criticalCount} critical, ${highCount} high vulnerabilities`, 'red');
-        log('  Run: npm audit fix', 'yellow');
+        log('  Review the pnpm audit report and update the affected dependencies safely.', 'yellow');
         checks.push({ name: 'Security: Vulnerabilities', passed: false });
       }
     } else {
-      log('  ✓ No vulnerabilities found', 'green');
-      checks.push({ name: 'Security: Vulnerabilities', passed: true });
+      log('  ⚠ Audit output did not include vulnerability metadata', 'yellow');
+      checks.push({ name: 'Security: Vulnerabilities', passed: false });
     }
   } catch (e) {
     log('  ⚠ Could not parse audit results', 'yellow');
-    checks.push({ name: 'Security: Vulnerabilities', passed: true });
+    checks.push({ name: 'Security: Vulnerabilities', passed: false });
   }
 } else {
-  log('  ⚠ Could not run security audit', 'yellow');
-  checks.push({ name: 'Security: Vulnerabilities', passed: true });
+  log('  ✗ Could not run the app lockfile security audit', 'red');
+  checks.push({ name: 'Security: Vulnerabilities', passed: false });
 }
 
 // 5. Check environment variables example
@@ -178,7 +185,7 @@ try {
 // 6. Test build
 log('\n🏗️  Testing production build...', 'cyan');
 log('  This may take a minute...', 'blue');
-const buildResult = execCommand('npm run build', true);
+const buildResult = execCommand('pnpm', ['run', 'build'], true);
 
 if (buildResult.success) {
   log('  ✓ Build completed successfully', 'green');
