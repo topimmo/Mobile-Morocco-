@@ -43,6 +43,11 @@ test('admin users search across profiles and paginate results on the server', ()
   assert.match(users, /query\.or\(/);
   assert.match(users, /\.range\(page \* pageSize, page \* pageSize \+ pageSize - 1\)/);
   assert.match(users, /البحث يشمل جميع الحسابات/);
+  assert.match(users, /loadRequestRef = useRef\\(0\\)/);
+  assert.match(users, /requestId !== loadRequestRef\\.current/);
+  assert.match(users, /finally \\{/);
+  assert.match(users, /setTotalUsers\\(current => Math\\.max\\(0, current - 1\\)\\)/);
+  assert.match(users, /if \\(users\\.length === 1 && page > 0\\)/);
 });
 
 test('admin dashboard charts use live counts and avoid invented historical trends', () => {
