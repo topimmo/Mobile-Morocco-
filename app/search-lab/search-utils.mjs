@@ -34,9 +34,9 @@ function quoteFilterValue(value) {
 
 export function buildCatalogFilters({ cityId, category, minPrice, maxPrice } = {}) {
   const filters = [];
-  if (cityId && CITY_IDS.has(cityId)) filters.push(\`city_id = \${quoteFilterValue(cityId)}\`);
-  if (category && CATEGORIES.has(category)) filters.push(\`category = \${quoteFilterValue(category)}\`);
-  if (Number.isFinite(minPrice) && minPrice >= 0) filters.push(\`price >= \${Math.floor(minPrice)}\`);
-  if (Number.isFinite(maxPrice) && maxPrice >= 0) filters.push(\`price <= \${Math.floor(maxPrice)}\`);
+  if (cityId && CITY_IDS.has(cityId)) filters.push(`city_id = ${quoteFilterValue(cityId)}`);
+  if (category && CATEGORIES.has(category)) filters.push(`category = ${quoteFilterValue(category)}`);
+  if (Number.isFinite(minPrice) && minPrice >= 0) filters.push(`price >= ${Math.floor(minPrice)}`);
+  if (Number.isFinite(maxPrice) && maxPrice >= 0) filters.push(`price <= ${Math.floor(maxPrice)}`);
   return filters.length ? filters.join(" AND ") : undefined;
 }
