@@ -35,3 +35,13 @@ test('unowned store and repair-shop lists are fetched only when their selectors 
   assert.match(manager, /onFocus=\{\(\) => void loadUnownedStores\(\)\}/);
   assert.match(manager, /onFocus=\{\(\) => void loadUnownedRepairShops\(\)\}/);
 });
+
+test('admin users search across profiles and paginate results on the server', () => {
+  const users = readFileSync(new URL('../src/components/admin/AdminUsersManagement.tsx', import.meta.url), 'utf8');
+  assert.match(users, /const pageSize = 50/);
+  assert.match(users, /\.select\([^;]+,\s*\{\s*count:\s*'exact'\s*\}\)/);
+  assert.match(users, /query\.or\(/);
+  assert.match(users, /\.range\(page \* pageSize, page \* pageSize \+ pageSize - 1\)/);
+  assert.match(users, /البحث يشمل جميع الحسابات/);
+});
+
