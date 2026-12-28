@@ -1,0 +1,16 @@
+services:
+  meilisearch:
+    image: getmeili/meilisearch:v1.37
+    container_name: mobile-morocco-search-lab
+    environment:
+      MEILI_ENV: development
+      MEILI_MASTER_KEY: mm-search-lab-dev-only-change-this-key
+      MEILI_NO_ANALYTICS: "true"
+    ports:
+      - "127.0.0.1:7700:7700"
+    volumes:
+      - meili_data:/meili_data
+    restart: unless-stopped
+
+volumes:
+  meili_data:

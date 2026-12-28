@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && node --test scripts/merchant-preview-contract.test.mjs scripts/merchant-acquisition-dashboard.test.mjs scripts/repair-shop-directory-trust.test.mjs scripts/authentic-store-directory.test.mjs scripts/computer-part-specs.test.mjs scripts/mobile-catalog-layout.test.mjs scripts/security-seo-contract.test.mjs scripts/seo-sitemap-generation.test.mjs scripts/commercial-ad-serving-contract.test.mjs scripts/commercial-ad-creative-upload-contract.test.mjs scripts/homepage-category-counts.test.mjs scripts/admin-moderation-lazy-preview.test.mjs scripts/store-directory-render-batching.test.mjs scripts/edge-rate-limit-contract.test.mjs scripts/seller-account-overview.test.mjs scripts/role-account-overviews.test.mjs && vite build",
+    "build": "tsc && node --test scripts/merchant-preview-contract.test.mjs scripts/merchant-acquisition-dashboard.test.mjs scripts/repair-shop-directory-trust.test.mjs scripts/authentic-store-directory.test.mjs scripts/computer-part-specs.test.mjs scripts/mobile-catalog-layout.test.mjs scripts/security-seo-contract.test.mjs scripts/seo-sitemap-generation.test.mjs scripts/commercial-ad-serving-contract.test.mjs scripts/commercial-ad-creative-upload-contract.test.mjs scripts/homepage-category-counts.test.mjs scripts/admin-moderation-lazy-preview.test.mjs scripts/store-directory-render-batching.test.mjs scripts/edge-rate-limit-contract.test.mjs scripts/vercel-security-headers.test.mjs scripts/seller-account-overview.test.mjs scripts/role-account-overviews.test.mjs scripts/meilisearch-lab.test.mjs && vite build",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "quality:knip": "pnpm dlx knip",
     "security:semgrep": "semgrep scan --config auto --error",
@@ -14,6 +14,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test",
+    "test:search-lab": "node --test scripts/meilisearch-lab.test.mjs",
+    "search:lab": "node search-lab/server.mjs",
     "test:e2e:ui": "playwright test --ui",
     "deploy:check": "echo '🔍 Running production deploy checks...' && npm run typecheck && npm run build && npm run test:e2e && echo '✅ All checks passed! Ready for deployment.'",
     "deploy:preview": "npm run build && npm run preview",
@@ -86,6 +88,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.57.0",
+    "axe-core": "4.14.1",
     "@swc/plugin-emotion": "^2.5.124",
     "@types/node": "^20.14.2",
     "@types/react": "^18.2.66",
