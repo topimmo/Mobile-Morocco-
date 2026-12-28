@@ -115,7 +115,7 @@ export function LoginPage() {
     try {
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: \`\${getSiteUrl()}/auth/callback\` },
+        options: { redirectTo: getSiteUrl() + '/auth/callback' },
       });
       if (oauthError) throw oauthError;
     } catch (err: unknown) {
