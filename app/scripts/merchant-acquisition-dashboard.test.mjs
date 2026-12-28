@@ -54,3 +54,14 @@ test('admin dashboard charts use live counts and avoid invented historical trend
   assert.match(stats, /apiCache\.getOrLoad\('admin:realtime-stats:v1'/);
   assert.doesNotMatch(stats, /fake|mock|sampleTrend|historicalTrend/i);
 });
+
+test('admin ad management searches the full dataset and paginates server-side', () => {
+  const ads = readFileSync(new URL('../src/components/admin/AdList.tsx', import.meta.url), 'utf8');
+  assert.match(ads, /const PAGE_SIZE = 25/);
+  assert.match(ads, /count: 'exact'/);
+  assert.match(ads, /\.range\(page \* PAGE_SIZE, page \* PAGE_SIZE \+ PAGE_SIZE - 1\)/);
+  assert.match(ads, /request\.ilike\('title'/);
+  assert.match(ads, /setTimeout\(\(\) =>/);
+  assert.match(ads, /إجمالي الإعلانات/);
+  assert.match(ads, /loading="lazy"/);
+});
