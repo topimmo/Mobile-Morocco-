@@ -16,6 +16,7 @@ import { RepairShopManagement } from './RepairShopManagement';
 import { SellerStoreManagement } from './SellerStoreManagement';
 import { CreateItemForm } from './CreateItemForm';
 import { BusinessBranchesManager } from './BusinessBranchesManager';
+import { SellerAccountOverview } from './SellerAccountOverview';
 
 function resolveDashboardView(search: string): DashboardView {
   const candidate = new URLSearchParams(search).get('view');
@@ -135,6 +136,7 @@ function DashboardContent({ language, activeView, accountType }: { language: 'ar
 
   return (
     <>
+      {accountType === 'seller' && <SellerAccountOverview language={language} />}
       <SellerStoreManagement language={language} />
       <BusinessBranchesManager language={language} />
       <CreateItemForm language={language} onCreated={() => setProductsRefresh(value => value + 1)} />
