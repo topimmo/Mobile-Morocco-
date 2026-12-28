@@ -6,6 +6,10 @@ test.describe('Preview performance measurements', () => {
   for (const route of routes) {
     test(`records image and API transfer baseline for ${route}`, async ({ page }) => {
       const apiResponses: Array<{ url: string; status: number; durationMs: number }> = [];
+      const requestStarts = new WeakMap<object, number>();
+      page.on('request', request => {
+        if (/supabase\.(co|in)\/rest\/v1\//.test(request.url())) requestStarts.set(request, Date.now());
+      });
       page.on('response', async response => {
         const url = response.url();
         if (!/supabase\.(co|in)\/rest\/v1\//.test(url)) return;
@@ -13,7 +17,7 @@ test.describe('Preview performance measurements', () => {
         apiResponses.push({
           url: url.split('?')[0],
           status: response.status(),
-          durationMs: Math.max(0, Date.now() - request.timing().startTime - (request.timing().startTime > 0 ? performance.timeOrigin : 0)),
+          durationMs: Math.max(0, Date.now() - (requestStarts.get(request) ?? Date.now())),
         });
       });
 
