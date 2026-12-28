@@ -1,9 +1,9 @@
-const ARABIC_DIACRITICS = /[\u064B-\u065F\u0670\u06D6-\u06ED]/g;
+const ARABIC_DIACRITICS = /[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED]/g;
 
 export function normalizeArabic(value = "") {
   return String(value)
     .normalize("NFKC")
-    .replace(/\u0640/g, "")
+    .replace(/\\u0640/g, "")
     .replace(ARABIC_DIACRITICS, "")
     .replace(/[أإآٱ]/g, "ا")
     .replace(/ی/g, "ي")
@@ -14,9 +14,14 @@ export function normalizeArabic(value = "") {
 export function normalizeFrench(value = "") {
   return String(value)
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[\\u0300-\\u036f]/g, "")
     .toLocaleLowerCase("fr")
     .trim();
+}
+
+// One normalized representation lets Arabic and French queries match the same indexed text.
+export function normalizeSearchText(value = "") {
+  return normalizeFrench(normalizeArabic(value)).replace(/\\s+/g, " ").trim();
 }
 
 const CITY_IDS = new Set(["casablanca", "rabat", "marrakech", "tanger", "fes", "agadir"]);
