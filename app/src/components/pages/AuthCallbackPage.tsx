@@ -42,8 +42,19 @@ export function AuthCallbackPage() {
       }
 
       if (!active) return;
+      const { data: { user } } = await supabase.auth.getUser();
+      let defaultPath = '/dashboard';
+      if (user) {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('role,is_admin')
+          .eq('id', user.id)
+          .maybeSingle();
+        if (profile?.role === 'admin' || profile?.is_admin) defaultPath = '/admin';
+      }
+      if (!active) return;
       setFinished(true);
-      navigate(safeNextPath(searchParams.get('next')), { replace: true });
+      navigate(safeNextPath(searchParams.get('next') || defaultPath), { replace: true });
     };
 
     void completeAuthentication().catch((cause: unknown) => {
@@ -68,7 +79,7 @@ export function AuthCallbackPage() {
             <>
               {finished ? <CheckCircle2 className="mx-auto mb-4 h-10 w-10 text-green-600" /> : <Loader2 className="mx-auto mb-4 h-10 w-10 animate-spin text-primary" />}
               <h1 className="text-xl font-bold">جارٍ تأكيد حسابك</h1>
-              <p className="mt-3 text-sm text-muted-foreground">{finished ? 'تم التأكيد، جارٍ فتح لوحة الإدارة.' : 'يرجى الانتظار لحظات...'}</p>
+              <p className="mt-3 text-sm text-muted-foreground">{finished ? 'تم التأكيد، جارٍ فتح حسابك.' : 'يرجى الانتظار لحظات...'}</p>
             </>
           )}
         </section>
