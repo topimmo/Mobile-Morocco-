@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test",
     "test:search-lab": "node --test scripts/meilisearch-lab.test.mjs",
+    "search:lab": "node search-lab/server.mjs",
     "test:e2e:ui": "playwright test --ui",
     "deploy:check": "echo '🔍 Running production deploy checks...' && npm run typecheck && npm run build && npm run test:e2e && echo '✅ All checks passed! Ready for deployment.'",
     "deploy:preview": "npm run build && npm run preview",
