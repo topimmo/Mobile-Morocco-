@@ -1,6 +1,7 @@
 import { catalogFixtures, searchSettings } from "./catalog-fixtures.mjs";
+import { normalizeSearchText } from "./search-utils.mjs";
 
-const baseUrl = (process.env.MEILI_URL || "http://127.0.0.1:7700").replace(/\/$/, "");
+const baseUrl = (process.env.MEILI_URL || "http://127.0.0.1:7700").replace(/\\/$/, "");
 const masterKey = process.env.MEILI_MASTER_KEY || "mm-search-lab-dev-only-change-this-key";
 const headers = { "Content-Type": "application/json", Authorization: `Bearer ${masterKey}` };
 
@@ -21,6 +22,14 @@ async function waitForTask(taskUid) {
   throw new Error(`Timed out waiting for Meilisearch task ${taskUid}`);
 }
 
+function toSearchDocument(record) {
+  const searchableText = [
+    record.title_ar, record.title_fr, record.brand, record.model,
+    record.city_ar, record.city_fr, record.description_ar, record.description_fr,
+  ].filter(Boolean).join(" ");
+  return { ...record, search_normalized: normalizeSearchText(searchableText) };
+}
+
 async function main() {
   await request("/health");
   try {
@@ -33,11 +42,12 @@ async function main() {
 
   const settingsTask = await request("/indexes/mobile_morocco_demo/settings", { method: "PATCH", body: JSON.stringify(searchSettings) });
   await waitForTask(settingsTask.taskUid);
-  const documentsTask = await request("/indexes/mobile_morocco_demo/documents", { method: "POST", body: JSON.stringify(catalogFixtures) });
+  const normalizedDocuments = catalogFixtures.map(toSearchDocument);
+  const documentsTask = await request("/indexes/mobile_morocco_demo/documents", { method: "POST", body: JSON.stringify(normalizedDocuments) });
   await waitForTask(documentsTask.taskUid);
 
-  console.log(`Seeded ${catalogFixtures.length} synthetic listings into mobile_morocco_demo.`);
-  console.log("Try Arabic/French terms, then add filter expressions such as city_id = \"casablanca\" AND price <= 5000.");
+  console.log(`Seeded ${normalizedDocuments.length} synthetic listings into mobile_morocco_demo.`);
+  console.log("Arabic/French text is normalized in both indexed documents and incoming queries.");
 }
 
 main().catch(error => {
