@@ -16,6 +16,14 @@ test('professional and visitor account overviews use account-scoped live queries
   assert.doesNotMatch(source, /mockServiceRequests|mockProfiles|12\.4K|847/);
 });
 
+test('visitor favorites metric reflects the same saved list shown on the favorites page', async () => {
+  const source = await readFile(overviewPath, 'utf8');
+  assert.match(source, /useFavorites\(\)/);
+  assert.match(source, /value: favorites\.length/);
+  assert.match(source, /to="\/favorites"/);
+  assert.doesNotMatch(source, /from\('favorites'\)/);
+});
+
 test('each non-seller account role receives only its matching overview', async () => {
   const source = await readFile(dashboardPath, 'utf8');
   assert.match(source, /accountType === 'technician'[\s\S]*?RoleAccountOverview language=\{language\} accountType="technician"/);
