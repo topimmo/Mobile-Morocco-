@@ -138,7 +138,6 @@ export function HomePage() {
       countableCategories.forEach(category => {
         counts[category.path] = categoryCountsByType.get(category.itemType) ?? 0;
       });
-      counts['/repair-shops'] = servicesResult.count ?? servicesResult.data?.length ?? 0;
       setCategoryCounts(counts);
       setPlatformStats({
         listings: itemsResult.count ?? realPhotoItems.length,
@@ -246,7 +245,7 @@ export function HomePage() {
                   </div>
                   <div className="flex min-h-[88px] flex-col justify-center p-3 sm:p-4 text-center">
                     <h3 className="font-grotesk font-semibold leading-snug text-[#17212B] text-xs sm:text-sm md:text-base group-hover:text-[#D65B2A] transition-colors">{category.name}</h3>
-                    <p className="font-mono-jet text-[10px] sm:text-xs text-[#71808D] mt-1.5">{category.featuredOnly ? 'Consoles · PC · Jeux · Accessoires' : `${(categoryCounts[category.path] || 0).toLocaleString('fr-MA')} annonces`}</p>
+                    <p className="font-mono-jet text-[10px] sm:text-xs text-[#71808D] mt-1.5">{category.path === '/repair-shops' ? 'Ateliers par ville et quartier' : category.featuredOnly ? 'Consoles · PC · Jeux · Accessoires' : `${(categoryCounts[category.path] || 0).toLocaleString('fr-MA')} annonces`}</p>
                   </div>
                 </div>
               </Link>
