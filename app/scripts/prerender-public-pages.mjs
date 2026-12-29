@@ -176,11 +176,11 @@ for (const page of pages) {
   const content = `<main lang="fr" dir="ltr"><nav aria-label="Fil d’Ariane"><a href="/">Accueil</a> / <span>${esc(page.title)}</span></nav><h1>${esc(page.heading)}</h1><p>${esc(page.body)}</p><div>${sections}</div><p><a href="/contact">Nous contacter</a> · <a href="/sitemap">Plan du site</a></p></main>`;
   const schema = { '@context':'https://schema.org', '@type': page.faqs ? 'FAQPage' : (['/phones','/computers','/phone-parts','/spare-parts','/computer-parts','/equipment','/gaming','/repair/phones','/repair/computers','/repair-shops','/services','/stores'].includes(page.path) ? 'CollectionPage' : 'WebPage'), name:page.title, description:page.description, url:canonical, inLanguage:'fr-MA', isPartOf:{'@type':'WebSite',name:'Mobile Morocco',url:'https://www.mobilemorocco.com/'}, ...(page.faqs ? { mainEntity: page.faqs.map(([question, answer]) => ({ '@type':'Question', name:question, acceptedAnswer:{ '@type':'Answer', text:answer } })) } : {}) };
   let html = template
-    .replace(/<title>[^<]*<\/title>/, `<title>${esc(page.title)} | Mobile Morocco</title>`)
-    .replace(/<meta name="description" content="[^"]*"\s*\/>/, `<meta name="description" content="${esc(page.description)}" />`)
+  .replace(/<title>[^<]*<\/title>/, `<title>${esc(homepage.title)} | Mobile Morocco</title>`)
+  .replace(/<meta name="description" content="[^"]*"\s*\/>, `<meta name="description" content="${esc(homepage.description)}" />`)
     .replace(/<link rel="canonical" href="[^"]*"\s*\/>/, `<link rel="canonical" href="${canonical}" />`)
-    .replace(/<meta property="og:title" content="[^"]*"\s*\/>/, `<meta property="og:title" content="${esc(page.title)} | Mobile Morocco" />`)
-    .replace(/<meta property="og:description" content="[^"]*"\s*\/>/, `<meta property="og:description" content="${esc(page.description)}" />`)
+  .replace(/<meta property="og:title" content="[^"]*"\s*\/>, `<meta property="og:title" content="${esc(homepage.title)} | Mobile Morocco" />`)
+  .replace(/<meta property="og:description" content="[^"]*"\s*\/>, `<meta property="og:description" content="${esc(homepage.description)}" />`)
     .replace(/<meta property="og:url" content="[^"]*"\s*\/>/, `<meta property="og:url" content="${canonical}" />`)
     .replace('<div id="root"></div>', `<div id="root">${content}</div>`)
     .replace('</head>', `<script type="application/ld+json">${JSON.stringify(schema).replaceAll('<','\\u003c')}</script></head>`);
@@ -206,10 +206,10 @@ const homepageContent = `<main lang="fr" dir="ltr">
   <p><a href="/about">À propos</a> · <a href="/contact">Contacter Mobile Morocco</a></p>
 </main>`;
 let homepageHtml = template
-  .replace(/<title>[^<]*<\\/title>/, `<title>${esc(homepage.title)} | Mobile Morocco</title>`)
-  .replace(/<meta name="description" content="[^"]*"\\s*\\/>/, `<meta name="description" content="${esc(homepage.description)}" />`)
-  .replace(/<meta property="og:title" content="[^"]*"\\s*\\/>/, `<meta property="og:title" content="${esc(homepage.title)} | Mobile Morocco" />`)
-  .replace(/<meta property="og:description" content="[^"]*"\\s*\\/>/, `<meta property="og:description" content="${esc(homepage.description)}" />`)
+  .replace(/<title>[^<]*<\/title>/, `<title>${esc(homepage.title)} | Mobile Morocco</title>`)
+  .replace(/<meta name="description" content="[^"]*"\s*\/>, `<meta name="description" content="${esc(homepage.description)}" />`)
+  .replace(/<meta property="og:title" content="[^"]*"\s*\/>, `<meta property="og:title" content="${esc(homepage.title)} | Mobile Morocco" />`)
+  .replace(/<meta property="og:description" content="[^"]*"\s*\/>, `<meta property="og:description" content="${esc(homepage.description)}" />`)
   .replace('<div id="root"></div>', `<div id="root">${homepageContent}</div>`);
 await writeFile(join(dist, 'index.html'), homepageHtml, 'utf8');
 
