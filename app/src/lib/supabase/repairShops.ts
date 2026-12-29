@@ -200,30 +200,6 @@ export const deleteRepairShop = async (id: string) => {
   return { error };
 };
 
-export const addShopImage = async (
-  shopId: string,
-  imageUrl: string,
-  altTextAr?: string,
-  altTextFr?: string,
-  isCover?: boolean,
-  sortOrder?: number
-) => {
-  const { data, error } = await supabase
-    .from('shop_images')
-    .insert({
-      shop_id: shopId,
-      image_url: imageUrl,
-      alt_text_ar: altTextAr,
-      alt_text_fr: altTextFr,
-      is_cover: isCover || false,
-      sort_order: sortOrder || 0,
-    })
-    .select()
-    .single();
-
-  return { data, error };
-};
-
 export const deleteShopImage = async (imageId: string) => {
   const { error } = await supabase
     .from('shop_images')
