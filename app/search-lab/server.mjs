@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { buildCatalogFilters, normalizeSearchText } from "./search-utils.mjs";
 
 const root = dirname(fileURLToPath(import.meta.url));
-const baseUrl = (process.env.MEILI_URL || "http://127.0.0.1:7700").replace(/\\/$/, "");
+const baseUrl = (process.env.MEILI_URL || "http://127.0.0.1:7700").replace(/\/$/, "");
 const masterKey = process.env.MEILI_MASTER_KEY || "mm-search-lab-dev-only-change-this-key";
 const allowedSorts = new Set(["price:asc", "price:desc", "created_at:desc"]);
 const jsonHeaders = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };

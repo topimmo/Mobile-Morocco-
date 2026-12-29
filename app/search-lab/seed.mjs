@@ -1,7 +1,7 @@
 import { catalogFixtures, searchSettings } from "./catalog-fixtures.mjs";
 import { normalizeSearchText } from "./search-utils.mjs";
 
-const baseUrl = (process.env.MEILI_URL || "http://127.0.0.1:7700").replace(/\\/$/, "");
+const baseUrl = (process.env.MEILI_URL || "http://127.0.0.1:7700").replace(/\/$/, "");
 const masterKey = process.env.MEILI_MASTER_KEY || "mm-search-lab-dev-only-change-this-key";
 const headers = { "Content-Type": "application/json", Authorization: `Bearer ${masterKey}` };
 
