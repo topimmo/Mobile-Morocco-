@@ -158,8 +158,18 @@ export function RepairShopsPage() {
       const city = shop.city || 'Maroc';
       groups.set(city, [...(groups.get(city) || []), shop]);
     });
-    return Array.from(groups, ([city, items]) => ({ city, shops: items })).sort((a, b) => a.city.localeCompare(b.city, language));
-  }, [visibleShops, language]);
+    return Array.from(groups, ([city, items]) => {
+      const neighborhoods = new Map<string, RepairShop[]>();
+      items.forEach(shop => {
+        const name = shop.neighborhood || (isArabic ? 'أحياء أخرى' : isEnglish ? 'Other areas' : 'Autres quartiers');
+        neighborhoods.set(name, [...(neighborhoods.get(name) || []), shop]);
+      });
+      return {
+        city,
+        neighborhoods: Array.from(neighborhoods, ([name, shops]) => ({ name, shops })).sort((a, b) => a.name.localeCompare(b.name, language)),
+      };
+    }).sort((a, b) => a.city.localeCompare(b.city, language));
+  }, [visibleShops, language, isArabic, isEnglish]);
   const confirmedCount = shops.filter(shop => shop.directoryOwnerConfirmed).length;
   const whatsappLink = (number: string) => number.replace(/\D/g, '').replace(/^0/, '212');
   const clearFilters = () => {
@@ -229,8 +239,11 @@ export function RepairShopsPage() {
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EAF1F5] text-[#D65B2A]"><MapPin className="h-5 w-5" /></div>
                   <div><h2 className="text-lg font-bold text-[#17212B]">{cityGroup.city}</h2><p className="text-xs text-[#687482]">{cityGroup.shops.length} {copy.results}</p></div>
                 </div>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {cityGroup.shops.map(shop => {
+                <div className="space-y-5">
+                  {cityGroup.neighborhoods.map(neighborhoodGroup => <div key={neighborhoodGroup.name} className="space-y-3">
+                    <h3 className={'flex items-center gap-2 text-sm font-semibold text-[#596675] ' + (isRTL ? 'flex-row-reverse' : '')}><span className="h-1.5 w-1.5 rounded-full bg-[#D65B2A]" />{neighborhoodGroup.name}</h3>
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {neighborhoodGroup.shops.map(shop => {
                 const wa = shop.whatsapp ? whatsappLink(shop.whatsapp) : '';
                 const websiteUrl = getSafeExternalWebsiteUrl(shop.website);
                 const mapUrl = shop.latitude !== null && shop.longitude !== null
@@ -266,6 +279,8 @@ export function RepairShopsPage() {
                   </div>
                 </article>;
               })}
+                    </div>
+                  </div>)}
                 </div>
               </section>)}
             </div>
