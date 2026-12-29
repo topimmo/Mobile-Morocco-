@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { normalizeArabic, normalizeFrench, normalizeSearchText, buildCatalogFilters } from "../search-lab/search-utils.mjs";
 import { catalogFixtures } from "../search-lab/catalog-fixtures.mjs";
 
@@ -40,4 +41,13 @@ test("catalog filters accept only known city/category values and numeric MAD bou
   );
   assert.equal(buildCatalogFilters({ cityId: 'casablanca" OR price > 0', minPrice: -1, maxPrice: Number.NaN }), undefined);
   assert.equal(buildCatalogFilters({ cityId: "rabat", maxPrice: 0 }), 'city_id = "rabat" AND price <= 0');
+});
+
+
+test("Meilisearch lab entry points are valid Node.js modules", () => {
+  for (const file of ["server.mjs", "seed.mjs"]) {
+    const path = new URL(`../search-lab/${file}`, import.meta.url);
+    const result = spawnSync(process.execPath, ["--check", path.pathname], { encoding: "utf8" });
+    assert.equal(result.status, 0, `${file} syntax check failed: ${result.stderr || result.stdout}`);
+  }
 });
