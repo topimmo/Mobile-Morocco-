@@ -50,7 +50,9 @@ export function StoresPage() {
             const image = getPublicListingImageUrl(item.images);
             if (!image) return;
             const product = { id: item.id, title: item.title_fr || item.title_ar, price: item.price == null ? null : Number(item.price), image };
-            productsByStore.set(item.store_id, [...(productsByStore.get(item.store_id) || []), product]);
+            const storeProducts = productsByStore.get(item.store_id) || [];
+            storeProducts.push(product);
+            if (!productsByStore.has(item.store_id)) productsByStore.set(item.store_id, storeProducts);
           });
           return { stores: storeResult.data || [], productsByStore: Array.from(productsByStore.entries()) };
         }, 30_000);
