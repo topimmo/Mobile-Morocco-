@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test('preview serves baseline browser security headers', async ({ page }) => {
+test('Vercel preview serves baseline browser security headers', async ({ page }) => {\n  test.skip(!process.env.E2E_BASE_URL, 'Run this check against a Vercel preview URL, not vite preview.');
   const response = await page.goto('/', { waitUntil: 'domcontentloaded' });
   expect(response, 'Homepage should return an HTTP response').not.toBeNull();
   const headers = await response!.allHeaders();
