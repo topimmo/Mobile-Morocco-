@@ -318,6 +318,20 @@ BEGIN
 
   IF NOT EXISTS (
     SELECT 1 FROM pg_trigger
+    WHERE tgrelid = 'public.store_reviews'::regclass
+      AND tgname = 'aa_force_store_review_pending'
+      AND NOT tgisinternal
+  ) THEN
+    RAISE EXCEPTION 'Store review moderation guard trigger is missing';
+  END IF;
+
+  IF has_column_privilege('anon','public.store_reviews','reviewer_phone','SELECT')
+     OR has_column_privilege('authenticated','public.store_reviews','reviewer_phone','SELECT') THEN
+    RAISE EXCEPTION 'Reviewer phone PII is exposed to public client roles';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
     WHERE tgrelid = 'public.ad_events'::regclass
       AND tgname = 'zz_public_write_rate_limit'
       AND NOT tgisinternal
