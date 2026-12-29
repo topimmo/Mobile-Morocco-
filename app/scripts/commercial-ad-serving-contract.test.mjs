@@ -41,6 +41,10 @@ test('footer placement uses the server-backed bottom inventory and homepage incl
 });
 
 
+test('advertiser inventory picker exposes the supported computer repair page', () => {
+  assert.match(admin, /value: 'computer-repair', ar: 'صيانة الحواسيب', fr: 'Réparation informatique'/);
+});
+
 test('commercial booking accepts every configured page while checking active sale inventory', () => {
   const sql = withoutComments(bookingMigration).toLowerCase().replace(/\s+/g, ' ');
   assert.ok(!sql.includes("p_page is distinct from 'home'"));
