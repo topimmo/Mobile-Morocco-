@@ -31,6 +31,7 @@ export function Header() {
   const location = useLocation();
   const { user } = useAuth();
   const { language } = useLanguage();
+  const isRTL = language === 'ar';
   const publishPath = user ? '/dashboard' : '/login';
 
   const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
@@ -108,20 +109,20 @@ export function Header() {
       )}
 
       {mobileMenuOpen && (
-        <div className="lg:hidden border-t border-[#E7E2D9] bg-white/98 backdrop-blur-xl">
-          <nav className="container mx-auto px-4 py-4 space-y-1">
+        <div dir={isRTL ? 'rtl' : 'ltr'} className="lg:hidden border-t border-[#E7E2D9] bg-white/98 backdrop-blur-xl">
+          <nav dir={isRTL ? 'rtl' : 'ltr'} className="container mx-auto w-full max-w-2xl px-4 py-3 space-y-1 text-start">
             {NAV_LINKS.map((link) => (
               <div key={link.path}>
                 <Link to={link.path} onClick={() => !link.children && setMobileMenuOpen(false)} className={`flex items-center justify-between px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
                   location.pathname.startsWith(link.path) ? 'text-[#D65B2A] bg-[#D65B2A]/10' : 'text-[#596675] hover:text-[#D65B2A] hover:bg-[#F1EEE8]'
                 }`}>{link.label}{link.children && <ChevronDown className="h-4 w-4" />}</Link>
-                {link.children && <div className="ml-4 space-y-1 mt-1">{link.children.map((child) => <Link key={child.path} to={child.path} onClick={() => setMobileMenuOpen(false)} className="flex items-center px-4 py-2.5 rounded-lg text-sm text-[#71808D] hover:text-[#D65B2A] hover:bg-[#F1EEE8] transition-colors">{child.label}</Link>)}</div>}
+                {link.children && <div className="ms-4 space-y-0.5 mt-0.5">{link.children.map((child) => <Link key={child.path} to={child.path} onClick={() => setMobileMenuOpen(false)} className="flex items-center px-4 py-2 rounded-lg text-sm text-[#71808D] hover:text-[#D65B2A] hover:bg-[#F1EEE8] transition-colors">{child.label}</Link>)}</div>}
               </div>
             ))}
             <div className="pt-3 border-t border-[#E7E2D9] mt-3 space-y-2">
-              <Link to={user ? '/profile' : '/login'} onClick={() => setMobileMenuOpen(false)}><Button variant="outline" className="w-full border-[#E7E2D9] text-[#596675] hover:text-[#D65B2A]"><User className="h-4 w-4 mr-2" />{user ? 'Mon profil' : 'Se connecter'}</Button></Link>
+              <Link to={user ? '/profile' : '/login'} onClick={() => setMobileMenuOpen(false)}><Button variant="outline" className="w-full border-[#E7E2D9] text-[#596675] hover:text-[#D65B2A]"><User className="h-4 w-4 me-2" />{user ? 'Mon profil' : 'Se connecter'}</Button></Link>
               {!user && <Link to="/register" onClick={() => setMobileMenuOpen(false)}><Button className="w-full bg-[#FFF1E9] text-[#B94A20] hover:bg-[#FCE3D5]"><User className="h-4 w-4 mr-2" />Créer un compte</Button></Link>}
-              <Link to={publishPath} state={user ? undefined : { from: { pathname: '/dashboard' } }} onClick={() => setMobileMenuOpen(false)}><Button className="w-full bg-[#D65B2A] hover:bg-[#B94A20] text-white mt-2"><PlusCircle className="h-4 w-4 mr-2" />Publier une Annonce</Button></Link>
+              <Link to={publishPath} state={user ? undefined : { from: { pathname: '/dashboard' } }} onClick={() => setMobileMenuOpen(false)}><Button className="w-full bg-[#D65B2A] hover:bg-[#B94A20] text-white mt-2"><PlusCircle className="h-4 w-4 me-2" />Publier une Annonce</Button></Link>
             </div>
           </nav>
         </div>
