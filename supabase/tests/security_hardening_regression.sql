@@ -353,6 +353,12 @@ BEGIN
     RAISE EXCEPTION 'Reviewer phone PII is exposed to public client roles';
   END IF;
 
+  IF NOT has_column_privilege('anon','public.store_reviews','reviewer_name','SELECT')
+     OR NOT has_column_privilege('anon','public.store_reviews','rating','SELECT')
+     OR NOT has_column_privilege('service_role','public.store_reviews','reviewer_phone','SELECT') THEN
+    RAISE EXCEPTION 'Safe public review fields or service-role phone access were not preserved';
+  END IF;
+
   IF NOT EXISTS (
     SELECT 1 FROM pg_trigger
     WHERE tgrelid = 'public.ad_events'::regclass
