@@ -117,7 +117,7 @@ export function StoresPage() {
         {loading ? <div className="py-12 flex items-center justify-center gap-2 text-sm text-muted-foreground"><RefreshCw className="h-4 w-4 animate-spin" />Chargement des boutiques...</div>
         : loadError ? <p className="py-12 text-center text-sm text-red-600">Impossible de charger les boutiques. Veuillez réessayer.</p>
         : filteredStores.length > 0 ? <>
-          <motion.div variants={stagger} initial="hidden" animate="visible" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">{visibleStores.map(store => <motion.div key={store.id} variants={fadeUp}><StoreCard store={store} /></motion.div>)}</motion.div>
+          <motion.div variants={stagger} initial="hidden" animate="visible" className="mm-category-grid w-full">{visibleStores.map(store => <motion.div key={store.id} variants={fadeUp}><StoreCard store={store} /></motion.div>)}</motion.div>
           {visibleStores.length < filteredStores.length && <div className="mt-8 flex justify-center"><Button variant="outline" onClick={() => setVisibleCount(current => Math.min(current + STORES_PAGE_SIZE, filteredStores.length))}>Afficher {Math.min(STORES_PAGE_SIZE, filteredStores.length - visibleStores.length)} boutiques supplémentaires</Button></div>}
         </>
         : <EmptyState type="stores" />}
