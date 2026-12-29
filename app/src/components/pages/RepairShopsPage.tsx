@@ -237,7 +237,7 @@ export function RepairShopsPage() {
               {cityGroups.map(cityGroup => <section key={cityGroup.city} aria-label={cityGroup.city} className="space-y-4">
                 <div className={'flex items-center gap-3 border-b border-[#DCE4E8] pb-3 ' + (isRTL ? 'flex-row-reverse text-right' : '')}>
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EAF1F5] text-[#D65B2A]"><MapPin className="h-5 w-5" /></div>
-                  <div><h2 className="text-lg font-bold text-[#17212B]">{cityGroup.city}</h2><p className="text-xs text-[#687482]">{cityGroup.shops.length} {copy.results}</p></div>
+                  <div><h2 className="text-lg font-bold text-[#17212B]">{cityGroup.city}</h2><p className="text-xs text-[#687482]">{cityGroup.neighborhoods.reduce((total, group) => total + group.shops.length, 0)} {copy.results}</p></div>
                 </div>
                 <div className="space-y-5">
                   {cityGroup.neighborhoods.map(neighborhoodGroup => <div key={neighborhoodGroup.name} className="space-y-3">
