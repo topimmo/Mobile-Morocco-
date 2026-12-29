@@ -22,6 +22,8 @@ type RepairShop = {
   website: string | null;
   specialties: string[];
   directoryUnconfirmed: boolean;
+  directoryOwnerConfirmed: boolean;
+  searchTerms: string[];
   directoryNotice: string | null;
   image: string | null;
   latitude: number | null;
@@ -112,6 +114,8 @@ export function RepairShopsPage() {
           website: shop.directory_verification_status === 'owner_confirmed' ? shop.website : null,
           specialties: shop.specialties || [],
           directoryUnconfirmed: shop.directory_verification_status === 'public_source_unconfirmed',
+          directoryOwnerConfirmed: shop.directory_verification_status === 'owner_confirmed',
+          searchTerms: [shop.name_ar, shop.name_fr, shop.description_ar, shop.description_fr].filter((value): value is string => Boolean(value)),
           directoryNotice: shop.directory_notice || null,
           image: [...(shop.images || [])].sort((a, b) => Number(b.is_cover) - Number(a.is_cover) || (a.sort_order ?? 0) - (b.sort_order ?? 0)).find(image => image.image_url)?.image_url || null,
           latitude: shop.lat == null ? null : Number(shop.lat),
@@ -137,14 +141,14 @@ export function RepairShopsPage() {
   const filtered = useMemo(() => {
     const needle = normalizeSearch(search);
     return shops.filter(shop => {
-      const matchesSearch = !needle || [shop.name, shop.description, shop.address, shop.location, ...shop.specialties]
+      const matchesSearch = !needle || [shop.name, shop.description, shop.address, shop.location, ...shop.searchTerms, ...shop.specialties]
         .some(value => normalizeSearch(value).includes(needle));
       return matchesSearch && (!selectedSpecialty || shop.specialties.includes(selectedSpecialty));
     });
   }, [shops, search, selectedSpecialty]);
 
   const visibleShops = filtered.slice(0, visibleCount);
-  const confirmedCount = shops.filter(shop => !shop.directoryUnconfirmed).length;
+  const confirmedCount = shops.filter(shop => shop.directoryOwnerConfirmed).length;
   const whatsappLink = (number: string) => number.replace(/\D/g, '').replace(/^0/, '212');
   const clearFilters = () => {
     setSearch('');
@@ -220,7 +224,7 @@ export function RepairShopsPage() {
                       ? <img src={shop.image} alt={shop.name} loading="lazy" decoding="async" width={800} height={450} sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw" className="h-full w-full object-cover transition-transform duration-300 hover:scale-[1.02]" />
                       : <div className="flex h-full flex-col items-center justify-center gap-2 text-[#9AA4AD]" role="img" aria-label={copy.noImage}><ImageOff className="h-9 w-9" /><span className="text-xs">{copy.noImage}</span></div>}
                     <div className="absolute left-3 top-3 flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-medium text-[#174A3A] shadow-sm">
-                      {shop.directoryUnconfirmed ? <><Wrench className="h-3.5 w-3.5" />{copy.unconfirmed}</> : <><ShieldCheck className="h-3.5 w-3.5" />{copy.confirmed}</>}
+                      {!shop.directoryOwnerConfirmed ? <><Wrench className="h-3.5 w-3.5" />{copy.unconfirmed}</> : <><ShieldCheck className="h-3.5 w-3.5" />{copy.confirmed}</>}
                     </div>
                   </div>
                   <div className={'flex flex-1 flex-col gap-3 p-4 sm:p-5 ' + (isRTL ? 'text-right' : '')}>
