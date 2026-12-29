@@ -16,6 +16,8 @@ type RepairShop = {
   name: string;
   description: string;
   location: string;
+  city: string;
+  neighborhood: string;
   address: string;
   phone: string | null;
   whatsapp: string | null;
@@ -104,6 +106,8 @@ export function RepairShopsPage() {
           id: shop.id,
           name: (isArabic ? shop.name_ar : shop.name_fr || shop.name_ar) || shop.name_ar,
           description: (isArabic ? shop.description_ar : shop.description_fr || shop.description_ar) || '',
+          city: (isArabic ? shop.city?.name_ar || shop.city?.name_fr : shop.city?.name_fr || shop.city?.name_ar) || 'Maroc',
+          neighborhood: (isArabic ? shop.neighborhood?.name_ar || shop.neighborhood?.name : shop.neighborhood?.name || shop.neighborhood?.name_ar) || '',
           location: [
             isArabic ? shop.city?.name_ar || shop.city?.name_fr : shop.city?.name_fr || shop.city?.name_ar,
             isArabic ? shop.neighborhood?.name_ar || shop.neighborhood?.name : shop.neighborhood?.name || shop.neighborhood?.name_ar,
@@ -148,6 +152,14 @@ export function RepairShopsPage() {
   }, [shops, search, selectedSpecialty]);
 
   const visibleShops = filtered.slice(0, visibleCount);
+  const cityGroups = useMemo(() => {
+    const groups = new Map<string, RepairShop[]>();
+    visibleShops.forEach(shop => {
+      const city = shop.city || 'Maroc';
+      groups.set(city, [...(groups.get(city) || []), shop]);
+    });
+    return Array.from(groups, ([city, items]) => ({ city, shops: items })).sort((a, b) => a.city.localeCompare(b.city, language));
+  }, [visibleShops, language]);
   const confirmedCount = shops.filter(shop => shop.directoryOwnerConfirmed).length;
   const whatsappLink = (number: string) => number.replace(/\D/g, '').replace(/^0/, '212');
   const clearFilters = () => {
@@ -211,8 +223,14 @@ export function RepairShopsPage() {
         {loading ? <div className="py-12 text-center text-sm text-muted-foreground"><RefreshCw className="mr-2 inline h-4 w-4 animate-spin" />{copy.loading}</div>
           : loadError ? <div className="py-12 text-center"><p className="text-sm text-red-600">{copy.retry}</p><Button className="mt-3" variant="outline" onClick={() => setRetryCount(count => count + 1)}>{copy.retryButton}</Button></div>
           : filtered.length ? <>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {visibleShops.map(shop => {
+            <div className="space-y-8">
+              {cityGroups.map(cityGroup => <section key={cityGroup.city} aria-label={cityGroup.city} className="space-y-4">
+                <div className={'flex items-center gap-3 border-b border-[#DCE4E8] pb-3 ' + (isRTL ? 'flex-row-reverse text-right' : '')}>
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EAF1F5] text-[#D65B2A]"><MapPin className="h-5 w-5" /></div>
+                  <div><h2 className="text-lg font-bold text-[#17212B]">{cityGroup.city}</h2><p className="text-xs text-[#687482]">{cityGroup.shops.length} {copy.results}</p></div>
+                </div>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {cityGroup.shops.map(shop => {
                 const wa = shop.whatsapp ? whatsappLink(shop.whatsapp) : '';
                 const websiteUrl = getSafeExternalWebsiteUrl(shop.website);
                 const mapUrl = shop.latitude !== null && shop.longitude !== null
@@ -248,6 +266,8 @@ export function RepairShopsPage() {
                   </div>
                 </article>;
               })}
+                </div>
+              </section>)}
             </div>
             {visibleShops.length < filtered.length && <div className="mt-8 flex justify-center"><Button variant="outline" onClick={() => setVisibleCount(count => Math.min(count + PAGE_SIZE, filtered.length))}>{copy.more} ({Math.min(PAGE_SIZE, filtered.length - visibleShops.length)})</Button></div>}
           </> : <div className="py-10 text-center"><EmptyState type="services" /><p className="mx-auto mt-2 max-w-lg text-sm text-[#687482]">{copy.noResults}</p><Button variant="outline" className="mt-4" onClick={clearFilters}>{copy.clear}</Button></div>}
