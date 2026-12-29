@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const homepage = readFileSync(new URL('../src/components/pages/HomePage.tsx', import.meta.url), 'utf8');
-const routes = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
+const routes = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const servicesPage = readFileSync(new URL('../src/components/pages/ServicesPage.tsx', import.meta.url), 'utf8');
 
 test('homepage repair category opens the repair shops directory', () => {

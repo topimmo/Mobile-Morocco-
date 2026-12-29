@@ -176,11 +176,11 @@ for (const page of pages) {
   const content = `<main lang="fr" dir="ltr"><nav aria-label="Fil d’Ariane"><a href="/">Accueil</a> / <span>${esc(page.title)}</span></nav><h1>${esc(page.heading)}</h1><p>${esc(page.body)}</p><div>${sections}</div><p><a href="/contact">Nous contacter</a> · <a href="/sitemap">Plan du site</a></p></main>`;
   const schema = { '@context':'https://schema.org', '@type': page.faqs ? 'FAQPage' : (['/phones','/computers','/phone-parts','/spare-parts','/computer-parts','/equipment','/gaming','/repair/phones','/repair/computers','/repair-shops','/services','/stores'].includes(page.path) ? 'CollectionPage' : 'WebPage'), name:page.title, description:page.description, url:canonical, inLanguage:'fr-MA', isPartOf:{'@type':'WebSite',name:'Mobile Morocco',url:'https://www.mobilemorocco.com/'}, ...(page.faqs ? { mainEntity: page.faqs.map(([question, answer]) => ({ '@type':'Question', name:question, acceptedAnswer:{ '@type':'Answer', text:answer } })) } : {}) };
   let html = template
-    .replace(/<title>[^<]*<\/title>/, `<title>${esc(page.title)} | Mobile Morocco</title>`)
-    .replace(/<meta name="description" content="[^"]*"\s*\/>/, `<meta name="description" content="${esc(page.description)}" />`)
+  .replace(/<title>[^<]*<\/title>/, `<title>${esc(page.title)} | Mobile Morocco</title>`)
+  .replace(/<meta name="description" content="[^"]*"\s*\/>/, `<meta name="description" content="${esc(page.description)}" />`)
     .replace(/<link rel="canonical" href="[^"]*"\s*\/>/, `<link rel="canonical" href="${canonical}" />`)
-    .replace(/<meta property="og:title" content="[^"]*"\s*\/>/, `<meta property="og:title" content="${esc(page.title)} | Mobile Morocco" />`)
-    .replace(/<meta property="og:description" content="[^"]*"\s*\/>/, `<meta property="og:description" content="${esc(page.description)}" />`)
+  .replace(/<meta property="og:title" content="[^"]*"\s*\/>/, `<meta property="og:title" content="${esc(page.title)} | Mobile Morocco" />`)
+  .replace(/<meta property="og:description" content="[^"]*"\s*\/>/, `<meta property="og:description" content="${esc(page.description)}" />`)
     .replace(/<meta property="og:url" content="[^"]*"\s*\/>/, `<meta property="og:url" content="${canonical}" />`)
     .replace('<div id="root"></div>', `<div id="root">${content}</div>`)
     .replace('</head>', `<script type="application/ld+json">${JSON.stringify(schema).replaceAll('<','\\u003c')}</script></head>`);
@@ -188,4 +188,29 @@ for (const page of pages) {
   await mkdir(dirname(target), { recursive:true });
   await writeFile(target, html, 'utf8');
 }
+
+const homepage = {
+  title: 'Annonces de téléphones, smartphones et informatique au Maroc',
+  description: 'Achetez et vendez des téléphones, smartphones, ordinateurs, pièces détachées et accessoires au Maroc. Découvrez les boutiques et services de réparation référencés par ville.',
+};
+const homepageContent = `<main lang="fr" dir="ltr">
+  <nav aria-label="Fil d’Ariane"><a href="/">Accueil</a> / <span>Mobile Morocco</span></nav>
+  <h1>Petites annonces de téléphones, smartphones et informatique au Maroc</h1>
+  <p>Mobile Morocco est une plateforme marocaine de petites annonces et de mise en relation. Parcourez les rubriques de téléphones, smartphones, ordinateurs, pièces détachées et accessoires, ou découvrez les boutiques et les services de réparation référencés au Maroc.</p>
+  <section><h2>Annonces de smartphones et téléphones au Maroc</h2><p>Comparez les informations publiées sur les téléphones neufs et d’occasion, les modèles, les prix et les photos disponibles. Vérifiez les caractéristiques et contactez directement le vendeur avant tout achat.</p><p><a href="/phones">Voir les annonces de smartphones</a></p></section>
+  <section><h2>Ordinateurs et matériel informatique</h2><p>Explorez les annonces d’ordinateurs portables, de matériel informatique, de composants et d’équipements. Consultez les détails de chaque annonce et confirmez la disponibilité auprès du vendeur.</p><p><a href="/computers">Voir les ordinateurs</a> · <a href="/computer-parts">Pièces informatiques</a></p></section>
+  <section><h2>Pièces détachées et accessoires</h2><p>Recherchez des pièces pour téléphones et ordinateurs, des composants et des accessoires. Vérifiez toujours la référence et la compatibilité avec le vendeur.</p><p><a href="/phone-parts">Pièces pour téléphones</a> · <a href="/equipment">Accessoires et équipements</a></p></section>
+  <section><h2>Réparation de téléphones et d’ordinateurs au Maroc</h2><p>Découvrez les ateliers et les prestataires de réparation référencés. Consultez les spécialités et les informations de localisation disponibles, puis demandez un devis directement au professionnel.</p><p><a href="/repair/phones">Réparation de téléphones</a> · <a href="/repair/computers">Réparation d’ordinateurs</a> · <a href="/repair-shops">Ateliers par ville et quartier</a></p></section>
+  <section><h2>Boutiques et vendeurs au Maroc</h2><p>Consultez les profils publics des boutiques et vendeurs, les annonces approuvées et les informations qu’ils ont choisi de publier.</p><p><a href="/stores">Découvrir les boutiques</a> · <a href="/sitemap">Plan du site</a></p></section>
+  <section><h2>Conseils pour acheter en toute prudence</h2><p>Vérifiez l’état réel du produit, ses caractéristiques, son prix et l’identité de votre interlocuteur. Mobile Morocco facilite la mise en relation ; les accords et transactions sont conclus directement entre acheteurs et vendeurs.</p></section>
+  <p><a href="/about">À propos</a> · <a href="/contact">Contacter Mobile Morocco</a></p>
+</main>`;
+let homepageHtml = template
+  .replace(/<title>[^<]*<\/title>/, `<title>${esc(homepage.title)} | Mobile Morocco</title>`)
+  .replace(/<meta name="description" content="[^"]*"\s*\/>/, `<meta name="description" content="${esc(homepage.description)}" />`)
+  .replace(/<meta property="og:title" content="[^"]*"\s*\/>/, `<meta property="og:title" content="${esc(homepage.title)} | Mobile Morocco" />`)
+  .replace(/<meta property="og:description" content="[^"]*"\s*\/>/, `<meta property="og:description" content="${esc(homepage.description)}" />`)
+  .replace('<div id="root"></div>', `<div id="root">${homepageContent}</div>`);
+await writeFile(join(dist, 'index.html'), homepageHtml, 'utf8');
+
 console.log(`Pre-rendered ${pages.length} public information pages.`);

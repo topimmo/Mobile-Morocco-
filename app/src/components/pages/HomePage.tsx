@@ -163,6 +163,7 @@ export function HomePage() {
         title="Téléphones, smartphones et informatique au Maroc"
         description="Achetez et vendez des smartphones, iPhone, Samsung, ordinateurs, accessoires et pièces détachées au Maroc. Comparez les annonces et trouvez des vendeurs et réparateurs près de chez vous."
         canonical="/"
+        keywords="annonces téléphones Maroc, smartphones occasion Maroc, acheter vendre téléphone Maroc, iPhone Samsung Xiaomi Maroc, ordinateurs occasion Maroc, pièces détachées téléphone, réparation téléphone Maroc, محلات إصلاح الهواتف, بيع الهواتف في المغرب, حواسيب مستعملة المغرب"
         structuredData={generateWebsiteSchema()}
       />
       {/* Reserved sponsored banner at the top of the homepage */}
@@ -191,11 +192,13 @@ export function HomePage() {
               </div>
               <Button className="h-12 rounded-xl bg-[#D65B2A] px-7 text-white shadow-none hover:bg-[#B94A20] md:h-14">Rechercher</Button>
             </form>
-            <div className="mt-7 flex flex-wrap gap-x-7 gap-y-3 text-sm text-[#687482]">
-              <span className="flex items-center gap-2"><Package className="h-4 w-4 text-[#D65B2A]" /> <strong className="text-[#17212B]">{platformStats.listings.toLocaleString('fr-MA')}</strong> annonces</span>
-              <span className="flex items-center gap-2"><Store className="h-4 w-4 text-[#D65B2A]" /> <strong className="text-[#17212B]">{platformStats.stores.toLocaleString('fr-MA')}</strong> fiches boutiques</span>
-              <span className="flex items-center gap-2"><Wrench className="h-4 w-4 text-[#D65B2A]" /> <strong className="text-[#17212B]">{platformStats.services.toLocaleString('fr-MA')}</strong> services</span>
-            </div>
+            {!catalogLoading && (platformStats.listings > 0 || platformStats.stores > 0 || platformStats.services > 0) && (
+              <div className="mt-7 flex flex-wrap gap-x-7 gap-y-3 text-sm text-[#687482]" aria-label="Inventaire public">
+                {platformStats.listings > 0 && <span className="flex items-center gap-2"><Package className="h-4 w-4 text-[#D65B2A]" /> <strong className="text-[#17212B]">{platformStats.listings.toLocaleString('fr-MA')}</strong> annonces</span>}
+                {platformStats.stores > 0 && <span className="flex items-center gap-2"><Store className="h-4 w-4 text-[#D65B2A]" /> <strong className="text-[#17212B]">{platformStats.stores.toLocaleString('fr-MA')}</strong> boutiques</span>}
+                {platformStats.services > 0 && <span className="flex items-center gap-2"><Wrench className="h-4 w-4 text-[#D65B2A]" /> <strong className="text-[#17212B]">{platformStats.services.toLocaleString('fr-MA')}</strong> services</span>}
+              </div>
+            )}
           </div>
           <div className="relative mx-auto w-full max-w-[540px]">
             <div className="rounded-[2rem] bg-[#172B3A] p-5 shadow-[0_28px_70px_rgba(23,43,58,0.2)] md:p-7">
@@ -292,7 +295,7 @@ export function HomePage() {
               {featuredListings.slice(1).map((listing) => (
                 <motion.div key={listing.id} variants={fadeUp}><ListingCard listing={listing} /></motion.div>
               ))}
-            </motion.div> : <p className="rounded-xl border border-dashed border-[#D9D3C9] p-8 text-center text-sm text-[#71808D]">{catalogLoading ? 'Chargement des annonces...' : 'Aucune annonce approuvée pour le moment.'}</p>}
+            </motion.div> : <p className="rounded-xl border border-dashed border-[#D9D3C9] p-8 text-center text-sm text-[#71808D]">{catalogLoading ? 'Chargement des annonces...' : 'Les annonces approuvées apparaîtront ici dès leur publication. Consultez les catégories pour découvrir les rubriques disponibles.'}</p>}
           </div>
           <div className="space-y-6">
             <SidebarAd maxAds={2} />
@@ -339,7 +342,7 @@ export function HomePage() {
                     </div>
                   </div>
                 </motion.div>
-              )) : <p className="col-span-full rounded-xl border border-dashed border-[#D9D3C9] p-6 text-center text-sm text-[#71808D]">{catalogLoading ? 'Chargement des services...' : 'Aucun service approuvé pour le moment.'}</p>}
+              )) : <p className="col-span-full rounded-xl border border-dashed border-[#D9D3C9] p-6 text-center text-sm text-[#71808D]">{catalogLoading ? 'Chargement des services...' : 'Les services publiés apparaîtront ici après validation. Consultez le répertoire des réparateurs par ville et spécialité.'}</p>}
             </motion.div>
           </div>
         </div>
@@ -357,7 +360,7 @@ export function HomePage() {
         <motion.div variants={stagger} initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-50px' }} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {topStores.length > 0 ? topStores.map((store) => (
             <motion.div key={store.id} variants={fadeUp}><StoreCard store={store} /></motion.div>
-          )) : <p className="col-span-full rounded-xl border border-dashed border-[#D9D3C9] p-6 text-center text-sm text-[#71808D]">{catalogLoading ? 'Chargement des boutiques...' : 'Aucune boutique approuvée pour le moment.'}</p>}
+          )) : <p className="col-span-full rounded-xl border border-dashed border-[#D9D3C9] p-6 text-center text-sm text-[#71808D]">{catalogLoading ? 'Chargement des boutiques...' : 'Les boutiques publiées apparaîtront ici après validation. Parcourez le répertoire des vendeurs et leurs informations publiques.'}</p>}
         </motion.div>
       </section>
 
