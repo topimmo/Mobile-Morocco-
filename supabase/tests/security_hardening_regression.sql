@@ -325,6 +325,29 @@ BEGIN
     RAISE EXCEPTION 'Store review moderation guard trigger is missing';
   END IF;
 
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'store_reviews'
+      AND policyname = 'store_reviews_auth_insert'
+      AND cmd = 'INSERT'
+      AND roles = ARRAY['authenticated']::name[]
+      AND with_check ILIKE '%pending%'
+      AND with_check ILIKE '%reviewer_name%'
+  ) THEN
+    RAISE EXCEPTION 'Store review INSERT policy does not enforce authenticated pending submissions';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'store_reviews'
+      AND cmd IN ('INSERT', 'ALL')
+      AND ('anon' = ANY(roles) OR 'public' = ANY(roles))
+  ) THEN
+    RAISE EXCEPTION 'Anonymous store review INSERT policy remains active';
+  END IF;
+
   IF has_column_privilege('anon','public.store_reviews','reviewer_phone','SELECT')
      OR has_column_privilege('authenticated','public.store_reviews','reviewer_phone','SELECT') THEN
     RAISE EXCEPTION 'Reviewer phone PII is exposed to public client roles';
