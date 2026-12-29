@@ -14,6 +14,7 @@ BEGIN
     AND cmd IN ('INSERT', 'ALL')
     AND (
       'authenticated' = ANY(roles)
+      OR 'anon' = ANY(roles)
       OR 'public' = ANY(roles)
     );
 
@@ -27,8 +28,8 @@ BEGIN
   FROM pg_policies
   WHERE schemaname = 'storage'
     AND tablename = 'objects'
-    AND cmd = 'INSERT'
-    AND with_check ILIKE '%store-images%';
+    AND cmd IN ('INSERT', 'ALL')
+    AND COALESCE(with_check, qual) ILIKE '%store-images%';
 
   IF v_policy_count > 0 THEN
     RAISE EXCEPTION
