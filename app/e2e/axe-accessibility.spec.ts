@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { createRequire } from 'node:module';
+import { mockPublicTestNetwork } from './test-network';
 
 const require = createRequire(import.meta.url);
 const axeScriptPath = require.resolve('axe-core/axe.min.js');
@@ -9,10 +10,15 @@ const routes = ['/', '/phones', '/computers', '/repair-shops', '/register', '/lo
 test.use({ bypassCSP: true });
 
 test.describe('axe-core WCAG accessibility audit', () => {
+  test.beforeEach(async ({ page }) => {
+    await mockPublicTestNetwork(page);
+  });
+
   for (const route of routes) {
     test(`WCAG A/AA audit on ${route}`, async ({ page }) => {
       await page.goto(route, { waitUntil: 'domcontentloaded' });
-      await expect(page.locator('body')).toBeVisible();
+      await expect(page.locator('main').first()).toBeVisible({ timeout: 15000 });
+      await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => undefined);
       await page.addScriptTag({ path: axeScriptPath });
 
       const report = await page.evaluate(async () => {
@@ -49,7 +55,7 @@ test.describe('axe-core WCAG accessibility audit', () => {
         };
       });
 
-      await test.info().attach(`axe-${route.replaceAll('/', '_') || 'home'}.json`, {
+      await test.info().attach(`axe-${route.replace(/\//g, '_') || 'home'}.json`, {
         body: JSON.stringify(report, null, 2),
         contentType: 'application/json',
       });

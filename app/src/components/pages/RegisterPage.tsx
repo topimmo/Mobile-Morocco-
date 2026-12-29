@@ -226,7 +226,7 @@ export function RegisterPage() {
   const showShopName = userType === 'repair_shop' || userType === 'seller' || userType === 'advertiser';
 
   return (
-    <div className="auth-page min-h-screen overflow-x-hidden bg-[#F2F7FC] text-[#17212B]">
+    <main className="auth-page min-h-screen overflow-x-hidden bg-[#F2F7FC] text-[#17212B]">
       {/* Legal Disclaimer Banner */}
       <div className="bg-yellow-500/10 border-b border-yellow-500/20">
         <div className="container mx-auto px-4 py-3">
@@ -326,7 +326,7 @@ export function RegisterPage() {
                 className="space-y-6"
               >
                 <div className="flex items-center gap-4 mb-6">
-                  <Button variant="ghost" size="icon" onClick={() => setStep(1)}>
+                  <Button variant="ghost" size="icon" aria-label="Retour au choix du type de compte" onClick={() => setStep(1)}>
                     <ChevronLeft className="h-5 w-5" />
                   </Button>
                   <div><h2 className="text-xl font-bold text-[#172B3A]">Vos identifiants</h2><p className="mt-1 text-sm text-[#657487]">Ces informations vous permettront de vous connecter.</p></div>
@@ -413,7 +413,7 @@ export function RegisterPage() {
                 className="space-y-6"
               >
                 <div className="flex items-center gap-4 mb-6">
-                  <Button variant="ghost" size="icon" onClick={() => setStep(2)}>
+                  <Button variant="ghost" size="icon" aria-label="Retour aux identifiants" onClick={() => setStep(2)}>
                     <ChevronLeft className="h-5 w-5" />
                   </Button>
                   <div><h2 className="text-xl font-bold text-[#172B3A]">Vos coordonnées</h2><p className="mt-1 text-sm text-[#657487]">Quelques informations pour compléter votre profil.</p></div>
@@ -459,7 +459,7 @@ export function RegisterPage() {
                   <div className="space-y-2">
                     <Label>Ville</Label>
                     <Select value={formData.city} onValueChange={(v) => handleInputChange('city', v)}>
-                      <SelectTrigger className={`h-12 bg-white border-[#DCE5EF] text-[#172B3A] focus:ring-[#D65B2A] ${errors.city ? 'border-red-500' : ''}`}>
+                      <SelectTrigger aria-label="Ville" className={`h-12 bg-white border-[#DCE5EF] text-[#172B3A] focus:ring-[#D65B2A] ${errors.city ? 'border-red-500' : ''}`}>
                         <MapPin className="h-4 w-4 mr-2" />
                         <SelectValue placeholder="Sélectionnez votre ville" />
                       </SelectTrigger>
@@ -563,7 +563,7 @@ export function RegisterPage() {
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 

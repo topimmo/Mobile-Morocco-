@@ -1,8 +1,13 @@
 import { test, expect } from '@playwright/test';
+import { mockPublicTestNetwork } from './test-network';
 
 const routes = ['/', '/phones', '/computers', '/repair-shops'];
 
 test.describe('Preview performance measurements', () => {
+  test.beforeEach(async ({ page }) => {
+    await mockPublicTestNetwork(page);
+  });
+
   for (const route of routes) {
     test(`records image and API transfer baseline for ${route}`, async ({ page }) => {
       const apiResponses: Array<{ url: string; status: number; durationMs: number }> = [];
@@ -64,7 +69,7 @@ test.describe('Preview performance measurements', () => {
       });
 
       const output = { ...report, apiResponses, imageResponses, imageResponseBytes: imageResponses.reduce((sum, image) => sum + (image.contentLength || 0), 0) };
-      await test.info().attach(`performance-${route.replaceAll('/', '_') || 'home'}.json`, {
+      await test.info().attach(`performance-${route.replace(/\//g, '_') || 'home'}.json`, {
         body: JSON.stringify(output, null, 2),
         contentType: 'application/json',
       });

@@ -86,6 +86,7 @@ export function CitySelector({
           variant="outline"
           role="combobox"
           aria-expanded={open}
+          aria-label={selectedCity ? getCityName(selectedCity, language) : placeholderText}
           className={cn(
             'w-full justify-between',
             isRTL && 'flex-row-reverse text-right',

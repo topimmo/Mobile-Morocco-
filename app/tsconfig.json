@@ -24,7 +24,8 @@
     }
   },
   "include": [
-    "src"
+    "src",
+    "e2e"
   ],
   "exclude": [
     "src/components/_marocmobile-reference"

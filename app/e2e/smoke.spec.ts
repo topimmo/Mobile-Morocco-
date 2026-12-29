@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { mockPublicTestNetwork } from './test-network';
 
 /**
  * Production Smoke Tests
@@ -17,8 +18,7 @@ import { test, expect, type Page } from '@playwright/test';
 const consoleErrors = new Map<Page, string[]>();
 
 test.beforeEach(async ({ page }) => {
-  // Vercel Analytics is injected only on Vercel; avoid a false 404 in local Vite preview.
-  await page.route('**/_vercel/insights/**', route => route.fulfill({ status: 204, body: '' }));
+  await mockPublicTestNetwork(page);
   // Keep errors isolated per page because the suite runs tests in parallel.
   const errors: string[] = [];
   consoleErrors.set(page, errors);
@@ -71,7 +71,7 @@ test.describe('Production Smoke Tests', () => {
     await expect(page.locator('body')).toBeVisible();
     
     // Check that the navigation is present (indicates React rendered)
-    await expect(page.locator('nav').first()).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('header').first()).toBeVisible({ timeout: 10000 });
     
     // Ensure no blank page (check for some content)
     const bodyText = await page.textContent('body');
@@ -86,7 +86,7 @@ test.describe('Production Smoke Tests', () => {
     await page.waitForLoadState('networkidle');
     
     // Check that we're on the correct page (not 404)
-    await expect(page.locator('nav').first()).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('header').first()).toBeVisible({ timeout: 10000 });
     
     // Verify the URL is correct
     expect(page.url()).toContain('/phones');
@@ -101,7 +101,7 @@ test.describe('Production Smoke Tests', () => {
     
     await page.waitForLoadState('networkidle');
     
-    await expect(page.locator('nav').first()).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('header').first()).toBeVisible({ timeout: 10000 });
     
     expect(page.url()).toContain('/listings');
   });
@@ -111,7 +111,7 @@ test.describe('Production Smoke Tests', () => {
     
     await page.waitForLoadState('networkidle');
     
-    await expect(page.locator('nav').first()).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('header').first()).toBeVisible({ timeout: 10000 });
     
     expect(page.url()).toContain('/repair-shops');
   });
@@ -140,18 +140,16 @@ test.describe('Production Smoke Tests', () => {
     
     await page.waitForLoadState('networkidle');
     
-    // Find and click a navigation link
-    const phonesLink = page.locator('a[href="/phones"]').first();
-    
-    if (await phonesLink.isVisible()) {
-      await phonesLink.click();
-      
-      // Wait for navigation
-      await page.waitForURL('**/phones');
-      
-      // Verify we navigated without full page reload
-      expect(page.url()).toContain('/phones');
+    // Open the mobile menu when the desktop navigation is hidden.
+    const phonesLink = page.locator('a[href="/phones"]:visible').first();
+    if (!(await phonesLink.isVisible())) {
+      await page.getByRole('button', { name: /Ouvrir le menu/i }).click();
     }
+
+    await expect(phonesLink).toBeVisible();
+    await phonesLink.click();
+    await page.waitForURL('**/phones');
+    expect(page.url()).toContain('/phones');
   });
 
   test('7. 404 page works for unknown routes', async ({ page }) => {
@@ -164,7 +162,7 @@ test.describe('Production Smoke Tests', () => {
     expect(bodyText).toBeTruthy();
     
     // Navigation should still be visible (app didn't crash)
-    await expect(page.locator('nav').first()).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('header').first()).toBeVisible({ timeout: 10000 });
   });
 });
 
@@ -177,7 +175,7 @@ test.describe('API Integration Tests', () => {
     
     // App should render even if data fetching fails
     await expect(page.locator('body')).toBeVisible();
-    await expect(page.locator('nav').first()).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('header').first()).toBeVisible({ timeout: 15000 });
   });
 });
 
@@ -211,11 +209,22 @@ test.describe('Account type registration journey', () => {
     await expect(page.getByRole('button', { name: /Annonceur/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /Visiteur/ })).toBeVisible();
 
+    const completeCredentialsStep = async () => {
+      await expect(page.locator('#email')).toBeVisible();
+      await page.locator('#email').fill('registration-check@example.com');
+      await page.locator('#password').fill('Password123!');
+      await page.locator('#confirmPassword').fill('Password123!');
+      await page.getByRole('button', { name: /Suivant/ }).click();
+    };
+
     await page.getByRole('button', { name: /Vendeur \/ Fournisseur/ }).click();
+    await completeCredentialsStep();
     await expect(page.locator('#shopName')).toBeVisible();
 
     await page.goto('/register');
     await page.getByRole('button', { name: /Visiteur/ }).click();
+    await completeCredentialsStep();
+    await expect(page.locator('#displayName')).toBeVisible();
     await expect(page.locator('#shopName')).toHaveCount(0);
   });
 });

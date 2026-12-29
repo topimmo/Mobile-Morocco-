@@ -79,7 +79,7 @@ export function Header() {
           <form onSubmit={handleSearch} className="hidden md:flex flex-1 max-w-md mx-4">
             <div className="relative w-full">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#71808D]" />
-              <Input name="q" placeholder="Rechercher produits, services..." className="w-full pl-10 h-10 bg-[#F4F1EB] border-[#E7E2D9] text-sm placeholder:text-[#71808D] focus:border-[#D65B2A]/50 focus:ring-[#D65B2A]/20" />
+              <Input name="q" aria-label="Rechercher produits, services" placeholder="Rechercher produits, services..." className="w-full pl-10 h-10 bg-[#F4F1EB] border-[#E7E2D9] text-sm placeholder:text-[#71808D] focus:border-[#D65B2A]/50 focus:ring-[#D65B2A]/20" />
             </div>
           </form>
 
@@ -94,9 +94,11 @@ export function Header() {
             )}
             <Link to={user ? '/profile' : '/login'} aria-label={user ? 'Mon profil' : 'Connexion'} className="hidden sm:flex h-9 w-9 items-center justify-center rounded-lg text-[#596675] hover:text-[#D65B2A] hover:bg-[#F1EEE8] transition-colors"><User className="h-5 w-5" /></Link>
             {!user && <Link to="/register" className="hidden lg:inline-flex h-9 items-center rounded-lg px-3 text-sm font-semibold text-[#C6532A] transition-colors hover:bg-[#FFF1E9]">Créer un compte</Link>}
-            <Link to={publishPath} state={user ? undefined : { from: { pathname: '/dashboard' } }}>
-              <Button size="sm" className="bg-[#D65B2A] hover:bg-[#B94A20] text-white font-medium shadow-sm gap-1.5"><PlusCircle className="h-4 w-4" /><span className="hidden sm:inline">Publier</span></Button>
-            </Link>
+            <Button asChild size="sm" className="bg-[#D65B2A] hover:bg-[#B94A20] text-white font-medium shadow-sm gap-1.5">
+              <Link to={publishPath} aria-label="Publier une annonce" state={user ? undefined : { from: { pathname: '/dashboard' } }}>
+                <PlusCircle className="h-4 w-4" /><span className="hidden sm:inline">Publier</span>
+              </Link>
+            </Button>
             <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} aria-label={mobileMenuOpen ? 'Fermer le menu' : 'Ouvrir le menu'} className="lg:hidden flex h-9 w-9 items-center justify-center rounded-lg text-[#596675] hover:text-[#D65B2A] hover:bg-[#F1EEE8] transition-colors">{mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</button>
           </div>
         </div>
@@ -104,7 +106,7 @@ export function Header() {
 
       {searchOpen && (
         <div className="md:hidden border-t border-[#E7E2D9] px-4 py-3 bg-white/95 backdrop-blur-xl">
-          <form onSubmit={handleSearch}><div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#71808D]" /><Input name="q" placeholder="Rechercher..." className="w-full pl-10 h-10 bg-[#F4F1EB] border-[#E7E2D9] text-sm" autoFocus /></div></form>
+          <form onSubmit={handleSearch}><div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#71808D]" /><Input name="q" aria-label="Rechercher produits, services" placeholder="Rechercher..." className="w-full pl-10 h-10 bg-[#F4F1EB] border-[#E7E2D9] text-sm" autoFocus /></div></form>
         </div>
       )}
 

@@ -55,11 +55,11 @@ export default defineConfig({
     },
   ],
 
-  // Start the preview server before running tests
+  // test:e2e builds with --mode test before Playwright starts the local preview server.
   webServer: process.env.E2E_BASE_URL ? undefined : {
-    command: 'npm run preview',
+    command: 'node node_modules/vite/bin/vite.js preview',
     url: 'http://localhost:4173',
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 120000,
   },
 });
