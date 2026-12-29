@@ -49,6 +49,15 @@ test('repair shop directory supports Arabic/French/English presentation and cros
   assert.match(source, /language=\{language\}/);
 });
 
+test('repair shop directory groups cards by city and neighborhood using the installed Radix accordion', () => {
+  assert.match(source, /from '@\/components\/ui\/accordion'/);
+  assert.match(source, /<Accordion type="multiple"/);
+  assert.match(source, /cityGroups\.map\(cityGroup/);
+  assert.match(source, /cityGroup\.neighborhoods\.map\(neighborhoodGroup/);
+  assert.match(source, /neighborhoodGroup\.shops\.map\(shop/);
+  assert.match(source, /defaultValue=\{cityGroups\.map\(cityGroup => cityGroup\.city\)\}/);
+});
+
 test('repair shop directory adds specialty filters, progressive rendering and map directions without schema changes', () => {
   assert.match(source, /selectedSpecialty/);
   assert.match(source, /PAGE_SIZE = 24/);
