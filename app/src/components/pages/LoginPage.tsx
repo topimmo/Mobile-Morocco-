@@ -75,7 +75,7 @@ export function LoginPage() {
       />
       <div className="auth-page min-h-screen overflow-x-hidden bg-[#F2F7FC] text-[#17212B]">
         <Navigation />
-        <div className="container mx-auto max-w-6xl px-4 py-8 sm:py-12">
+        <main className="container mx-auto max-w-6xl px-4 py-8 sm:py-12">
           <div className="mx-auto max-w-lg">
             <Button
               variant="ghost"
@@ -152,6 +152,7 @@ export function LoginPage() {
                         variant="ghost"
                         size="sm"
                         className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                        aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
                         onClick={() => setShowPassword(!showPassword)}
                         disabled={isLoading}
                       >
@@ -193,7 +194,7 @@ export function LoginPage() {
               </form>
             </Card>
           </div>
-        </div>
+        </main>
         <Footer />
       </div>
     </>
