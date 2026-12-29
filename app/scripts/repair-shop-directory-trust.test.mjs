@@ -41,3 +41,20 @@ test('repair shop generated database types include live directory provenance col
     assert.match(repairShops, new RegExp(column));
   }
 });
+
+test('repair shop directory supports Arabic/French/English presentation and cross-language search', () => {
+  assert.match(source, /useLanguage/);
+  assert.match(source, /shop\.name_ar, shop\.name_fr, shop\.description_ar, shop\.description_fr/);
+  assert.match(source, /replace\(\/\[أإآ\]\/g, 'ا'\)/);
+  assert.match(source, /language=\{language\}/);
+});
+
+test('repair shop directory adds specialty filters, progressive rendering and map directions without schema changes', () => {
+  assert.match(source, /selectedSpecialty/);
+  assert.match(source, /PAGE_SIZE = 24/);
+  assert.match(source, /visibleShops\.length < filtered\.length/);
+  assert.match(source, /https:\/\/www\.google\.com\/maps/);
+  assert.match(source, /directoryOwnerConfirmed: shop\.directory_verification_status === 'owner_confirmed'/);
+  assert.match(source, /phone: shop\.directory_verification_status === 'owner_confirmed' \? shop\.phone : null/);
+  assert.doesNotMatch(source, /rating_avg|rating_count/);
+});
