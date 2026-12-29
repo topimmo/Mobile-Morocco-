@@ -31,7 +31,7 @@ const stagger = { hidden: { opacity: 0 }, visible: { opacity: 1, transition: { s
 const fadeUp = { hidden: { opacity: 0, y: 15 }, visible: { opacity: 1, y: 0, transition: { duration: 0.3 } } };
 
 function normalizeServiceSearch(value: string): string {
-  return value.toLocaleLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
+  return value.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ـ/g, '').trim();
 }
 
