@@ -24,17 +24,23 @@ type ServiceCardData = {
   verified: boolean;
   phone: string | null;
   whatsapp: string | null;
+  searchTerms: string[];
 };
 
 const stagger = { hidden: { opacity: 0 }, visible: { opacity: 1, transition: { staggerChildren: 0.05 } } };
 const fadeUp = { hidden: { opacity: 0, y: 15 }, visible: { opacity: 1, y: 0, transition: { duration: 0.3 } } };
+
+function normalizeServiceSearch(value: string): string {
+  return value.toLocaleLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
+    .replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ـ/g, '').trim();
+}
 
 export function ServicesPage() {
   const location = useLocation();
   const { language, isRTL } = useLanguage();
   const isArabic = language === 'ar';
   const isEnglish = language === 'en';
-  const copy = isArabic ? { home: 'الرئيسية', title: 'خدمات الصيانة والإصلاح', approved: 'خدمة معتمدة', search: 'ابحث عن خدمة أو محل...', city: 'المدينة', loading: 'جارٍ تحميل الخدمات...', error: 'تعذر تحميل الخدمات. حاول مرة أخرى.', service: 'خدمة', call: 'اتصال', unavailable: 'الهاتف غير متاح', whatsapp: 'واتساب', priceOnRequest: 'السعر عند الطلب', from: 'ابتداءً من', empty: 'لا توجد خدمات تطابق بحثك.' } : isEnglish ? { home: 'Home', title: 'Repair services', approved: 'approved services', search: 'Search services or shops...', city: 'City', loading: 'Loading services...', error: 'Could not load services. Please try again.', service: 'Service', call: 'Call', unavailable: 'Phone unavailable', whatsapp: 'WhatsApp', priceOnRequest: 'Price on request', from: 'From', empty: 'No services match your search.' } : { home: 'Accueil', title: 'Services de réparation', approved: 'services approuvés', search: 'Rechercher un service ou un atelier...', city: 'Ville', loading: 'Chargement des services...', error: 'Impossible de charger les services. Veuillez réessayer.', service: 'Service', call: 'Appeler', unavailable: 'Téléphone indisponible', whatsapp: 'WhatsApp', priceOnRequest: 'Prix sur demande', from: 'À partir de', empty: 'Aucun service ne correspond à votre recherche.' };
+  const copy = isArabic ? { home: 'الرئيسية', title: 'خدمات الصيانة والإصلاح', approved: 'خدمة معتمدة', search: 'ابحث عن خدمة أو محل...', city: 'المدينة', loading: 'جارٍ تحميل الخدمات...', error: 'تعذر تحميل الخدمات. حاول مرة أخرى.', service: 'خدمة', call: 'اتصال', unavailable: 'الهاتف غير متاح', whatsapp: 'واتساب', priceOnRequest: 'السعر عند الطلب', from: 'ابتداءً من', empty: 'لا توجد خدمات تطابق بحثك.', noLocation: 'الموقع غير محدد' } : isEnglish ? { home: 'Home', title: 'Repair services', approved: 'approved services', search: 'Search services or shops...', city: 'City', loading: 'Loading services...', error: 'Could not load services. Please try again.', service: 'Service', call: 'Call', unavailable: 'Phone unavailable', whatsapp: 'WhatsApp', priceOnRequest: 'Price on request', from: 'From', empty: 'No services match your search.', noLocation: 'Location not specified' } : { home: 'Accueil', title: 'Services de réparation', approved: 'services approuvés', search: 'Rechercher un service ou un atelier...', city: 'Ville', loading: 'Chargement des services...', error: 'Impossible de charger les services. Veuillez réessayer.', service: 'Service', call: 'Appeler', unavailable: 'Téléphone indisponible', whatsapp: 'WhatsApp', priceOnRequest: 'Prix sur demande', from: 'À partir de', empty: 'Aucun service ne correspond à votre recherche.', noLocation: 'Localisation non précisée' };
   const isComputerRepair = location.pathname === '/repair/computers' || location.pathname === '/computer-repair';
   const [services, setServices] = useState<ServiceCardData[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -65,7 +71,7 @@ export function ServicesPage() {
           title: (isArabic ? service.service_name_ar : service.service_name_fr || service.service_name_ar) || service.service_name_ar,
           description: (isArabic ? service.description_ar : service.description_fr || service.description_ar) || '',
           provider: (isArabic ? service.store?.name_ar : service.store?.name_fr || service.store?.name_ar) || (isArabic ? 'مقدم الخدمة' : isEnglish ? 'Service provider' : 'Prestataire'),
-          location: [(isArabic ? service.city?.name_ar || service.city?.name_fr : service.city?.name_fr || service.city?.name_ar), (isArabic ? service.neighborhood?.name_ar || service.neighborhood?.name : service.neighborhood?.name || service.neighborhood?.name_ar) || service.neighborhood_custom].filter(Boolean).join(' · ') || (isArabic ? 'المغرب' : 'Maroc'),
+          location: [(isArabic ? service.city?.name_ar || service.city?.name_fr : service.city?.name_fr || service.city?.name_ar), (isArabic ? service.neighborhood?.name_ar || service.neighborhood?.name : service.neighborhood?.name || service.neighborhood?.name_ar) || service.neighborhood_custom].filter(Boolean).join(' · ') || copy.noLocation,
           rating: service.store?.rating_avg || 0,
           reviews: service.store?.rating_count || 0,
           price: service.price_on_request || service.price == null ? copy.priceOnRequest : `${copy.from} ${service.price.toLocaleString(isArabic ? 'ar-MA' : 'fr-MA')} MAD`,
@@ -73,6 +79,7 @@ export function ServicesPage() {
           verified: service.store?.status === 'approved',
           phone: service.phone || service.store?.phone || null,
           whatsapp: service.whatsapp || service.store?.whatsapp || null,
+          searchTerms: [service.service_name_ar, service.service_name_fr, service.description_ar, service.description_fr, service.store?.name_ar, service.store?.name_fr, service.city?.name_ar, service.city?.name_fr, service.neighborhood?.name_ar, service.neighborhood?.name, service.neighborhood_custom].filter((value): value is string => Boolean(value)),
         })));
       }
       setLoading(false);
@@ -82,7 +89,7 @@ export function ServicesPage() {
   }, [selectedCityId, selectedNeighborhoodId, language]);
 
   const filteredServices = useMemo(() => services.filter(service =>
-    (!searchTerm.trim() || [service.title, service.description, service.provider, service.location].some(value => value.toLocaleLowerCase().includes(searchTerm.trim().toLocaleLowerCase())))
+    (!searchTerm.trim() || [service.title, service.description, service.provider, service.location, ...service.searchTerms].some(value => normalizeServiceSearch(value).includes(normalizeServiceSearch(searchTerm))))
   ), [services, searchTerm]);
 
   return (
