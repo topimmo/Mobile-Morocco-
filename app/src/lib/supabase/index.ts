@@ -10,7 +10,6 @@ export {
   createRepairShop, 
   updateRepairShop, 
   deleteRepairShop,
-  addShopImage,
   deleteShopImage,
   incrementShopViewCount,
   trackShopContactClick,
