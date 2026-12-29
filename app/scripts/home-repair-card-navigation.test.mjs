@@ -8,7 +8,7 @@ const servicesPage = readFileSync(new URL('../src/components/pages/ServicesPage.
 
 test('homepage repair category opens the repair shops directory', () => {
   assert.match(homepage, /name: 'Réparation',[^\n]*path: '\/repair-shops'/);
-  assert.match(homepage, /counts\['\/repair-shops'\]/);
+  assert.match(homepage, /category\.path === '\/repair-shops' \? 'Ateliers par ville et quartier'/);
 });
 
 test('repair service offers remain available and link to the repair shops directory', () => {
