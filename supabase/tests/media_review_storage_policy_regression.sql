@@ -28,6 +28,21 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM pg_policies
     WHERE schemaname = 'public'
+      AND tablename = 'store_images'
+      AND cmd IN ('INSERT', 'ALL')
+      AND policyname <> 'store_images_owner_insert_pending_only'
+      AND (
+        'authenticated' = ANY(roles)
+        OR 'anon' = ANY(roles)
+        OR 'public' = ANY(roles)
+      )
+  ) THEN
+    RAISE EXCEPTION 'Additional permissive INSERT policies remain on store_images';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
       AND tablename = 'shop_images'
       AND cmd IN ('INSERT', 'ALL')
       AND (
