@@ -17,6 +17,8 @@ import { test, expect, type Page } from '@playwright/test';
 const consoleErrors = new Map<Page, string[]>();
 
 test.beforeEach(async ({ page }) => {
+  // Vercel Analytics is injected only on Vercel; avoid a false 404 in local Vite preview.
+  await page.route('**/_vercel/insights/**', route => route.fulfill({ status: 204, body: '' }));
   // Keep errors isolated per page because the suite runs tests in parallel.
   const errors: string[] = [];
   consoleErrors.set(page, errors);
