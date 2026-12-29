@@ -84,6 +84,7 @@ export function RepairShopsPage() {
   const [cityId, setCityId] = useState('');
   const [neighborhoodId, setNeighborhoodId] = useState('');
   const [selectedSpecialty, setSelectedSpecialty] = useState('');
+  const [showAllSpecialties, setShowAllSpecialties] = useState(false);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [retryCount, setRetryCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -139,10 +140,16 @@ export function RepairShopsPage() {
     return () => { active = false; };
   }, [cityId, neighborhoodId, isArabic, retryCount]);
 
-  const specialties = useMemo(
-    () => Array.from(new Set(shops.flatMap(shop => shop.specialties).filter(Boolean))).sort((a, b) => a.localeCompare(b, language)),
-    [shops, language],
-  );
+  const specialties = useMemo(() => {
+    const counts = new Map<string, number>();
+    shops.forEach(shop => shop.specialties.forEach(value => {
+      const key = value.trim();
+      if (key) counts.set(key, (counts.get(key) || 0) + 1);
+    }));
+    return Array.from(counts, ([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, language));
+  }, [shops, language]);
+  const specialtyOptions = specialties.slice(0, showAllSpecialties ? specialties.length : 6);
   const filtered = useMemo(() => {
     const needle = normalizeSearch(search);
     return shops.filter(shop => {
@@ -178,6 +185,7 @@ export function RepairShopsPage() {
     setCityId('');
     setNeighborhoodId('');
     setSelectedSpecialty('');
+    setShowAllSpecialties(false);
     setVisibleCount(PAGE_SIZE);
   };
 
@@ -224,7 +232,8 @@ export function RepairShopsPage() {
             <div className={'flex flex-wrap items-center gap-2 ' + (isRTL ? 'flex-row-reverse' : '')} aria-label={copy.specialties}>
               <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#596675]"><SlidersHorizontal className="h-3.5 w-3.5" />{copy.specialties}:</span>
               <button type="button" onClick={() => { setSelectedSpecialty(''); setVisibleCount(PAGE_SIZE); }} aria-pressed={!selectedSpecialty} className={'rounded-full border px-3 py-1.5 text-xs transition-colors ' + (!selectedSpecialty ? 'border-[#D65B2A] bg-[#D65B2A] text-white' : 'border-[#E7E2D9] bg-white text-[#596675] hover:border-[#D65B2A]/50')}>{copy.allSpecialties}</button>
-              {specialties.map(specialty => <button key={specialty} type="button" onClick={() => { setSelectedSpecialty(current => current === specialty ? '' : specialty); setVisibleCount(PAGE_SIZE); }} aria-pressed={selectedSpecialty === specialty} className={'rounded-full border px-3 py-1.5 text-xs transition-colors ' + (selectedSpecialty === specialty ? 'border-[#D65B2A] bg-[#D65B2A] text-white' : 'border-[#E7E2D9] bg-white text-[#596675] hover:border-[#D65B2A]/50')}>{specialty}</button>)}
+              {specialtyOptions.map(({ name: specialty, count }) => <button key={specialty} type="button" onClick={() => { setSelectedSpecialty(current => current === specialty ? '' : specialty); setVisibleCount(PAGE_SIZE); }} aria-pressed={selectedSpecialty === specialty} className={'rounded-full border px-3 py-1.5 text-xs transition-colors ' + (selectedSpecialty === specialty ? 'border-[#D65B2A] bg-[#D65B2A] text-white' : 'border-[#E7E2D9] bg-white text-[#596675] hover:border-[#D65B2A]/50')}>{specialty} <span className="opacity-70">{count}</span></button>)}
+              {specialties.length > 6 && <button type="button" onClick={() => setShowAllSpecialties(value => !value)} className="rounded-full border border-dashed border-[#D65B2A]/50 px-3 py-1.5 text-xs font-medium text-[#B95120]">{showAllSpecialties ? (isArabic ? 'عرض أقل' : isEnglish ? 'Show less' : 'Voir moins') : (isArabic ? `المزيد (+${specialties.length - 6})` : isEnglish ? `More (+${specialties.length - 6})` : `Plus (+${specialties.length - 6})`)}</button>}
             </div>
           )}
         </div>
