@@ -272,7 +272,7 @@ export function CategoryPage() {
           <div className="flex gap-2 w-full md:w-auto">
             <div className="relative flex-1 md:w-80">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#687482]" />
-              <Input value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Rechercher dans cette catégorie..." className="pl-10 h-10 bg-white border-[#E7E2D9] text-sm" />
+              <Input value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} aria-label="Rechercher dans cette catégorie" placeholder="Rechercher dans cette catégorie..." className="pl-10 h-10 bg-white border-[#E7E2D9] text-sm" />
             </div>
             <Button variant="outline" className="lg:hidden border-[#E7E2D9] text-[#687482] h-10" onClick={() => setFiltersOpen(!filtersOpen)}>
               <Filter className="h-4 w-4 mr-1.5" />
@@ -288,8 +288,8 @@ export function CategoryPage() {
             <h2 className="font-semibold text-[#17212B]">Recherche par compatibilité de modèle</h2>
             <p className="mt-1 text-xs text-[#687482]">Les résultats sont filtrés sur la marque et le modèle exacts enregistrés par le vendeur. Une correspondance textuelle ne remplace pas une vérification technique de compatibilité.</p>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1"><Label>Marque de l’appareil</Label><Input value={compatibleBrand} onChange={event => setCompatibleBrand(event.target.value)} placeholder="Apple, Samsung…" /></div>
-              <div className="space-y-1"><Label>Modèle exact</Label><Input value={compatibleModel} onChange={event => setCompatibleModel(event.target.value)} placeholder="iPhone 14 Pro…" /></div>
+              <div className="space-y-1"><Label htmlFor="compatibleBrand">Marque de l’appareil</Label><Input id="compatibleBrand" value={compatibleBrand} onChange={event => setCompatibleBrand(event.target.value)} placeholder="Apple, Samsung…" /></div>
+              <div className="space-y-1"><Label htmlFor="compatibleModel">Modèle exact</Label><Input id="compatibleModel" value={compatibleModel} onChange={event => setCompatibleModel(event.target.value)} placeholder="iPhone 14 Pro…" /></div>
             </div>
             {(compatibleBrand || compatibleModel) && <button type="button" onClick={() => { setCompatibleBrand(''); setCompatibleModel(''); }} className="mt-2 text-xs font-medium text-[#B95120] underline">Effacer les filtres de compatibilité</button>}
           </div>
@@ -325,7 +325,7 @@ export function CategoryPage() {
               </h3>
               <div className="flex items-center gap-2">
                 <Button type="button" variant="ghost" size="sm" onClick={resetFilters} className="text-[#D65B2A] text-xs h-7 px-2">Réinitialiser</Button>
-                <Button variant="ghost" size="sm" className="lg:hidden text-[#687482] h-7 px-2" onClick={() => setFiltersOpen(false)}>
+                <Button variant="ghost" size="sm" aria-label="Fermer les filtres" className="lg:hidden text-[#687482] h-7 px-2" onClick={() => setFiltersOpen(false)}>
                   <X className="h-4 w-4" />
                 </Button>
               </div>
@@ -343,7 +343,7 @@ export function CategoryPage() {
 
             {itemType === 'gaming' && <div className="rounded-xl p-4 border border-[#DCCFF0] bg-[#FBF9FE]">
               <h4 className="font-semibold text-[#17212B] text-xs mb-3">Sous-catégorie Gaming</h4>
-              <select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={selectedGamingCategory} onChange={event => setSelectedGamingCategory(event.target.value)}>
+              <select aria-label="Sous-catégorie Gaming" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={selectedGamingCategory} onChange={event => setSelectedGamingCategory(event.target.value)}>
                 <option value="all">Toutes les catégories</option><option value="Consoles">Consoles</option><option value="PC Gaming">PC Gaming</option><option value="Jeux vidéo">Jeux vidéo</option><option value="Accessoires Gaming">Accessoires Gaming</option>
               </select>
             </div>}
@@ -382,7 +382,7 @@ export function CategoryPage() {
             {/* Sort & View */}
             <div className="flex items-center justify-between gap-4 mb-5">
               <Select value={sortBy} onValueChange={setSortBy}>
-                <SelectTrigger className="w-[180px] bg-white border-[#E7E2D9] h-9 text-xs"><SelectValue placeholder="Trier par" /></SelectTrigger>
+                <SelectTrigger aria-label="Trier les annonces" className="w-[180px] bg-white border-[#E7E2D9] h-9 text-xs"><SelectValue placeholder="Trier par" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="recent">Plus récentes</SelectItem>
                   <SelectItem value="price-asc">Prix croissant</SelectItem>
@@ -391,10 +391,10 @@ export function CategoryPage() {
                 </SelectContent>
               </Select>
               <div className="flex items-center gap-1.5">
-                <Button variant={viewMode === 'grid' ? 'default' : 'outline'} size="icon" onClick={() => setViewMode('grid')} className={`h-8 w-8 ${viewMode === 'grid' ? 'bg-[#D65B2A]' : 'border-[#E7E2D9]'}`}>
+                <Button variant={viewMode === 'grid' ? 'default' : 'outline'} size="icon" aria-label="Affichage en grille" aria-pressed={viewMode === 'grid'} onClick={() => setViewMode('grid')} className={`h-8 w-8 ${viewMode === 'grid' ? 'bg-[#D65B2A]' : 'border-[#E7E2D9]'}`}>
                   <Grid className="h-3.5 w-3.5" />
                 </Button>
-                <Button variant={viewMode === 'list' ? 'default' : 'outline'} size="icon" onClick={() => setViewMode('list')} className={`h-8 w-8 ${viewMode === 'list' ? 'bg-[#D65B2A]' : 'border-[#E7E2D9]'}`}>
+                <Button variant={viewMode === 'list' ? 'default' : 'outline'} size="icon" aria-label="Affichage en liste" aria-pressed={viewMode === 'list'} onClick={() => setViewMode('list')} className={`h-8 w-8 ${viewMode === 'list' ? 'bg-[#D65B2A]' : 'border-[#E7E2D9]'}`}>
                   <List className="h-3.5 w-3.5" />
                 </Button>
               </div>
