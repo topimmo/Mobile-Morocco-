@@ -259,7 +259,7 @@ export function RepairShopsPage() {
                     <div className="space-y-5 border-t border-[#E7E2D9] pt-4">
                   {cityGroup.neighborhoods.map(neighborhoodGroup => <div key={neighborhoodGroup.name} className="space-y-3">
                     <h3 className={'flex items-center gap-2 text-sm font-semibold text-[#596675] ' + (isRTL ? 'flex-row-reverse' : '')}><span className="h-1.5 w-1.5 rounded-full bg-[#D65B2A]" />{neighborhoodGroup.name}</h3>
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                    <div className="mm-category-grid">
               {neighborhoodGroup.shops.map(shop => {
                 const wa = shop.whatsapp ? whatsappLink(shop.whatsapp) : '';
                 const websiteUrl = getSafeExternalWebsiteUrl(shop.website);
