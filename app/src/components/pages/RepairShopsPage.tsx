@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/shared';
 import { supabase } from '@/lib/supabase/client';
 import { getSafeExternalWebsiteUrl } from '@/lib/publicWebsite';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
 type RepairShop = {
   id: string;
@@ -233,13 +234,20 @@ export function RepairShopsPage() {
         {loading ? <div className="py-12 text-center text-sm text-muted-foreground"><RefreshCw className="mr-2 inline h-4 w-4 animate-spin" />{copy.loading}</div>
           : loadError ? <div className="py-12 text-center"><p className="text-sm text-red-600">{copy.retry}</p><Button className="mt-3" variant="outline" onClick={() => setRetryCount(count => count + 1)}>{copy.retryButton}</Button></div>
           : filtered.length ? <>
-            <div className="space-y-8">
-              {cityGroups.map(cityGroup => <section key={cityGroup.city} aria-label={cityGroup.city} className="space-y-4">
-                <div className={'flex items-center gap-3 border-b border-[#DCE4E8] pb-3 ' + (isRTL ? 'flex-row-reverse text-right' : '')}>
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EAF1F5] text-[#D65B2A]"><MapPin className="h-5 w-5" /></div>
-                  <div><h2 className="text-lg font-bold text-[#17212B]">{cityGroup.city}</h2><p className="text-xs text-[#687482]">{cityGroup.neighborhoods.reduce((total, group) => total + group.shops.length, 0)} {copy.results}</p></div>
-                </div>
-                <div className="space-y-5">
+            <Accordion type="multiple" defaultValue={cityGroups.map(cityGroup => cityGroup.city)} className="space-y-4">
+              {cityGroups.map(cityGroup => (
+                <AccordionItem key={cityGroup.city} value={cityGroup.city} className="overflow-hidden rounded-2xl border border-[#DCE4E8] bg-white px-4 shadow-sm sm:px-5">
+                  <AccordionTrigger className={'gap-3 py-4 hover:no-underline ' + (isRTL ? 'text-right' : 'text-left')}>
+                    <span className="flex min-w-0 items-center gap-3">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF1F5] text-[#D65B2A]"><MapPin className="h-5 w-5" /></span>
+                      <span className="min-w-0 text-start">
+                        <span className="block text-base font-bold text-[#17212B]">{cityGroup.city}</span>
+                        <span className="mt-0.5 block text-xs font-normal text-[#687482]">{cityGroup.neighborhoods.reduce((total, group) => total + group.shops.length, 0)} {copy.results} · {cityGroup.neighborhoods.length} {isArabic ? 'أحياء' : isEnglish ? 'neighborhoods' : 'quartiers'}</span>
+                      </span>
+                    </span>
+                  </AccordionTrigger>
+                  <AccordionContent className="pb-5">
+                    <div className="space-y-5 border-t border-[#E7E2D9] pt-4">
                   {cityGroup.neighborhoods.map(neighborhoodGroup => <div key={neighborhoodGroup.name} className="space-y-3">
                     <h3 className={'flex items-center gap-2 text-sm font-semibold text-[#596675] ' + (isRTL ? 'flex-row-reverse' : '')}><span className="h-1.5 w-1.5 rounded-full bg-[#D65B2A]" />{neighborhoodGroup.name}</h3>
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -281,9 +289,11 @@ export function RepairShopsPage() {
               })}
                     </div>
                   </div>)}
-                </div>
-              </section>)}
-            </div>
+                    </div>
+                  </AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
             {visibleShops.length < filtered.length && <div className="mt-8 flex justify-center"><Button variant="outline" onClick={() => setVisibleCount(count => Math.min(count + PAGE_SIZE, filtered.length))}>{copy.more} ({Math.min(PAGE_SIZE, filtered.length - visibleShops.length)})</Button></div>}
           </> : <div className="py-10 text-center"><EmptyState type="services" /><p className="mx-auto mt-2 max-w-lg text-sm text-[#687482]">{copy.noResults}</p><Button variant="outline" className="mt-4" onClick={clearFilters}>{copy.clear}</Button></div>}
       </section>
