@@ -164,13 +164,17 @@ export function RepairShopsPage() {
     const groups = new Map<string, RepairShop[]>();
     visibleShops.forEach(shop => {
       const city = shop.city || 'Maroc';
-      groups.set(city, [...(groups.get(city) || []), shop]);
+      const cityShops = groups.get(city) || [];
+      cityShops.push(shop);
+      if (!groups.has(city)) groups.set(city, cityShops);
     });
     return Array.from(groups, ([city, items]) => {
       const neighborhoods = new Map<string, RepairShop[]>();
       items.forEach(shop => {
         const name = shop.neighborhood || (isArabic ? 'أحياء أخرى' : isEnglish ? 'Other areas' : 'Autres quartiers');
-        neighborhoods.set(name, [...(neighborhoods.get(name) || []), shop]);
+        const neighborhoodShops = neighborhoods.get(name) || [];
+        neighborhoodShops.push(shop);
+        if (!neighborhoods.has(name)) neighborhoods.set(name, neighborhoodShops);
       });
       return {
         city,
