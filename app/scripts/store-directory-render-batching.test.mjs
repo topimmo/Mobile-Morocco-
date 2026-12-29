@@ -6,15 +6,15 @@ const page = readFileSync(new URL('../src/components/pages/StoresPage.tsx', impo
 const repairPage = readFileSync(new URL('../src/components/pages/RepairShopsPage.tsx', import.meta.url), 'utf8');
 
 test('directory grouping appends to existing buckets without repeatedly copying arrays', () => {
-  assert.match(page, /const storeProducts = productsByStore\\.get\\(item\\.store_id\\) \\|\\| \\[\\]/);
-  assert.match(page, /storeProducts\\.push\\(product\\)/);
-  assert.doesNotMatch(page, /productsByStore\\.set\\(item\\.store_id, \\[\\.\\.\\.\\(productsByStore\\.get/);
-  assert.match(repairPage, /const cityShops = groups\\.get\\(city\\) \\|\\| \\[\\]/);
-  assert.match(repairPage, /cityShops\\.push\\(shop\\)/);
-  assert.match(repairPage, /const neighborhoodShops = neighborhoods\\.get\\(name\\) \\|\\| \\[\\]/);
-  assert.match(repairPage, /neighborhoodShops\\.push\\(shop\\)/);
-  assert.doesNotMatch(repairPage, /groups\\.set\\(city, \\[\\.\\.\\.\\(groups\\.get/);
-  assert.doesNotMatch(repairPage, /neighborhoods\\.set\\(name, \\[\\.\\.\\.\\(neighborhoods\\.get/);
+  assert.match(page, /const storeProducts = productsByStore\.get\(item\.store_id\) \|\| \[\]/);
+  assert.match(page, /storeProducts\.push\(product\)/);
+  assert.doesNotMatch(page, /productsByStore\.set\(item\.store_id, \[\.\.\.\(productsByStore\.get/);
+  assert.match(repairPage, /const cityShops = groups\.get\(city\) \|\| \[\]/);
+  assert.match(repairPage, /cityShops\.push\(shop\)/);
+  assert.match(repairPage, /const neighborhoodShops = neighborhoods\.get\(name\) \|\| \[\]/);
+  assert.match(repairPage, /neighborhoodShops\.push\(shop\)/);
+  assert.doesNotMatch(repairPage, /groups\.set\(city, \[\.\.\.\(groups\.get/);
+  assert.doesNotMatch(repairPage, /neighborhoods\.set\(name, \[\.\.\.\(neighborhoods\.get/);
 });
 
 test('store directory initially renders a bounded number of cards', () => {
