@@ -374,4 +374,106 @@ BEGIN
 END;
 $privilege_and_rate_checks$;
 
+
+-- Store reviews must always enter moderation as pending, even if a client
+-- explicitly supplies status='approved'. The per-store/IP throttle must also
+-- reject a fourth submission in the same hour.
+CREATE TEMP TABLE security_test_review_context (
+  store_id uuid,
+  review_one uuid,
+  review_two uuid,
+  review_three uuid,
+  review_four uuid
+) ON COMMIT DROP;
+
+INSERT INTO security_test_review_context
+SELECT
+  (SELECT id FROM public.stores WHERE status = 'approved' ORDER BY created_at LIMIT 1),
+  gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), gen_random_uuid();
+
+DO $review_context_check$
+BEGIN
+  IF (SELECT store_id FROM security_test_review_context) IS NULL THEN
+    RAISE EXCEPTION 'Review regression suite requires an approved store';
+  END IF;
+END;
+$review_context_check$;
+
+GRANT SELECT ON security_test_review_context TO authenticated;
+SELECT set_config(
+  'request.headers',
+  '{"cf-connecting-ip":"198.51.100.89","user-agent":"security-review-regression"}',
+  true
+);
+SELECT set_config(
+  'request.jwt.claims',
+  jsonb_build_object('role','authenticated','sub',(SELECT applicant_two_id FROM security_test_context))::text,
+  true
+);
+SELECT set_config('request.jwt.claim.sub',(SELECT applicant_two_id::text FROM security_test_context),true);
+SET LOCAL ROLE authenticated;
+
+DO $review_insert_checks$
+DECLARE
+  v_store uuid;
+  v_ids uuid[];
+  v_limited boolean := false;
+BEGIN
+  SELECT store_id, ARRAY[review_one, review_two, review_three, review_four]
+    INTO v_store, v_ids
+  FROM security_test_review_context;
+
+  INSERT INTO public.store_reviews (id, store_id, reviewer_name, rating, comment, status)
+  VALUES (v_ids[1], v_store, 'Security regression one', 5, 'Pending moderation check', 'approved');
+
+  INSERT INTO public.store_reviews (id, store_id, reviewer_name, rating, comment)
+  VALUES (v_ids[2], v_store, 'Security regression two', 5, 'Rate limit check');
+
+  INSERT INTO public.store_reviews (id, store_id, reviewer_name, rating, comment)
+  VALUES (v_ids[3], v_store, 'Security regression three', 5, 'Rate limit check');
+
+  BEGIN
+    INSERT INTO public.store_reviews (id, store_id, reviewer_name, rating, comment)
+    VALUES (v_ids[4], v_store, 'Security regression four', 5, 'Rate limit check');
+  EXCEPTION WHEN SQLSTATE 'P0001' THEN
+    v_limited := true;
+  END;
+
+  IF NOT v_limited THEN
+    RAISE EXCEPTION 'Fourth store review was not rate limited';
+  END IF;
+END;
+$review_insert_checks$;
+
+RESET ROLE;
+
+DO $review_persisted_checks$
+DECLARE
+  v_ids uuid[];
+  v_status text;
+  v_count integer;
+BEGIN
+  SELECT ARRAY[review_one, review_two, review_three, review_four]
+    INTO v_ids
+  FROM security_test_review_context;
+
+  SELECT status INTO v_status FROM public.store_reviews WHERE id = v_ids[1];
+  IF v_status IS DISTINCT FROM 'pending' THEN
+    RAISE EXCEPTION 'Client-supplied approved review bypassed moderation';
+  END IF;
+
+  SELECT count(*) INTO v_count
+  FROM public.store_reviews
+  WHERE id = ANY(v_ids[1:3]) AND status = 'pending';
+
+  IF v_count <> 3 THEN
+    RAISE EXCEPTION 'Expected three pending review submissions, found %', v_count;
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM public.store_reviews WHERE id = v_ids[4]) THEN
+    RAISE EXCEPTION 'Rate-limited fourth review was unexpectedly inserted';
+  END IF;
+END;
+$review_persisted_checks$;
+
 ROLLBACK;
