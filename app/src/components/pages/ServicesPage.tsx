@@ -49,7 +49,7 @@ export function ServicesPage() {
       setLoading(true);
       setLoadError(false);
       let serviceQuery = supabase.from('repair_services')
-        .select('id,service_name_ar,service_name_fr,description_ar,description_fr,price,price_on_request,estimated_duration,phone,whatsapp,city_id,neighborhood_id,neighborhood_custom,city:cities(name_fr),neighborhood:neighborhoods(name),store:stores(id,name_ar,name_fr,phone,whatsapp,status,rating_avg,rating_count)')
+        .select('id,service_name_ar,service_name_fr,description_ar,description_fr,price,price_on_request,estimated_duration,phone,whatsapp,city_id,neighborhood_id,neighborhood_custom,city:cities(name_fr,name_ar),neighborhood:neighborhoods(name,name_ar),store:stores(id,name_ar,name_fr,phone,whatsapp,status,rating_avg,rating_count)')
         .eq('status', 'approved');
       if (selectedCityId) serviceQuery = serviceQuery.eq('city_id', selectedCityId);
       if (selectedNeighborhoodId) serviceQuery = serviceQuery.eq('neighborhood_id', selectedNeighborhoodId);
@@ -88,14 +88,14 @@ export function ServicesPage() {
   return (
     <PublicLayout>
       <SEO
-        title={isComputerRepair ? 'Réparation et dépannage informatique au Maroc' : 'Réparation de téléphones au Maroc'}
-        description={isComputerRepair ? 'Trouvez des professionnels proposant le diagnostic, le dépannage et la réparation d’ordinateurs au Maroc.' : 'Découvrez des services de réparation de téléphones au Maroc et contactez les prestataires pour un devis.'}
+        title={isArabic ? (isComputerRepair ? 'إصلاح الحواسيب في المغرب' : 'إصلاح الهواتف في المغرب') : isEnglish ? (isComputerRepair ? 'Computer repair in Morocco' : 'Phone repair in Morocco') : (isComputerRepair ? 'Réparation et dépannage informatique au Maroc' : 'Réparation de téléphones au Maroc')}
+        description={isArabic ? (isComputerRepair ? 'اعثر على خدمات تشخيص وإصلاح الحواسيب في المغرب.' : 'اكتشف خدمات إصلاح الهواتف في المغرب وتواصل مع مقدمي الخدمة.') : isEnglish ? (isComputerRepair ? 'Find computer diagnostics and repair services in Morocco.' : 'Find phone repair services in Morocco and contact providers.') : (isComputerRepair ? 'Trouvez des professionnels proposant le diagnostic, le dépannage et la réparation d’ordinateurs au Maroc.' : 'Découvrez des services de réparation de téléphones au Maroc et contactez les prestataires pour un devis.')}
         canonical={location.pathname}
       />
       <div className="border-b border-[#E7E2D9]"><div className="container mx-auto px-4 py-3 flex items-center gap-2 text-xs text-[#687482]"><Link to="/" className="hover:text-[#B95120]">{copy.home}</Link><ChevronRight className={'h-3 w-3 ' + (isRTL ? 'rotate-180' : '')} /><span className="text-[#17212B]">{copy.title}</span></div></div>
       <section className="container mx-auto px-4 py-8">
         <div className={'flex flex-col md:flex-row md:items-end md:justify-between gap-4 ' + (isRTL ? 'md:flex-row-reverse' : '')}>
-          <div className={isRTL ? 'text-right' : ''}><h1 className="text-2xl md:text-3xl font-grotesk font-bold text-[#17212B]">{copy.title}</h1><p className="text-sm text-[#687482] mt-1">{loading ? copy.loading : `${services.length} ${copy.approved}`}</p><Link to="/repair-shops" className="inline-block mt-2 text-sm text-[#D65B2A] underline">Voir les ateliers de réparation</Link></div>
+          <div className={isRTL ? 'text-right' : ''}><h1 className="text-2xl md:text-3xl font-grotesk font-bold text-[#17212B]">{copy.title}</h1><p className="text-sm text-[#687482] mt-1">{loading ? copy.loading : `${services.length} ${copy.approved}`}</p><Link to="/repair-shops" className="inline-block mt-2 text-sm text-[#D65B2A] underline">{isArabic ? 'عرض محلات الصيانة' : isEnglish ? 'Browse repair shops' : 'Voir les ateliers de réparation'}</Link></div>
           <div className="flex flex-col sm:flex-row gap-2"><div className="relative flex-1 md:w-64"><Search className={'absolute top-1/2 -translate-y-1/2 h-4 w-4 text-[#687482] ' + (isRTL ? 'right-3' : 'left-3')} /><Input value={searchTerm} onChange={event => setSearchTerm(event.target.value)} placeholder={copy.search} className={(isRTL ? 'pr-10 text-right' : 'pl-10') + ' h-10 bg-white border-[#E7E2D9] text-sm'} /></div><div className="w-full md:w-56"><CitySelector value={selectedCityId || undefined} onChange={(value) => { setSelectedCityId(value); setSelectedNeighborhoodId(''); }} language={language} /></div>{selectedCityId && <div className="w-full md:w-56"><NeighborhoodAutocomplete cityId={selectedCityId} value={selectedNeighborhoodId || undefined} onChange={setSelectedNeighborhoodId} language={language} /></div>}</div>
         </div>
       </section>
