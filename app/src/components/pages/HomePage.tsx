@@ -185,22 +185,22 @@ export function HomePage() {
       <section className="container mx-auto px-4 pt-5"><AdBanner placement="homepage" showFallback /></section>
 
       {/* Brand-led marketplace introduction */}
-      <section className="home-hero relative overflow-hidden bg-[#F7F5F0]">
+      <section className="home-hero relative overflow-hidden border-y border-[#EDE7DD] bg-[radial-gradient(ellipse_at_82%_18%,rgba(214,91,42,0.10),transparent_34%),linear-gradient(115deg,#FBF9F4_0%,#F4F1E9_58%,#F8F5EF_100%)]">
         <div className="absolute -right-24 -top-28 h-96 w-96 rounded-full bg-[#E67E22]/[0.08] blur-3xl" />
         <div className="absolute -bottom-32 left-0 h-80 w-80 rounded-full bg-[#174A3A]/[0.06] blur-3xl" />
-        <div className="container relative mx-auto grid items-center gap-8 px-4 py-9 md:grid-cols-[1.08fr_.92fr] md:gap-12 md:py-24">
+        <div className="container relative mx-auto grid items-center gap-8 px-4 py-9 md:grid-cols-[1.08fr_.92fr] md:gap-12 md:py-16 lg:gap-14 xl:grid-cols-[1.04fr_.96fr] xl:gap-16 xl:py-[5.5rem] 2xl:py-24">
           <div className="max-w-2xl">
-            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#E67E22]/20 bg-white px-4 py-2 text-xs font-semibold tracking-[0.12em] text-[#B95120]">
+            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#E67E22]/25 bg-white/90 px-4 py-2.5 text-[11px] font-bold tracking-[0.16em] text-[#B95120] shadow-sm sm:text-xs">
               <span className="h-2 w-2 rounded-full bg-[#E67E22]" /> LE MARCHÉ TECH AU MAROC
             </div>
-            <h1 className="mb-4 font-grotesk text-4xl font-bold leading-[1.08] tracking-tight text-[#17212B] sm:text-5xl md:text-6xl">
+            <h1 className="mb-5 font-grotesk text-4xl font-bold leading-[1.08] tracking-tight text-[#17212B] sm:text-5xl md:text-6xl xl:text-[4.25rem] 2xl:text-[4.6rem]">
               La tech au Maroc.
               <span className="mt-2 block text-[#D65B2A]">En mieux.</span>
             </h1>
-            <p className="mb-5 max-w-xl text-base leading-7 text-[#596675] md:text-lg">
+            <p className="mb-7 max-w-[38rem] text-base leading-7 text-[#596675] md:text-lg xl:text-[1.2rem] xl:leading-8">
               Comparez, découvrez et achetez vos téléphones, ordinateurs et pièces auprès de vendeurs de confiance partout au Maroc.
             </p>
-            <form className="flex max-w-2xl flex-col gap-2 rounded-2xl border border-[#E7E2D9] bg-white p-2 shadow-[0_16px_48px_rgba(23,33,43,0.08)] sm:flex-row" onSubmit={handleSearch}>
+            <form className="flex max-w-[44rem] flex-col gap-2 rounded-2xl border border-[#E5DED3] bg-white p-2.5 shadow-[0_20px_55px_rgba(23,33,43,0.10)] ring-1 ring-white/80 sm:flex-row xl:rounded-[1.25rem] xl:p-3" onSubmit={handleSearch}>
               <div className="relative min-w-0 flex-1">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-[#89929B]" />
                 <Input name="q" aria-label="Rechercher une marque, un modèle ou une référence" required placeholder="Marque, modèle ou référence…" className="h-12 border-0 bg-transparent pl-12 text-sm text-[#17212B] shadow-none placeholder:text-[#89929B] focus-visible:ring-0 md:h-14 md:text-base" />
@@ -215,17 +215,17 @@ export function HomePage() {
               </div>
             )}
           </div>
-          <div className="relative mx-auto hidden w-full max-w-[540px] md:block">
-            <div className="rounded-[2rem] bg-[#172B3A] p-5 shadow-[0_28px_70px_rgba(23,43,58,0.2)] md:p-7">
+          <div className="relative mx-auto hidden w-full max-w-[620px] md:block xl:max-w-[680px]">
+            <div className="rounded-[2rem] bg-[linear-gradient(145deg,#1D3447_0%,#122638_100%)] p-5 shadow-[0_32px_80px_rgba(23,43,58,0.24)] ring-1 ring-white/10 md:p-7 xl:rounded-[2.25rem] xl:p-8">
               <div className="mb-5 flex items-center justify-between text-xs font-semibold tracking-[0.16em] text-white/75">
                 <span>À DÉCOUVRIR</span><span className="rounded-full border border-white/20 px-3 py-1 text-white/85">MAROC</span>
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="flex min-h-56 flex-col justify-between rounded-2xl bg-[#F4F0E8] p-5">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex min-h-56 flex-col justify-between rounded-2xl bg-[#F4F0E8] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] xl:min-h-[17rem] xl:p-6">
                   <Smartphone className="h-8 w-8 text-[#D65B2A]" />
                   <div><p className="text-xs text-[#77818B]">SMARTPHONES</p><p className="mt-1 text-lg font-bold text-[#17212B]">Le bon modèle.</p></div>
                 </div>
-                <div className="mt-8 flex min-h-56 flex-col justify-between rounded-2xl bg-[#DCE7E0] p-5">
+                <div className="mt-8 flex min-h-56 flex-col justify-between rounded-2xl bg-[#DCE7E0] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] xl:min-h-[17rem] xl:p-6">
                   <Monitor className="h-8 w-8 text-[#174A3A]" />
                   <div><p className="text-xs text-[#64766C]">ORDINATEURS</p><p className="mt-1 text-lg font-bold text-[#17212B]">Le bon outil.</p></div>
                 </div>
