@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, MapPin, Phone, MessageCircle, Wrench, RefreshCw, ChevronRight, Globe, ImageOff, ShieldCheck, SlidersHorizontal, ExternalLink } from 'lucide-react';
+import { Search, MapPin, Wrench, RefreshCw, ChevronRight, SlidersHorizontal } from 'lucide-react';
 import { PublicLayout } from '@/components/layout';
 import { SEO } from '@/components/SEO';
 import { Input } from '@/components/ui/input';
 import { CitySelector, NeighborhoodAutocomplete } from '@/components/search';
 import { Button } from '@/components/ui/button';
+import { RepairShopCard } from '@/components/cards/RepairShopCard';
 import { EmptyState } from '@/components/shared';
 import { supabase } from '@/lib/supabase/client';
 import { getSafeExternalWebsiteUrl } from '@/lib/publicWebsite';
@@ -270,35 +271,24 @@ export function RepairShopsPage() {
                 const mapUrl = shop.latitude !== null && shop.longitude !== null
                   ? 'https://www.google.com/maps?q=' + shop.latitude + ',' + shop.longitude
                   : shop.address ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([shop.name, shop.address, shop.location, 'Morocco'].join(' ')) : null;
-                return <article key={shop.id} className="flex h-full flex-col overflow-hidden rounded-2xl border border-[#E7E2D9] bg-white shadow-sm transition-shadow hover:shadow-md">
-                  <div className="relative aspect-[16/9] overflow-hidden bg-[#F5F2EC]">
-                    {shop.image
-                      ? <img src={shop.image} alt={shop.name} loading="lazy" decoding="async" width={800} height={450} sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw" className="h-full w-full object-cover transition-transform duration-300 hover:scale-[1.02]" />
-                      : <div className="flex h-full flex-col items-center justify-center gap-2 text-[#9AA4AD]" role="img" aria-label={copy.noImage}><ImageOff className="h-9 w-9" /><span className="text-xs">{copy.noImage}</span></div>}
-                    <div className="absolute left-3 top-3 flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-medium text-[#174A3A] shadow-sm">
-                      {!shop.directoryOwnerConfirmed ? <><Wrench className="h-3.5 w-3.5" />{copy.unconfirmed}</> : <><ShieldCheck className="h-3.5 w-3.5" />{copy.confirmed}</>}
-                    </div>
-                  </div>
-                  <div className={'flex flex-1 flex-col gap-3 p-4 sm:p-5 ' + (isRTL ? 'text-right' : '')}>
-                    <div className={'flex items-start gap-3 ' + (isRTL ? 'flex-row-reverse' : '')}>
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F5F2EC]"><Wrench className="h-5 w-5 text-[#D65B2A]" /></div>
-                      <div className="min-w-0 flex-1">
-                        <h2 className="font-semibold leading-6 text-[#17212B]">{shop.name}</h2>
-                        <p className={'mt-1 flex items-center gap-1 text-xs text-[#687482] ' + (isRTL ? 'flex-row-reverse' : '')}><MapPin className="h-3.5 w-3.5 shrink-0" />{shop.location}</p>
-                      </div>
-                    </div>
-                    {shop.directoryUnconfirmed && <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">{shop.directoryNotice || copy.notice}</p>}
-                    <p className="line-clamp-3 min-h-[3.75rem] text-sm leading-6 text-[#596675]">{shop.description || copy.noDescription}</p>
-                    {shop.specialties.length > 0 && <div className={'flex flex-wrap gap-1.5 ' + (isRTL ? 'flex-row-reverse' : '')}>{shop.specialties.slice(0, 5).map(tag => <span key={tag} className="rounded-full bg-[#F5F2EC] px-2.5 py-1 text-xs text-[#596675]">{tag}</span>)}{shop.specialties.length > 5 && <span className="px-1 py-1 text-xs text-[#687482]">+{shop.specialties.length - 5}</span>}</div>}
-                    {shop.address && <p className={'flex items-start gap-1.5 text-xs text-[#687482] ' + (isRTL ? 'flex-row-reverse' : '')}><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" /><span>{shop.address}</span></p>}
-                    <div className={'mt-auto flex flex-wrap gap-2 border-t border-[#E7E2D9] pt-3 ' + (isRTL ? 'flex-row-reverse' : '')}>
-                      {shop.phone ? <a href={'tel:' + shop.phone} onClick={() => { void supabase.rpc('increment_shop_counter', { p_shop_id: shop.id, p_counter_type: 'phone' }); }}><Button size="sm"><Phone className="mr-1 h-4 w-4" />{copy.call}</Button></a> : <Button size="sm" disabled variant="outline">{copy.callUnavailable}</Button>}
-                      {wa && <a href={'https://wa.me/' + wa} onClick={() => { void supabase.rpc('increment_shop_counter', { p_shop_id: shop.id, p_counter_type: 'whatsapp' }); }} target="_blank" rel="noopener noreferrer"><Button size="sm" variant="outline"><MessageCircle className="mr-1 h-4 w-4" />{copy.whatsapp}</Button></a>}
-                      {websiteUrl && <a href={websiteUrl} target="_blank" rel="noopener noreferrer"><Button size="sm" variant="outline"><Globe className="mr-1 h-4 w-4" />{copy.website}</Button></a>}
-                      {mapUrl && <a href={mapUrl} target="_blank" rel="noopener noreferrer"><Button size="sm" variant="outline"><ExternalLink className="mr-1 h-4 w-4" />{copy.map}</Button></a>}
-                    </div>
-                  </div>
-                </article>;
+                return <RepairShopCard
+                  key={shop.id}
+                  shop={shop}
+                  isRTL={isRTL}
+                  labels={{
+                    confirmed: copy.confirmed,
+                    unconfirmed: copy.unconfirmed,
+                    noImage: copy.noImage,
+                    noDescription: copy.noDescription,
+                    call: copy.call,
+                    callUnavailable: copy.callUnavailable,
+                    whatsapp: copy.whatsapp,
+                    website: copy.website,
+                    map: copy.map,
+                  }}
+                  onPhoneClick={() => { void supabase.rpc('increment_shop_counter', { p_shop_id: shop.id, p_counter_type: 'phone' }); }}
+                  onWhatsAppClick={() => { void supabase.rpc('increment_shop_counter', { p_shop_id: shop.id, p_counter_type: 'whatsapp' }); }}
+                />;
               })}
                     </div>
                   </div>)}
