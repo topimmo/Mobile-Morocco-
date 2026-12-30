@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { PublicLayout } from '@/components/layout';
-import { ListingCard, FeaturedListingCard, StoreCard, type ListingCardData, type StoreCardData } from '@/components/cards';
+import { ListingCard, FeaturedListingCard, StoreCard, RepairShopCard, type ListingCardData, type StoreCardData } from '@/components/cards';
 import { supabase } from '@/lib/supabase/client';
 import { apiCache } from '@/lib/cache';
 import { AdBanner, SidebarAd, FooterAd } from '@/components/ads';
@@ -334,38 +334,24 @@ export function HomePage() {
               <Link to="/repair-shops"><Button variant="ghost" className="gap-1 text-sm text-[#E67E22] hover:bg-[#E67E22]/10">Tout voir <ChevronRight className="h-4 w-4" /></Button></Link>
             </div>
             <motion.div variants={stagger} initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-50px' }} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {featuredRepairShops.length > 0 ? featuredRepairShops.map((shop) => {
-                const mapUrl = shop.latitude !== null && shop.longitude !== null
-                  ? `https://www.google.com/maps?q=${shop.latitude},${shop.longitude}`
-                  : shop.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([shop.name, shop.address, shop.location, 'Morocco'].join(' '))}` : null;
-                return (
-                  <motion.article key={shop.id} variants={fadeUp} className="flex h-full flex-col overflow-hidden rounded-2xl border border-[#E7E2D9] bg-white shadow-sm transition-shadow hover:shadow-md">
-                    <div className="relative aspect-[16/9] overflow-hidden bg-[#F5F2EC]">
-                      {shop.image ? <img src={shop.image} alt={shop.name} loading="lazy" decoding="async" width={800} height={450} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="h-full w-full object-cover" /> : <div className="flex h-full flex-col items-center justify-center gap-2 text-[#9AA4AD]" role="img" aria-label="Aucune photo de l’atelier"><ImageOff className="h-9 w-9" /><span className="text-xs">Aucune photo de l’atelier</span></div>}
-                      <div className="absolute left-3 top-3 flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-medium text-[#174A3A] shadow-sm">
-                        {!shop.directoryOwnerConfirmed ? <><Wrench className="h-3.5 w-3.5" />Données à confirmer</> : <><ShieldCheck className="h-3.5 w-3.5" />Informations confirmées</>}
-                      </div>
-                    </div>
-                    <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
-                      <div className="flex items-start gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F5F2EC]"><Wrench className="h-5 w-5 text-[#D65B2A]" /></div>
-                        <div className="min-w-0 flex-1">
-                          <h3 className="font-semibold leading-6 text-[#17212B]">{shop.name}</h3>
-                          <p className="mt-1 flex items-center gap-1 text-xs text-[#687482]"><MapPin className="h-3.5 w-3.5 shrink-0" />{shop.location}</p>
-                        </div>
-                      </div>
-                      {shop.directoryUnconfirmed && <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">{shop.directoryNotice || 'معلومات مستمدة من مصادر عامة ولم يؤكدها صاحب المحل بعد.'}</p>}
-                      <p className="line-clamp-3 min-h-[3.75rem] text-sm leading-6 text-[#596675]">{shop.description || 'Atelier spécialisé en réparation et maintenance.'}</p>
-                      {shop.specialties.length > 0 && <div className="flex flex-wrap gap-1.5">{shop.specialties.slice(0, 5).map(tag => <span key={tag} className="rounded-full bg-[#F5F2EC] px-2.5 py-1 text-xs text-[#596675]">{tag}</span>)}{shop.specialties.length > 5 && <span className="px-1 py-1 text-xs text-[#687482]">+{shop.specialties.length - 5}</span>}</div>}
-                      {shop.address && <p className="flex items-start gap-1.5 text-xs text-[#687482]"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" /><span>{shop.address}</span></p>}
-                      <div className="mt-auto flex flex-wrap gap-2 border-t border-[#E7E2D9] pt-3">
-                        {shop.phone ? <a href={`tel:${shop.phone}`}><Button size="sm"><Phone className="mr-1 h-4 w-4" />Appeler</Button></a> : <Button size="sm" disabled variant="outline">Téléphone indisponible</Button>}
-                        {mapUrl && <a href={mapUrl} target="_blank" rel="noopener noreferrer"><Button size="sm" variant="outline"><ExternalLink className="mr-1 h-4 w-4" />Itinéraire</Button></a>}
-                      </div>
-                    </div>
-                  </motion.article>
-                );
-              }) : <p className="col-span-full rounded-xl border border-dashed border-[#D9D3C9] p-6 text-center text-sm text-[#71808D]">{catalogLoading ? 'Chargement des ateliers...' : 'Les ateliers apparaîtront ici après validation. Consultez le répertoire des réparateurs par ville et quartier.'}</p>}
+              {featuredRepairShops.length > 0 ? featuredRepairShops.map((shop) => (
+                <motion.div key={shop.id} variants={fadeUp} className="h-full">
+                  <RepairShopCard
+                    shop={{ ...shop, whatsapp: null, website: null }}
+                    labels={{
+                      confirmed: 'Informations confirmées',
+                      unconfirmed: 'Données à confirmer',
+                      noImage: 'Aucune photo de l’atelier',
+                      noDescription: 'Atelier spécialisé en réparation et maintenance.',
+                      call: 'Appeler',
+                      callUnavailable: 'Téléphone indisponible',
+                      whatsapp: 'WhatsApp',
+                      website: 'Site officiel',
+                      map: 'Itinéraire',
+                    }}
+                  />
+                </motion.div>
+              )) : <p className="col-span-full rounded-xl border border-dashed border-[#D9D3C9] p-6 text-center text-sm text-[#71808D]">{catalogLoading ? 'Chargement des ateliers...' : 'Les ateliers apparaîtront ici après validation. Consultez le répertoire des réparateurs par ville et quartier.'}</p>}
             </motion.div>
           </div>
         </div>
