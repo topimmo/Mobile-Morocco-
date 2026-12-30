@@ -44,7 +44,7 @@ function App() {
         <AdsProvider>
           <FavoritesProvider>
             <ComparisonProvider>
-              <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-background"><p className="text-muted-foreground">Chargement...</p></div>}>
+              <Suspense fallback={<main className="flex min-h-screen items-center justify-center bg-background" aria-busy="true"><p className="text-muted-foreground" role="status">Chargement...</p></main>}>
                 <div className="dark">
                   <Routes>
                     <Route path="/sitemap" element={<SiteMapPage />} />
