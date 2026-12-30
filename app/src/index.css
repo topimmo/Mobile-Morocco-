@@ -336,3 +336,32 @@
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }
+
+
+/* Consistent public catalogue cards across every product category. */
+@layer components {
+  .public-site .mm-category-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: .75rem;
+  }
+
+  .public-site .mm-category-grid > * { min-width: 0; height: 100%; }
+
+  .public-site .mm-category-grid img {
+    max-width: 100%;
+  }
+
+  @media (min-width: 640px) {
+    .public-site .mm-category-grid { gap: 1rem; }
+  }
+
+  @media (min-width: 768px) {
+    .public-site .mm-category-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+
+  @media (min-width: 1100px) {
+    .public-site .mm-category-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+}

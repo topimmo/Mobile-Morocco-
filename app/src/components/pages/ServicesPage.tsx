@@ -109,7 +109,7 @@ export function ServicesPage() {
       <section className="container mx-auto px-4 pb-12">
         {loading ? <div className="py-12 flex items-center justify-center gap-2 text-sm text-muted-foreground"><RefreshCw className="h-4 w-4 animate-spin" />{copy.loading}</div>
         : loadError ? <p className="py-12 text-center text-sm text-red-600">{copy.error}</p>
-        : filteredServices.length > 0 ? <motion.div variants={stagger} initial="hidden" animate="visible" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">{filteredServices.map(service => {
+        : filteredServices.length > 0 ? <motion.div variants={stagger} initial="hidden" animate="visible" className="mm-category-grid">{filteredServices.map(service => {
           const whatsappNumber = service.whatsapp?.replace(/\D/g, '').replace(/^0/, '212');
           return <motion.article key={service.id} variants={fadeUp} className="rounded-xl border border-[#E7E2D9] bg-white overflow-hidden">
             <div className="relative h-36 overflow-hidden bg-[#F5F2EC] flex items-center justify-center"><Wrench className="h-12 w-12 text-[#D65B2A]" /><Badge className={'absolute top-3 bg-[#D65B2A] text-white ' + (isRTL ? 'right-3' : 'left-3')}>{copy.service}</Badge></div>
