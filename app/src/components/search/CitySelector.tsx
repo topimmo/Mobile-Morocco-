@@ -85,6 +85,7 @@ export function CitySelector({
         <Button
           variant="outline"
           role="combobox"
+          aria-label={selectedCity ? getCityName(selectedCity, language) : placeholderText}
           aria-expanded={open}
           className={cn(
             'w-full justify-between',
