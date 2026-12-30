@@ -228,11 +228,11 @@ export function RegisterPage() {
   return (
     <div className="auth-page min-h-screen overflow-x-hidden bg-[#F2F7FC] text-[#17212B]">
       {/* Legal Disclaimer Banner */}
-      <div className="bg-yellow-500/10 border-b border-yellow-500/20">
+      <div className="bg-amber-50 border-b border-amber-200">
         <div className="container mx-auto px-4 py-3">
           <div className="flex items-center gap-3 text-sm">
-            <AlertTriangle className="h-5 w-5 text-yellow-400 flex-shrink-0" />
-            <p className="text-yellow-200">
+            <AlertTriangle className="h-5 w-5 text-amber-700 flex-shrink-0" />
+            <p className="text-amber-900">
               <strong>Important:</strong> Mobile Maroc est une plateforme d'annonces uniquement. 
               Nous ne gérons aucune transaction ou paiement.
             </p>
@@ -240,7 +240,7 @@ export function RegisterPage() {
         </div>
       </div>
 
-      <div className="container mx-auto max-w-6xl px-4 py-7 sm:py-10">
+      <main className="container mx-auto max-w-6xl px-4 py-7 sm:py-10">
         <div className="mx-auto max-w-3xl">
           <div className="mb-7 flex items-center justify-between gap-3">
             <Link to="/" className="flex min-w-0 items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D65B2A]">
@@ -296,6 +296,7 @@ export function RegisterPage() {
                     const Icon = userTypeIcons[type];
                     return (
                       <motion.button
+                        type="button"
                         key={type}
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
@@ -326,7 +327,7 @@ export function RegisterPage() {
                 className="space-y-6"
               >
                 <div className="flex items-center gap-4 mb-6">
-                  <Button variant="ghost" size="icon" onClick={() => setStep(1)}>
+                  <Button type="button" aria-label="Retour à la sélection du profil" variant="ghost" size="icon" onClick={() => setStep(1)}>
                     <ChevronLeft className="h-5 w-5" />
                   </Button>
                   <div><h2 className="text-xl font-bold text-[#172B3A]">Vos identifiants</h2><p className="mt-1 text-sm text-[#657487]">Ces informations vous permettront de vous connecter.</p></div>
@@ -413,7 +414,7 @@ export function RegisterPage() {
                 className="space-y-6"
               >
                 <div className="flex items-center gap-4 mb-6">
-                  <Button variant="ghost" size="icon" onClick={() => setStep(2)}>
+                  <Button type="button" aria-label="Retour aux identifiants" variant="ghost" size="icon" onClick={() => setStep(2)}>
                     <ChevronLeft className="h-5 w-5" />
                   </Button>
                   <div><h2 className="text-xl font-bold text-[#172B3A]">Vos coordonnées</h2><p className="mt-1 text-sm text-[#657487]">Quelques informations pour compléter votre profil.</p></div>
@@ -562,7 +563,7 @@ export function RegisterPage() {
             </p>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }
