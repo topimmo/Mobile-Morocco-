@@ -48,18 +48,18 @@ export function Header() {
   return (
     <header dir="ltr" lang="fr" className="sticky top-0 z-50 border-b border-[#E7E2D9] bg-white/95 backdrop-blur-xl">
       <div className="container mx-auto px-4">
-        <div className="flex h-16 items-center justify-between gap-4">
-          <Link to="/" aria-label="Mobile Morocco - Accueil" className="flex items-center gap-2.5 flex-shrink-0">
-            <img src="/brand-mark.svg" alt="" className="h-10 w-10 object-contain" />
-            <span className="font-grotesk text-[17px] sm:text-lg font-bold tracking-tight text-[#17212B]">
+        <div className="flex h-16 items-center justify-between gap-4 lg:h-[82px] lg:gap-6">
+          <Link to="/" aria-label="Mobile Morocco - Accueil" className="flex items-center gap-3 flex-shrink-0">
+            <img src="/brand-mark.svg" alt="" className="h-10 w-10 object-contain lg:h-12 lg:w-12" />
+            <span className="font-grotesk text-[17px] sm:text-lg lg:text-xl font-bold tracking-tight text-[#17212B]">
               Mobile<span className="text-[#D65B2A]"> Morocco</span>
             </span>
           </Link>
 
-          <nav aria-label="Navigation principale" className="hidden lg:flex items-center gap-1">
+          <nav aria-label="Navigation principale" className="hidden lg:flex items-center gap-1.5 rounded-full border border-[#E7E2D9] bg-[#FAF9F6] p-1">
             {NAV_LINKS.map((link) => (
               <div key={link.path} className="relative" onMouseEnter={() => link.children && setActiveDropdown(link.path)} onMouseLeave={() => setActiveDropdown(null)} onFocus={() => link.children && setActiveDropdown(link.path)} onKeyDown={(event) => { if (event.key === 'Escape') setActiveDropdown(null); }}>
-                <Link to={link.path} className={`flex items-center gap-1 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                <Link to={link.path} className={`flex items-center gap-1 px-3.5 py-2.5 rounded-full text-[13px] font-semibold transition-colors ${
                   location.pathname.startsWith(link.path) ? 'text-[#D65B2A] bg-[#D65B2A]/10' : 'text-[#596675] hover:text-[#D65B2A] hover:bg-[#F1EEE8]'
                 }`}>
                   {link.label}
@@ -76,14 +76,14 @@ export function Header() {
             ))}
           </nav>
 
-          <form onSubmit={handleSearch} className="hidden md:flex flex-1 max-w-md mx-4">
+          <form onSubmit={handleSearch} className="hidden md:flex flex-1 max-w-md xl:max-w-xl mx-3 xl:mx-5">
             <div className="relative w-full">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#71808D]" />
-              <Input name="q" aria-label="Rechercher produits, services" placeholder="Rechercher produits, services..." className="w-full pl-10 h-10 bg-[#F4F1EB] border-[#E7E2D9] text-sm placeholder:text-[#71808D] focus:border-[#D65B2A]/50 focus:ring-[#D65B2A]/20" />
+              <Input name="q" aria-label="Rechercher produits, services" placeholder="Rechercher produits, services..." className="w-full pl-11 h-11 rounded-full bg-[#F7F5F0] border-[#E7E2D9] text-sm placeholder:text-[#71808D] focus:border-[#D65B2A]/50 focus:ring-[#D65B2A]/20" />
             </div>
           </form>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 lg:gap-2.5">
             <button onClick={() => setSearchOpen(!searchOpen)} aria-label="Rechercher" className="md:hidden flex h-11 w-11 items-center justify-center rounded-lg text-[#596675] hover:text-[#D65B2A] hover:bg-[#F1EEE8] transition-colors"><Search className="h-5 w-5" /></button>
             {user ? (
               <InAppNotifications userId={user.id} language={language} />
