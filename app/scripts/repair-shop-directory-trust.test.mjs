@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../src/components/pages/RepairShopsPage.tsx', import.meta.url), 'utf8');
 const management = readFileSync(new URL('../src/components/dashboards/RepairShopManagement.tsx', import.meta.url), 'utf8');
+const sharedCard = readFileSync(new URL('../src/components/cards/RepairShopCard.tsx', import.meta.url), 'utf8');
 
 test('repair-shop owners can edit their profile and resubmit changes for moderation', () => {
   assert.ok(management.includes('editingShopId'));
@@ -66,4 +67,14 @@ test('repair shop directory adds specialty filters, progressive rendering and ma
   assert.match(source, /directoryOwnerConfirmed: shop\.directory_verification_status === 'owner_confirmed'/);
   assert.match(source, /phone: shop\.directory_verification_status === 'owner_confirmed' \? shop\.phone : null/);
   assert.doesNotMatch(source, /rating_avg|rating_count/);
+});
+
+test('homepage and directory reuse the same responsive repair-shop card', () => {
+  assert.match(homepage, /RepairShopCard/);
+  assert.match(source, /RepairShopCard/);
+  assert.match(sharedCard, /aspect-\[16\/9\]/);
+  assert.match(sharedCard, /loading="lazy"/);
+  assert.match(sharedCard, /getSafeExternalWebsiteUrl/);
+  assert.match(source, /increment_shop_counter/);
+  assert.match(sharedCard, /onWhatsAppClick/);
 });
