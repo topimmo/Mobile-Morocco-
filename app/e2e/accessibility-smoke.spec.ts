@@ -5,20 +5,25 @@ const routes = ['/', '/phones', '/computers', '/repair-shops', '/register', '/lo
 test.describe('Accessibility smoke checks', () => {
   for (const route of routes) {
     test(`basic semantic accessibility on ${route}`, async ({ page }) => {
-      await page.goto(route, { waitUntil: 'domcontentloaded' });
-      await expect(page.locator('body')).toBeVisible();
+      await page.goto(route, { waitUntil: 'networkidle' });
+      await expect(page.locator('h1').first()).toBeVisible({ timeout: 20000 });
 
       const findings = await page.evaluate(() => {
         const unlabeledImages = Array.from(document.images).filter(image =>
           !image.hasAttribute('alt') && !image.closest('[aria-hidden="true"]')
         ).length;
-        const unlabeledButtons = Array.from(document.querySelectorAll('button')).filter(button =>
-          !button.innerText.trim() && !button.getAttribute('aria-label') && !button.getAttribute('title')
-        ).length;
+        const unlabeledButtons = Array.from(document.querySelectorAll('button')).filter(button => {
+          if (!button.getClientRects().length) return false;
+          if (button.innerText.trim() || button.getAttribute('aria-label') || button.getAttribute('title') || button.getAttribute('aria-labelledby')) return false;
+          const id = button.getAttribute('id');
+          const externalLabel = id ? document.querySelector(`label[for="${CSS.escape(id)}"]`)?.textContent?.trim() : '';
+          const wrappedLabel = button.closest('label')?.textContent?.trim();
+          return !externalLabel && !wrappedLabel;
+        }).length;
         const unlabeledInputs = Array.from(document.querySelectorAll('input:not([type="hidden"]), textarea, select')).filter(input => {
           const id = input.getAttribute('id');
           const hasLabel = Boolean(id && document.querySelector(`label[for="${CSS.escape(id)}"]`));
-          return !hasLabel && !input.getAttribute('aria-label') && !input.getAttribute('aria-labelledby');
+          return input.getClientRects().length > 0 && !hasLabel && !input.getAttribute('aria-label') && !input.getAttribute('aria-labelledby');
         }).length;
         const headingLevels = Array.from(document.querySelectorAll('h1,h2,h3,h4,h5,h6')).map(node => Number(node.tagName.slice(1)));
         const mainLandmarks = document.querySelectorAll('main,[role="main"]').length;

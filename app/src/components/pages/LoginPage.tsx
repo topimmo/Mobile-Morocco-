@@ -4,7 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Eye, EyeOff, Mail, Lock, ArrowLeft, Loader as Loader2 } from 'lucide-react';
 import { SEO } from '@/components/SEO';
@@ -75,7 +75,7 @@ export function LoginPage() {
       />
       <div className="auth-page min-h-screen overflow-x-hidden bg-[#F2F7FC] text-[#17212B]">
         <Navigation />
-        <div className="container mx-auto max-w-6xl px-4 py-8 sm:py-12">
+        <main className="container mx-auto max-w-6xl px-4 py-8 sm:py-12">
           <div className="mx-auto max-w-lg">
             <Button
               variant="ghost"
@@ -88,7 +88,7 @@ export function LoginPage() {
 
             <Card className="overflow-hidden rounded-2xl border border-[#DFE8F1] bg-white shadow-[0_18px_55px_rgba(23,43,63,0.08)]">
               <CardHeader>
-                <CardTitle className="text-2xl font-bold text-[#172B3A] sm:text-3xl">Bienvenue à nouveau</CardTitle>
+                <h1 className="text-2xl font-bold leading-tight text-[#172B3A] sm:text-3xl">Bienvenue à nouveau</h1>
                 <CardDescription>
                   Connectez-vous à votre compte Mobile Morocco
                 </CardDescription>
@@ -151,6 +151,7 @@ export function LoginPage() {
                         type="button"
                         variant="ghost"
                         size="sm"
+                        aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
                         className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
                         onClick={() => setShowPassword(!showPassword)}
                         disabled={isLoading}
@@ -193,7 +194,7 @@ export function LoginPage() {
               </form>
             </Card>
           </div>
-        </div>
+        </main>
         <Footer />
       </div>
     </>

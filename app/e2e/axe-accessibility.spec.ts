@@ -13,6 +13,8 @@ test.describe('axe-core WCAG accessibility audit', () => {
     test(`WCAG A/AA audit on ${route}`, async ({ page }) => {
       await page.goto(route, { waitUntil: 'domcontentloaded' });
       await expect(page.locator('body')).toBeVisible();
+      await expect(page.locator('h1').first()).toBeVisible({ timeout: 20000 });
+      await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => undefined);
       await page.addScriptTag({ path: axeScriptPath });
 
       const report = await page.evaluate(async () => {
@@ -21,7 +23,7 @@ test.describe('axe-core WCAG accessibility audit', () => {
             id: string;
             impact: string | null;
             help: string;
-            nodes: Array<{ target: string[]; failureSummary?: string }>;
+            nodes: Array<{ target: string[]; html?: string; failureSummary?: string }>;
           }>;
           incomplete: Array<{ id: string }>;
         };
@@ -42,6 +44,7 @@ test.describe('axe-core WCAG accessibility audit', () => {
             help: violation.help,
             nodes: violation.nodes.map(node => ({
               target: node.target,
+              html: node.html?.slice(0, 240),
               failureSummary: node.failureSummary,
             })),
           })),
