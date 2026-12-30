@@ -1,0 +1,60 @@
+# Kimi Archive Reference Review — Mobile Morocco
+
+Date: 2026-12-30
+
+## Decision
+
+Use the Kimi archive as a visual and interaction reference only. Do not copy its application architecture, local-storage data model, mock listings, authentication assumptions, or dependency set into Mobile Morocco.
+
+## Existing Mobile Morocco capabilities verified on main
+
+- The application already uses React, TypeScript, Tailwind CSS, Radix UI primitives, Lucide icons, React Hook Form, Zod, Embla Carousel, Supabase, and Vercel Analytics.
+- Product/listing cards already exist in `app/src/components/cards/ListingCard.tsx` and `app/src/components/ProductCard.tsx`.
+- Product comparison already exists in `app/src/components/ProductComparison.tsx` and is limited to three products.
+- The repair directory already exists in `app/src/components/pages/RepairShopsPage.tsx`, with city/neighborhood filtering, specialty filters, owner-confirmation status, image fallback, and contact actions.
+- The homepage already has a repair-shop section in `app/src/components/pages/HomePage.tsx`, but its card markup is duplicated rather than shared with the directory page.
+
+## Safe reuse decisions
+
+1. Do not add a second UI framework or duplicate carousel, form, validation, icon, or chart libraries.
+2. Keep Supabase as the source of truth for listings, shops, users, moderation, and permissions.
+3. Preserve the current three-item comparison behavior and existing product identifiers.
+4. Keep owner-confirmation safeguards: do not expose phone, WhatsApp, or website contact details for unconfirmed directory entries.
+5. Reuse existing image loading, real-photo filtering, and responsive card primitives. Do not add mock content or generic brand placeholders.
+6. Treat Kimi's clean card proportions, restrained badges, predictable spacing, and mobile-first layouts as design references—not as code to transplant.
+
+## Implementation sequence
+
+### A. Repair-shop presentation consistency
+- Extract a shared repair-shop card presentation component only after confirming all data and language requirements.
+- Use it in both the homepage and repair directory.
+- Preserve RTL direction, owner-confirmation notice, contact visibility rules, specialty tags, and map links.
+- Keep the homepage's featured limit and the directory's grouping/filtering behavior unchanged.
+
+### B. Listing cards and galleries
+- Audit actual usages of `ListingCard` and `ProductCard` before consolidating anything.
+- Standardize image aspect ratios, fallback states, price/condition hierarchy, and action placement without changing navigation or comparison payloads.
+- Avoid a broad card rewrite until all category variants have been checked.
+
+### C. Search and comparison
+- Reuse the current search and comparison contexts.
+- Verify Arabic/French normalization, city filters, maximum-three comparison, and device-type separation.
+- Do not introduce a new search engine or remote service as part of a visual-only change.
+
+### D. Performance and accessibility
+- Prefer existing dependencies and native browser lazy loading.
+- Measure bundle and image behavior before adding packages.
+- Check keyboard focus, accessible labels, RTL layouts, and small-screen overflow.
+
+## Validation required before production
+
+- Run `pnpm install --frozen-lockfile` in `app/`.
+- Run `pnpm typecheck`, `pnpm lint`, and `pnpm build`.
+- Run the existing repair directory, homepage repair-card navigation, mobile layout, and security contract tests.
+- Manually inspect Arabic and French on mobile and desktop.
+- Verify that real Supabase data, moderation, contact privacy, and comparison remain intact.
+- Deploy to Vercel Preview and inspect it before any production promotion.
+
+## Scope boundary
+
+This review does not authorize schema changes, RLS changes, authentication changes, dependency upgrades, deletion of existing components, or production deployment. Those require their own evidence and validation.
