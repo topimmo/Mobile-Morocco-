@@ -83,3 +83,13 @@ This review does not authorize schema changes, RLS changes, authentication chang
 - Updated the mobile layout contract test to assert the same ratio for both card variants and to reject the former square mobile ratio.
 - No mock ProductCard migration was performed: the root-level legacy ProductCard is tied to mock product data and is not the Supabase-backed category card used by the live catalog.
 - Validation is still pending on the latest Vercel production build; do not treat this as confirmed until the build and tests finish successfully.
+
+
+### Store-card media consistency — 2026-12-30
+- Store product previews now use a consistent 4:3 image frame on all screen sizes, with lazy loading and an explicit unavailable-image fallback.
+- Store logo/avatar presentation remains square and unchanged; store profile navigation, owner-confirmation labels, real-photo-only product selection, and contact privacy behavior remain unchanged.
+- Updated the store-directory contract test to cover the preview frame and fallback.
+
+### Build verification correction — 2026-12-30
+- The first deployment after the listing ratio change exposed two test-harness errors: the new ratio test used over-escaped regular expressions, and the repair-card contract test referenced the homepage source without loading it.
+- Both test issues were corrected. The failed deployment was not promoted or reported as successful; the latest commit triggers a fresh production-target build for verification.
