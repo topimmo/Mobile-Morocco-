@@ -32,7 +32,7 @@ export function FeaturedListingCard({ listing }: FeaturedListingCardProps) {
           <span className="text-[10px] font-semibold text-white uppercase tracking-wider">Annonce récente</span>
         </div>
 
-        <div className="relative aspect-square sm:aspect-[4/3] overflow-hidden mt-0 bg-[#F1EEE8]">
+        <div className="relative aspect-[4/3] overflow-hidden mt-0 bg-[#F1EEE8]">
           <FeaturedListingImage src={listing.image} alt={listing.title} />
           <Badge className="absolute top-9 left-2.5 bg-green-500/80 text-white text-[10px] px-2 py-0.5">
             {listing.condition}
