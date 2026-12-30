@@ -77,7 +77,7 @@ export function HomePage() {
       const [itemsResult, servicesResult, storesResult, categoryCountsResult] = await apiCache.getOrLoad('homepage:public:v6', async () => {
         const db = supabase as any;
         return Promise.all([
-          supabase.from('items').select('id,store_id,item_type,title_ar,title_fr,price,condition,created_at,view_count,city_id,neighborhood_id,neighborhood_custom,phone,images:item_images(image_url),store:stores!inner(id,name_fr,name_ar,store_type,phone,status,directory_verification_status),city:cities(name_fr),neighborhood:neighborhoods(name)', { count: 'exact' }).eq('status', 'approved').eq('store.status', 'approved').eq('store.directory_verification_status', 'owner_confirmed').order('created_at', { ascending: false }).limit(40),
+          supabase.from('items').select('id,store_id,item_type,title_ar,title_fr,price,price_text,condition,created_at,view_count,city_id,neighborhood_id,neighborhood_custom,phone,images:item_images(image_url),store:stores!inner(id,name_fr,name_ar,store_type,phone,status,directory_verification_status),city:cities(name_fr),neighborhood:neighborhoods(name)', { count: 'exact' }).eq('status', 'approved').eq('store.status', 'approved').eq('store.directory_verification_status', 'owner_confirmed').order('created_at', { ascending: false }).limit(40),
           supabase.from('repair_shops').select('id,name_ar,name_fr,description_ar,description_fr,address_fr,phone,directory_verification_status,directory_notice,specialties,lat,lng,city:cities(name_fr),neighborhood:neighborhoods(name),images:shop_images(image_url,is_cover,sort_order)', { count: 'exact' }).eq('status', 'approved').order('created_at', { ascending: false }).limit(6),
           supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,neighborhood_custom,status,directory_verification_status,rating_avg,rating_count,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order,is_cover)', { count: 'exact' }).eq('status', 'approved').order('directory_verification_status', { ascending: true }).order('created_at', { ascending: false }).limit(6),
           db.rpc('get_public_homepage_category_counts'),
@@ -93,6 +93,7 @@ export function HomePage() {
         id: item.id,
         title: item.title_fr || item.title_ar,
         price: item.price ?? 0,
+        priceText: item.price_text || (item.price == null ? 'Prix sur demande' : null),
         condition: item.condition === 'new' ? 'Neuf' : item.condition === 'refurbished' ? 'Reconditionné' : 'Occasion',
         image: item.realPhoto,
         location: [item.city?.name_fr, item.neighborhood?.name || item.neighborhood_custom].filter(Boolean).join(' · ') || 'Maroc',
@@ -172,6 +173,7 @@ export function HomePage() {
 
   return (
     <PublicLayout>
+      <div dir="ltr" lang="fr">
       <SEO
         title="Téléphones, smartphones et informatique au Maroc"
         description="Achetez et vendez des smartphones, iPhone, Samsung, ordinateurs, accessoires et pièces détachées au Maroc. Comparez les annonces et trouvez des vendeurs et réparateurs près de chez vous."
@@ -201,7 +203,7 @@ export function HomePage() {
             <form className="flex max-w-2xl flex-col gap-2 rounded-2xl border border-[#E7E2D9] bg-white p-2 shadow-[0_16px_48px_rgba(23,33,43,0.08)] sm:flex-row" onSubmit={handleSearch}>
               <div className="relative min-w-0 flex-1">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-[#89929B]" />
-                <Input name="q" required placeholder="Marque, modèle ou référence…" className="h-12 border-0 bg-transparent pl-12 text-sm text-[#17212B] shadow-none placeholder:text-[#89929B] focus-visible:ring-0 md:h-14 md:text-base" />
+                <Input name="q" aria-label="Rechercher une marque, un modèle ou une référence" required placeholder="Marque, modèle ou référence…" className="h-12 border-0 bg-transparent pl-12 text-sm text-[#17212B] shadow-none placeholder:text-[#89929B] focus-visible:ring-0 md:h-14 md:text-base" />
               </div>
               <Button className="h-12 rounded-xl bg-[#D65B2A] px-7 text-white shadow-none hover:bg-[#B94A20] md:h-14">Rechercher</Button>
             </form>
@@ -261,30 +263,8 @@ export function HomePage() {
                   </div>
                   <div className="flex min-h-[88px] flex-col justify-center p-3 sm:p-4 text-center">
                     <h3 className="font-grotesk font-semibold leading-snug text-[#17212B] text-xs sm:text-sm md:text-base group-hover:text-[#D65B2A] transition-colors">{category.name}</h3>
-                    <p className="font-mono-jet text-[10px] sm:text-xs text-[#71808D] mt-1.5">{category.path === '/repair-shops' ? 'Ateliers par ville et quartier' : category.featuredOnly ? 'Consoles · PC · Jeux · Accessoires' : `${(categoryCounts[category.path] || 0).toLocaleString('fr-MA')} annonces`}</p>
+                    <p className="font-mono-jet text-[10px] sm:text-xs text-[#71808D] mt-1.5">{category.path === '/repair-shops' ? 'Ateliers par ville et quartier' : category.featuredOnly ? 'Consoles · PC · Jeux · Accessoires' : `${(categoryCounts[category.path] || 0).toLocaleString('fr-MA')} ${(categoryCounts[category.path] || 0) === 1 ? 'annonce' : 'annonces'}`}</p>
                   </div>
-                </div>
-              </Link>
-            </motion.div>
-          ))}
-        </motion.div>
-      </section>
-
-      {/* Community */}
-      <section className="container mx-auto px-4 py-12">
-        <div className="text-center mb-8">
-          <h2 className="text-xl md:text-2xl font-grotesk font-bold text-[#17212B]">Rejoignez Notre Communauté</h2>
-          <p className="text-sm text-[#71808D] mt-1">Créez votre profil et commencez dès aujourd'hui</p>
-        </div>
-        <motion.div variants={stagger} initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-50px' }} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {communityCards.map((card) => (
-            <motion.div key={card.title} variants={fadeUp}>
-              <Link to={card.link}>
-                <div className="rounded-xl p-5 border border-[#E7E2D9] bg-white hover:border-[#E67E22]/40 hover:bg-[#F1EEE8] transition-all duration-200 group text-center h-full">
-                  <div className={`w-12 h-12 rounded-xl ${card.color} flex items-center justify-center mx-auto mb-4`}><card.icon className="h-6 w-6" /></div>
-                  <h3 className="font-grotesk font-semibold text-[#17212B] text-sm group-hover:text-[#E67E22] transition-colors">{card.title}</h3>
-                  <p className="text-xs text-[#71808D] mt-1.5 leading-relaxed">{card.description}</p>
-                  <p className="font-mono-jet text-sm font-semibold text-[#E67E22] mt-3">Créer un compte</p>
                 </div>
               </Link>
             </motion.div>
@@ -319,6 +299,29 @@ export function HomePage() {
             </div>
           </div>
         </div>
+      </section>
+
+
+      {/* Community */}
+      <section className="container mx-auto px-4 py-12">
+        <div className="text-center mb-8">
+          <h2 className="text-xl md:text-2xl font-grotesk font-bold text-[#17212B]">Rejoignez Notre Communauté</h2>
+          <p className="text-sm text-[#71808D] mt-1">Créez votre profil et commencez dès aujourd'hui</p>
+        </div>
+        <motion.div variants={stagger} initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-50px' }} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {communityCards.map((card) => (
+            <motion.div key={card.title} variants={fadeUp}>
+              <Link to={card.link}>
+                <div className="rounded-xl p-5 border border-[#E7E2D9] bg-white hover:border-[#E67E22]/40 hover:bg-[#F1EEE8] transition-all duration-200 group text-center h-full">
+                  <div className={`w-12 h-12 rounded-xl ${card.color} flex items-center justify-center mx-auto mb-4`}><card.icon className="h-6 w-6" /></div>
+                  <h3 className="font-grotesk font-semibold text-[#17212B] text-sm group-hover:text-[#E67E22] transition-colors">{card.title}</h3>
+                  <p className="text-xs text-[#71808D] mt-1.5 leading-relaxed">{card.description}</p>
+                  <p className="font-mono-jet text-sm font-semibold text-[#E67E22] mt-3">Créer un compte</p>
+                </div>
+              </Link>
+            </motion.div>
+          ))}
+        </motion.div>
       </section>
 
       {/* Repair shops — use the same directory card pattern as the repair shops page */}
@@ -392,6 +395,8 @@ export function HomePage() {
 
       <FooterAd />
       <FeedbackWidget />
+      </div>
     </PublicLayout>
   );
 }
+
