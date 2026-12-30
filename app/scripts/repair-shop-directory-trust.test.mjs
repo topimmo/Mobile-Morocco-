@@ -63,7 +63,7 @@ test('repair shop directory adds specialty filters, progressive rendering and ma
   assert.match(source, /selectedSpecialty/);
   assert.match(source, /PAGE_SIZE = 24/);
   assert.match(source, /visibleShops\.length < filtered\.length/);
-  assert.match(source, /https:\/\/www\.google\.com\/maps/);
+  assert.match(sharedCard, /https:\/\/www\.google\.com\/maps/);
   assert.match(source, /directoryOwnerConfirmed: shop\.directory_verification_status === 'owner_confirmed'/);
   assert.match(source, /phone: shop\.directory_verification_status === 'owner_confirmed' \? shop\.phone : null/);
   assert.doesNotMatch(source, /rating_avg|rating_count/);
