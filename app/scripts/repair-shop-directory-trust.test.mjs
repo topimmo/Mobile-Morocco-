@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
+const homepage = readFileSync(new URL('../src/components/pages/HomePage.tsx', import.meta.url), 'utf8');
 const source = readFileSync(new URL('../src/components/pages/RepairShopsPage.tsx', import.meta.url), 'utf8');
 const management = readFileSync(new URL('../src/components/dashboards/RepairShopManagement.tsx', import.meta.url), 'utf8');
 const sharedCard = readFileSync(new URL('../src/components/cards/RepairShopCard.tsx', import.meta.url), 'utf8');
