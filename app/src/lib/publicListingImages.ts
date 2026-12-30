@@ -5,6 +5,10 @@ type ListingImageCandidate = {
   alt_text_fr?: string | null;
 };
 
+export function isUsableListingImage(src?: string | null): boolean {
+  return Boolean(src && !src.toLowerCase().includes('mobile-morocco') && !src.toLowerCase().includes('/logo') && !src.toLowerCase().includes('brand-mark.svg'));
+}
+
 /** Selects a real HTTPS product photo from Supabase Storage or a seller catalogue. */
 export function getPublicListingImageUrl(
   images: readonly ListingImageCandidate[] | null | undefined,

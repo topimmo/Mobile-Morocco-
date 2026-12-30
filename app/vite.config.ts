@@ -29,7 +29,6 @@ export default defineConfig({
             '@radix-ui/react-toast',
           ],
           forms: ['react-hook-form', '@hookform/resolvers', 'zod'],
-          i18n: ['i18next', 'react-i18next'],
         },
       },
     },
