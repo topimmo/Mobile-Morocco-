@@ -58,3 +58,20 @@ Use the Kimi archive as a visual and interaction reference only. Do not copy its
 ## Scope boundary
 
 This review does not authorize schema changes, RLS changes, authentication changes, dependency upgrades, deletion of existing components, or production deployment. Those require their own evidence and validation.
+
+## Execution update — 2026-12-30
+
+### Completed on `main`
+- Added `src/components/cards/RepairShopCard.tsx` as the shared responsive card.
+- Reused it on the homepage and repair directory.
+- Preserved owner-confirmation gating for phone, WhatsApp, and website fields in the directory data mapping.
+- Preserved phone and WhatsApp counter RPC callbacks in the directory.
+- Centralized safe external website URL handling, map links, lazy-loaded image display, no-image fallback, specialties, status labels, and RTL alignment.
+- Exported the component from the cards barrel.
+- Extended the existing repair-directory contract test to cover shared-card reuse and its presentation/security affordances.
+- Removed duplicated map/contact-link rendering from the directory and cleaned imports.
+
+### Validation status
+- Source and test references were re-fetched from GitHub after the changes.
+- A Vercel deployment was created for commit `e7bde2e598df16dcf1e6d4bc6406285903c9275a`, but Vercel currently reports it as `QUEUED`. Build/test success and production readiness are therefore not yet confirmed.
+- No Supabase schema, RLS policy, authentication, moderation workflow, or dependency changes were made.
