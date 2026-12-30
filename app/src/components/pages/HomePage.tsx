@@ -2,13 +2,12 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-  Search, ChevronRight, Star, MapPin, Wrench, Store, ImageOff, Phone, ExternalLink, ShieldCheck,
+  Search, ChevronRight, Star, MapPin, Wrench, Store,
   Smartphone, Settings, Package, Monitor, Cpu, HardDrive, Gamepad2,
-  ArrowRight, Shield, Clock, MessageCircle, Zap
+  ArrowRight, Shield, Clock, Zap
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
 import { PublicLayout } from '@/components/layout';
 import { ListingCard, FeaturedListingCard, StoreCard, RepairShopCard, type ListingCardData, type StoreCardData } from '@/components/cards';
 import { supabase } from '@/lib/supabase/client';
