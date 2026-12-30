@@ -43,6 +43,10 @@ test('store cards show product images and an honest no-photo state', () => {
   assert.match(card, /Produits avec photos réelles/);
   assert.match(card, /Photo réelle non fournie/);
   assert.match(card, /Fiche publique à confirmer/);
+  assert.match(card, /aspect-\\[4\\/3\\]/);
+  assert.match(card, /StoreProductImage/);
+  assert.match(card, /Image du produit indisponible/);
+  assert.match(card, /loading=\"lazy\"/);
 });
 
 test('public category, search and product-detail routes exclude unconfirmed shop inventory', () => {
