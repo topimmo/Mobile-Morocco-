@@ -32,7 +32,8 @@ test('commercial serving has no demo, local-state or AdSense fallback', () => {
   assert.match(banner, /if \(loading\) return null/);
   assert.match(banner, /if \(!banner\) \{/);
   assert.match(banner, /if \(!showFallback\) return null/);
-  assert.match(sidebar, /return null/);
+  assert.match(sidebar, /to="\/advertise"/);
+  assert.match(sidebar, /Espace annonceur disponible/);
   assert.doesNotMatch(sidebar, /AdPlaceholder/);
 });
 
