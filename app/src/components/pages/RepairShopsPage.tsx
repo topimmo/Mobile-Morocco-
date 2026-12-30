@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button';
 import { RepairShopCard } from '@/components/cards/RepairShopCard';
 import { EmptyState } from '@/components/shared';
 import { supabase } from '@/lib/supabase/client';
-import { getSafeExternalWebsiteUrl } from '@/lib/publicWebsite';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
@@ -184,7 +183,6 @@ export function RepairShopsPage() {
     }).sort((a, b) => a.city.localeCompare(b.city, language));
   }, [visibleShops, language, isArabic, isEnglish]);
   const confirmedCount = shops.filter(shop => shop.directoryOwnerConfirmed).length;
-  const whatsappLink = (number: string) => number.replace(/\D/g, '').replace(/^0/, '212');
   const clearFilters = () => {
     setSearch('');
     setCityId('');
@@ -266,11 +264,6 @@ export function RepairShopsPage() {
                     <h3 className={'flex items-center gap-2 text-sm font-semibold text-[#596675] ' + (isRTL ? 'flex-row-reverse' : '')}><span className="h-1.5 w-1.5 rounded-full bg-[#D65B2A]" />{neighborhoodGroup.name}</h3>
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {neighborhoodGroup.shops.map(shop => {
-                const wa = shop.whatsapp ? whatsappLink(shop.whatsapp) : '';
-                const websiteUrl = getSafeExternalWebsiteUrl(shop.website);
-                const mapUrl = shop.latitude !== null && shop.longitude !== null
-                  ? 'https://www.google.com/maps?q=' + shop.latitude + ',' + shop.longitude
-                  : shop.address ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([shop.name, shop.address, shop.location, 'Morocco'].join(' ')) : null;
                 return <RepairShopCard
                   key={shop.id}
                   shop={shop}
