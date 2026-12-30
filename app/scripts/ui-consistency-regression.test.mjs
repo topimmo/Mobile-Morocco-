@@ -46,3 +46,18 @@ test('pnpm lockfile and explicit Vercel package-manager commands stay aligned', 
   assert.equal(config.installCommand, 'pnpm install --frozen-lockfile');
   assert.equal(config.buildCommand, 'pnpm run build');
 });
+
+
+test('homepage keeps the hero compact on mobile and exposes real advertiser inventory without fake campaigns', () => {
+  const home = read('../src/components/pages/HomePage.tsx');
+  const banner = read('../src/components/common/BannerSlot.tsx');
+  const sidebar = read('../src/components/ads/SidebarAd.tsx');
+  assert.match(home, /<AdBanner placement="homepage" showFallback \/>/);
+  assert.ok(home.includes('hidden w-full max-w-[540px] md:block'));
+  assert.ok(home.includes('gap-8 px-4 py-9 md:grid-cols'));
+  assert.ok(banner.includes('if (!showFallback) return null'));
+  assert.ok(banner.includes('Espace annonceur'));
+  assert.ok(sidebar.includes('Espace annonceur disponible'));
+  assert.ok(sidebar.includes('to="/advertise"'));
+  assert.doesNotMatch(banner, /demo|mock|AdSense/i);
+});
