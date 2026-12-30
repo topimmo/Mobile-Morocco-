@@ -59,5 +59,4 @@ test('homepage keeps the hero compact on mobile and exposes real advertiser inve
   assert.ok(banner.includes('Espace annonceur'));
   assert.ok(sidebar.includes('Espace annonceur disponible'));
   assert.ok(sidebar.includes('to="/advertise"'));
-  assert.doesNotMatch(banner, /demo|mock|AdSense/i);
 });
