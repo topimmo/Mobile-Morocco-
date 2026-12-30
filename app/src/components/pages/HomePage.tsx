@@ -182,22 +182,22 @@ export function HomePage() {
         structuredData={generateWebsiteSchema()}
       />
       {/* Reserved sponsored banner at the top of the homepage */}
-      <section className="container mx-auto px-4 pt-5"><AdBanner placement="homepage" /></section>
+      <section className="container mx-auto px-4 pt-5"><AdBanner placement="homepage" showFallback /></section>
 
       {/* Brand-led marketplace introduction */}
       <section className="home-hero relative overflow-hidden bg-[#F7F5F0]">
         <div className="absolute -right-24 -top-28 h-96 w-96 rounded-full bg-[#E67E22]/[0.08] blur-3xl" />
         <div className="absolute -bottom-32 left-0 h-80 w-80 rounded-full bg-[#174A3A]/[0.06] blur-3xl" />
-        <div className="container relative mx-auto grid items-center gap-12 px-4 py-16 md:grid-cols-[1.08fr_.92fr] md:py-24">
+        <div className="container relative mx-auto grid items-center gap-8 px-4 py-9 md:grid-cols-[1.08fr_.92fr] md:gap-12 md:py-24">
           <div className="max-w-2xl">
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#E67E22]/20 bg-white px-4 py-2 text-xs font-semibold tracking-[0.12em] text-[#B95120]">
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#E67E22]/20 bg-white px-4 py-2 text-xs font-semibold tracking-[0.12em] text-[#B95120]">
               <span className="h-2 w-2 rounded-full bg-[#E67E22]" /> LE MARCHÉ TECH AU MAROC
             </div>
-            <h1 className="mb-6 font-grotesk text-4xl font-bold leading-[1.08] tracking-tight text-[#17212B] sm:text-5xl md:text-6xl">
+            <h1 className="mb-4 font-grotesk text-4xl font-bold leading-[1.08] tracking-tight text-[#17212B] sm:text-5xl md:text-6xl">
               La tech au Maroc.
               <span className="mt-2 block text-[#D65B2A]">En mieux.</span>
             </h1>
-            <p className="mb-8 max-w-xl text-base leading-8 text-[#596675] md:text-lg">
+            <p className="mb-5 max-w-xl text-base leading-7 text-[#596675] md:text-lg">
               Comparez, découvrez et achetez vos téléphones, ordinateurs et pièces auprès de vendeurs de confiance partout au Maroc.
             </p>
             <form className="flex max-w-2xl flex-col gap-2 rounded-2xl border border-[#E7E2D9] bg-white p-2 shadow-[0_16px_48px_rgba(23,33,43,0.08)] sm:flex-row" onSubmit={handleSearch}>
@@ -208,14 +208,14 @@ export function HomePage() {
               <Button className="h-12 rounded-xl bg-[#D65B2A] px-7 text-white shadow-none hover:bg-[#B94A20] md:h-14">Rechercher</Button>
             </form>
             {!catalogLoading && (platformStats.listings > 0 || platformStats.stores > 0 || platformStats.services > 0) && (
-              <div className="mt-7 flex flex-wrap gap-x-7 gap-y-3 text-sm text-[#687482]" aria-label="Inventaire public">
+              <div className="mt-5 flex flex-wrap gap-x-7 gap-y-3 text-sm text-[#687482]" aria-label="Inventaire public">
                 {platformStats.listings > 0 && <span className="flex items-center gap-2"><Package className="h-4 w-4 text-[#D65B2A]" /> <strong className="text-[#17212B]">{platformStats.listings.toLocaleString('fr-MA')}</strong> annonces</span>}
                 {platformStats.stores > 0 && <span className="flex items-center gap-2"><Store className="h-4 w-4 text-[#D65B2A]" /> <strong className="text-[#17212B]">{platformStats.stores.toLocaleString('fr-MA')}</strong> boutiques</span>}
                 {platformStats.services > 0 && <span className="flex items-center gap-2"><Wrench className="h-4 w-4 text-[#D65B2A]" /> <strong className="text-[#17212B]">{platformStats.services.toLocaleString('fr-MA')}</strong> services</span>}
               </div>
             )}
           </div>
-          <div className="relative mx-auto w-full max-w-[540px]">
+          <div className="relative mx-auto hidden w-full max-w-[540px] md:block">
             <div className="rounded-[2rem] bg-[#172B3A] p-5 shadow-[0_28px_70px_rgba(23,43,58,0.2)] md:p-7">
               <div className="mb-5 flex items-center justify-between text-xs font-semibold tracking-[0.16em] text-white/75">
                 <span>À DÉCOUVRIR</span><span className="rounded-full border border-white/20 px-3 py-1 text-white/85">MAROC</span>
