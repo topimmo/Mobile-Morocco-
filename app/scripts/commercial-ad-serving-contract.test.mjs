@@ -29,7 +29,9 @@ test('public top banners use the commercial database serving adapter, not local 
 
 test('commercial serving has no demo, local-state or AdSense fallback', () => {
   assert.doesNotMatch(withoutComments(banner), /AdSense|getAdsenseUnit|PLACEHOLDER_BANNERS|AdPlaceholder/);
-  assert.match(banner, /if \(loading \|\| !banner\) return null/);
+  assert.match(banner, /if \(loading\) return null/);
+  assert.match(banner, /if \(!banner\) \{/);
+  assert.match(banner, /if \(!showFallback\) return null/);
   assert.match(sidebar, /return null/);
   assert.doesNotMatch(sidebar, /AdPlaceholder/);
 });
