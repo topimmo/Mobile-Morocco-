@@ -66,7 +66,7 @@ export function StoresPage() {
             name: store.name_fr || store.name_ar,
             logo: images[0]?.image_url || '',
             type: store.store_type === 'individual' ? 'Particulier' : 'Magasin professionnel',
-            location: [store.city?.name_fr, store.neighborhood?.name || store.neighborhood_custom].filter(Boolean).join(' · ') || store.address_fr || 'Maroc',
+            location: [store.city?.name_fr, store.neighborhood?.name || store.neighborhood_custom].filter((part, index, parts) => Boolean(part) && parts.indexOf(part) === index).join(' · ') || store.address_fr || 'Maroc',
             rating: store.rating_avg || 0,
             reviews: store.rating_count || 0,
             listings: productsByStoreMap.get(store.id)?.length || 0,
@@ -95,6 +95,7 @@ export function StoresPage() {
 
   return (
     <PublicLayout>
+      <div dir="ltr" lang="fr">
       <SEO
         title="Boutiques de téléphonie et informatique au Maroc"
         description="Découvrez les boutiques et vendeurs référencés au Maroc, consultez leurs profils et leurs annonces avec photos réelles."
@@ -124,6 +125,7 @@ export function StoresPage() {
         </>
         : <EmptyState type="stores" />}
       </section>
+      </div>
     </PublicLayout>
   );
 }
