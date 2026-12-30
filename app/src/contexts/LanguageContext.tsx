@@ -479,7 +479,7 @@ const LanguageContext = createContext<LanguageContextType | undefined>(undefined
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [language, setLanguage] = useState<Language>(() => {
     const saved = localStorage.getItem('language');
-    return (saved === 'fr' || saved === 'ar' || saved === 'en') ? saved : 'ar'; // Default to Arabic
+    return (saved === 'fr' || saved === 'ar' || saved === 'en') ? saved : 'fr'; // Default to French, matching index.html and public catalog pages
   });
 
   const isRTL = language === 'ar';
