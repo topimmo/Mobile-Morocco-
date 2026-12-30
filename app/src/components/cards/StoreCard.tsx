@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { MapPin, Star, ChevronRight, Store, Wrench, Smartphone, Monitor } from 'lucide-react';
+import { MapPin, Star, ChevronRight, Store, Wrench, Smartphone, Monitor, ImageOff } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 
 export interface StoreCardProduct {
@@ -50,6 +50,23 @@ function StoreImageFallback({ type }: { type: string }) {
   );
 }
 
+function StoreProductImage({ product }: { product: StoreCardProduct }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className="relative aspect-[4/3] w-full overflow-hidden rounded-md bg-[#F5F2EC]">
+      {!failed ? (
+        <img src={product.image} alt={product.title} loading="lazy" decoding="async" width={320} height={240}
+          sizes="(max-width: 640px) 40vw, 160px" onError={() => setFailed(true)}
+          className="h-full w-full object-contain" />
+      ) : (
+        <div className="absolute inset-0 flex items-center justify-center text-[#8A929A]" role="img" aria-label="Image du produit indisponible">
+          <ImageOff className="h-6 w-6" />
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function StoreCard({ store }: StoreCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
   const ownerConfirmed = store.verificationStatus === 'owner_confirmed' || store.verified === true;
@@ -78,7 +95,7 @@ export function StoreCard({ store }: StoreCardProps) {
             <div className="grid grid-cols-2 gap-2">
               {store.products.slice(0, 2).map(product => (
                 <div key={product.id} className="min-w-0 rounded-lg border border-[#E7E2D9] bg-white p-2">
-                  <img src={product.image} alt={product.title} loading="lazy" decoding="async" width={320} height={160} sizes="(max-width: 640px) 40vw, 160px" className="h-20 w-full rounded-md bg-[#F5F2EC] object-contain" />
+                  <StoreProductImage product={product} />
                   <p className="mt-1 line-clamp-2 text-[11px] font-medium text-[#17212B]">{product.title}</p>
                   {product.price != null && <p className="mt-1 text-xs font-bold text-[#B95120]">{product.price.toLocaleString('fr-MA')} DH</p>}
                 </div>
