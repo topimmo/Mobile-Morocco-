@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-  Search, ChevronRight, Star, MapPin, Wrench, Store,
+  Search, ChevronRight, Star, MapPin, Wrench, Store, ImageOff, Phone, ExternalLink, ShieldCheck,
   Smartphone, Settings, Package, Monitor, Cpu, HardDrive, Gamepad2,
   ArrowRight, Shield, Clock, MessageCircle, Zap
 } from 'lucide-react';
@@ -36,15 +36,20 @@ const communityCards = [
   { title: 'Visiteurs', description: 'Explorez les annonces, comparez les appareils et contactez les vendeurs.', icon: Smartphone, color: 'bg-cyan-500/15 text-cyan-400', link: '/register' },
 ];
 
-type FeaturedService = {
+type FeaturedRepairShop = {
   id: string;
-  title: string;
-  provider: string;
+  name: string;
+  description: string;
   location: string;
-  rating: number;
-  reviews: number;
-  price: string;
-  image: string;
+  address: string;
+  phone: string | null;
+  image: string | null;
+  specialties: string[];
+  directoryOwnerConfirmed: boolean;
+  directoryUnconfirmed: boolean;
+  directoryNotice: string | null;
+  latitude: number | null;
+  longitude: number | null;
 };
 
 const stagger = {
@@ -59,7 +64,7 @@ const fadeUp = {
 export function HomePage() {
   const navigate = useNavigate();
   const [featuredListings, setFeaturedListings] = useState<ListingCardData[]>([]);
-  const [featuredServices, setFeaturedServices] = useState<FeaturedService[]>([]);
+  const [featuredRepairShops, setFeaturedRepairShops] = useState<FeaturedRepairShop[]>([]);
   const [topStores, setTopStores] = useState<StoreCardData[]>([]);
   const [categoryCounts, setCategoryCounts] = useState<Record<string, number>>({});
   const [catalogLoading, setCatalogLoading] = useState(true);
@@ -74,7 +79,7 @@ export function HomePage() {
         const db = supabase as any;
         return Promise.all([
           supabase.from('items').select('id,store_id,item_type,title_ar,title_fr,price,condition,created_at,view_count,city_id,neighborhood_id,neighborhood_custom,phone,images:item_images(image_url),store:stores!inner(id,name_fr,name_ar,store_type,phone,status,directory_verification_status),city:cities(name_fr),neighborhood:neighborhoods(name)', { count: 'exact' }).eq('status', 'approved').eq('store.status', 'approved').eq('store.directory_verification_status', 'owner_confirmed').order('created_at', { ascending: false }).limit(40),
-          supabase.from('repair_services').select('id,service_name_ar,service_name_fr,price,price_on_request,neighborhood_custom,store:stores!inner(name_fr,name_ar,status,rating_avg,rating_count,directory_verification_status),city:cities(name_fr),neighborhood:neighborhoods(name)', { count: 'exact' }).eq('status', 'approved').eq('store.status', 'approved').eq('store.directory_verification_status', 'owner_confirmed').order('created_at', { ascending: false }).limit(6),
+          supabase.from('repair_shops').select('id,name_ar,name_fr,description_ar,description_fr,address_fr,phone,directory_verification_status,directory_notice,specialties,lat,lng,city:cities(name_fr),neighborhood:neighborhoods(name),images:shop_images(image_url,is_cover,sort_order)', { count: 'exact' }).eq('status', 'approved').order('created_at', { ascending: false }).limit(6),
           supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,neighborhood_custom,status,directory_verification_status,rating_avg,rating_count,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order,is_cover)', { count: 'exact' }).eq('status', 'approved').order('directory_verification_status', { ascending: true }).order('created_at', { ascending: false }).limit(6),
           db.rpc('get_public_homepage_category_counts'),
         ]);
@@ -98,16 +103,25 @@ export function HomePage() {
         views: item.view_count || 0,
         postedDate: item.created_at ? new Date(item.created_at).toLocaleDateString('fr-MA') : undefined,
       })));
-      setFeaturedServices((servicesResult.data || []).slice(0, 3).map(service => ({
-        id: service.id,
-        title: service.service_name_fr || service.service_name_ar,
-        provider: service.store?.name_fr || service.store?.name_ar || 'Prestataire',
-        location: [service.city?.name_fr, service.neighborhood?.name || service.neighborhood_custom].filter(Boolean).join(' · ') || 'Maroc',
-        rating: service.store?.rating_avg || 0,
-        reviews: service.store?.rating_count || 0,
-        price: service.price_on_request || service.price == null ? 'Prix sur demande' : `À partir de ${service.price.toLocaleString('fr-MA')} MAD`,
-        image: '',
-      })));
+      setFeaturedRepairShops((servicesResult.data || []).slice(0, 3).map(shop => {
+        const images = [...(shop.images || [])].sort((a, b) => Number(Boolean(b.is_cover)) - Number(Boolean(a.is_cover)) || (a.sort_order ?? 0) - (b.sort_order ?? 0));
+        const confirmed = shop.directory_verification_status === 'owner_confirmed';
+        return {
+          id: shop.id,
+          name: shop.name_fr || shop.name_ar || 'Atelier de réparation',
+          description: shop.description_fr || shop.description_ar || '',
+          location: [shop.city?.name_fr, shop.neighborhood?.name].filter(Boolean).join(' · ') || 'Maroc',
+          address: shop.address_fr || '',
+          phone: confirmed ? shop.phone : null,
+          image: images.find(image => image.image_url)?.image_url || null,
+          specialties: shop.specialties || [],
+          directoryOwnerConfirmed: confirmed,
+          directoryUnconfirmed: shop.directory_verification_status === 'public_source_unconfirmed',
+          directoryNotice: shop.directory_notice || null,
+          latitude: shop.lat == null ? null : Number(shop.lat),
+          longitude: shop.lng == null ? null : Number(shop.lng),
+        };
+      }));
       const productsByStore = new Map<string, { id: string; title: string; price: number | null; image: string }[]>();
       realPhotoItems.forEach(item => {
         const product = { id: item.id, title: item.title_fr || item.title_ar, price: item.price == null ? null : Number(item.price), image: item.realPhoto };
@@ -308,41 +322,50 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Services */}
+      {/* Repair shops — use the same directory card pattern as the repair shops page */}
       <section className="py-12">
         <div className="container mx-auto px-4">
-          <div className="rounded-2xl bg-gradient-to-br from-white/[0.03] to-white/[0.01] border border-[#E7E2D9] p-6 md:p-8">
-            <div className="flex items-center justify-between mb-8">
+          <div className="rounded-2xl border border-[#E7E2D9] bg-white p-5 sm:p-6 md:p-8">
+            <div className="mb-7 flex items-center justify-between gap-3">
               <div>
-                <h2 className="text-xl md:text-2xl font-grotesk font-bold text-[#17212B]">Services de Réparation</h2>
-                <p className="text-sm text-[#71808D] mt-1">Trouvez un technicien près de chez vous</p>
+                <h2 className="text-xl font-grotesk font-bold text-[#17212B] md:text-2xl">Ateliers de Réparation</h2>
+                <p className="mt-1 text-sm text-[#71808D]">Découvrez les ateliers et leurs spécialités partout au Maroc</p>
               </div>
-              <Link to="/repair/phones"><Button variant="ghost" className="text-[#E67E22] hover:bg-[#E67E22]/10 gap-1 text-sm">Tout voir <ChevronRight className="h-4 w-4" /></Button></Link>
+              <Link to="/repair-shops"><Button variant="ghost" className="gap-1 text-sm text-[#E67E22] hover:bg-[#E67E22]/10">Tout voir <ChevronRight className="h-4 w-4" /></Button></Link>
             </div>
-            <motion.div variants={stagger} initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-50px' }} className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {featuredServices.length > 0 ? featuredServices.map((service) => (
-                <motion.div key={service.id} variants={fadeUp}>
-                  <div className="rounded-xl border border-[#E7E2D9] bg-white overflow-hidden group hover:border-[#E67E22]/40 transition-all duration-200">
-                    <div className="relative flex h-40 items-center justify-center overflow-hidden bg-[#F1EEE8] text-[#A5AAA8]">
-                      {service.image ? <img src={service.image} alt={service.title} loading="lazy" className="w-full h-full object-cover" /> : <Wrench className="h-10 w-10" aria-label="Photo du service non fournie" />}
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-                      <div className="absolute bottom-3 left-3"><Badge className="bg-[#E67E22] text-[#17212B] text-[10px]"><Wrench className="h-3 w-3 mr-1" />Service</Badge></div>
-                    </div>
-                    <div className="p-4">
-                      <h3 className="font-semibold text-sm text-[#17212B] group-hover:text-[#E67E22] transition-colors">{service.title}</h3>
-                      <div className="flex items-center gap-2 mt-2 text-xs text-[#71808D]"><Shield className="h-3 w-3 text-[#00D9FF]" /><span>{service.provider}</span></div>
-                      <div className="flex items-center gap-3 mt-2 text-xs text-[#71808D]">
-                        <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{service.location}</span>
-                        <span className="flex items-center gap-1"><Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />{service.rating} ({service.reviews})</span>
-                      </div>
-                      <div className="flex items-center justify-between mt-3 pt-3 border-t border-[#ECE8E0]">
-                        <span className="font-mono-jet text-sm font-bold text-[#E67E22]">{service.price}</span>
-                        <Link to="/services"><Button size="sm" variant="ghost" className="text-[#E67E22] hover:bg-[#E67E22]/10 text-xs h-7"><MessageCircle className="h-3.5 w-3.5 mr-1" />Voir le service</Button></Link>
+            <motion.div variants={stagger} initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-50px' }} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {featuredRepairShops.length > 0 ? featuredRepairShops.map((shop) => {
+                const mapUrl = shop.latitude !== null && shop.longitude !== null
+                  ? `https://www.google.com/maps?q=${shop.latitude},${shop.longitude}`
+                  : shop.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([shop.name, shop.address, shop.location, 'Morocco'].join(' '))}` : null;
+                return (
+                  <motion.article key={shop.id} variants={fadeUp} className="flex h-full flex-col overflow-hidden rounded-2xl border border-[#E7E2D9] bg-white shadow-sm transition-shadow hover:shadow-md">
+                    <div className="relative aspect-[16/9] overflow-hidden bg-[#F5F2EC]">
+                      {shop.image ? <img src={shop.image} alt={shop.name} loading="lazy" decoding="async" width={800} height={450} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="h-full w-full object-cover" /> : <div className="flex h-full flex-col items-center justify-center gap-2 text-[#9AA4AD]" role="img" aria-label="Aucune photo de l’atelier"><ImageOff className="h-9 w-9" /><span className="text-xs">Aucune photo de l’atelier</span></div>}
+                      <div className="absolute left-3 top-3 flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-medium text-[#174A3A] shadow-sm">
+                        {!shop.directoryOwnerConfirmed ? <><Wrench className="h-3.5 w-3.5" />Données à confirmer</> : <><ShieldCheck className="h-3.5 w-3.5" />Informations confirmées</>}
                       </div>
                     </div>
-                  </div>
-                </motion.div>
-              )) : <p className="col-span-full rounded-xl border border-dashed border-[#D9D3C9] p-6 text-center text-sm text-[#71808D]">{catalogLoading ? 'Chargement des services...' : 'Les services publiés apparaîtront ici après validation. Consultez le répertoire des réparateurs par ville et spécialité.'}</p>}
+                    <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
+                      <div className="flex items-start gap-3">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F5F2EC]"><Wrench className="h-5 w-5 text-[#D65B2A]" /></div>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="font-semibold leading-6 text-[#17212B]">{shop.name}</h3>
+                          <p className="mt-1 flex items-center gap-1 text-xs text-[#687482]"><MapPin className="h-3.5 w-3.5 shrink-0" />{shop.location}</p>
+                        </div>
+                      </div>
+                      {shop.directoryUnconfirmed && <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">{shop.directoryNotice || 'معلومات مستمدة من مصادر عامة ولم يؤكدها صاحب المحل بعد.'}</p>}
+                      <p className="line-clamp-3 min-h-[3.75rem] text-sm leading-6 text-[#596675]">{shop.description || 'Atelier spécialisé en réparation et maintenance.'}</p>
+                      {shop.specialties.length > 0 && <div className="flex flex-wrap gap-1.5">{shop.specialties.slice(0, 5).map(tag => <span key={tag} className="rounded-full bg-[#F5F2EC] px-2.5 py-1 text-xs text-[#596675]">{tag}</span>)}{shop.specialties.length > 5 && <span className="px-1 py-1 text-xs text-[#687482]">+{shop.specialties.length - 5}</span>}</div>}
+                      {shop.address && <p className="flex items-start gap-1.5 text-xs text-[#687482]"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" /><span>{shop.address}</span></p>}
+                      <div className="mt-auto flex flex-wrap gap-2 border-t border-[#E7E2D9] pt-3">
+                        {shop.phone ? <a href={`tel:${shop.phone}`}><Button size="sm"><Phone className="mr-1 h-4 w-4" />Appeler</Button></a> : <Button size="sm" disabled variant="outline">Téléphone indisponible</Button>}
+                        {mapUrl && <a href={mapUrl} target="_blank" rel="noopener noreferrer"><Button size="sm" variant="outline"><ExternalLink className="mr-1 h-4 w-4" />Itinéraire</Button></a>}
+                      </div>
+                    </div>
+                  </motion.article>
+                );
+              }) : <p className="col-span-full rounded-xl border border-dashed border-[#D9D3C9] p-6 text-center text-sm text-[#71808D]">{catalogLoading ? 'Chargement des ateliers...' : 'Les ateliers apparaîtront ici après validation. Consultez le répertoire des réparateurs par ville et quartier.'}</p>}
             </motion.div>
           </div>
         </div>
