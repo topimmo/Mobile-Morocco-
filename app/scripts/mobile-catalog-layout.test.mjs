@@ -17,10 +17,10 @@ test('favorites, vendor and related-product grids are two columns on phones', ()
 
 test('listing cards use a consistent 4:3 image ratio across screen sizes', () => {
   const card = read('../src/components/cards/ListingCard.tsx');
-  assert.match(card, /aspect-\\[4\\/3\\]/);
+  assert.ok(card.includes('aspect-[4/3]'));
   assert.doesNotMatch(card, /aspect-square/);
   const featured = read('../src/components/cards/FeaturedListingCard.tsx');
-  assert.match(featured, /aspect-\\[4\\/3\\]/);
+  assert.ok(featured.includes('aspect-[4/3]'));
   assert.doesNotMatch(featured, /aspect-square/);
   assert.match(card, /p-2\.5 sm:p-3\.5/);
   assert.match(card, /text-xs sm:text-sm/);
