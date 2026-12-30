@@ -75,3 +75,11 @@ This review does not authorize schema changes, RLS changes, authentication chang
 - Source and test references were re-fetched from GitHub after the changes.
 - A Vercel deployment was created for commit `e7bde2e598df16dcf1e6d4bc6406285903c9275a`, but Vercel currently reports it as `QUEUED`. Build/test success and production readiness are therefore not yet confirmed.
 - No Supabase schema, RLS policy, authentication, moderation workflow, or dependency changes were made.
+
+
+### Catalog card consistency — 2026-12-30
+- Standardized both regular and featured listing-card image containers to a 4:3 ratio at mobile and desktop widths.
+- Kept the existing listing-card component shared by the phone, computer, and parts category pages; preserved listing routes, favorite actions, contact actions, and the existing comparison payload.
+- Updated the mobile layout contract test to assert the same ratio for both card variants and to reject the former square mobile ratio.
+- No mock ProductCard migration was performed: the root-level legacy ProductCard is tied to mock product data and is not the Supabase-backed category card used by the live catalog.
+- Validation is still pending on the latest Vercel production build; do not treat this as confirmed until the build and tests finish successfully.
