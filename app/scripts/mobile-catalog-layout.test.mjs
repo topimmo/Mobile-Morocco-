@@ -15,7 +15,7 @@ test('favorites, vendor and related-product grids are two columns on phones', ()
   assert.match(read('../src/components/pages/ProductPage.tsx'), /grid-cols-2 sm:grid-cols-2/);
 });
 
-test('listing cards use compact mobile typography and square imagery', () => {
+test('listing cards use a consistent 4:3 image ratio across screen sizes', () => {
   const card = read('../src/components/cards/ListingCard.tsx');
   assert.match(card, /aspect-square sm:aspect-\[4\/3\]/);
   assert.match(card, /p-2\.5 sm:p-3\.5/);
