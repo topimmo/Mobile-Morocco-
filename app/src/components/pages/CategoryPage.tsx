@@ -161,7 +161,8 @@ export function CategoryPage() {
           if (item.item_type === 'phone') {
             addSpec('storage', phoneDetails.storage ?? catalogSnapshot.storage);
             const batteryHealth = phoneDetails.battery_health ?? phoneDetails.battery ?? catalogSnapshot.battery;
-            addSpec('battery', batteryHealth ? `${String(batteryHealth).includes('%') ? batteryHealth : `${batteryHealth}%`} santé batterie` : null);
+            const batteryMatch = String(batteryHealth ?? '').trim().match(/^(\d{1,3})\s*%?$/);
+            addSpec('battery', batteryHealth == null ? null : batteryMatch && Number(batteryMatch[1]) <= 100 ? `${batteryMatch[1]}% santé batterie` : String(batteryHealth).trim());
           } else if (item.item_type === 'computer') {
             const specsSnapshot = (catalogSnapshot.specifications || {}) as Record<string, unknown>;
             addSpec('processor', computerDetails.processor ?? catalogSnapshot.processor ?? specsSnapshot['المعالج']);
@@ -246,6 +247,7 @@ export function CategoryPage() {
 
   return (
     <PublicLayout>
+      <div dir="ltr" lang="fr">
       <SEO
         title={pageTitle + ' au Maroc — Annonces et prix'}
         description={'Découvrez les annonces de ' + pageTitle.toLowerCase() + ' au Maroc. Comparez les prix, consultez les caractéristiques et contactez directement les vendeurs.'}
@@ -267,12 +269,12 @@ export function CategoryPage() {
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
             <h1 className="text-2xl md:text-3xl font-grotesk font-bold text-[#17212B]">{pageTitle}</h1>
-            <p className="text-sm text-[#687482] mt-1">{loading ? 'Chargement...' : totalCount.toLocaleString('fr-MA')} annonces disponibles</p>
+            <p className="text-sm text-[#687482] mt-1">{loading ? 'Chargement...' : totalCount === 1 ? '1 annonce disponible' : `${totalCount.toLocaleString('fr-MA')} annonces disponibles`}</p>
           </div>
           <div className="flex gap-2 w-full md:w-auto">
             <div className="relative flex-1 md:w-80">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#687482]" />
-              <Input value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Rechercher dans cette catégorie..." className="pl-10 h-10 bg-white border-[#E7E2D9] text-sm" />
+              <Input value={searchTerm} aria-label="Rechercher dans cette catégorie" onChange={(event) => setSearchTerm(event.target.value)} placeholder="Rechercher…" className="pl-10 h-10 bg-white border-[#E7E2D9] text-sm" />
             </div>
             <Button variant="outline" className="lg:hidden border-[#E7E2D9] text-[#687482] h-10" onClick={() => setFiltersOpen(!filtersOpen)}>
               <Filter className="h-4 w-4 mr-1.5" />
@@ -352,11 +354,11 @@ export function CategoryPage() {
             <div className="rounded-xl p-4 border border-[#E7E2D9] bg-white">
               <h4 className="font-semibold text-[#17212B] text-xs mb-3 flex items-center justify-between">État <ChevronDown className="h-3.5 w-3.5 text-[#687482]" /></h4>
               <div className="space-y-2.5">
-                {conditions.map((condition) => (
-                  <label key={condition} className="flex items-center gap-2.5 cursor-pointer group">
-                    <Checkbox className="h-4 w-4" checked={selectedConditions.includes(condition)} onCheckedChange={(checked) => setSelectedConditions((current) => checked ? [...current, condition] : current.filter((value) => value !== condition))} />
-                    <span className="text-xs text-[#687482] group-hover:text-[#17212B] transition-colors">{condition}</span>
-                  </label>
+                {conditions.map((condition, conditionIndex) => (
+                  <div key={condition} className="flex items-center gap-2.5">
+                    <Checkbox id={`condition-filter-${conditionIndex}`} aria-label={condition} className="h-4 w-4" checked={selectedConditions.includes(condition)} onCheckedChange={(checked) => setSelectedConditions((current) => checked ? [...current, condition] : current.filter((value) => value !== condition))} />
+                    <label htmlFor={`condition-filter-${conditionIndex}`} className="cursor-pointer text-xs text-[#687482] hover:text-[#17212B]">{condition}</label>
+                  </div>
                 ))}
               </div>
             </div>
@@ -365,11 +367,11 @@ export function CategoryPage() {
             <div className="rounded-xl p-4 border border-[#E7E2D9] bg-white">
               <h4 className="font-semibold text-[#17212B] text-xs mb-3 flex items-center justify-between">Prix <ChevronDown className="h-3.5 w-3.5 text-[#687482]" /></h4>
               <div className="space-y-2.5">
-                {priceRanges.map((range) => (
-                  <label key={range} className="flex items-center gap-2.5 cursor-pointer group">
-                    <Checkbox className="h-4 w-4" checked={selectedPriceRanges.includes(range)} onCheckedChange={(checked) => setSelectedPriceRanges((current) => checked ? [...current, range] : current.filter((value) => value !== range))} />
-                    <span className="text-xs text-[#687482] group-hover:text-[#17212B] transition-colors">{range}</span>
-                  </label>
+                {priceRanges.map((range, priceIndex) => (
+                  <div key={range} className="flex items-center gap-2.5">
+                    <Checkbox id={`price-filter-${priceIndex}`} aria-label={range} className="h-4 w-4" checked={selectedPriceRanges.includes(range)} onCheckedChange={(checked) => setSelectedPriceRanges((current) => checked ? [...current, range] : current.filter((value) => value !== range))} />
+                    <label htmlFor={`price-filter-${priceIndex}`} className="cursor-pointer text-xs text-[#687482] hover:text-[#17212B]">{range}</label>
+                  </div>
                 ))}
               </div>
             </div>
@@ -382,7 +384,7 @@ export function CategoryPage() {
             {/* Sort & View */}
             <div className="flex items-center justify-between gap-4 mb-5">
               <Select value={sortBy} onValueChange={setSortBy}>
-                <SelectTrigger className="w-[180px] bg-white border-[#E7E2D9] h-9 text-xs"><SelectValue placeholder="Trier par" /></SelectTrigger>
+                <SelectTrigger aria-label="Trier les annonces" className="w-[180px] bg-white border-[#E7E2D9] h-9 text-xs"><SelectValue placeholder="Trier par" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="recent">Plus récentes</SelectItem>
                   <SelectItem value="price-asc">Prix croissant</SelectItem>
@@ -391,10 +393,10 @@ export function CategoryPage() {
                 </SelectContent>
               </Select>
               <div className="flex items-center gap-1.5">
-                <Button variant={viewMode === 'grid' ? 'default' : 'outline'} size="icon" onClick={() => setViewMode('grid')} className={`h-8 w-8 ${viewMode === 'grid' ? 'bg-[#D65B2A]' : 'border-[#E7E2D9]'}`}>
+                <Button type="button" aria-label="Affichage en grille" title="Affichage en grille" aria-pressed={viewMode === 'grid'} variant={viewMode === 'grid' ? 'default' : 'outline'} size="icon" onClick={() => setViewMode('grid')} className={`h-10 w-10 ${viewMode === 'grid' ? 'bg-[#D65B2A]' : 'border-[#E7E2D9]'}`}>
                   <Grid className="h-3.5 w-3.5" />
                 </Button>
-                <Button variant={viewMode === 'list' ? 'default' : 'outline'} size="icon" onClick={() => setViewMode('list')} className={`h-8 w-8 ${viewMode === 'list' ? 'bg-[#D65B2A]' : 'border-[#E7E2D9]'}`}>
+                <Button type="button" aria-label="Affichage en liste" title="Affichage en liste" aria-pressed={viewMode === 'list'} variant={viewMode === 'list' ? 'default' : 'outline'} size="icon" onClick={() => setViewMode('list')} className={`h-10 w-10 ${viewMode === 'list' ? 'bg-[#D65B2A]' : 'border-[#E7E2D9]'}`}>
                   <List className="h-3.5 w-3.5" />
                 </Button>
               </div>
@@ -427,6 +429,8 @@ export function CategoryPage() {
       </section>
 
       <section className="container mx-auto px-4 py-6"><FooterAd /></section>
+      </div>
     </PublicLayout>
   );
 }
+
