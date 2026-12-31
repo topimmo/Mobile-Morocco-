@@ -1,26 +1,27 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { Search, Menu, X, CirclePlus as PlusCircle, ChevronDown, Bell, User } from 'lucide-react';
+import { Search, Menu, X, Plus, ChevronDown, Bell, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import InAppNotifications from '@/components/InAppNotifications';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Input } from '@/components/ui/input';
 
 const NAV_LINKS = [
-  { path: '/phones', label: 'Produits', children: [
+  { path: '/phones', label: 'Annonces', children: [
     { path: '/phones', label: 'Smartphones' },
     { path: '/computers', label: 'Ordinateurs' },
     { path: '/phone-parts', label: 'Pièces Téléphones' },
     { path: '/computer-parts', label: 'Pièces Ordinateurs' },
     { path: '/equipment', label: 'Accessoires et équipements' },
   ]},
-  { path: '/repair/phones', label: 'Services', children: [
+  { path: '/stores', label: 'Boutiques' },
+  { path: '/repair/phones', label: 'Réparation', children: [
     { path: '/repair/phones', label: 'Réparation Téléphones' },
     { path: '/repair/computers', label: 'Réparation Ordinateurs' },
     { path: '/repair-shops', label: 'Ateliers de réparation' },
   ]},
-  { path: '/stores', label: 'Boutiques' },
+  { path: '/phone-parts', label: 'Pièces détachées' },
 ];
 
 export function Header() {
@@ -34,6 +35,13 @@ export function Header() {
   const isRTL = language === 'ar';
   const publishPath = user ? '/dashboard' : '/login';
 
+  // Keep header chrome stable across pages and close transient panels on navigation.
+  useEffect(() => {
+    setMobileMenuOpen(false);
+    setSearchOpen(false);
+    setActiveDropdown(null);
+  }, [location.pathname]);
+
   const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
@@ -46,29 +54,29 @@ export function Header() {
   };
 
   return (
-    <header dir="ltr" lang="fr" className="sticky top-0 z-50 border-b border-[#E7E2D9] bg-white/95 backdrop-blur-xl">
-      <div className="container mx-auto px-4">
-        <div className="flex h-16 items-center justify-between gap-4 lg:h-[82px] lg:gap-6">
-          <Link to="/" aria-label="Mobile Morocco - Accueil" className="flex items-center gap-3 flex-shrink-0">
-            <img src="/brand-mark.svg" alt="" className="h-10 w-10 object-contain lg:h-12 lg:w-12" />
-            <span className="font-grotesk text-[17px] sm:text-lg lg:text-xl font-bold tracking-tight text-[#17212B]">
-              Mobile<span className="text-[#D65B2A]"> Morocco</span>
+    <header dir="ltr" lang="fr" className="sticky top-0 z-50 border-b border-[#ECE7DF] bg-white/95 backdrop-blur-xl">
+      <div className="container mx-auto px-4 lg:px-6">
+        <div className="flex h-[68px] items-center justify-between gap-3 lg:h-[84px] lg:gap-6">
+          <Link to="/" aria-label="Mobile Morocco - Accueil" className="flex flex-shrink-0 items-center gap-2.5">
+            <img src="/brand-mark.svg" alt="" className="h-9 w-9 flex-shrink-0 object-contain lg:h-11 lg:w-11" />
+            <span className="font-grotesk text-[17px] font-extrabold tracking-tight text-[#102A43] sm:text-lg lg:text-[22px]">
+              Mobile<span className="text-[#D9531E]"> Morocco</span>
             </span>
           </Link>
 
-          <nav aria-label="Navigation principale" className="hidden lg:flex items-center gap-1.5 rounded-full border border-[#E7E2D9] bg-[#FAF9F6] p-1">
+          <nav aria-label="Navigation principale" className="hidden lg:flex items-center gap-7">
             {NAV_LINKS.map((link) => (
               <div key={link.path} className="relative" onMouseEnter={() => link.children && setActiveDropdown(link.path)} onMouseLeave={() => setActiveDropdown(null)} onFocus={() => link.children && setActiveDropdown(link.path)} onKeyDown={(event) => { if (event.key === 'Escape') setActiveDropdown(null); }}>
-                <Link to={link.path} className={`flex items-center gap-1 px-3.5 py-2.5 rounded-full text-[13px] font-semibold transition-colors ${
-                  location.pathname.startsWith(link.path) ? 'text-[#D65B2A] bg-[#D65B2A]/10' : 'text-[#596675] hover:text-[#D65B2A] hover:bg-[#F1EEE8]'
+                <Link to={link.path} className={`flex items-center gap-1 py-2 text-[15px] font-semibold transition-colors ${
+                  location.pathname.startsWith(link.path) ? 'text-[#D9531E]' : 'text-[#3B4956] hover:text-[#D9531E]'
                 }`}>
                   {link.label}
                   {link.children && <ChevronDown className="h-3.5 w-3.5" />}
                 </Link>
                 {link.children && activeDropdown === link.path && (
-                  <div className="absolute top-full left-0 mt-1 w-56 rounded-xl border border-[#E7E2D9] bg-white/98 backdrop-blur-xl shadow-2xl overflow-hidden">
+                  <div className="absolute left-0 top-full mt-1 w-56 overflow-hidden rounded-xl border border-[#ECE7DF] bg-white/98 shadow-xl backdrop-blur-xl">
                     {link.children.map((child) => (
-                      <Link key={child.path} to={child.path} className="flex items-center px-4 py-3 text-sm text-[#596675] hover:text-[#D65B2A] hover:bg-[#F1EEE8] transition-colors">{child.label}</Link>
+                      <Link key={child.path} to={child.path} className="flex items-center px-4 py-3 text-sm text-[#596675] transition-colors hover:bg-[#FFF4EC] hover:text-[#D9531E]">{child.label}</Link>
                     ))}
                   </div>
                 )}
@@ -76,53 +84,70 @@ export function Header() {
             ))}
           </nav>
 
-          <form onSubmit={handleSearch} className="hidden md:flex flex-1 max-w-md xl:max-w-xl mx-3 xl:mx-5">
-            <div className="relative w-full">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#71808D]" />
-              <Input name="q" aria-label="Rechercher produits, services" placeholder="Rechercher produits, services..." className="w-full pl-11 h-11 rounded-full bg-[#F7F5F0] border-[#E7E2D9] text-sm placeholder:text-[#71808D] focus:border-[#D65B2A]/50 focus:ring-[#D65B2A]/20" />
-            </div>
-          </form>
+          <div className="flex flex-shrink-0 items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={() => setSearchOpen(!searchOpen)}
+              aria-label="Rechercher produits, services"
+              aria-expanded={searchOpen}
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F6F3EE] text-[#102A43] transition-colors hover:bg-[#EFEAE2]"
+            >
+              <Search className="h-[19px] w-[19px]" />
+            </button>
 
-          <div className="flex items-center gap-2 lg:gap-2.5">
-            <button onClick={() => setSearchOpen(!searchOpen)} aria-label="Rechercher" className="md:hidden flex h-11 w-11 items-center justify-center rounded-lg text-[#596675] hover:text-[#D65B2A] hover:bg-[#F1EEE8] transition-colors"><Search className="h-5 w-5" /></button>
             {user ? (
               <InAppNotifications userId={user.id} language={language} />
             ) : (
-              <button type="button" onClick={() => navigate('/login', { state: { from: { pathname: '/dashboard' } } })} aria-label="Notifications" className="flex h-11 w-11 items-center justify-center rounded-lg text-[#596675] hover:text-[#D65B2A] hover:bg-[#F1EEE8] transition-colors">
+              <button type="button" onClick={() => navigate('/login', { state: { from: { pathname: '/dashboard' } } })} aria-label="Notifications" className="hidden h-10 w-10 items-center justify-center rounded-full text-[#596675] transition-colors hover:bg-[#F6F3EE] hover:text-[#D9531E] md:flex">
                 <Bell className="h-5 w-5" />
               </button>
             )}
-            <Link to={user ? '/profile' : '/login'} aria-label={user ? 'Mon profil' : 'Connexion'} className="hidden sm:flex h-11 w-11 items-center justify-center rounded-lg text-[#596675] hover:text-[#D65B2A] hover:bg-[#F1EEE8] transition-colors"><User className="h-5 w-5" /></Link>
-            {!user && <Link to="/register" className="hidden lg:inline-flex h-9 items-center rounded-lg px-3 text-sm font-semibold text-[#C6532A] transition-colors hover:bg-[#FFF1E9]">Créer un compte</Link>}
-            <Link to={publishPath} state={user ? undefined : { from: { pathname: '/dashboard' } }}>
-              <Button size="sm" aria-label="Publier une annonce" className="bg-[#D65B2A] hover:bg-[#B94A20] text-white font-medium shadow-sm gap-1.5"><PlusCircle className="h-4 w-4" /><span className="hidden sm:inline">Publier</span></Button>
+
+            <Link to={user ? '/profile' : '/login'} aria-label={user ? 'Mon profil' : 'Connexion'} className="hidden h-10 w-10 items-center justify-center rounded-full text-[#596675] transition-colors hover:bg-[#F6F3EE] hover:text-[#D9531E] sm:flex lg:hidden"><User className="h-5 w-5" /></Link>
+            <Link to={user ? '/profile' : '/login'} className="hidden text-sm font-semibold text-[#3B4956] transition-colors hover:text-[#D9531E] xl:inline-flex">
+              {user ? 'Mon profil' : 'Se connecter'}
             </Link>
-            <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} aria-label={mobileMenuOpen ? 'Fermer le menu' : 'Ouvrir le menu'} className="lg:hidden flex h-11 w-11 items-center justify-center rounded-lg text-[#596675] hover:text-[#D65B2A] hover:bg-[#F1EEE8] transition-colors">{mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</button>
+
+            <Link to={publishPath} state={user ? undefined : { from: { pathname: '/dashboard' } }} className="flex-shrink-0">
+              <span className="inline-flex h-10 items-center gap-1 rounded-full bg-[#D9531E] px-3.5 text-xs font-bold text-white shadow-[0_4px_12px_rgba(217,83,30,0.22)] transition-colors hover:bg-[#B94418] sm:px-4 sm:text-sm lg:px-5">
+                <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" strokeWidth={2.6} />
+                <span>Publier</span>
+              </span>
+            </Link>
+
+            <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} aria-label={mobileMenuOpen ? 'Fermer le menu' : 'Ouvrir le menu'} aria-expanded={mobileMenuOpen} className="flex h-10 w-10 items-center justify-center rounded-lg text-[#102A43] transition-colors hover:bg-[#F6F3EE] lg:hidden">
+              {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+            </button>
           </div>
         </div>
       </div>
 
       {searchOpen && (
-        <div className="md:hidden border-t border-[#E7E2D9] px-4 py-3 bg-white/95 backdrop-blur-xl">
-          <form onSubmit={handleSearch}><div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#71808D]" /><Input name="q" aria-label="Rechercher" placeholder="Rechercher..." className="w-full pl-10 h-10 bg-[#F4F1EB] border-[#E7E2D9] text-sm" autoFocus /></div></form>
+        <div className="border-t border-[#ECE7DF] bg-white/98 px-4 py-3 shadow-lg backdrop-blur-xl">
+          <form onSubmit={handleSearch} className="container mx-auto max-w-2xl">
+            <div className="relative">
+              <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A94A0]" />
+              <Input name="q" aria-label="Rechercher" placeholder="Rechercher produits, services..." className="h-11 w-full rounded-xl bg-[#F7F5F0] border-[#E7E2D9] pl-10 text-sm focus:border-[#D9531E]/50 focus:ring-[#D9531E]/20" autoFocus />
+            </div>
+          </form>
         </div>
       )}
 
       {mobileMenuOpen && (
-        <div dir={isRTL ? 'rtl' : 'ltr'} className="lg:hidden border-t border-[#E7E2D9] bg-white/98 backdrop-blur-xl">
-          <nav dir={isRTL ? 'rtl' : 'ltr'} className="container mx-auto w-full max-w-2xl px-4 py-3 space-y-1 text-start">
+        <div dir={isRTL ? 'rtl' : 'ltr'} className="max-h-[calc(100vh-68px)] overflow-y-auto border-t border-[#ECE7DF] bg-white/98 backdrop-blur-xl lg:hidden">
+          <nav dir={isRTL ? 'rtl' : 'ltr'} className="container mx-auto w-full max-w-2xl space-y-1 px-4 py-3 text-start">
             {NAV_LINKS.map((link) => (
               <div key={link.path}>
-                <Link to={link.path} onClick={() => !link.children && setMobileMenuOpen(false)} className={`flex items-center justify-between px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
-                  location.pathname.startsWith(link.path) ? 'text-[#D65B2A] bg-[#D65B2A]/10' : 'text-[#596675] hover:text-[#D65B2A] hover:bg-[#F1EEE8]'
+                <Link to={link.path} onClick={() => !link.children && setMobileMenuOpen(false)} className={`flex items-center justify-between rounded-lg px-4 py-3 text-sm font-semibold transition-colors ${
+                  location.pathname.startsWith(link.path) ? 'bg-[#D9531E]/10 text-[#D9531E]' : 'text-[#102A43] hover:bg-[#F7F5F0]'
                 }`}>{link.label}{link.children && <ChevronDown className="h-4 w-4" />}</Link>
-                {link.children && <div className="ms-4 space-y-0.5 mt-0.5">{link.children.map((child) => <Link key={child.path} to={child.path} onClick={() => setMobileMenuOpen(false)} className="flex items-center px-4 py-2 rounded-lg text-sm text-[#71808D] hover:text-[#D65B2A] hover:bg-[#F1EEE8] transition-colors">{child.label}</Link>)}</div>}
+                {link.children && <div className="ms-4 mt-0.5 space-y-0.5">{link.children.map((child) => <Link key={child.path} to={child.path} onClick={() => setMobileMenuOpen(false)} className="flex items-center rounded-lg px-4 py-2 text-sm text-[#687482] hover:text-[#D9531E]">{child.label}</Link>)}</div>}
               </div>
             ))}
-            <div className="pt-3 border-t border-[#E7E2D9] mt-3 space-y-2">
-              <Link to={user ? '/profile' : '/login'} onClick={() => setMobileMenuOpen(false)}><Button variant="outline" className="w-full border-[#E7E2D9] text-[#596675] hover:text-[#D65B2A]"><User className="h-4 w-4 me-2" />{user ? 'Mon profil' : 'Se connecter'}</Button></Link>
-              {!user && <Link to="/register" onClick={() => setMobileMenuOpen(false)}><Button className="w-full bg-[#FFF1E9] text-[#B94A20] hover:bg-[#FCE3D5]"><User className="h-4 w-4 mr-2" />Créer un compte</Button></Link>}
-              <Link to={publishPath} state={user ? undefined : { from: { pathname: '/dashboard' } }} onClick={() => setMobileMenuOpen(false)}><Button className="w-full bg-[#D65B2A] hover:bg-[#B94A20] text-white mt-2"><PlusCircle className="h-4 w-4 me-2" />Publier une Annonce</Button></Link>
+            <div className="mt-3 space-y-2 border-t border-[#ECE7DF] pt-3">
+              <Link to={user ? '/profile' : '/login'} onClick={() => setMobileMenuOpen(false)}><Button variant="outline" className="w-full border-[#E7E2D9] text-[#3B4956]"><User className="me-2 h-4 w-4" />{user ? 'Mon profil' : 'Se connecter'}</Button></Link>
+              {!user && <Link to="/register" onClick={() => setMobileMenuOpen(false)}><Button className="w-full bg-[#FFF1E9] text-[#B94A20] hover:bg-[#FCE3D5]">Créer un compte</Button></Link>}
+              <Link to={publishPath} state={user ? undefined : { from: { pathname: '/dashboard' } }} onClick={() => setMobileMenuOpen(false)}><Button className="mt-1 w-full rounded-xl bg-[#D9531E] text-white hover:bg-[#B94418]"><Plus className="me-2 h-4 w-4" />Publier une annonce</Button></Link>
             </div>
           </nav>
         </div>
