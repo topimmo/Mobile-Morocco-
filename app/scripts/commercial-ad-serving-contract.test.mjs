@@ -13,6 +13,7 @@ const sidebar = read('../src/components/ads/SidebarAd.tsx');
 const footer = read('../src/components/ads/FooterAd.tsx');
 const home = read('../src/components/pages/HomePage.tsx');
 const admin = read('../src/components/admin/CommercialAdsManager.tsx');
+const advertiser = read('../src/components/dashboards/CommercialCampaignManager.tsx');
 const bookingMigration = read('../supabase/migrations/20261218105708_fix_commercial_booking_allow_all_inventory_pages.sql');
 const publicReadMigration = read('../supabase/migrations/20261218110707_public_ad_banner_read_rpc.sql');
 const eventWriteMigration = read('../supabase/migrations/20261218110815_public_ad_event_record_rpc.sql');
@@ -43,6 +44,10 @@ test('footer placement uses the server-backed bottom inventory and homepage incl
   assert.match(admin, /if \(enabling && !paymentConfigured\)/);
 });
 
+
+test('advertiser inventory picker exposes the supported computer repair page', () => {
+  assert.match(advertiser, /value: 'computer-repair', ar: 'صيانة الحواسيب', fr: 'Réparation informatique'/);
+});
 
 test('commercial booking accepts every configured page while checking active sale inventory', () => {
   const sql = withoutComments(bookingMigration).toLowerCase().replace(/\s+/g, ' ');

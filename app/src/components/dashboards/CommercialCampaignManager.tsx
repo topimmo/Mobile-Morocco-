@@ -35,6 +35,7 @@ const pages: { value: PageKey; ar: string; fr: string }[] = [
   { value: 'listing_details', ar: 'تفاصيل الإعلان', fr: 'Détail d’annonce' },
   { value: 'repair_shops', ar: 'محلات الإصلاح', fr: 'Ateliers de réparation' },
   { value: 'repair_shop_details', ar: 'تفاصيل محل الإصلاح', fr: 'Détail atelier' },
+  { value: 'computer-repair', ar: 'صيانة الحواسيب', fr: 'Réparation informatique' },
   { value: 'services', ar: 'الخدمات', fr: 'Services' },
   { value: 'phones', ar: 'الهواتف', fr: 'Téléphones' },
   { value: 'computers', ar: 'الحواسيب', fr: 'Ordinateurs' },
