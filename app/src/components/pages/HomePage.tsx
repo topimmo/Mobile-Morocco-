@@ -190,15 +190,12 @@ export function HomePage() {
         <div className="absolute -bottom-32 left-0 h-80 w-80 rounded-full bg-[#174A3A]/[0.06] blur-3xl" />
         <div className="container relative mx-auto grid items-center gap-8 px-4 py-9 md:grid-cols-[1.08fr_.92fr] md:gap-12 md:py-16 lg:gap-14 xl:grid-cols-[1.04fr_.96fr] xl:gap-16 xl:py-[5.5rem] 2xl:py-24">
           <div className="max-w-2xl">
-            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#E67E22]/25 bg-white/90 px-4 py-2.5 text-[11px] font-bold tracking-[0.16em] text-[#B95120] shadow-sm sm:text-xs">
-              <span className="h-2 w-2 rounded-full bg-[#E67E22]" /> LE MARCHÉ TECH AU MAROC
-            </div>
-            <h1 className="mb-5 font-grotesk text-4xl font-bold leading-[1.08] tracking-tight text-[#17212B] sm:text-5xl md:text-6xl xl:text-[4.25rem] 2xl:text-[4.6rem]">
-              La tech au Maroc.
-              <span className="mt-2 block text-[#D65B2A]">En mieux.</span>
+            <h1 className="mb-5 max-w-[39rem] font-grotesk text-[2.35rem] font-semibold leading-[1.16] tracking-[-0.035em] text-[#17212B] sm:text-5xl md:text-[3.45rem] xl:text-[3.8rem] 2xl:text-[4.1rem]">
+              Téléphones, ordinateurs
+              <span className="mt-1 block font-bold text-[#D65B2A]">et pièces au Maroc</span>
             </h1>
-            <p className="mb-7 max-w-[38rem] text-base leading-7 text-[#596675] md:text-lg xl:text-[1.2rem] xl:leading-8">
-              Comparez, découvrez et achetez vos téléphones, ordinateurs et pièces auprès de vendeurs de confiance partout au Maroc.
+            <p className="mb-7 max-w-[36rem] text-[15px] leading-7 text-[#596675] sm:text-base md:text-lg">
+              Achetez et vendez des appareils, trouvez des pièces détachées et découvrez des ateliers de réparation près de chez vous.
             </p>
             <form className="flex max-w-[44rem] flex-col gap-2 rounded-2xl border border-[#E5DED3] bg-white p-2.5 shadow-[0_20px_55px_rgba(23,33,43,0.10)] ring-1 ring-white/80 sm:flex-row xl:rounded-[1.25rem] xl:p-3" onSubmit={handleSearch}>
               <div className="relative min-w-0 flex-1">
