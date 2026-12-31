@@ -7,6 +7,7 @@ import { Toaster } from "./components/ui/toaster";
 import { ComparisonProvider } from "./contexts/ComparisonContext";
 import { FavoritesProvider } from "./contexts/FavoritesContext";
 import ComparisonFloatingButton from "./components/ComparisonFloatingButton";
+import { Analytics } from '@vercel/analytics/react';
 
 // Load route-level screens only when the visitor opens them.
 const VendorDashboard = lazy(() => import("./components/dashboards/VendorDashboard"));
@@ -102,6 +103,7 @@ function App() {
               </Suspense>
               <ComparisonFloatingButton />
               <Toaster />
+              <Analytics />
             </ComparisonProvider>
           </FavoritesProvider>
         </AdsProvider>

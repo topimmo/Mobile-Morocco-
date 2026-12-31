@@ -14,10 +14,10 @@ interface UploadResult {
  * Returns a Blob ready for upload
  */
 async function compressImageForUpload(
-  file: File, 
-  maxWidth: number = 1200, 
-  maxHeight: number = 1200,
-  quality: number = 0.85
+  file: File,
+  maxWidth: number = 1280,
+  maxHeight: number = 1280,
+  quality: number = 0.8
 ): Promise<Blob> {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -59,7 +59,7 @@ async function compressImageForUpload(
             reject(new Error('Failed to compress image'));
           }
         },
-        'image/jpeg',
+        'image/webp',
         quality
       );
     };
@@ -96,10 +96,14 @@ export async function uploadImage(
 
     let uploadFile: File | Blob = file;
     
-    // Compress if file is larger than 1MB or exceeds max size
-    if (file.size > 1024 * 1024) {
+    // Compress images above 256KB to WebP to reduce mobile data usage and Storage egress.
+    if (file.size > 256 * 1024) {
       try {
-        uploadFile = await compressImageForUpload(file);
+        const compressed = await compressImageForUpload(file);
+        // Only use the compressed version when it is smaller and non-empty.
+        if (compressed.size > 0 && (compressed.size < file.size || file.size > MAX_FILE_SIZE)) {
+          uploadFile = compressed;
+        }
       } catch {
         // If compression fails and file is too large, reject
         if (file.size > MAX_FILE_SIZE) {
