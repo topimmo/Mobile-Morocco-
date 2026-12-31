@@ -53,10 +53,12 @@ test('homepage keeps the hero compact on mobile and exposes real advertiser inve
   const banner = read('../src/components/common/BannerSlot.tsx');
   const sidebar = read('../src/components/ads/SidebarAd.tsx');
   assert.match(home, /<AdBanner placement="homepage" showFallback \/>/);
-  assert.ok(home.includes('hidden w-full max-w-[680px] md:block xl:max-w-[760px]'));
-  assert.match(home, /to="\/phones" className="group relative min-h-\[330px\]/);
+  assert.ok(home.includes('hidden w-full grid-cols-[1.12fr_1fr] grid-rows-2 gap-4 lg:grid'));
+  assert.match(home, /La place de marché tech marocaine/);
+  assert.match(home, /Réparez mieux\./);
   assert.match(home, /PIÈCES & COMPOSANTS/);
-  assert.ok(home.includes('gap-8 px-4 py-9 md:grid-cols-[1.08fr_.92fr] md:gap-12 md:py-16'));
+  assert.doesNotMatch(home, /Pensée pour le Maroc/);
+  assert.ok(home.indexOf('<AdBanner placement="homepage" showFallback />') > home.indexOf('>Catégories<'));
   assert.ok(banner.includes('if (!showFallback) return null'));
   assert.ok(banner.includes('Espace annonceur'));
   assert.ok(sidebar.includes('Espace annonceur disponible'));

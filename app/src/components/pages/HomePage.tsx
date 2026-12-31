@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import {
   Search, ChevronRight, Star, MapPin, Wrench, Store,
   Smartphone, Settings, Package, Monitor, Cpu, HardDrive, Gamepad2,
-  ArrowRight, Shield, Clock, Zap
+  ArrowRight, Shield, Clock, Zap, ShieldCheck
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -68,6 +68,7 @@ export function HomePage() {
   const [categoryCounts, setCategoryCounts] = useState<Record<string, number>>({});
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [platformStats, setPlatformStats] = useState({ listings: 0, stores: 0, services: 0 });
+  const [searchScope, setSearchScope] = useState<'annonces' | 'boutiques' | 'ateliers'>('annonces');
 
   useEffect(() => {
     let active = true;
@@ -168,7 +169,9 @@ export function HomePage() {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     const query = String(formData.get('q') || '').trim();
-    if (query) navigate(`/search?q=${encodeURIComponent(query)}`);
+    if (searchScope === 'boutiques') navigate('/stores');
+    else if (searchScope === 'ateliers') navigate('/repair-shops');
+    else if (query) navigate(`/search?q=${encodeURIComponent(query)}`);
   };
 
   return (
@@ -181,113 +184,175 @@ export function HomePage() {
         keywords="annonces téléphones Maroc, smartphones occasion Maroc, acheter vendre téléphone Maroc, iPhone Samsung Xiaomi Maroc, ordinateurs occasion Maroc, pièces détachées téléphone, réparation téléphone Maroc, محلات إصلاح الهواتف, بيع الهواتف في المغرب, حواسيب مستعملة المغرب"
         structuredData={generateWebsiteSchema()}
       />
-      {/* Reserved sponsored banner at the top of the homepage */}
-      <section className="container mx-auto px-4 pt-5"><AdBanner placement="homepage" showFallback /></section>
-
-      {/* Brand-led marketplace introduction */}
-      <section className="home-hero relative overflow-hidden border-y border-[#EDE7DD] bg-[radial-gradient(ellipse_at_82%_18%,rgba(214,91,42,0.10),transparent_34%),linear-gradient(115deg,#FBF9F4_0%,#F4F1E9_58%,#F8F5EF_100%)]">
-        <div className="absolute -right-24 -top-28 h-96 w-96 rounded-full bg-[#E67E22]/[0.08] blur-3xl" />
-        <div className="absolute -bottom-32 left-0 h-80 w-80 rounded-full bg-[#174A3A]/[0.06] blur-3xl" />
-        <div className="container relative mx-auto grid items-center gap-8 px-4 py-9 md:grid-cols-[1.08fr_.92fr] md:gap-12 md:py-16 lg:gap-14 xl:grid-cols-[1.04fr_.96fr] xl:gap-16 xl:py-[5.5rem] 2xl:py-24">
+      {/* Hero — Design 1: clean, airy, stable */}
+      <section className="home-hero relative overflow-hidden border-b border-[#EFEAE3] bg-[radial-gradient(700px_420px_at_88%_15%,#FBE9DC_0%,rgba(250,247,242,0)_72%),linear-gradient(180deg,#FAF7F2_0%,#FAF7F2_100%)]">
+        <div className="container mx-auto grid items-center gap-8 px-4 pb-8 pt-7 sm:pt-9 md:px-6 md:pb-12 lg:grid-cols-[1.08fr_.92fr] lg:gap-12 lg:pb-14 lg:pt-14">
           <div className="max-w-2xl">
-            <h1 className="mb-5 max-w-[39rem] font-grotesk text-[2.35rem] font-semibold leading-[1.16] tracking-[-0.035em] text-[#17212B] sm:text-5xl md:text-[3.45rem] xl:text-[3.8rem] 2xl:text-[4.1rem]">
-              Téléphones, ordinateurs
-              <span className="mt-1 block font-bold text-[#D65B2A]">et pièces au Maroc</span>
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#F6D8C5] bg-[#FFF1E8] px-3.5 py-1.5 text-xs font-bold text-[#C44A18] sm:mb-5 sm:text-[13px]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#E05A24]" />
+              La place de marché tech marocaine
+            </div>
+            <h1 className="mb-4 max-w-[40rem] font-grotesk text-[2.15rem] font-extrabold leading-[1.12] tracking-[-0.035em] text-[#102A43] sm:text-5xl lg:text-[3.5rem] xl:text-[3.8rem]">
+              Téléphones, ordinateurs <span className="font-normal">&amp;</span> pièces{' '}
+              <span className="whitespace-nowrap text-[#D9531E]">au Maroc.</span>
             </h1>
-            <p className="mb-7 max-w-[36rem] text-[15px] leading-7 text-[#596675] sm:text-base md:text-lg">
-              Achetez et vendez des appareils, trouvez des pièces détachées et découvrez des ateliers de réparation près de chez vous.
+            <p className="mb-6 max-w-[36rem] text-sm leading-6 text-[#5A6672] sm:text-base sm:leading-7 lg:text-lg">
+              Achetez et vendez vos appareils, trouvez la bonne pièce et contactez un atelier près de chez vous.
             </p>
-            <form className="flex max-w-[44rem] flex-col gap-2 rounded-2xl border border-[#E5DED3] bg-white p-2.5 shadow-[0_20px_55px_rgba(23,33,43,0.10)] ring-1 ring-white/80 sm:flex-row xl:rounded-[1.25rem] xl:p-3" onSubmit={handleSearch}>
-              <div className="relative min-w-0 flex-1">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-[#89929B]" />
-                <Input name="q" aria-label="Rechercher une marque, un modèle ou une référence" required placeholder="Marque, modèle ou référence…" className="h-12 border-0 bg-transparent pl-12 text-sm text-[#17212B] shadow-none placeholder:text-[#89929B] focus-visible:ring-0 md:h-14 md:text-base" />
+
+            <form onSubmit={handleSearch} className="rounded-[20px] border border-[#EFEAE3] bg-white p-2.5 shadow-[0_14px_34px_rgba(16,42,67,0.08)] sm:p-3">
+              <div className="mb-2 flex items-center gap-1.5 px-1" role="tablist" aria-label="Type de recherche">
+                {([
+                  { id: 'annonces', label: 'Annonces' },
+                  { id: 'boutiques', label: 'Boutiques' },
+                  { id: 'ateliers', label: 'Ateliers' },
+                ] as const).map(tab => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={searchScope === tab.id}
+                    onClick={() => setSearchScope(tab.id)}
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors sm:text-sm ${searchScope === tab.id ? 'bg-[#102A43] text-white' : 'text-[#6A7480] hover:bg-[#F6F3EE]'}`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
               </div>
-              <Button className="h-12 rounded-xl bg-[#D65B2A] px-7 text-white shadow-none hover:bg-[#B94A20] md:h-14">Rechercher</Button>
+              <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+                {searchScope === 'annonces' ? (
+                  <div className="flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-xl bg-[#F7F5F1] px-3.5 ring-1 ring-[#ECE7DF] sm:bg-transparent sm:px-2 sm:ring-0">
+                    <Search className="h-5 w-5 flex-shrink-0 text-[#8A94A0]" />
+                    <Input name="q" aria-label="Rechercher une marque, un modèle ou une référence" placeholder="Marque, modèle ou référence…" className="h-full min-w-0 flex-1 border-0 bg-transparent px-0 text-sm text-[#102A43] shadow-none placeholder:text-[#8A94A0] focus-visible:ring-0 md:text-base" />
+                    <span className="flex flex-shrink-0 items-center gap-1 border-l border-[#E2DDD4] pl-2.5 text-xs font-semibold text-[#5A6672]">
+                      <MapPin className="h-3.5 w-3.5 text-[#D9531E]" />Maroc
+                    </span>
+                  </div>
+                ) : (
+                  <div className="flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-xl bg-[#F7F5F1] px-4 text-xs font-medium text-[#5A6672] ring-1 ring-[#ECE7DF] sm:bg-transparent sm:px-3 sm:text-sm sm:ring-0">
+                    {searchScope === 'boutiques' ? <Store className="h-5 w-5 flex-shrink-0 text-[#D9531E]" /> : <Wrench className="h-5 w-5 flex-shrink-0 text-[#D9531E]" />}
+                    <span>{searchScope === 'boutiques' ? 'Parcourez le répertoire des boutiques au Maroc' : 'Trouvez un atelier de réparation par ville et quartier'}</span>
+                  </div>
+                )}
+                <Button type="submit" className="h-12 flex-shrink-0 rounded-xl bg-[#D9531E] px-7 text-[15px] font-bold text-white shadow-none hover:bg-[#B94418]">{searchScope === 'boutiques' ? 'Voir les boutiques' : searchScope === 'ateliers' ? 'Trouver un atelier' : 'Rechercher'}</Button>
+              </div>
             </form>
+
+            <div className="mt-3.5 flex flex-wrap items-center gap-2 text-xs text-[#6A7480]">
+              <span className="font-semibold">Recherches populaires :</span>
+              {['iPhone', 'Samsung', 'PC portable', 'Écrans'].map(term => (
+                <Link key={term} to={`/search?q=${encodeURIComponent(term)}`} className="rounded-full border border-[#E6E1D8] bg-white px-3 py-1 font-semibold text-[#102A43] transition-colors hover:border-[#D9531E]/40 hover:text-[#D9531E]">{term}</Link>
+              ))}
+            </div>
+
             {!catalogLoading && (platformStats.listings > 0 || platformStats.stores > 0 || platformStats.services > 0) && (
-              <div className="mt-5 flex flex-wrap gap-x-7 gap-y-3 text-sm text-[#687482]" aria-label="Inventaire public">
-                {platformStats.listings > 0 && <span className="flex items-center gap-2"><Package className="h-4 w-4 text-[#D65B2A]" /> <strong className="text-[#17212B]">{platformStats.listings.toLocaleString('fr-MA')}</strong> annonces</span>}
-                {platformStats.stores > 0 && <span className="flex items-center gap-2"><Store className="h-4 w-4 text-[#D65B2A]" /> <strong className="text-[#17212B]">{platformStats.stores.toLocaleString('fr-MA')}</strong> boutiques</span>}
-                {platformStats.services > 0 && <span className="flex items-center gap-2"><Wrench className="h-4 w-4 text-[#D65B2A]" /> <strong className="text-[#17212B]">{platformStats.services.toLocaleString('fr-MA')}</strong> services</span>}
+              <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold text-[#4C5864] sm:text-sm" aria-label="Inventaire public">
+                {platformStats.listings > 0 && <span className="flex items-center gap-1.5"><Package className="h-4 w-4 text-[#D9531E]" /><strong className="text-[#102A43]">{platformStats.listings.toLocaleString('fr-MA')}</strong> annonces</span>}
+                {platformStats.stores > 0 && <span className="flex items-center gap-1.5"><Store className="h-4 w-4 text-[#D9531E]" /><strong className="text-[#102A43]">{platformStats.stores.toLocaleString('fr-MA')}</strong> boutiques</span>}
+                {platformStats.services > 0 && <span className="flex items-center gap-1.5"><Wrench className="h-4 w-4 text-[#102A43]" /><strong className="text-[#102A43]">{platformStats.services.toLocaleString('fr-MA')}</strong> services</span>}
               </div>
             )}
+
+            <div className="mt-5 hidden flex-wrap items-center gap-x-6 gap-y-2 text-xs font-semibold text-[#4C5864] sm:flex sm:text-sm">
+              <span className="flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-[#1B8A5A]" />Boutiques référencées</span>
+              <span className="flex items-center gap-1.5"><MapPin className="h-4 w-4 text-[#D9531E]" />Partout au Maroc</span>
+              <span className="flex items-center gap-1.5"><Wrench className="h-4 w-4 text-[#102A43]" />Ateliers de réparation</span>
+            </div>
           </div>
-          <div className="relative mx-auto hidden w-full max-w-[680px] md:block xl:max-w-[760px]">
-            <div className="relative overflow-hidden rounded-[2rem] bg-[#172B3A] p-5 shadow-[0_32px_80px_rgba(23,43,58,0.24)] ring-1 ring-white/10 md:p-6 xl:rounded-[2.25rem] xl:p-7">
-              <div className="mb-5 flex items-center justify-between text-xs font-bold tracking-[0.16em] text-white/75">
-                <span>EXPLOREZ LE MARCHÉ TECH</span>
-                <span className="rounded-full border border-white/25 px-3 py-1.5 text-white/90">PARTOUT AU MAROC</span>
+
+          {/* Clean bento cards — no overlapping floating badge, desktop/tablet landscape only */}
+          <div className="hidden w-full grid-cols-[1.12fr_1fr] grid-rows-2 gap-4 lg:grid">
+            <Link to="/phones" className="group row-span-2 flex flex-col overflow-hidden rounded-[26px] bg-[#102A43] shadow-[0_18px_40px_rgba(16,42,67,0.14)]">
+              <div className="relative h-[250px] overflow-hidden xl:h-[290px]">
+                <img src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1000&q=85" alt="Smartphone" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
               </div>
-              <div className="grid grid-cols-[1.15fr_.85fr] gap-3">
-                <Link to="/phones" className="group relative min-h-[330px] overflow-hidden rounded-2xl bg-[#E9E5DC] xl:min-h-[370px]">
-                  <img src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1000&q=85" alt="Smartphone" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#101D29]/90 via-[#101D29]/5 to-transparent" />
-                  <div className="absolute inset-x-0 bottom-0 p-5 text-white xl:p-6">
-                    <span className="text-[11px] font-bold tracking-[0.18em] text-white/75">SMARTPHONES</span>
-                    <span className="mt-1 block text-2xl font-bold xl:text-3xl">Trouvez le vôtre.</span>
-                    <span className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-white/90">Voir les annonces <ArrowRight className="h-4 w-4" /></span>
-                  </div>
-                </Link>
-                <div className="grid grid-rows-2 gap-3">
-                  <Link to="/computers" className="group relative min-h-0 overflow-hidden rounded-2xl bg-[#DCE7E0]">
-                    <img src="https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=700&q=85" alt="Ordinateur portable" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#101D29]/90 to-transparent" />
-                    <div className="absolute inset-x-0 bottom-0 p-4 text-white">
-                      <span className="text-[10px] font-bold tracking-[0.16em] text-white/75">ORDINATEURS</span>
-                      <span className="mt-1 block text-lg font-bold">Le bon outil.</span>
-                    </div>
-                  </Link>
-                  <Link to="/phone-parts" className="group relative min-h-0 overflow-hidden rounded-2xl bg-[#E9E5DC]">
-                    <img src="https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=700&q=85" alt="Composants électroniques" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#101D29]/90 to-transparent" />
-                    <div className="absolute inset-x-0 bottom-0 p-4 text-white">
-                      <span className="text-[10px] font-bold tracking-[0.16em] text-white/75">PIÈCES & COMPOSANTS</span>
-                      <span className="mt-1 block text-lg font-bold">Réparez mieux.</span>
-                    </div>
-                  </Link>
+              <div className="flex flex-1 flex-col justify-between p-5 text-white xl:p-6">
+                <div>
+                  <span className="text-[11px] font-bold tracking-[0.16em] text-[#F5A583]">SMARTPHONES</span>
+                  <span className="mt-1 block text-xl font-extrabold xl:text-2xl">Trouvez le vôtre.</span>
                 </div>
+                <span className="mt-4 flex items-center justify-between text-sm font-semibold text-[#DCE4EC]">Voir les annonces <ArrowRight className="h-4 w-4 text-[#F5A583]" /></span>
               </div>
-              <div className="mt-3 flex items-center justify-between rounded-xl border border-white/15 bg-white/10 px-4 py-3 text-sm text-white/90">
-                <span className="font-medium">Comparez les appareils avant d’acheter</span>
-                <Link to="/phones" className="inline-flex items-center gap-2 font-bold text-[#F5A078] hover:text-white">Découvrir <ArrowRight className="h-4 w-4" /></Link>
+            </Link>
+            <Link to="/computers" className="group flex flex-col overflow-hidden rounded-3xl border border-[#EDE7DE] bg-white shadow-sm transition-shadow hover:shadow-md">
+              <div className="h-[132px] overflow-hidden bg-[#F4F1EB] xl:h-[148px]">
+                <img src="https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=700&q=85" alt="Ordinateur portable" loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
               </div>
-            </div>
-            <div className="absolute -bottom-4 -left-3 hidden rounded-xl border border-[#E7E2D9] bg-white px-4 py-3 shadow-lg sm:block">
-              <p className="text-xs text-[#74808C]">Une plateforme</p><p className="text-sm font-bold text-[#17212B]">Pensée pour le Maroc</p>
-            </div>
+              <div className="flex flex-1 items-center justify-between gap-2 px-4 py-3 xl:px-5">
+                <div><span className="block text-[11px] font-bold tracking-[0.1em] text-[#D9531E]">ORDINATEURS</span><span className="block text-base font-extrabold text-[#102A43] xl:text-lg">Le bon outil.</span></div>
+                <ChevronRight className="h-5 w-5 flex-shrink-0 text-[#102A43]" />
+              </div>
+            </Link>
+            <Link to="/phone-parts" className="group flex flex-col overflow-hidden rounded-3xl border border-[#EDE7DE] bg-white shadow-sm transition-shadow hover:shadow-md">
+              <div className="h-[132px] overflow-hidden bg-[#F4F1EB] xl:h-[148px]">
+                <img src="https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=700&q=85" alt="Composants électroniques" loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+              </div>
+              <div className="flex flex-1 items-center justify-between gap-2 px-4 py-3 xl:px-5">
+                <div><span className="block text-[11px] font-bold tracking-[0.1em] text-[#D9531E]">PIÈCES & COMPOSANTS</span><span className="block text-base font-extrabold text-[#102A43] xl:text-lg">Réparez mieux.</span></div>
+                <ChevronRight className="h-5 w-5 flex-shrink-0 text-[#102A43]" />
+              </div>
+            </Link>
           </div>
         </div>
       </section>
+
       {/* Categories */}
-      <section className="container mx-auto px-4 py-12">
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h2 className="text-xl md:text-2xl font-grotesk font-bold text-[#17212B]">Catégories</h2>
-            <p className="text-sm text-[#71808D] mt-1">Parcourez par catégorie</p>
+      <section className="bg-white py-8 md:py-12">
+        <div className="container mx-auto px-4">
+          <div className="mb-5 flex items-end justify-between md:mb-6">
+            <div>
+              <h2 className="text-xl font-grotesk font-extrabold text-[#102A43] md:text-2xl">Catégories</h2>
+              <p className="mt-1 text-xs text-[#7A8490] sm:text-sm">Parcourez directement par univers</p>
+            </div>
+            <Link to="/phones" className="flex items-center gap-1 text-xs font-bold text-[#D9531E] hover:underline sm:text-sm">Tout voir <ChevronRight className="h-4 w-4" /></Link>
           </div>
-          <Link to="/phones"><Button variant="ghost" className="text-[#E67E22] hover:bg-[#E67E22]/10 gap-1 text-sm">Tout voir <ChevronRight className="h-4 w-4" /></Button></Link>
-        </div>
-        <motion.div variants={stagger} initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-50px' }} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 gap-3 md:gap-5">
-          {categories.map((category) => (
-            <motion.div key={category.name} variants={fadeUp} className="h-full">
-              <Link to={category.path} aria-label={`Explorer la catégorie ${category.name}`} className="block h-full">
-                <div className="h-full overflow-hidden rounded-2xl border border-[#E7E2D9] bg-white shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-[#E67E22]/50 hover:shadow-lg group">
-                  <div className="relative h-28 sm:h-36 md:h-40 overflow-hidden bg-[#F1EEE8]">
+          <motion.div variants={stagger} initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-50px' }} className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+            {categories.map((category) => (
+              <motion.div key={category.name} variants={fadeUp} className="h-full">
+                <Link to={category.path} aria-label={`Explorer la catégorie ${category.name}`} className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#EDE7DE] bg-white transition-shadow hover:shadow-md">
+                  <div className="h-24 overflow-hidden bg-[#F4F1EB] sm:h-32">
                     <img src={category.image} alt={category.imageAlt} width={640} height={360} sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#17212B]/55 via-transparent to-transparent" />
-                    <div className="absolute bottom-3 left-3 flex h-9 w-9 items-center justify-center rounded-xl border border-white/40 bg-white/90 text-[#17212B] shadow-sm">
-                      <category.icon className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <div className="flex flex-1 items-center justify-between gap-2 px-3.5 py-3 text-left">
+                    <div className="min-w-0">
+                      <h3 className="font-grotesk text-xs font-bold leading-snug text-[#102A43] group-hover:text-[#D9531E] sm:text-sm md:text-base">{category.name}</h3>
+                      <p className="mt-0.5 truncate text-[10px] text-[#8A94A0] sm:text-xs">{category.path === '/repair-shops' ? 'Ateliers par ville et quartier' : category.featuredOnly ? 'Consoles · PC · Jeux · Accessoires' : `${(categoryCounts[category.path] || 0).toLocaleString('fr-MA')} ${(categoryCounts[category.path] || 0) === 1 ? 'annonce' : 'annonces'}`}</p>
                     </div>
+                    <ChevronRight className="h-4 w-4 flex-shrink-0 text-[#D9531E]" />
                   </div>
-                  <div className="flex min-h-[88px] flex-col justify-center p-3 sm:p-4 text-center">
-                    <h3 className="font-grotesk font-semibold leading-snug text-[#17212B] text-xs sm:text-sm md:text-base group-hover:text-[#D65B2A] transition-colors">{category.name}</h3>
-                    <p className="font-mono-jet text-[10px] sm:text-xs text-[#71808D] mt-1.5">{category.path === '/repair-shops' ? 'Ateliers par ville et quartier' : category.featuredOnly ? 'Consoles · PC · Jeux · Accessoires' : `${(categoryCounts[category.path] || 0).toLocaleString('fr-MA')} ${(categoryCounts[category.path] || 0) === 1 ? 'annonce' : 'annonces'}`}</p>
-                  </div>
+                </Link>
+              </motion.div>
+            ))}
+            <motion.div variants={fadeUp} className="h-full">
+              <Link to="/stores" aria-label="Explorer les boutiques" className="flex h-full flex-col justify-between rounded-2xl bg-[#102A43] p-4 text-white transition-transform hover:-translate-y-0.5">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10"><Store className="h-5 w-5 text-[#F5A583]" /></div>
+                <div className="mt-6">
+                  <div className="font-grotesk text-base font-extrabold sm:text-lg">{platformStats.stores > 0 ? `${platformStats.stores.toLocaleString('fr-MA')} boutiques` : 'Boutiques'}</div>
+                  <div className="mt-1 flex items-center justify-between text-[11px] text-[#C6D3DF] sm:text-xs">Trouver une boutique <ArrowRight className="h-3.5 w-3.5 text-[#F5A583]" /></div>
                 </div>
               </Link>
             </motion.div>
-          ))}
-        </motion.div>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Advertiser inventory sits below categories so the hero stays focused */}
+      <section className="bg-white pb-8">
+        <div className="container mx-auto px-4">
+          <AdBanner placement="homepage" showFallback />
+        </div>
+      </section>
+
+      {/* Simple 3-step seller strip */}
+      <section className="border-y border-[#EFEAE3] bg-[#FAF7F2] py-5">
+        <div className="container mx-auto flex flex-col items-start justify-between gap-3 px-4 sm:flex-row sm:items-center">
+          <span className="text-sm font-bold text-[#102A43]">Vendre votre appareil en toute simplicité :</span>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold text-[#5A6672] sm:text-sm">
+            <span><strong className="text-[#D9531E]">1.</strong> Publiez vos photos</span><ArrowRight className="hidden h-3.5 w-3.5 sm:block" />
+            <span><strong className="text-[#D9531E]">2.</strong> Recevez les appels</span><ArrowRight className="hidden h-3.5 w-3.5 sm:block" />
+            <span><strong className="text-[#D9531E]">3.</strong> Vendez près de chez vous</span>
+          </div>
+        </div>
       </section>
 
       {/* Featured Listings */}
@@ -417,4 +482,3 @@ export function HomePage() {
     </PublicLayout>
   );
 }
-
