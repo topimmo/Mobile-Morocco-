@@ -215,26 +215,47 @@ export function HomePage() {
               </div>
             )}
           </div>
-          <div className="relative mx-auto hidden w-full max-w-[620px] md:block xl:max-w-[680px]">
-            <div className="rounded-[2rem] bg-[linear-gradient(145deg,#1D3447_0%,#122638_100%)] p-5 shadow-[0_32px_80px_rgba(23,43,58,0.24)] ring-1 ring-white/10 md:p-7 xl:rounded-[2.25rem] xl:p-8">
-              <div className="mb-5 flex items-center justify-between text-xs font-semibold tracking-[0.16em] text-white/75">
-                <span>À DÉCOUVRIR</span><span className="rounded-full border border-white/20 px-3 py-1 text-white/85">MAROC</span>
+          <div className="relative mx-auto hidden w-full max-w-[680px] md:block xl:max-w-[760px]">
+            <div className="relative overflow-hidden rounded-[2rem] bg-[#172B3A] p-5 shadow-[0_32px_80px_rgba(23,43,58,0.24)] ring-1 ring-white/10 md:p-6 xl:rounded-[2.25rem] xl:p-7">
+              <div className="mb-5 flex items-center justify-between text-xs font-bold tracking-[0.16em] text-white/75">
+                <span>EXPLOREZ LE MARCHÉ TECH</span>
+                <span className="rounded-full border border-white/25 px-3 py-1.5 text-white/90">PARTOUT AU MAROC</span>
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="flex min-h-56 flex-col justify-between rounded-2xl bg-[#F4F0E8] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] xl:min-h-[17rem] xl:p-6">
-                  <Smartphone className="h-8 w-8 text-[#D65B2A]" />
-                  <div><p className="text-xs text-[#77818B]">SMARTPHONES</p><p className="mt-1 text-lg font-bold text-[#17212B]">Le bon modèle.</p></div>
-                </div>
-                <div className="mt-8 flex min-h-56 flex-col justify-between rounded-2xl bg-[#DCE7E0] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] xl:min-h-[17rem] xl:p-6">
-                  <Monitor className="h-8 w-8 text-[#174A3A]" />
-                  <div><p className="text-xs text-[#64766C]">ORDINATEURS</p><p className="mt-1 text-lg font-bold text-[#17212B]">Le bon outil.</p></div>
+              <div className="grid grid-cols-[1.15fr_.85fr] gap-3">
+                <Link to="/phones" className="group relative min-h-[330px] overflow-hidden rounded-2xl bg-[#E9E5DC] xl:min-h-[370px]">
+                  <img src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1000&q=85" alt="Smartphone" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#101D29]/90 via-[#101D29]/5 to-transparent" />
+                  <div className="absolute inset-x-0 bottom-0 p-5 text-white xl:p-6">
+                    <span className="text-[11px] font-bold tracking-[0.18em] text-white/75">SMARTPHONES</span>
+                    <span className="mt-1 block text-2xl font-bold xl:text-3xl">Trouvez le vôtre.</span>
+                    <span className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-white/90">Voir les annonces <ArrowRight className="h-4 w-4" /></span>
+                  </div>
+                </Link>
+                <div className="grid grid-rows-2 gap-3">
+                  <Link to="/computers" className="group relative min-h-0 overflow-hidden rounded-2xl bg-[#DCE7E0]">
+                    <img src="https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=700&q=85" alt="Ordinateur portable" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#101D29]/90 to-transparent" />
+                    <div className="absolute inset-x-0 bottom-0 p-4 text-white">
+                      <span className="text-[10px] font-bold tracking-[0.16em] text-white/75">ORDINATEURS</span>
+                      <span className="mt-1 block text-lg font-bold">Le bon outil.</span>
+                    </div>
+                  </Link>
+                  <Link to="/phone-parts" className="group relative min-h-0 overflow-hidden rounded-2xl bg-[#E9E5DC]">
+                    <img src="https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=700&q=85" alt="Composants électroniques" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#101D29]/90 to-transparent" />
+                    <div className="absolute inset-x-0 bottom-0 p-4 text-white">
+                      <span className="text-[10px] font-bold tracking-[0.16em] text-white/75">PIÈCES & COMPOSANTS</span>
+                      <span className="mt-1 block text-lg font-bold">Réparez mieux.</span>
+                    </div>
+                  </Link>
                 </div>
               </div>
-              <div className="mt-3 flex items-center justify-between rounded-xl border border-[#E7E2D9] bg-[#F4F0E8] px-4 py-3 text-sm text-[#17212B]">
-                <span>Comparer jusqu’à 3 appareils</span><ArrowRight className="h-4 w-4 text-[#F28A58]" />
+              <div className="mt-3 flex items-center justify-between rounded-xl border border-white/15 bg-white/10 px-4 py-3 text-sm text-white/90">
+                <span className="font-medium">Comparez les appareils avant d’acheter</span>
+                <Link to="/phones" className="inline-flex items-center gap-2 font-bold text-[#F5A078] hover:text-white">Découvrir <ArrowRight className="h-4 w-4" /></Link>
               </div>
             </div>
-            <div className="absolute -bottom-5 -left-4 hidden rounded-xl border border-[#E7E2D9] bg-white px-4 py-3 shadow-lg sm:block">
+            <div className="absolute -bottom-4 -left-3 hidden rounded-xl border border-[#E7E2D9] bg-white px-4 py-3 shadow-lg sm:block">
               <p className="text-xs text-[#74808C]">Une plateforme</p><p className="text-sm font-bold text-[#17212B]">Pensée pour le Maroc</p>
             </div>
           </div>
