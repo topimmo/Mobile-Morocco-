@@ -53,7 +53,9 @@ test('homepage keeps the hero compact on mobile and exposes real advertiser inve
   const banner = read('../src/components/common/BannerSlot.tsx');
   const sidebar = read('../src/components/ads/SidebarAd.tsx');
   assert.match(home, /<AdBanner placement="homepage" showFallback \/>/);
-  assert.ok(home.includes('hidden w-full max-w-[620px] md:block xl:max-w-[680px]'));
+  assert.ok(home.includes('hidden w-full max-w-[680px] md:block xl:max-w-[760px]'));
+  assert.match(home, /to="\/phones" className="group relative min-h-\[330px\]/);
+  assert.match(home, /PIÈCES & COMPOSANTS/);
   assert.ok(home.includes('gap-8 px-4 py-9 md:grid-cols-[1.08fr_.92fr] md:gap-12 md:py-16'));
   assert.ok(banner.includes('if (!showFallback) return null'));
   assert.ok(banner.includes('Espace annonceur'));
