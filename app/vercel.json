@@ -60,5 +60,12 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/*.ts": {
+      "regions": [
+        "dub1"
+      ]
+    }
+  }
 }

@@ -19,3 +19,19 @@ k6 run -e BASE_URL=https://www.mobilemorocco.com -e ALLOW_PRODUCTION_LOAD_TEST=1
 ```
 
 Run this during a planned window and monitor Vercel usage, Supabase health, and error rates. Passing this test demonstrates public-route delivery under the tested conditions; it is not proof that authenticated database-heavy workflows can sustain 1,000 concurrent users.
+
+
+## Full marketplace traffic test (pages + API reads)
+
+`marketplace-full-traffic.js` adds a concurrent read-only API scenario on top of SPA page delivery:
+
+```bash
+k6 run -e BASE_URL=https://YOUR-PREVIEW-URL \
+  -e SUPABASE_URL=https://YOUR-STAGING-REF.supabase.co \
+  -e SUPABASE_ANON_KEY=YOUR_ANON_KEY \
+  -e ALLOW_SUPABASE_LOAD_TEST=1 \
+  -e MAX_VUS=1000 \
+  load-tests/marketplace-full-traffic.js
+```
+
+Keep `ALLOW_PRODUCTION_LOAD_TEST=1` and `ALLOW_SUPABASE_LOAD_TEST=1` unset for normal runs. Run against a staging database first; only schedule a production window after checking Supabase compute/connection metrics and Vercel Firewall 429 logs.
