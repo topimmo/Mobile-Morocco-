@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { User, Store, Wrench, Settings, Eye, EyeOff, Mail, Lock, Phone, MapPin, Building, ChevronRight, ChevronLeft, TriangleAlert as AlertTriangle, Check, Loader as Loader2 } from 'lucide-react';
+import {
+  User, Store, Wrench, Settings, Megaphone, Eye, EyeOff, Mail, Lock,
+  Phone, MapPin, Building, AlertTriangle, Check, Loader2, ShieldCheck,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -13,29 +16,36 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { UserType, USER_TYPES, MOROCCAN_CITIES } from '@/types/user';
+import { UserType, MOROCCAN_CITIES } from '@/types/user';
 import { registerAccount } from '@/lib/supabase/registration';
 import { toast } from '@/components/ui/use-toast';
 
-const userTypeSummaries: Record<UserType, string> = {
-  repair_shop: 'Présentez votre atelier et recevez des demandes de réparation.',
-  seller: 'Créez votre boutique et publiez vos produits.',
-  technician: 'Proposez vos compétences et vos prestations techniques.',
-  advertiser: 'Présentez votre marque et gérez vos campagnes sponsorisées.',
-  visitor: 'Parcourez les annonces, comparez et contactez les vendeurs.',
-};
+interface RoleOption {
+  type: UserType;
+  title: string;
+  short: string;
+  badge: string;
+  icon: React.ComponentType<{ className?: string }>;
+}
 
-const userTypeIcons: Record<UserType, React.ComponentType<{ className?: string }>> = {
-  'repair_shop': Wrench,
-  'seller': Store,
-  'technician': Settings,
-  'advertiser': Eye,
-  'visitor': User,
+// Ordered by real user intent so account types are understood before choosing.
+// Note: user_type is protected in the database and cannot be changed by the user after signup.
+const ROLE_OPTIONS: RoleOption[] = [
+  { type: 'seller', title: 'Vendeur / Boutique', short: 'Publier et vendre vos produits', badge: 'Pro', icon: Store },
+  { type: 'repair_shop', title: 'Atelier de réparation', short: 'Présenter l’atelier et recevoir des clients', badge: 'Pro', icon: Wrench },
+  { type: 'technician', title: 'Technicien indépendant', short: 'Proposer vos services techniques', badge: 'Pro', icon: Settings },
+  { type: 'advertiser', title: 'Annonceur / Marque', short: 'Lancer des campagnes sponsorisées', badge: 'Pro', icon: Megaphone },
+  { type: 'visitor', title: 'Visiteur (Acheteur)', short: 'Consulter les annonces et contacter les vendeurs', badge: 'Personnel · sans publication', icon: User },
+];
+
+const shopNameLabels: Partial<Record<UserType, { label: string; placeholder: string }>> = {
+  repair_shop: { label: 'Nom de l’atelier', placeholder: 'Ex: Atelier Atlas Télécom' },
+  seller: { label: 'Nom de la boutique / enseigne', placeholder: 'Ex: Marrakech Phones' },
+  advertiser: { label: 'Nom de l’entreprise ou de la marque', placeholder: 'Ex: Marque XYZ Maroc' },
 };
 
 export function RegisterPage() {
   const navigate = useNavigate();
-  const [step, setStep] = useState(1);
   const [userType, setUserType] = useState<UserType | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -52,169 +62,146 @@ export function RegisterPage() {
     description: '',
   });
 
+  const phoneRegex = /^(?:\+212|00212|0)[5-7]\d{8}$/;
+  const cleanPhone = (value: string) => value.replace(/[\s.\-()]/g, '');
+  const showShopName = Boolean(userType && shopNameLabels[userType]);
+  const shopField = userType ? shopNameLabels[userType] : undefined;
+
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
-    // Clear error for this field when user starts typing
     if (errors[field]) {
       setErrors(prev => {
-        const newErrors = { ...prev };
-        delete newErrors[field];
-        return newErrors;
+        const next = { ...prev };
+        delete next[field];
+        return next;
       });
     }
   };
 
   const handleUserTypeSelect = (type: UserType) => {
     setUserType(type);
-    setStep(2);
-  };
-
-  const validateAccountStep = (): boolean => {
-    const nextErrors: Record<string, string> = {};
-    if (!formData.email.trim()) nextErrors.email = "L'adresse email est requise";
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) nextErrors.email = "Format d'email invalide";
-    if (!formData.password) nextErrors.password = 'Le mot de passe est requis';
-    else if (formData.password.length < 8) nextErrors.password = '8 caractères minimum';
-    if (!formData.confirmPassword) nextErrors.confirmPassword = 'Confirmez votre mot de passe';
-    else if (formData.password !== formData.confirmPassword) nextErrors.confirmPassword = 'Les mots de passe ne correspondent pas';
-    setErrors(prev => {
-      const next = { ...prev };
-      (['email', 'password', 'confirmPassword'] as const).forEach(field => {
-        if (nextErrors[field]) next[field] = nextErrors[field];
-        else delete next[field];
+    if (errors.userType) {
+      setErrors(prev => {
+        const next = { ...prev };
+        delete next.userType;
+        return next;
       });
-      return next;
-    });
-    return Object.keys(nextErrors).length === 0;
+    }
   };
 
-  const validateForm = (): boolean => {
-    const newErrors: Record<string, string> = {};
+  const validateForm = (): Record<string, string> => {
+    const nextErrors: Record<string, string> = {};
+    if (!userType) nextErrors.userType = 'Sélectionnez le type de compte adapté à votre activité.';
 
-    // Step 2 validation: Account Details
-    if (!formData.email) {
-      newErrors.email = 'L\'email est requis';
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      newErrors.email = 'Format d\'email invalide';
+    if (userType && shopNameLabels[userType] && !formData.shopName.trim()) {
+      nextErrors.shopName = `${shopNameLabels[userType]!.label} est requis`;
     }
 
-    if (!formData.password) {
-      newErrors.password = 'Le mot de passe est requis';
-    } else if (formData.password.length < 8) {
-      newErrors.password = 'Le mot de passe doit contenir au moins 8 caractères';
+    if (!formData.displayName.trim()) {
+      nextErrors.displayName = 'Le nom complet est requis';
     }
 
-    if (formData.password !== formData.confirmPassword) {
-      newErrors.confirmPassword = 'Les mots de passe ne correspondent pas';
+    const phoneClean = cleanPhone(formData.phone);
+    if (!phoneClean) {
+      nextErrors.phone = 'Le numéro de téléphone est requis';
+    } else if (!phoneRegex.test(phoneClean)) {
+      nextErrors.phone = 'Numéro marocain invalide (ex: 0612345678 ou +212612345678)';
     }
 
-    // Step 3 validation: Professional Information
-    if (!formData.displayName) {
-      newErrors.displayName = 'Le nom complet est requis';
+    if (formData.whatsapp.trim() && !phoneRegex.test(cleanPhone(formData.whatsapp))) {
+      nextErrors.whatsapp = 'Numéro WhatsApp invalide (ex: 0612345678)';
     }
 
-    if ((userType === 'repair_shop' || userType === 'seller' || userType === 'advertiser') && !formData.shopName) {
-      newErrors.shopName = 'Le nom de l\'entreprise est requis';
+    if (!formData.email.trim()) {
+      nextErrors.email = "L'adresse email est requise";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
+      nextErrors.email = "Format d'email invalide";
     }
 
     if (!formData.city) {
-      newErrors.city = 'La ville est requise';
+      nextErrors.city = 'La ville est requise';
     }
 
-    if (!formData.phone) {
-      newErrors.phone = 'Le numéro de téléphone est requis';
-    } else if (!/^(?:\+212|00212|0)[5-7]\d{8}$/.test(formData.phone.replace(/[\s.\-()]/g, ''))) {
-      newErrors.phone = 'Numéro marocain invalide (ex: +212 6XX-XXXXXX ou 06XXXXXXXX)';
+    if (!formData.password) {
+      nextErrors.password = 'Le mot de passe est requis';
+    } else if (formData.password.length < 8) {
+      nextErrors.password = 'Le mot de passe doit contenir au moins 8 caractères';
     }
 
-    setErrors(newErrors);
-    
-    if (Object.keys(newErrors).length > 0) {
-      console.log('❌ Form validation failed', newErrors);
+    if (!formData.confirmPassword) {
+      nextErrors.confirmPassword = 'Confirmez votre mot de passe';
+    } else if (formData.password !== formData.confirmPassword) {
+      nextErrors.confirmPassword = 'Les mots de passe ne correspondent pas';
     }
-    
-    return Object.keys(newErrors).length === 0;
+
+    return nextErrors;
   };
 
-  const handleSubmit = async () => {
+  const focusFirstError = (nextErrors: Record<string, string>) => {
+    const order = ['userType', 'shopName', 'displayName', 'phone', 'email', 'city', 'whatsapp', 'password', 'confirmPassword'];
+    const firstKey = order.find(key => nextErrors[key]);
+    if (!firstKey) return;
+    requestAnimationFrame(() => {
+      const el = document.getElementById(`field-${firstKey}`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.focus({ preventScroll: true });
+      }
+    });
+  };
 
-    // Validate form
-    if (!validateForm()) {
-      // Errors state is set asynchronously, so recompute the list for the toast
-      const missing: string[] = [];
-      if (!formData.email) missing.push('email');
-      if (!formData.password || formData.password.length < 8) missing.push('mot de passe (8 caractères min.)');
-      if (formData.password !== formData.confirmPassword) missing.push('confirmation du mot de passe');
-      if (!formData.displayName) missing.push('nom complet');
-      if ((userType === 'repair_shop' || userType === 'seller' || userType === 'advertiser') && !formData.shopName) missing.push("nom de l'entreprise");
-      if (!formData.city) missing.push('ville');
-      if (!formData.phone || !/^(?:\+212|00212|0)[5-7]\d{8}$/.test(formData.phone.replace(/[\s.\-()]/g, ''))) missing.push('téléphone valide');
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (isLoading) return;
+
+    const nextErrors = validateForm();
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) {
+      focusFirstError(nextErrors);
       toast({
-        title: 'Erreur de validation',
-        description: missing.length ? `À corriger : ${missing.join(', ')}` : 'Veuillez corriger les erreurs dans le formulaire',
+        title: 'Vérifiez les champs indiqués',
+        description: `${Object.keys(nextErrors).length} champ(s) à corriger avant de créer votre compte.`,
         variant: 'destructive',
       });
       return;
     }
 
-    if (!userType) {
-      toast({
-        title: 'Erreur',
-        description: 'Veuillez sélectionner un type de compte',
-        variant: 'destructive',
-      });
-      return;
-    }
-
+    // userType is guaranteed non-null when validation passes.
+    const selectedType = userType as UserType;
     setIsLoading(true);
 
     try {
       const { session } = await registerAccount({
         email: formData.email.trim(),
         password: formData.password,
-        userType,
-        fullName: formData.displayName,
-        phone: formData.phone,
+        userType: selectedType,
+        fullName: formData.displayName.trim(),
+        phone: formData.phone.trim(),
         city: formData.city,
-        shopName: formData.shopName,
-        whatsapp: formData.whatsapp,
-        description: formData.description,
+        shopName: formData.shopName.trim(),
+        whatsapp: formData.whatsapp.trim(),
+        description: formData.description.trim(),
       });
 
-      // Show success message
       toast({
-        title: 'Compte créé avec succès!',
+        title: 'Compte créé avec succès !',
         description: session
-          ? 'Votre compte est prêt. Redirection...'
+          ? 'Votre compte est prêt. Redirection vers votre espace...'
           : 'Vérifiez votre boîte mail pour confirmer votre adresse avant de vous connecter.',
       });
 
-      // Supabase may require email confirmation. Do not send an unverified,
-      // unauthenticated user into a protected dashboard.
+      // Do not send an unverified, unauthenticated user into a protected dashboard.
       if (!session) {
-        navigate('/login', { replace: true, state: { registeredEmail: formData.email } });
+        navigate('/login', { replace: true, state: { registeredEmail: formData.email.trim() } });
         return;
       }
 
-      // Route by the selected account type. Only existing dashboard routes are used.
-      switch (userType) {
-        case 'repair_shop':
-        case 'seller':
-        case 'technician':
-        case 'advertiser':
-        case 'visitor':
-        default:
-          navigate('/dashboard', { replace: true });
-          break;
-      }
-
+      navigate('/dashboard', { replace: true });
     } catch (error: unknown) {
-      if (import.meta.env.DEV) console.error('❌ Registration failed:', error);
-      
-      // Display error to user
-      const errorMessage = error instanceof Error ? error.message : 'Une erreur est survenue lors de l\'inscription. Veuillez réessayer.';
+      if (import.meta.env.DEV) console.error('Registration failed:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Une erreur est survenue lors de l’inscription. Veuillez réessayer.';
       toast({
-        title: 'Erreur d\'inscription',
+        title: "Erreur d'inscription",
         description: errorMessage,
         variant: 'destructive',
       });
@@ -223,358 +210,289 @@ export function RegisterPage() {
     }
   };
 
-  const showShopName = userType === 'repair_shop' || userType === 'seller' || userType === 'advertiser';
+  const inputClass = (hasError?: string) =>
+    `h-11 w-full border-[#DEE6EF] bg-white pl-10 text-left text-[#172B3A] placeholder:text-[#95A2B1] focus-visible:border-[#D65B2A] focus-visible:ring-1 focus-visible:ring-[#D65B2A]/30 ${hasError ? 'border-red-500' : ''}`;
 
   return (
-    <div className="auth-page min-h-screen overflow-x-hidden bg-[#F2F7FC] text-[#17212B]">
-      {/* Legal Disclaimer Banner */}
-      <div className="bg-amber-50 border-b border-amber-200">
-        <div className="container mx-auto px-4 py-3">
-          <div className="flex items-center gap-3 text-sm">
-            <AlertTriangle className="h-5 w-5 text-amber-700 flex-shrink-0" />
-            <p className="text-amber-900">
-              <strong>Important:</strong> Mobile Maroc est une plateforme d'annonces uniquement. 
-              Nous ne gérons aucune transaction ou paiement.
-            </p>
-          </div>
+    <div dir="ltr" lang="fr" className="auth-page min-h-screen overflow-x-hidden bg-[#F7F8FA] text-[#17212B]">
+      <div className="border-b border-[#ECE7DF] bg-white">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
+          <Link to="/" className="flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D65B2A]">
+            <img src="/brand-mark.svg" alt="Mobile Morocco" className="h-9 w-9 rounded-xl" />
+            <span className="whitespace-nowrap text-[15px] font-extrabold tracking-tight text-[#102A43] sm:text-lg">Mobile <span className="text-[#D65B2A]">Morocco</span></span>
+          </Link>
+          <Link to="/login" className="shrink-0 text-xs font-bold text-[#D9531E] hover:underline sm:text-sm"><span className="hidden sm:inline">J’ai déjà un compte · </span>Se connecter</Link>
         </div>
       </div>
 
-      <main className="container mx-auto max-w-6xl px-4 py-7 sm:py-10">
-        <div className="mx-auto max-w-3xl">
-          <div className="mb-7 flex items-center justify-between gap-3">
-            <Link to="/" className="flex min-w-0 items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D65B2A]">
-              <img src="/brand-mark.svg" alt="Mobile Morocco" className="h-10 w-10 shrink-0 rounded-xl" />
-              <span className="truncate text-base font-bold text-[#172B3A] sm:text-lg">Mobile Morocco</span>
-            </Link>
-            <Link to="/login" className="shrink-0 text-sm font-semibold text-[#C6532A] hover:underline">J'ai déjà un compte</Link>
-          </div>
-          {/* Header */}
-          <div className="text-center mb-8">
-            <h1 className="mb-2 text-3xl font-bold tracking-tight text-[#172B3A] sm:text-4xl">Créer votre compte</h1>
-            <p className="text-sm text-[#657487] sm:text-base">Choisissez votre espace, puis renseignez vos coordonnées en quelques étapes.</p>
-          </div>
-
-          {/* Progress Steps */}
-          <div className="mb-3 flex items-center justify-center gap-2 sm:gap-4" aria-label="Étapes de création du compte">
-            {[1, 2, 3].map((s) => (
-              <div key={s} className="flex items-center">
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold ${
-                  step >= s ? 'bg-[#D65B2A] text-white shadow-sm' : 'bg-[#E8EEF5] text-[#66778A]'
-                }`}>
-                  {step > s ? <Check className="h-5 w-5" /> : s}
-                </div>
-                {s < 3 && (
-                  <div className={`h-1 w-8 rounded-full sm:w-16 ${step > s ? 'bg-[#D65B2A]' : 'bg-[#E3EAF2]'}`} />
-                )}
-              </div>
-            ))}
-          </div>
-
-          <div className="mb-7 grid grid-cols-3 gap-1 text-center text-[11px] font-semibold sm:text-sm">
-            {['Type de compte', 'Identifiants', 'Vos coordonnées'].map((label, index) => (
-              <span key={label} className={step === index + 1 ? 'text-[#C6532A]' : step > index + 1 ? 'text-[#315D4B]' : 'text-[#8491A0]'}>{label}</span>
-            ))}
-          </div>
-
-          {/* Form Content */}
-          <div className="glass-card rounded-2xl border border-[#DFE8F1] bg-white p-4 shadow-[0_18px_55px_rgba(23,43,63,0.08)] sm:p-7 md:p-8">
-            {/* Step 1: Select User Type */}
-            {step === 1 && (
-              <motion.div
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                className="space-y-6"
-              >
-                <div className="mb-5">
-                  <h2 className="text-xl font-bold text-[#172B3A] sm:text-2xl">Quel type de compte souhaitez-vous créer ?</h2>
-                  <p className="mt-2 text-sm leading-6 text-[#657487]">Sélectionnez le profil qui correspond à votre activité. Vous pourrez compléter votre espace ensuite.</p>
-                </div>
-                
-                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                  {(Object.entries(USER_TYPES) as [UserType, typeof USER_TYPES[UserType]][]).map(([type, info]) => {
-                    const Icon = userTypeIcons[type];
-                    return (
-                      <motion.button
-                        type="button"
-                        key={type}
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.98 }}
-                        onClick={() => handleUserTypeSelect(type)}
-                        className="group flex w-full min-w-0 items-center gap-3 rounded-2xl border border-[#DCE5EF] bg-white p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-[#D65B2A] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D65B2A] sm:gap-4 sm:p-5"
-                      >
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#FFF1E9] sm:h-14 sm:w-14">
-                          <Icon className="h-6 w-6 text-[#D65B2A] sm:h-7 sm:w-7" />
-                        </div>
-                        <div className="flex-1">
-                          <h4 className="font-bold text-base text-[#172B3A] sm:text-lg">{info.label.fr}</h4>
-                          <p className="mt-1 text-sm leading-5 text-[#657487]">{userTypeSummaries[type]}</p>
-                          <div className="mt-2"><Badge variant="outline" className="border-[#E8D4C8] bg-[#FFF8F4] text-xs text-[#A64C2A]">{type === 'visitor' ? 'Compte personnel' : 'Compte professionnel'}</Badge></div>
-                        </div>
-                        <ChevronRight className="h-5 w-5 shrink-0 text-[#A0AAB6] transition-transform group-hover:translate-x-1 group-hover:text-[#D65B2A]" />
-                      </motion.button>
-                    );
-                  })}
-                </div>
-              </motion.div>
-            )}
-
-            {/* Step 2: Account Details */}
-            {step === 2 && (
-              <motion.div
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                className="space-y-6"
-              >
-                <div className="flex items-center gap-4 mb-6">
-                  <Button type="button" aria-label="Retour à la sélection du profil" variant="ghost" size="icon" onClick={() => setStep(1)}>
-                    <ChevronLeft className="h-5 w-5" />
-                  </Button>
-                  <div><h2 className="text-xl font-bold text-[#172B3A]">Vos identifiants</h2><p className="mt-1 text-sm text-[#657487]">Ces informations vous permettront de vous connecter.</p></div>
-                </div>
-                
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="email">Adresse email</Label>
-                    <div className="relative">
-                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="email"
-                        autoComplete="email"
-                        required
-                        type="email"
-                        value={formData.email}
-                        onChange={(e) => handleInputChange('email', e.target.value)}
-                        className={`h-12 pl-10 bg-white border-[#DCE5EF] text-[#172B3A] placeholder:text-[#91A0AF] focus-visible:ring-[#D65B2A] ${errors.email ? 'border-red-500' : ''}`}
-                        placeholder="votre@email.com"
-                      />
-                    </div>
-                    {errors.email && (
-                      <p className="text-sm text-red-500">{errors.email}</p>
-                    )}
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div className="space-y-2">
-                      <Label htmlFor="password">Mot de passe <span className="font-normal text-[#7B8998]">(8 caractères minimum)</span></Label>
-                      <div className="relative">
-                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input
-                          id="password"
-                          autoComplete="new-password"
-                          required
-                          type={showPassword ? 'text' : 'password'}
-                          value={formData.password}
-                          onChange={(e) => handleInputChange('password', e.target.value)}
-                          className={`h-12 pl-10 pr-10 bg-white border-[#DCE5EF] text-[#172B3A] placeholder:text-[#91A0AF] focus-visible:ring-[#D65B2A] ${errors.password ? 'border-red-500' : ''}`}
-                        />
-                      <button type="button" aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'} onClick={() => setShowPassword(value => !value)} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-[#718096] hover:text-[#172B3A]">{showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>
-                      </div>
-                      {errors.password && (
-                        <p className="text-sm text-red-500">{errors.password}</p>
-                      )}
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="confirmPassword">Confirmer le mot de passe</Label>
-                      <div className="relative">
-                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input
-                          id="confirmPassword"
-                          autoComplete="new-password"
-                          required
-                          type="password"
-                          value={formData.confirmPassword}
-                          onChange={(e) => handleInputChange('confirmPassword', e.target.value)}
-                          className={`h-12 pl-10 bg-white border-[#DCE5EF] text-[#172B3A] placeholder:text-[#91A0AF] focus-visible:ring-[#D65B2A] ${errors.confirmPassword ? 'border-red-500' : ''}`}
-                        />
-                      </div>
-                      {errors.confirmPassword && (
-                        <p className="text-sm text-red-500">{errors.confirmPassword}</p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex gap-3 pt-4">
-                  <Button variant="outline" onClick={() => setStep(1)} className="flex-1 border-white/10">
-                    Retour
-                  </Button>
-                  <Button onClick={() => { if (validateAccountStep()) setStep(3); }} className="h-12 flex-1 bg-[#D65B2A] text-white hover:bg-[#B94A20]">
-                    Suivant <ChevronRight className="ml-2 h-4 w-4" />
-                  </Button>
-                </div>
-              </motion.div>
-            )}
-
-            {/* Step 3: Business Details */}
-            {step === 3 && (
-              <motion.div
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                className="space-y-6"
-              >
-                <div className="flex items-center gap-4 mb-6">
-                  <Button type="button" aria-label="Retour aux identifiants" variant="ghost" size="icon" onClick={() => setStep(2)}>
-                    <ChevronLeft className="h-5 w-5" />
-                  </Button>
-                  <div><h2 className="text-xl font-bold text-[#172B3A]">Vos coordonnées</h2><p className="mt-1 text-sm text-[#657487]">Quelques informations pour compléter votre profil.</p></div>
-                </div>
-                
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="displayName">Nom complet</Label>
-                    <div className="relative">
-                      <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="displayName"
-                        value={formData.displayName}
-                        onChange={(e) => handleInputChange('displayName', e.target.value)}
-                        className={`h-12 pl-10 bg-white border-[#DCE5EF] text-[#172B3A] placeholder:text-[#91A0AF] focus-visible:ring-[#D65B2A] ${errors.displayName ? 'border-red-500' : ''}`}
-                        placeholder="Votre nom"
-                      />
-                    </div>
-                    {errors.displayName && (
-                      <p className="text-sm text-red-500">{errors.displayName}</p>
-                    )}
-                  </div>
-
-                  {showShopName && (
-                    <div className="space-y-2">
-                      <Label htmlFor="shopName">Nom de l'entreprise / boutique / atelier</Label>
-                      <div className="relative">
-                        <Building className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input
-                          id="shopName"
-                          value={formData.shopName}
-                          onChange={(e) => handleInputChange('shopName', e.target.value)}
-                          className={`h-12 pl-10 bg-white border-[#DCE5EF] text-[#172B3A] placeholder:text-[#91A0AF] focus-visible:ring-[#D65B2A] ${errors.shopName ? 'border-red-500' : ''}`}
-                          placeholder={userType === 'advertiser' ? 'Nom de votre entreprise ou marque' : 'Nom de votre boutique / atelier'}
-                        />
-                      </div>
-                      {errors.shopName && (
-                        <p className="text-sm text-red-500">{errors.shopName}</p>
-                      )}
-                    </div>
-                  )}
-
-                  <div className="space-y-2">
-                    <Label>Ville</Label>
-                    <Select value={formData.city} onValueChange={(v) => handleInputChange('city', v)}>
-                      <SelectTrigger className={`h-12 bg-white border-[#DCE5EF] text-[#172B3A] focus:ring-[#D65B2A] ${errors.city ? 'border-red-500' : ''}`}>
-                        <MapPin className="h-4 w-4 mr-2" />
-                        <SelectValue placeholder="Sélectionnez votre ville" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {MOROCCAN_CITIES.map((city) => (
-                          <SelectItem key={city} value={city}>{city}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    {errors.city && (
-                      <p className="text-sm text-red-500">{errors.city}</p>
-                    )}
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div className="space-y-2">
-                      <Label htmlFor="phone">Téléphone</Label>
-                      <div className="relative">
-                        <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input
-                          id="phone"
-                          value={formData.phone}
-                          onChange={(e) => handleInputChange('phone', e.target.value)}
-                          className={`h-12 pl-10 bg-white border-[#DCE5EF] text-[#172B3A] placeholder:text-[#91A0AF] focus-visible:ring-[#D65B2A] ${errors.phone ? 'border-red-500' : ''}`}
-                          placeholder="+212 6XX-XXXXXX"
-                        />
-                      </div>
-                      {errors.phone && (
-                        <p className="text-sm text-red-500">{errors.phone}</p>
-                      )}
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="whatsapp">WhatsApp (optionnel)</Label>
-                      <Input
-                        id="whatsapp"
-                        value={formData.whatsapp}
-                        onChange={(e) => handleInputChange('whatsapp', e.target.value)}
-                        className="h-12 bg-white border-[#DCE5EF] text-[#172B3A] placeholder:text-[#91A0AF] focus-visible:ring-[#D65B2A]"
-                        placeholder="+212 6XX-XXXXXX"
-                      />
-                    </div>
-                  </div>
-
-                  {userType !== 'visitor' && (
-                    <div className="space-y-2">
-                      <Label htmlFor="description">Description de votre activité</Label>
-                      <Textarea
-                        id="description"
-                        value={formData.description}
-                        onChange={(e) => handleInputChange('description', e.target.value)}
-                        placeholder="Décrivez vos services ou produits..."
-                        className="min-h-[110px] bg-white border-[#DCE5EF] text-[#172B3A] placeholder:text-[#91A0AF] focus-visible:ring-[#D65B2A]"
-                      />
-                    </div>
-                  )}
-
-                  {/* Disclaimer */}
-                  <div className="flex items-start gap-3 p-4 rounded-xl bg-yellow-500/10 border border-yellow-500/20">
-                    <AlertTriangle className="h-5 w-5 text-yellow-400 flex-shrink-0 mt-0.5" />
-                    <p className="text-sm leading-6 text-[#85551A]">
-                      En vous inscrivant, vous acceptez que Mobile Maroc est une plateforme d'annonces uniquement 
-                      et ne participe à aucune transaction commerciale, paiement ou livraison.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex gap-3 pt-4">
-                  <Button 
-                    variant="outline" 
-                    onClick={() => setStep(2)} 
-                    className="flex-1 border-white/10"
-                    disabled={isLoading}
-                  >
-                    Retour
-                  </Button>
-                  <Button 
-                    onClick={handleSubmit} 
-                    className="flex-1 bg-primary"
-                    disabled={isLoading}
-                  >
-                    {isLoading ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Création en cours...
-                      </>
-                    ) : (
-                      'Créer mon compte'
-                    )}
-                  </Button>
-                </div>
-              </motion.div>
-            )}
-          </div>
-
-          {/* Login Link */}
-          <div className="text-center mt-6">
-            <p className="text-muted-foreground">
-              Déjà un compte?{' '}
-              <Link to="/login" className="font-semibold text-[#C6532A] hover:underline">Se connecter</Link>
-            </p>
-          </div>
+      <main className="mx-auto max-w-5xl px-4 pb-10 pt-6 sm:px-6 sm:pt-9">
+        <div className="mb-5 text-center sm:mb-7">
+          <h1 className="text-[26px] font-extrabold tracking-tight text-[#102A43] sm:text-4xl">Créez votre compte</h1>
+          <p className="mx-auto mt-2 max-w-xl text-xs leading-5 text-[#5A6672] sm:text-sm">
+            Choisissez votre activité puis complétez vos informations : tout se fait sur une seule page, sans étapes intermédiaires.
+          </p>
         </div>
+
+        <form onSubmit={handleSubmit} noValidate className="space-y-5">
+          {/* Single-stage role selector */}
+          <section className="rounded-2xl border border-[#E7E2D9] bg-white p-4 shadow-sm sm:p-6">
+            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-sm font-extrabold text-[#102A43] sm:text-base">1. Quel est votre type de compte ?</h2>
+              <span className="text-[11px] text-[#7A8490]">5 profils · 1 seul choix</span>
+            </div>
+
+            <div
+              id="field-userType"
+              tabIndex={-1}
+              role="radiogroup"
+              aria-label="Type de compte"
+              aria-invalid={Boolean(errors.userType)}
+              className={`grid grid-cols-2 gap-2.5 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-[#D65B2A] sm:grid-cols-3 lg:grid-cols-5 ${errors.userType ? 'ring-1 ring-red-400 ring-offset-4' : ''}`}
+            >
+              {ROLE_OPTIONS.map((role) => {
+                const Icon = role.icon;
+                const selected = userType === role.type;
+                const isVisitor = role.type === 'visitor';
+                return (
+                  <button
+                    key={role.type}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => handleUserTypeSelect(role.type)}
+                    className={`group relative flex w-full min-w-0 flex-col items-start rounded-xl border p-3 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D65B2A] ${
+                      isVisitor ? 'col-span-2 sm:col-span-1' : ''
+                    } ${
+                      selected
+                        ? 'border-[#D65B2A] bg-[#FFF5EE] ring-1 ring-[#D65B2A] shadow-sm'
+                        : 'border-[#E4E9F0] bg-white hover:border-[#F0A586] hover:bg-[#FFFBF9]'
+                    }`}
+                  >
+                    <div className="flex w-full items-start justify-between gap-1">
+                      <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${selected ? 'bg-[#D65B2A] text-white' : 'bg-[#FFF1E9] text-[#D65B2A]'}`}>
+                        <Icon className="h-[18px] w-[18px]" />
+                      </div>
+                      <span className={`flex h-5 w-5 items-center justify-center rounded-full border ${selected ? 'border-[#D65B2A] bg-[#D65B2A] text-white' : 'border-[#D5DDE7] bg-white'}`}>
+                        {selected && <Check className="h-3 w-3" strokeWidth={3} />}
+                      </span>
+                    </div>
+                    <div className="mt-2 text-xs font-bold leading-tight text-[#102A43] sm:text-[13px]">{role.title}</div>
+                    <p className="mt-1 text-[10.5px] leading-4 text-[#657487]">{role.short}</p>
+                    <span className={`mt-2 inline-block rounded-full px-2 py-0.5 text-[9.5px] font-semibold ${isVisitor ? 'bg-[#EEF3F8] text-[#52657A]' : 'bg-[#FFF1E9] text-[#B9491C]'}`}>
+                      {role.badge}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {errors.userType ? (
+              <p className="mt-3 text-xs font-semibold text-red-600" role="alert">{errors.userType}</p>
+            ) : (
+              <p className="mt-3 flex items-center gap-1.5 text-[11px] leading-4 text-[#7A8490]">
+                <ShieldCheck className="h-3.5 w-3.5 flex-shrink-0 text-[#1B8A5A]" />
+                Choisissez le type exact de votre activité : le type de compte détermine votre espace personnel ou professionnel.
+              </p>
+            )}
+          </section>
+
+          {/* Details in the same stage — role-specific fields appear inline */}
+          <section className="rounded-2xl border border-[#E7E2D9] bg-white p-4 shadow-sm sm:p-6">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-extrabold text-[#102A43] sm:text-base">2. Vos informations</h2>
+              {userType && (
+                <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="rounded-full bg-[#FFF1E9] px-3 py-1 text-[11px] font-bold text-[#C44A18]">
+                  {ROLE_OPTIONS.find(r => r.type === userType)?.title}
+                </motion.span>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+              {showShopName && shopField && (
+                <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="space-y-1.5 sm:col-span-2">
+                  <Label htmlFor="field-shopName" className="text-xs font-semibold text-[#102A43]">{shopField.label} <span className="text-[#D65B2A]">*</span></Label>
+                  <div className="relative">
+                    <Building className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A94A0]" />
+                    <Input
+                      id="field-shopName"
+                      autoComplete="organization"
+                      value={formData.shopName}
+                      onChange={(e) => handleInputChange('shopName', e.target.value)}
+                      className={inputClass(errors.shopName)}
+                      placeholder={shopField.placeholder}
+                    />
+                  </div>
+                  {errors.shopName && <p className="text-xs font-medium text-red-600" role="alert">{errors.shopName}</p>}
+                </motion.div>
+              )}
+
+              <div className="space-y-1.5">
+                <Label htmlFor="field-displayName" className="text-xs font-semibold text-[#102A43]">Nom complet <span className="text-[#D65B2A]">*</span></Label>
+                <div className="relative">
+                  <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A94A0]" />
+                  <Input
+                    id="field-displayName"
+                    autoComplete="name"
+                    value={formData.displayName}
+                    onChange={(e) => handleInputChange('displayName', e.target.value)}
+                    className={inputClass(errors.displayName)}
+                    placeholder="Votre nom et prénom"
+                  />
+                </div>
+                {errors.displayName && <p className="text-xs font-medium text-red-600" role="alert">{errors.displayName}</p>}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="field-phone" className="text-xs font-semibold text-[#102A43]">Téléphone <span className="text-[#D65B2A]">*</span></Label>
+                <div className="relative">
+                  <Phone className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A94A0]" />
+                  <Input
+                    id="field-phone"
+                    type="tel"
+                    inputMode="tel"
+                    dir="ltr"
+                    autoComplete="tel"
+                    value={formData.phone}
+                    onChange={(e) => handleInputChange('phone', e.target.value)}
+                    className={inputClass(errors.phone)}
+                    placeholder="06XXXXXXXX"
+                  />
+                </div>
+                {errors.phone && <p className="text-xs font-medium text-red-600" role="alert">{errors.phone}</p>}
+              </div>
+
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="field-email" className="text-xs font-semibold text-[#102A43]">Adresse email <span className="text-[#D65B2A]">*</span></Label>
+                <div className="relative">
+                  <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A94A0]" />
+                  <Input
+                    id="field-email"
+                    type="email"
+                    dir="ltr"
+                    autoComplete="email"
+                    value={formData.email}
+                    onChange={(e) => handleInputChange('email', e.target.value)}
+                    className={inputClass(errors.email)}
+                    placeholder="votre@email.com"
+                  />
+                </div>
+                {errors.email && <p className="text-xs font-medium text-red-600" role="alert">{errors.email}</p>}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="field-city" className="text-xs font-semibold text-[#102A43]">Ville <span className="text-[#D65B2A]">*</span></Label>
+                <Select value={formData.city} onValueChange={(v) => handleInputChange('city', v)}>
+                  <SelectTrigger id="field-city" className={`h-11 w-full bg-white border-[#DEE6EF] text-[#172B3A] focus:ring-[#D65B2A]/30 ${errors.city ? 'border-red-500' : ''}`}>
+                    <div className="flex items-center gap-2"><MapPin className="h-4 w-4 text-[#D9531E]" /><SelectValue placeholder="Choisissez votre ville" /></div>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {MOROCCAN_CITIES.map((city) => (
+                      <SelectItem key={city} value={city}>{city}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {errors.city && <p className="text-xs font-medium text-red-600" role="alert">{errors.city}</p>}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="field-whatsapp" className="text-xs font-semibold text-[#102A43]">WhatsApp <span className="font-normal text-[#7A8490]">(optionnel)</span></Label>
+                <Input
+                  id="field-whatsapp"
+                  type="tel"
+                  inputMode="tel"
+                  dir="ltr"
+                  value={formData.whatsapp}
+                  onChange={(e) => handleInputChange('whatsapp', e.target.value)}
+                  className={inputClass(errors.whatsapp).replace('pl-10', 'px-3.5')}
+                  placeholder="Même numéro ou autre"
+                />
+                {errors.whatsapp && <p className="text-xs font-medium text-red-600" role="alert">{errors.whatsapp}</p>}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="field-password" className="text-xs font-semibold text-[#102A43]">Mot de passe <span className="font-normal text-[#7A8490]">(8 caractères min.)</span></Label>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A94A0]" />
+                  <Input
+                    id="field-password"
+                    type={showPassword ? 'text' : 'password'}
+                    dir="ltr"
+                    autoComplete="new-password"
+                    value={formData.password}
+                    onChange={(e) => handleInputChange('password', e.target.value)}
+                    className={`${inputClass(errors.password)} pr-10`}
+                    placeholder="••••••••"
+                  />
+                  <button type="button" aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'} onClick={() => setShowPassword(v => !v)} className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-[#718096] hover:text-[#172B3A]">
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+                {errors.password ? (
+                  <p className="text-xs font-medium text-red-600" role="alert">{errors.password}</p>
+                ) : formData.password.length >= 8 ? (
+                  <p className="text-[11px] font-medium text-emerald-700">Mot de passe conforme</p>
+                ) : null}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="field-confirmPassword" className="text-xs font-semibold text-[#102A43]">Confirmer le mot de passe</Label>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A94A0]" />
+                  <Input
+                    id="field-confirmPassword"
+                    type={showPassword ? 'text' : 'password'}
+                    dir="ltr"
+                    autoComplete="new-password"
+                    value={formData.confirmPassword}
+                    onChange={(e) => handleInputChange('confirmPassword', e.target.value)}
+                    className={inputClass(errors.confirmPassword)}
+                    placeholder="••••••••"
+                  />
+                </div>
+                {errors.confirmPassword && <p className="text-xs font-medium text-red-600" role="alert">{errors.confirmPassword}</p>}
+              </div>
+
+              {userType && userType !== 'visitor' && (
+                <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="space-y-1.5 sm:col-span-2">
+                  <Label htmlFor="field-description" className="text-xs font-semibold text-[#102A43]">Présentation de votre activité <span className="font-normal text-[#7A8490]">(optionnel — modifiable plus tard)</span></Label>
+                  <Textarea
+                    id="field-description"
+                    value={formData.description}
+                    onChange={(e) => handleInputChange('description', e.target.value)}
+                    placeholder={userType === 'repair_shop' || userType === 'technician' ? 'Ex: Réparation écran, batterie, déblocage…' : 'Décrivez en quelques mots vos produits ou services…'}
+                    className="min-h-[80px] bg-white border-[#DEE6EF] text-left text-[#172B3A] placeholder:text-[#95A2B1] focus-visible:border-[#D65B2A] focus-visible:ring-1 focus-visible:ring-[#D65B2A]/30"
+                  />
+                </motion.div>
+              )}
+            </div>
+
+            <div className="mt-5 space-y-3">
+              <p className="text-xs leading-5 text-[#5A6672]">
+                En cliquant sur « Créer mon compte », vous acceptez nos{' '}
+                <Link to="/terms" target="_blank" className="font-semibold text-[#D9531E] underline-offset-2 hover:underline">Conditions d’utilisation</Link>{' '}
+                et notre{' '}
+                <Link to="/privacy" target="_blank" className="font-semibold text-[#D9531E] underline-offset-2 hover:underline">Politique de confidentialité</Link>.
+              </p>
+
+              <Button
+                type="submit"
+                disabled={isLoading}
+                className="h-12 w-full rounded-xl bg-[#D9531E] text-[15px] font-bold text-white shadow-[0_8px_20px_rgba(217,83,30,0.22)] transition-colors hover:bg-[#B94418]"
+              >
+                {isLoading ? (
+                  <span className="flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" />Création du compte en cours...</span>
+                ) : (
+                  'Créer mon compte'
+                )}
+              </Button>
+
+              <div className="flex items-start gap-2 rounded-lg bg-[#FFFBEB] px-3 py-2.5 text-[11px] leading-4 text-[#92400E]">
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-amber-600" />
+                <p>Mobile Morocco est une plateforme d’annonces entre particuliers et professionnels : nous ne gérons ni les paiements ni les livraisons entre utilisateurs.</p>
+              </div>
+            </div>
+          </section>
+        </form>
       </main>
     </div>
   );
 }
-
-// Badge component for permissions (if not imported)
-function Badge({ children, variant, className }: { children: React.ReactNode; variant?: string; className?: string }) {
-  return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs ${
-      variant === 'outline' ? 'border border-white/20 text-muted-foreground' : 'bg-primary/20 text-primary'
-    } ${className}`}>
-      {children}
-    </span>
-  );
-  }
