@@ -89,3 +89,12 @@ test('serverless functions run in Dublin next to Supabase eu-west-1 and health e
   assert.match(health, /'Cache-Control', 'no-store'/);
   assert.match(health, /status\(ok \? 200 : 503\)/);
 });
+
+test('registration is a single-page LTR French form with direct account creation and legal links', () => {
+  const reg = read('../src/components/pages/RegisterPage.tsx');
+  assert.match(reg, /dir="ltr" lang="fr"/);
+  assert.doesNotMatch(reg, /setStep\(|step === 2/);
+  assert.match(reg, /registerAccount\(/);
+  assert.match(reg, /to="\/terms" target="_blank"/);
+  assert.match(reg, /to="\/privacy" target="_blank"/);
+});
