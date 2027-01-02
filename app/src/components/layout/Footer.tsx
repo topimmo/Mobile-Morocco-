@@ -1,105 +1,140 @@
 import { Link } from 'react-router-dom';
-import { CirclePlus as PlusCircle, TriangleAlert as AlertTriangle } from 'lucide-react';
+import { ChevronDown, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { FooterAd } from '@/components/ads';
+import { useLanguage } from '@/contexts/LanguageContext';
 
-const FOOTER_CATEGORIES = [
-  { label: 'Smartphones', path: '/phones' },
-  { label: 'Pièces Téléphones', path: '/phone-parts' },
-  { label: 'Ordinateurs', path: '/computers' },
-  { label: 'Pièces Ordinateurs', path: '/computer-parts' },
-  { label: 'Accessoires et équipements', path: '/equipment' },
-];
-
-const FOOTER_SERVICES = [
-  { label: 'Réparation Téléphones', path: '/repair/phones' },
-  { label: 'Réparation Ordinateurs', path: '/repair/computers' },
-  { label: 'Ateliers de réparation', path: '/repair-shops' },
-  { label: 'Boutiques', path: '/stores' },
-  { label: 'Comparer', path: '/compare' },
-];
-
-const FOOTER_EXPLORE = [
-  { label: 'À propos', path: '/about' },
-  { label: 'Contact', path: '/contact' },
-  { label: 'FAQ', path: '/faq' },
-  { label: 'Mes favoris', path: '/favorites' },
-  { label: 'Comparer les appareils', path: '/compare' },
-  { label: 'Boutiques', path: '/stores' },
-  { label: 'Services de réparation', path: '/repair/phones' },
-  { label: 'Plan du site', path: '/sitemap' },
-];
+type FooterGroup = { title: string; links: { label: string; path: string }[] };
 
 export function Footer() {
+  const { language } = useLanguage();
+  const ar = language === 'ar';
+
+  const groups: FooterGroup[] = [
+    {
+      title: ar ? 'الفئات' : 'Catégories',
+      links: [
+        { label: ar ? 'الهواتف الذكية' : 'Smartphones', path: '/phones' },
+        { label: ar ? 'قطع غيار الهواتف' : 'Pièces Téléphones', path: '/phone-parts' },
+        { label: ar ? 'الحواسيب' : 'Ordinateurs', path: '/computers' },
+        { label: ar ? 'قطع الحاسوب' : 'Pièces Ordinateurs', path: '/computer-parts' },
+        { label: ar ? 'الإكسسوارات والمعدات' : 'Accessoires et équipements', path: '/equipment' },
+      ],
+    },
+    {
+      title: ar ? 'الخدمات' : 'Services',
+      links: [
+        { label: ar ? 'إصلاح الهواتف' : 'Réparation Téléphones', path: '/repair/phones' },
+        { label: ar ? 'إصلاح الحواسيب' : 'Réparation Ordinateurs', path: '/repair/computers' },
+        { label: ar ? 'أوراش الإصلاح' : 'Ateliers de réparation', path: '/repair-shops' },
+        { label: ar ? 'المتاجر' : 'Boutiques', path: '/stores' },
+        { label: ar ? 'مقارنة الأجهزة' : 'Comparer', path: '/compare' },
+      ],
+    },
+    {
+      title: ar ? 'معلومات' : 'Informations',
+      links: [
+        { label: ar ? 'من نحن' : 'À propos', path: '/about' },
+        { label: ar ? 'الأسئلة الشائعة' : 'FAQ', path: '/faq' },
+        { label: ar ? 'شروط الاستخدام' : 'Conditions d’utilisation', path: '/terms' },
+        { label: ar ? 'سياسة الخصوصية' : 'Confidentialité', path: '/privacy' },
+      ],
+    },
+  ];
+
+  const copy = {
+    tagline: ar ? 'منصة مغربية للإعلانات المبوبة في مجال الهواتف والتقنية.' : 'La plateforme marocaine d’annonces mobiles et tech.',
+    ctaTitle: ar ? 'لديك شيء تريد بيعه؟' : 'Vous avez quelque chose à vendre ?',
+    ctaSub: ar ? 'انشر إعلانك مجاناً وتواصل مع مشترين في جميع أنحاء المغرب.' : 'Publiez votre annonce et touchez des acheteurs partout au Maroc.',
+    ctaBtn: ar ? 'نشر إعلان' : 'Publier une annonce',
+    disclaimer: ar
+      ? 'Mobile Morocco منصة للإعلانات والتواصل فقط. عمليات البيع والدفع والتسليم تتم مباشرة بين المشترين والبائعين.'
+      : 'Mobile Morocco est une plateforme d’annonces et de mise en relation. Les échanges, paiements et livraisons se font directement entre utilisateurs.',
+    rights: ar ? 'جميع الحقوق محفوظة.' : 'Tous droits réservés.',
+    madeIn: ar ? 'صُنع في المغرب' : 'Développé au Maroc',
+  };
+
   return (
-    <>
-      <div dir="ltr" lang="fr" className="bg-[#F7F5F0] px-4 py-4">
-        <div className="container mx-auto"><FooterAd /></div>
-      </div>
-      <footer dir="ltr" lang="fr" className="border-t border-[#E7E2D9] bg-[#172B3A]">
+    <footer dir={ar ? 'rtl' : 'ltr'} lang={ar ? 'ar' : 'fr'} className="border-t border-[#E7E2D9] bg-[#172B3A] text-white">
+      {/* Slim publish call-to-action (no oversized nested cards) */}
       <div className="border-b border-white/10">
-        <div className="container mx-auto px-4 py-12">
-          <div className="rounded-2xl p-8 md:p-12 border border-white/10 bg-white/[0.04] relative overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-br from-[#D65B2A]/10 via-transparent to-transparent" />
-            <div className="relative flex flex-col md:flex-row items-center gap-6 md:gap-8">
-              <div className="flex-1 text-center md:text-left">
-                <h3 className="font-grotesk text-2xl md:text-3xl font-bold text-white mb-2">Vous avez quelque chose à vendre?</h3>
-                <p className="text-white/70 text-base">Publiez votre annonce et touchez des acheteurs partout au Maroc.</p>
-              </div>
-              <Link to="/post-ad" className="flex-shrink-0">
-                <Button size="lg" className="bg-[#D65B2A] hover:bg-[#B94A20] text-white font-semibold px-8 py-6 text-base shadow-lg gap-2"><PlusCircle className="h-5 w-5" />Publier une Annonce</Button>
-              </Link>
-            </div>
+        <div className="container mx-auto flex flex-col items-center justify-between gap-4 px-4 py-6 text-center sm:flex-row sm:text-start">
+          <div>
+            <h3 className="font-grotesk text-lg font-bold text-white sm:text-xl">{copy.ctaTitle}</h3>
+            <p className="mt-1 text-xs text-white/65 sm:text-sm">{copy.ctaSub}</p>
           </div>
+          <Link to="/post-ad" className="shrink-0">
+            <Button className="h-10 gap-1.5 rounded-lg bg-[#D65B2A] px-5 text-sm font-semibold text-white hover:bg-[#B94A20]">
+              <Plus className="h-4 w-4" />{copy.ctaBtn}
+            </Button>
+          </Link>
         </div>
       </div>
 
-      <div className="border-b border-white/10">
-        <div className="container mx-auto px-4 py-6">
-          <div className="flex items-start gap-4 rounded-xl p-5 bg-white/[0.04] border border-white/10">
-            <AlertTriangle className="h-5 w-5 text-[#E7A45B] flex-shrink-0 mt-0.5" />
-            <div>
-              <h4 className="font-semibold text-[#F0C58F] text-sm mb-1">Avertissement</h4>
-              <p className="text-xs text-white/65 leading-relaxed">Mobile Morocco est une plateforme de mise en relation et d'annonces. Nous ne participons à aucune transaction commerciale, paiement, expédition ou livraison. Toutes les négociations et accords sont conclus directement entre les utilisateurs.</p>
-            </div>
-          </div>
+      <div className="container mx-auto px-4 py-8 md:py-10">
+        {/* Brand block — mobile / tablet layout */}
+        <div className="flex flex-col gap-3 pb-4 md:hidden">
+          <Link to="/" aria-label="Mobile Morocco - Accueil" className="flex items-center gap-2.5">
+            <img src="/brand-mark.svg" alt="" className="h-8 w-8 object-contain" />
+            <span className="font-grotesk text-lg font-bold tracking-tight text-white">Mobile<span className="text-[#E4774F]"> Morocco</span></span>
+          </Link>
+          <p className="text-xs leading-relaxed text-white/65">{copy.tagline}</p>
+          <a href="mailto:info@mobilemorocco.com" className="text-xs text-white/75 transition-colors hover:text-[#E4774F]">info@mobilemorocco.com</a>
         </div>
-      </div>
 
-      <div className="container mx-auto px-4 py-12">
-        <div className="grid grid-cols-2 md:grid-cols-6 gap-8">
-          <div className="col-span-2 md:col-span-1">
-            <Link to="/" aria-label="Mobile Morocco - Accueil" className="flex items-center gap-2.5 mb-4">
-              <img src="/brand-mark.svg" alt="" className="h-10 w-10 object-contain" />
+        {/* Desktop: 4 clean side-by-side columns */}
+        <div className="mt-4 hidden grid-cols-4 gap-8 border-t border-white/10 pt-8 md:grid">
+          <div className="flex flex-col items-start gap-3">
+            <Link to="/" aria-label="Mobile Morocco - Accueil" className="flex items-center gap-2.5">
+              <img src="/brand-mark.svg" alt="" className="h-8 w-8 object-contain" />
               <span className="font-grotesk text-lg font-bold tracking-tight text-white">Mobile<span className="text-[#E4774F]"> Morocco</span></span>
             </Link>
-            <p className="text-sm text-white/65 mb-4 leading-relaxed">La plateforme marocaine dédiée aux annonces mobiles et technologiques.</p>
-
+            <p className="text-xs leading-relaxed text-white/65">{copy.tagline}</p>
+            <a href="mailto:info@mobilemorocco.com" className="text-xs text-white/75 transition-colors hover:text-[#E4774F]">info@mobilemorocco.com</a>
           </div>
+          {groups.map(group => (
+            <div key={group.title}>
+              <h4 className="mb-3 text-sm font-semibold text-white">{group.title}</h4>
+              <ul className="space-y-2.5">
+                {group.links.map(item => (
+                  <li key={item.path}>
+                    <Link to={item.path} className="text-xs text-white/65 transition-colors hover:text-[#E4774F] sm:text-sm">{item.label}</Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
 
-          <div><h5 className="font-grotesk font-semibold text-white text-sm mb-4">Catégories</h5><ul className="space-y-2.5">{FOOTER_CATEGORIES.map((item) => <li key={item.path}><Link to={item.path} className="text-sm text-white/65 hover:text-[#E4774F] transition-colors">{item.label}</Link></li>)}</ul></div>
-          <div><h5 className="font-grotesk font-semibold text-white text-sm mb-4">Services</h5><ul className="space-y-2.5">{FOOTER_SERVICES.map((item) => <li key={item.path}><Link to={item.path} className="text-sm text-white/65 hover:text-[#E4774F] transition-colors">{item.label}</Link></li>)}</ul></div>
-          <div><h5 className="font-grotesk font-semibold text-white text-sm mb-4">Explorer</h5><ul className="space-y-2.5">{FOOTER_EXPLORE.map((item) => <li key={item.label}><Link to={item.path} className="text-sm text-white/65 hover:text-[#E4774F] transition-colors">{item.label}</Link></li>)}</ul></div>
-          <div><h5 className="font-grotesk font-semibold text-white text-sm mb-4">Informations légales</h5><ul className="space-y-2.5">
-            <li><Link to="/terms" className="text-sm text-white/65 hover:text-[#E4774F] transition-colors">Conditions d’utilisation</Link></li>
-            <li><Link to="/privacy" className="text-sm text-white/65 hover:text-[#E4774F] transition-colors">Confidentialité</Link></li>
-            <li><a href="mailto:info@mobilemorocco.com" className="text-sm text-white/65 hover:text-[#E4774F] transition-colors">info@mobilemorocco.com</a></li>
-          </ul></div>
-          <div><h5 className="font-grotesk font-semibold text-white text-sm mb-4">Votre espace</h5><ul className="space-y-2.5">
-            <li><Link to="/register" className="text-sm text-white/65 hover:text-[#E4774F] transition-colors">Créer un compte</Link></li>
-            <li><Link to="/login" className="text-sm text-white/65 hover:text-[#E4774F] transition-colors">Se connecter</Link></li>
-            <li><Link to="/dashboard" className="text-sm text-white/65 hover:text-[#E4774F] transition-colors">Espace vendeur</Link></li>
-          </ul></div>
+        {/* Mobile: collapsible link groups to keep footer compact */}
+        <div className="mt-4 border-t border-white/10 md:hidden">
+          {groups.map(group => (
+            <details key={group.title} className="group border-b border-white/10">
+              <summary className="flex cursor-pointer list-none items-center justify-between py-3.5 text-sm font-semibold text-white [&::-webkit-details-marker]:hidden">
+                <span>{group.title}</span>
+                <ChevronDown className="h-4 w-4 text-white/60 transition-transform group-open:rotate-180" />
+              </summary>
+              <ul className="space-y-1 pb-4 ps-1">
+                {group.links.map(item => (
+                  <li key={item.path}>
+                    <Link to={item.path} className="inline-block py-1 text-xs text-white/70 hover:text-[#E4774F]">{item.label}</Link>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ))}
         </div>
       </div>
 
+      {/* Single concise legal line integrated in bottom bar */}
       <div className="border-t border-white/10">
-        <div className="container mx-auto px-4 py-4 flex flex-col md:flex-row items-center justify-between gap-2 text-xs text-white/55">
-          <p>© {new Date().getFullYear()} Mobile Morocco. Tous droits réservés. Plateforme d'annonces uniquement.</p>
-          <p>Développé au Maroc</p>
+        <div className="container mx-auto space-y-2 px-4 py-4 text-[11px] text-white/50 sm:text-xs">
+          <p className="leading-relaxed">{copy.disclaimer}</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p>© {new Date().getFullYear()} Mobile Morocco. {copy.rights}</p>
+            <p>{copy.madeIn}</p>
+          </div>
         </div>
       </div>
-      </footer>
-    </>
+    </footer>
   );
 }

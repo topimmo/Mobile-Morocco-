@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import {
   Search, ChevronRight, Star, MapPin, Wrench, Store,
   Smartphone, Settings, Package, Monitor, Cpu, HardDrive, Gamepad2,
-  ArrowRight, Shield, Clock, Zap, ShieldCheck
+  ArrowRight, Shield, Clock, ShieldCheck
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -25,14 +25,6 @@ const categories = [
   { name: 'Pièces Ordinateurs', icon: Cpu, path: '/computer-parts', color: 'from-cyan-500/20 to-cyan-600/10', itemType: 'computer_part', featuredOnly: false, image: 'https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=640&q=68', imageAlt: 'Composants informatiques' },
   { name: 'Accessoires et équipements', icon: HardDrive, path: '/equipment', color: 'from-orange-500/20 to-orange-600/10', itemType: 'equipment', featuredOnly: false, image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=640&q=68', imageAlt: 'Accessoires électroniques' },
   { name: 'Réparation', icon: Wrench, path: '/repair-shops', color: 'from-red-500/20 to-red-600/10', itemType: 'service', featuredOnly: false, image: 'https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=640&q=68', imageAlt: 'Technicien en réparation électronique' },
-];
-
-const communityCards = [
-  { title: 'Vendeurs', description: 'Publiez vos produits et touchez des milliers d\'acheteurs.', icon: Store, color: 'bg-green-500/15 text-green-400', link: '/register' },
-  { title: 'Techniciens', description: 'Proposez vos services de réparation et trouvez des clients.', icon: Wrench, color: 'bg-blue-500/15 text-blue-400', link: '/register' },
-  { title: 'Ateliers de réparation', description: 'Présentez votre atelier et accueillez de nouveaux clients.', icon: Wrench, color: 'bg-purple-500/15 text-purple-400', link: '/register' },
-  { title: 'Annonceurs', description: 'Atteignez votre audience avec des publicités ciblées.', icon: Zap, color: 'bg-orange-500/15 text-orange-400', link: '/register' },
-  { title: 'Visiteurs', description: 'Explorez les annonces, comparez les appareils et contactez les vendeurs.', icon: Smartphone, color: 'bg-cyan-500/15 text-cyan-400', link: '/register' },
 ];
 
 type FeaturedRepairShop = {
@@ -79,7 +71,8 @@ export function HomePage() {
       if (servicesResult.error) console.error('Homepage services load failed:', servicesResult.error);
       if (storesResult.error) console.error('Homepage stores load failed:', storesResult.error);
 
-      const realPhotoItems = (itemsResult.data || []).map(item => ({ ...item, realPhoto: getPublicListingImageUrl(item.images) })).filter(item => item.realPhoto).slice(0, 6);
+      const allPhotoItems = (itemsResult.data || []).map(item => ({ ...item, realPhoto: getPublicListingImageUrl(item.images) })).filter(item => item.realPhoto);
+      const realPhotoItems = allPhotoItems.slice(0, 6);
       setFeaturedListings(realPhotoItems.map(item => ({
         id: item.id,
         title: item.title_fr || item.title_ar,
@@ -114,7 +107,7 @@ export function HomePage() {
         };
       }));
       const productsByStore = new Map<string, { id: string; title: string; price: number | null; image: string }[]>();
-      realPhotoItems.forEach(item => {
+      allPhotoItems.forEach(item => {
         const product = { id: item.id, title: item.title_fr || item.title_ar, price: item.price == null ? null : Number(item.price), image: item.realPhoto };
         productsByStore.set(item.store_id, [...(productsByStore.get(item.store_id) || []), product]);
       });
@@ -133,7 +126,9 @@ export function HomePage() {
           verificationStatus: store.directory_verification_status,
           verified: store.directory_verification_status === 'owner_confirmed',
         };
-      }));
+      }).filter(store => (store.products?.length || 0) > 0)
+        .sort((a, b) => (b.products?.length || 0) - (a.products?.length || 0))
+        .slice(0, 4));
       const counts: Record<string, number> = {};
       if (categoryCountsResult.error) console.error('Homepage category counts failed:', categoryCountsResult.error);
       const categoryCountsByType = new Map<string, number>(
@@ -157,7 +152,7 @@ export function HomePage() {
       const [itemsResult, servicesResult, storesResult, categoryCountsResult] = await Promise.all([
         supabase.from('items').select('id,store_id,item_type,title_ar,title_fr,price,price_text,condition,created_at,view_count,city_id,neighborhood_id,neighborhood_custom,phone,images:item_images(image_url),store:stores!inner(id,name_fr,name_ar,store_type,phone,status,directory_verification_status),city:cities(name_fr),neighborhood:neighborhoods(name)', { count: 'exact' }).eq('status', 'approved').eq('store.status', 'approved').eq('store.directory_verification_status', 'owner_confirmed').order('created_at', { ascending: false }).limit(40),
         supabase.from('repair_shops').select('id,name_ar,name_fr,description_ar,description_fr,address_fr,phone,directory_verification_status,directory_notice,specialties,lat,lng,city:cities(name_fr),neighborhood:neighborhoods(name),images:shop_images(image_url,is_cover,sort_order)', { count: 'exact' }).eq('status', 'approved').order('created_at', { ascending: false }).limit(6),
-        supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,neighborhood_custom,status,directory_verification_status,rating_avg,rating_count,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order,is_cover)', { count: 'exact' }).eq('status', 'approved').order('directory_verification_status', { ascending: true }).order('created_at', { ascending: false }).limit(6),
+        supabase.from('stores').select('id,name_ar,name_fr,store_type,address_fr,neighborhood_custom,status,directory_verification_status,rating_avg,rating_count,city:cities(name_fr),neighborhood:neighborhoods(name),images:store_images(image_url,alt_text_ar,alt_text_fr,sort_order,is_cover)', { count: 'exact' }).eq('status', 'approved').order('directory_verification_status', { ascending: true }).order('created_at', { ascending: false }).limit(24),
         db.rpc('get_public_homepage_category_counts'),
       ]);
       return { items: itemsResult, services: servicesResult, stores: storesResult, categoryCounts: categoryCountsResult };
@@ -423,28 +418,6 @@ export function HomePage() {
       </section>
 
 
-      {/* Community */}
-      <section className="container mx-auto px-4 py-12">
-        <div className="text-center mb-8">
-          <h2 className="text-xl md:text-2xl font-grotesk font-bold text-[#17212B]">Rejoignez Notre Communauté</h2>
-          <p className="text-sm text-[#71808D] mt-1">Créez votre profil et commencez dès aujourd'hui</p>
-        </div>
-        <motion.div variants={stagger} initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-50px' }} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {communityCards.map((card) => (
-            <motion.div key={card.title} variants={fadeUp}>
-              <Link to={card.link}>
-                <div className="rounded-xl p-5 border border-[#E7E2D9] bg-white hover:border-[#E67E22]/40 hover:bg-[#F1EEE8] transition-all duration-200 group text-center h-full">
-                  <div className={`w-12 h-12 rounded-xl ${card.color} flex items-center justify-center mx-auto mb-4`}><card.icon className="h-6 w-6" /></div>
-                  <h3 className="font-grotesk font-semibold text-[#17212B] text-sm group-hover:text-[#E67E22] transition-colors">{card.title}</h3>
-                  <p className="text-xs text-[#71808D] mt-1.5 leading-relaxed">{card.description}</p>
-                  <p className="font-mono-jet text-sm font-semibold text-[#E67E22] mt-3">Créer un compte</p>
-                </div>
-              </Link>
-            </motion.div>
-          ))}
-        </motion.div>
-      </section>
-
       {/* Repair shops — use the same directory card pattern as the repair shops page */}
       <section className="py-12">
         <div className="container mx-auto px-4">
@@ -481,8 +454,8 @@ export function HomePage() {
       </section>
 
       {/* Top Stores */}
-      <section className="container mx-auto px-4 py-12">
-        <div className="flex items-center justify-between mb-8">
+      <section className="container mx-auto px-4 py-8">
+        <div className="flex items-center justify-between mb-5">
           <div>
             <h2 className="text-xl md:text-2xl font-grotesk font-bold text-[#17212B]">Boutiques Populaires</h2>
             <p className="text-sm text-[#71808D] mt-1">Les meilleurs vendeurs de la plateforme</p>
@@ -496,20 +469,19 @@ export function HomePage() {
         </motion.div>
       </section>
 
-      {/* Trust Signals */}
-      <section className="container mx-auto px-4 py-12">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      {/* Trust Signals — compact single bar instead of separate cards */}
+      <section className="container mx-auto px-4 pb-6 pt-0">
+        <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#E7E2D9] bg-white px-4 py-4 md:grid-cols-4 md:px-6">
           {[
-            { icon: Shield, label: 'Vendeurs Vérifiés', desc: 'Profils authentiques' },
-            { icon: Clock, label: 'Réponse Rapide', desc: 'Contactez en 1 clic' },
-            { icon: Star, label: 'Avis Clients', desc: 'Évaluations réelles' },
-            { icon: MapPin, label: 'Proximité', desc: 'Trouvez près de vous' },
-          ].map((item, i) => (
-            <motion.div key={item.label} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }} className="text-center p-4 md:p-5 rounded-xl border border-[#ECE8E0] bg-white">
-              <item.icon className="h-6 w-6 text-[#E67E22] mx-auto mb-2" />
-              <h4 className="font-grotesk font-semibold text-[#17212B] text-xs md:text-sm">{item.label}</h4>
-              <p className="text-[10px] md:text-xs text-[#71808D] mt-0.5">{item.desc}</p>
-            </motion.div>
+            { icon: Shield, label: 'Vendeurs Vérifiés' },
+            { icon: Clock, label: 'Réponse Rapide' },
+            { icon: Star, label: 'Avis Clients' },
+            { icon: MapPin, label: 'Proximité' },
+          ].map((item) => (
+            <div key={item.label} className="flex items-center gap-2 text-xs font-semibold text-[#17212B] md:justify-center md:text-sm">
+              <item.icon className="h-4 w-4 shrink-0 text-[#E67E22]" />
+              <span>{item.label}</span>
+            </div>
           ))}
         </div>
       </section>
